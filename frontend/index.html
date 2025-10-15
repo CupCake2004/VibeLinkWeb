@@ -26,7 +26,8 @@
                     Log in with Google
                 </button>
                 <button id="email-signin-btn" class="social-btn">
-                    <span class="icon">&#9993;</span> Log in with Email
+                    <span class="icon">&#9993;</span> <!-- Iconiță de email -->
+                    Log in with Email
                 </button>
             </div>
 
@@ -65,42 +66,12 @@
         <p id="error-message" class="error-message"></p>
     </div>
 
-    <script type="module">
-      // Importăm funcțiile necesare din SDK-uri
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-app.js";
-      import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
-      import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+    <!-- ===== SCRIPTURI JAVASCRIPT ===== -->
 
-      // Obiectul tău de configurare Firebase
-      const firebaseConfig = {
-        apiKey: "AIzaSyAg5S9iaRoLdV-mU1QmkYJb9VKrXLQKJqI",
-        authDomain: "vibelinkweb.firebaseapp.com",
-        projectId: "vibelinkweb",
-        storageBucket: "vibelinkweb.appspot.com",
-        messagingSenderId: "340232340005",
-        appId: "1:340232340005:web:a8ece36182fc84a16235cc",
-        measurementId: "G-W5VWL0875B"
-      };
+    <!-- Am eliminat configurarea Firebase de aici. -->
+    <!-- Logica este acum în firebase-config.js și este importată de script.js -->
 
-      // Inițializează aplicația Firebase
-      const app = initializeApp(firebaseConfig);
-      
-      // Exportăm serviciile pentru a le putea folosi în script.js
-      export const auth = getAuth(app);
-      export const db = getFirestore(app);
-      export const googleProvider = new GoogleAuthProvider();
-      
-      // Exportăm și funcțiile specifice de care avem nevoie
-      export { 
-        signInWithPopup, 
-        signInWithEmailAndPassword, 
-        createUserWithEmailAndPassword,
-        signInAnonymously,
-        doc, 
-        getDoc
-      };
-    </script>
-
+    <!-- Încarcă scriptul principal, care la rândul său va încărca configurarea. -->
     <script type="module" src="script.js"></script>
 
 </body>
