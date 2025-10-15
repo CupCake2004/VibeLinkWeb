@@ -1,0 +1,152 @@
+:root {
+    --bg-gradient-start: #B06AB3;
+    --bg-gradient-end: #4568DC;
+    --appbar-color: #4568DC;
+    --bottom-nav-bg: #FFFFFF;
+    --text-color: #FFFFFF;
+    --active-icon-color: #B06AB3;
+    --inactive-icon-color: #757575;
+    --button-color: #B06AB3;
+    --shadow-color: rgba(0, 0, 0, 0.2);
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden; /* Previne scroll-ul întregii pagini */
+}
+
+/* Header (AppBar) */
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background-color: var(--appbar-color);
+    box-shadow: 0 2px 4px var(--shadow-color);
+    flex-shrink: 0;
+}
+.logo-container img {
+    height: 40px;
+}
+.actions-container .icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-color);
+    font-size: 24px;
+    cursor: pointer;
+    margin-left: 12px;
+}
+
+/* Main Content Area */
+.app-content {
+    flex-grow: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+    color: var(--text-color);
+    overflow-y: auto; /* Permite scroll doar dacă conținutul depășește */
+}
+
+/* Home Screen Specific Styles */
+.home-view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+.tagline {
+    font-size: 1.2rem;
+    font-weight: 300;
+    letter-spacing: 1.5px;
+    text-shadow: 1px 1px 2px var(--shadow-color);
+}
+.main-heading {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0 0 30px 0;
+    text-shadow: 2px 2px 4px var(--shadow-color);
+}
+.connect-btn, .chat-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px 50px;
+    border: none;
+    border-radius: 30px;
+    background-color: var(--button-color);
+    color: var(--text-color);
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 8px 15px var(--shadow-color);
+    transition: transform 0.2s ease;
+    animation: pulse 2s infinite ease-in-out;
+}
+.connect-btn:hover, .chat-btn:hover {
+    transform: translateY(-3px);
+}
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+.status-text {
+    font-size: 18px;
+}
+.connection-icon {
+    font-size: 60px;
+    color: #4CAF50; /* Verde pentru succes */
+    margin-bottom: 20px;
+}
+.loader {
+    border: 5px solid rgba(255, 255, 255, 0.3);
+    border-top: 5px solid var(--text-color);
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+}
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+
+/* Bottom Navigation */
+.bottom-nav {
+    display: flex;
+    justify-content: space-around;
+    background-color: var(--bottom-nav-bg);
+    padding: 8px 0;
+    box-shadow: 0 -2px 5px var(--shadow-color);
+    flex-shrink: 0;
+}
+.nav-item {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--inactive-icon-color);
+    font-size: 12px;
+}
+.nav-item i {
+    font-size: 24px;
+    margin-bottom: 4px;
+}
+.nav-item.active {
+    color: var(--active-icon-color);
+}
+
+.hidden {
+    display: none !important;
+}

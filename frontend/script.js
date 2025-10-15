@@ -2,20 +2,13 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     // --- SELECȚIA ELEMENTELOR DIN DOM ---
-    // Vederi principale
     const socialLoginView = document.getElementById('social-login-view');
     const emailFormView = document.getElementById('email-form-view');
-    
-    // Titluri și Loader
     const subtitle = document.getElementById('subtitle');
     const loader = document.getElementById('loader');
-    
-    // Butoane din vederea socială
     const googleBtn = document.getElementById('google-signin-btn');
     const emailBtn = document.getElementById('email-signin-btn');
     const anonymousBtn = document.getElementById('anonymous-signin-btn');
-    
-    // Elemente din formularul de email
     const emailForm = document.getElementById('email-form');
     const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
@@ -23,19 +16,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggleModeBtn = document.getElementById('toggle-mode-btn');
     const forgotPasswordBtn = document.getElementById('forgot-password-btn');
     const backToSocialBtn = document.getElementById('back-to-social-btn');
-
-    // Mesaj de eroare
     const errorMessage = document.getElementById('error-message');
 
-    // --- STAREA APLICAȚIEI (ECHIVALENTUL STATE DIN FLUTTER) ---
-    let isLoginMode = true; // True pentru login, false pentru înregistrare
+    // --- STAREA APLICAȚIEI ---
+    let isLoginMode = true;
 
     // --- FUNCȚII PENTRU MANIPULAREA UI ---
     
     const showLoader = (show) => {
         if (show) {
             loader.classList.remove('hidden');
-            // Ascunde ambele vederi principale când loader-ul e activ
             socialLoginView.classList.add('hidden');
             emailFormView.classList.add('hidden');
         } else {
@@ -55,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const updateFormUI = () => {
         clearError();
-        emailForm.reset(); // Golește input-urile
+        emailForm.reset();
         if (isLoginMode) {
             subtitle.textContent = 'Log in with Email';
             formSubmitBtn.textContent = 'Log In';
@@ -85,52 +75,39 @@ document.addEventListener('DOMContentLoaded', () => {
         clearError();
     };
 
-    // --- LOGICA DE AUTENTIFICARE (AICI SE INTEGREAZĂ FIREBASE) ---
+    // --- LOGICA DE AUTENTIFICARE (CU REDIRECȚIONARE SIMULATĂ) ---
 
     const signInWithGoogle = async () => {
         clearError();
         showLoader(true);
         console.log("Se încearcă autentificarea cu Google...");
-        // TODO: Adaugă aici logica Firebase pentru Google Sign-In
-        // Exemplu:
-        // try {
-        //   const user = await firebase.auth().signInWithPopup(googleProvider);
-        //   const isTotpEnabled = await checkTotpStatus(user.uid);
-        //   if (isTotpEnabled) { window.location.href = '/verify-totp.html'; }
-        //   else { window.location.href = '/app.html'; }
-        // } catch (error) { showError(error.message); }
-        // finally { showLoader(false); showSocialLogin(); }
         
-        // Simulare de succes după 2 secunde
+        // Simulare și redirecționare
         setTimeout(() => {
-            console.log("Autentificare Google reușită (simulare).");
-            showLoader(false);
-            showSocialLogin();
-        }, 2000);
+            console.log("Autentificare Google reușită (simulare). Redirecționare...");
+            window.location.href = 'app.html';
+        }, 1000);
     };
 
     const signInAnonymously = async () => {
         clearError();
         showLoader(true);
         console.log("Se încearcă autentificarea anonimă...");
-        // TODO: Adaugă aici logica Firebase pentru Anonymous Sign-In
-        
-        // Simulare de eroare după 2 secunde
+
+        // Simulare și redirecționare
         setTimeout(() => {
-            showError("Autentificarea anonimă a eșuat (simulare).");
-            showLoader(false);
-            showSocialLogin();
-        }, 2000);
+            console.log("Autentificare anonimă reușită (simulare). Redirecționare...");
+            window.location.href = 'app.html';
+        }, 1000);
     };
 
     const handleEmailFormSubmit = async (event) => {
-        event.preventDefault(); // Previne reîncărcarea paginii
+        event.preventDefault();
         clearError();
 
         const email = emailInput.value.trim();
         const password = passwordInput.value.trim();
 
-        // Validare simplă
         if (!email || !password) {
             showError("Email și parola sunt obligatorii.");
             return;
@@ -141,22 +118,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         showLoader(true);
-        emailFormView.classList.add('hidden'); // Ascunde formularul pe durata încărcării
+        emailFormView.classList.add('hidden');
 
-        if (isLoginMode) {
-            console.log(`Încercare de login cu: ${email}`);
-            // TODO: Adaugă aici logica Firebase pentru signInWithEmailAndPassword
-        } else {
-            console.log(`Încercare de înregistrare cu: ${email}`);
-            // TODO: Adaugă aici logica Firebase pentru createUserWithEmailAndPassword
-        }
-        
-        // Simulare
+        // Simulare și redirecționare
         setTimeout(() => {
-             showError(`Operațiunea a eșuat pentru ${email} (simulare).`);
-             showLoader(false);
-             emailFormView.classList.remove('hidden'); // Reafișează formularul
-        }, 2000);
+            console.log("Login/Register reușit (simulare). Redirecționare...");
+            window.location.href = 'app.html';
+        }, 1000);
     };
 
     // --- ATAȘAREA EVENIMENTELOR ---
@@ -166,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
     backToSocialBtn.addEventListener('click', showSocialLogin);
 
     toggleModeBtn.addEventListener('click', () => {
-        isLoginMode = !isLoginMode; // Inversează modul
+        isLoginMode = !isLoginMode;
         updateFormUI();
     });
 

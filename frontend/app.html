@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeLink - Home</title>
+    <link rel="stylesheet" href="app.style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="logo-container">
+            <img src="logo.png" alt="VibeLink Logo">
+        </div>
+        <div class="actions-container">
+            <button class="icon-btn"><i class="fa-regular fa-bell"></i></button>
+            <button class="icon-btn"><i class="fa-regular fa-message"></i></button>
+        </div>
+    </header>
+
+    <main id="app-content" class="app-content">
+        <div id="home-initial-view" class="home-view">
+            <p class="tagline">Găsește-ți rezonanța</p>
+            <h2 class="main-heading">Începe o conversație anonimă</h2>
+            <button id="connect-now-btn" class="connect-btn">
+                <i class="fa-solid fa-brain"></i>
+                Conectează-te acum
+            </button>
+        </div>
+
+        <div id="home-searching-view" class="home-view hidden">
+            <div class="loader"></div>
+            <p id="status-message" class="status-text">Se caută un partener...</p>
+        </div>
+
+        <div id="home-connected-view" class="home-view hidden">
+            <i class="fa-solid fa-circle-check connection-icon"></i>
+            <h2 class="main-heading">Conectat cu succes!</h2>
+            <p class="status-text">ID Partener: <span id="partner-id"></span></p>
+            <button id="start-chat-btn" class="chat-btn">
+                <i class="fa-solid fa-comments"></i>
+                Începe chat-ul
+            </button>
+        </div>
+
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-page="home">
+            <i class="fa-solid fa-house"></i>
+            <span>Acasă</span>
+        </button>
+        <button class="nav-item" data-page="explore">
+            <i class="fa-solid fa-search"></i>
+            <span>Descoperă</span>
+        </button>
+        <button class="nav-item" data-page="journal">
+            <i class="fa-solid fa-book"></i>
+            <span>Jurnal</span>
+        </button>
+        <button class="nav-item" data-page="premium">
+            <i class="fa-solid fa-gem"></i>
+            <span>Premium</span>
+        </button>
+        <button class="nav-item" data-page="profile">
+            <i class="fa-solid fa-user"></i>
+            <span>Profil</span>
+        </button>
+    </nav>
+
+    <script src="app.script.js"></script>
+</body>
+</html>
