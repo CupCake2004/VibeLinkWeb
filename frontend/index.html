@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeLink - Autentificare</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="auth-container">
+        <h1 id="main-title">Welcome to VibeLink</h1>
+        <p id="subtitle" class="subtitle">Log in to continue</p>
+        
+        <div id="loader" class="loader-container hidden">
+            <div class="loader"></div>
+        </div>
+        
+        <div id="social-login-view">
+            <div class="button-group">
+                <button id="google-signin-btn" class="social-btn">
+                    <img src="nigga.png" alt="Google Icon" class="icon">
+                    Log in with Google
+                </button>
+                <button id="email-signin-btn" class="social-btn">
+                    <span class="icon">&#9993;</span> Log in with Email
+                </button>
+            </div>
+
+            <p class="separator">or</p>
+            
+            <button id="anonymous-signin-btn" class="link-btn">Continue without an account</button>
+            
+            <div class="legal-section">
+                <hr>
+                <p>By logging in, you agree to our:</p>
+                <a href="/privacy.html" class="legal-link">Privacy Policy</a>
+                <a href="/terms.html" class="legal-link">Terms and Conditions</a>
+            </div>
+        </div>
+
+        <div id="email-form-view" class="hidden">
+            <form id="email-form" class="auth-form" novalidate>
+                <div class="input-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" placeholder="enter your email address" required>
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="enter your password" required minlength="6">
+                </div>
+                
+                <button type="submit" id="form-submit-btn" class="submit-btn">Log In</button>
+            </form>
+
+            <button id="toggle-mode-btn" class="link-btn">Don't have an account? Register</button>
+            <button id="forgot-password-btn" class="link-btn small">Forgot password?</button>
+            <hr>
+            <button id="back-to-social-btn" class="link-btn small">← Back to other login options</button>
+        </div>
+        
+        <p id="error-message" class="error-message"></p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
