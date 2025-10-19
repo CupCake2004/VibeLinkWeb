@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const result = await signInWithPopup(auth, googleProvider);
             console.log("Autentificare Google reușită:", result.user.displayName);
             // Redirecționare la succes
-            window.location.href = 'app.html';
+            window.location.href = '../app/app.html'; // <-- MODIFICARE APLICATĂ
         } catch (error) {
             showError(`Eroare Google: ${error.message}`);
             showLoader(false); // La eroare, ascunde loader-ul și arată înapoi butoanele
@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             await signInAnonymously(auth);
             console.log("Autentificare anonimă reușită.");
-            window.location.href = 'app.html';
+            window.location.href = '../app/app.html'; // <-- MODIFICARE APLICATĂ
         } catch (error) {
             showError(`Eroare: ${error.message}`);
             showLoader(false);
@@ -144,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 userCredential = await createUserWithEmailAndPassword(auth, email, password);
             }
             console.log("Succes:", userCredential.user.email);
-            window.location.href = 'app.html';
+            window.location.href = '../app/app.html'; // <-- MODIFICARE APLICATĂ
         } catch (error) {
             switch (error.code) {
                 case 'auth/user-not-found': showError('Nu există un cont cu acest email.'); break;
