@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analiză - VibeLink</title>
+    <!-- Link către CSS-ul specific -->
+    <link rel="stylesheet" href="analytics.style.css">
+    <!-- Font Awesome (pentru iconițe, dacă e nevoie) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Fonturi Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="analytics-page-container">
+        <header class="analytics-header">
+            <h1>Analiza Activității</h1>
+            <!-- Poți adăuga aici filtre de dată sau alte controale -->
+        </header>
+
+        <main class="analytics-content">
+            <p class="placeholder-text">Graficele și statisticile vor apărea aici.</p>
+            
+            <!-- Placeholder pentru un grafic -->
+            <div class="chart-placeholder">
+                <canvas id="myChart" width="400" height="200"></canvas>
+                <span>(Aici va fi un grafic)</span>
+            </div>
+            
+             <!-- Alte statistici -->
+             <div class="stats-grid">
+                 <div class="stat-card">
+                     <h3>Conversații Începute</h3>
+                     <p class="stat-value">15</p>
+                 </div>
+                 <div class="stat-card">
+                     <h3>Timp Mediu / Sesiune</h3>
+                     <p class="stat-value">8 min</p>
+                 </div>
+                 <div class="stat-card">
+                     <h3>Utilizatori Conectați</h3>
+                     <p class="stat-value">250</p>
+                 </div>
+             </div>
+
+        </main>
+
+        <a href="../app/app.html" class="back-link">← Înapoi la Acasă</a>
+    </div>
+
+    <!-- Link către JS-ul specific -->
+    <!-- Optional: Adaugă o librărie de grafice precum Chart.js -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <script type="module" src="analytics.script.js"></script>
+</body>
+</html>

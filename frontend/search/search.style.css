@@ -1,0 +1,130 @@
+/* search/search.style.css */
+
+/* Stiluri generale preluate din variabilele globale (dacă există) */
+body { 
+    font-family: 'Roboto', sans-serif; 
+    padding: 0; /* Scoatem padding-ul default de pe body */
+    margin: 0;
+    background-color: var(--content-bg, #f0f2f5); 
+    color: var(--text-color, #000); 
+    min-height: 100vh; 
+    box-sizing: border-box;
+} 
+
+.search-page-container {
+    max-width: 800px;
+    margin: 0 auto; /* Centram containerul principal */
+    padding: 0 20px 20px 20px; /* Adăugăm padding doar lateral și jos */
+}
+
+.search-header {
+    background-color: var(--sidebar-bg, #FFF); /* Fundal alb (sau de sidebar) */
+    padding: 20px;
+    margin: 0 -20px 20px -20px; /* Lipim header-ul de margini */
+    border-bottom: 1px solid #ddd;
+    box-shadow: var(--shadow-color, rgba(0,0,0,0.1)) 0px 2px 4px;
+}
+
+.search-header h1 { 
+    color: var(--text-color, #000); /* Folosește culoarea accent */
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 24px;
+    text-align: center;
+} 
+
+.search-input-container {
+    position: relative;
+}
+
+.search-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-color-light, #65676B);
+}
+
+.search-input {
+    width: 100%;
+    padding: 12px 15px 12px 40px; /* Spațiu pentru iconiță */
+    font-size: 16px;
+    border-radius: 20px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+    background-color: var(--nav-hover-bg, #f0f2f5); /* Un gri deschis */
+}
+.search-input:focus {
+    outline: none;
+    border-color: var(--nav-icon-active, #B06AB3);
+    box-shadow: 0 0 5px rgba(176, 106, 179, 0.5);
+    background-color: var(--sidebar-bg, #FFF); /* Devine alb la focus */
+}
+
+.search-results-container {
+    margin-top: 30px;
+}
+
+.placeholder-text {
+    text-align: center;
+    color: var(--text-color-light, #65676B);
+    font-size: 16px;
+}
+
+/* Stiluri pentru rezultate (decomentează când vei avea date) */
+/*
+.search-result-item {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    margin-bottom: 10px;
+    background-color: var(--sidebar-bg, #FFF);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px var(--shadow-color, rgba(0,0,0,0.1));
+}
+
+.result-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-right: 15px;
+}
+
+.result-info {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.result-name {
+    font-weight: 500;
+    color: var(--text-color, #000);
+}
+
+.result-email {
+    font-size: 14px;
+    color: var(--text-color-light, #65676B);
+}
+
+.result-action-btn {
+    padding: 8px 15px;
+    background-color: var(--nav-icon-active, #B06AB3);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 500;
+}
+.result-action-btn:hover {
+    filter: brightness(1.1);
+}
+*/
+
+.back-link { 
+    display: inline-block;
+    margin-top: 30px;
+    color: var(--nav-icon-active, #B06AB3); 
+    text-decoration: none;
+    font-weight: bold;
+} 
+.back-link:hover { text-decoration: underline; }

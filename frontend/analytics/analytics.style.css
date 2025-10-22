@@ -1,0 +1,101 @@
+/* analytics/analytics.style.css */
+
+/* Stiluri generale preluate din variabilele globale */
+body { 
+    font-family: 'Roboto', sans-serif; 
+    padding: 0; 
+    margin: 0;
+    background-color: var(--content-bg, #f0f2f5); 
+    color: var(--text-color, #000); 
+    min-height: 100vh; 
+    box-sizing: border-box;
+} 
+
+.analytics-page-container {
+    max-width: 900px; /* Container mai lat pentru grafice */
+    margin: 0 auto; 
+    padding: 0 20px 20px 20px; 
+}
+
+.analytics-header {
+    background-color: var(--sidebar-bg, #FFF); 
+    padding: 20px;
+    margin: 0 -20px 20px -20px; 
+    border-bottom: 1px solid #ddd;
+    box-shadow: var(--shadow-color, rgba(0,0,0,0.1)) 0px 2px 4px;
+    text-align: center;
+}
+
+.analytics-header h1 { 
+    color: var(--text-color, #000); 
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 24px;
+} 
+
+.analytics-content {
+    margin-top: 30px;
+}
+
+.placeholder-text {
+    text-align: center;
+    color: var(--text-color-light, #65676B);
+    font-size: 16px;
+    margin-bottom: 30px;
+}
+
+.chart-placeholder {
+    background-color: var(--sidebar-bg, #FFF);
+    border: 1px solid #ddd;
+    padding: 20px;
+    margin-bottom: 30px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px var(--shadow-color, rgba(0,0,0,0.1));
+    text-align: center;
+    color: var(--text-color-light, #999);
+}
+
+#myChart { /* Canvas-ul pentru grafic */
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 10px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); /* Grid responsiv */
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.stat-card {
+    background-color: var(--sidebar-bg, #FFF);
+    padding: 20px;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 1px 3px var(--shadow-color, rgba(0,0,0,0.1));
+}
+
+.stat-card h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 16px;
+    color: var(--text-color-light, #65676B);
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: var(--nav-icon-active, #B06AB3);
+    margin: 0;
+}
+
+
+.back-link { 
+    display: inline-block;
+    margin-top: 30px;
+    color: var(--nav-icon-active, #B06AB3); 
+    text-decoration: none;
+    font-weight: bold;
+} 
+.back-link:hover { text-decoration: underline; }

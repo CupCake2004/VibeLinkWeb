@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caută - VibeLink</title>
+    <!-- Link către CSS-ul specific -->
+    <link rel="stylesheet" href="search.style.css">
+    <!-- Font Awesome (pentru iconița de căutare, dacă e nevoie) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Fonturi Google (dacă nu sunt globale) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="search-page-container">
+        <header class="search-header">
+            <h1>Caută Utilizatori</h1>
+            <div class="search-input-container">
+                <i class="fa-solid fa-search search-icon"></i>
+                <input type="search" id="user-search-input" placeholder="Introdu nume sau email..." class="search-input">
+            </div>
+        </header>
+
+        <main class="search-results-container">
+            <!-- Aici vor apărea rezultatele căutării -->
+            <p class="placeholder-text">Introdu un termen pentru a începe căutarea.</p>
+            
+            <!-- Exemplu de cum ar putea arăta un rezultat (ascuns inițial) -->
+            <!-- 
+            <div class="search-result-item">
+                <img src="https://placehold.co/40x40/B06AB3/FFFFFF?text=U" alt="Avatar" class="result-avatar">
+                <div class="result-info">
+                    <span class="result-name">Nume Utilizator</span>
+                    <span class="result-email">email@exemplu.com</span>
+                </div>
+                <button class="result-action-btn">Adaugă</button> 
+            </div>
+            -->
+        </main>
+
+        <a href="../app/app.html" class="back-link">← Înapoi la Acasă</a>
+    </div>
+
+    <!-- Link către JS-ul specific -->
+    <script type="module" src="search.script.js"></script>
+</body>
+</html>

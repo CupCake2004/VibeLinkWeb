@@ -1,0 +1,125 @@
+/* achievements/achievements.style.css */
+
+/* Stiluri generale preluate din variabilele globale */
+body { 
+    font-family: 'Roboto', sans-serif; 
+    padding: 0; 
+    margin: 0;
+    background-color: var(--content-bg, #f0f2f5); 
+    color: var(--text-color, #000); 
+    min-height: 100vh; 
+    box-sizing: border-box;
+} 
+
+.achievements-page-container {
+    max-width: 900px; 
+    margin: 0 auto; 
+    padding: 20px; 
+}
+
+.achievements-header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #ddd;
+}
+
+.achievements-header h1 { 
+    color: var(--nav-icon-active, #B06AB3); 
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 28px;
+    font-weight: 700;
+} 
+.achievements-header h1 i {
+    margin-right: 10px;
+}
+
+.achievements-header p {
+    color: var(--text-color-light, #65676B);
+    font-size: 16px;
+    margin: 0;
+}
+
+.achievements-grid {
+    display: grid;
+    /* Creează coloane de minim 250px, care se ajustează automat */
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+    gap: 20px; /* Spațiu între carduri */
+}
+
+.achievement-card {
+    background-color: var(--sidebar-bg, #FFF);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 2px 8px var(--shadow-color, rgba(0,0,0,0.1));
+    border: 1px solid #eee;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.achievement-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 12px var(--shadow-color, rgba(0,0,0,0.15));
+}
+
+.achievement-icon {
+    font-size: 36px;
+    margin-bottom: 15px;
+    color: var(--nav-icon-active, #B06AB3); /* Culoare implicită mov */
+}
+
+.achievement-card h2 {
+    margin-top: 0;
+    margin-bottom: 8px;
+    font-size: 18px;
+    color: var(--text-color, #000);
+}
+
+.achievement-card p {
+    font-size: 14px;
+    color: var(--text-color-light, #65676B);
+    margin: 0 0 15px 0;
+    min-height: 40px; /* Asigură o înălțime minimă constantă */
+}
+
+/* Stiluri specifice pentru achievement blocat */
+.achievement-card.locked {
+    opacity: 0.6; /* Mai transparent */
+}
+.achievement-card.locked .achievement-icon {
+    color: var(--text-color-light, #999); /* Iconiță gri */
+}
+
+/* Bara de progres */
+.progress-bar {
+    background-color: #e0e0e0;
+    border-radius: 10px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 5px;
+}
+.progress {
+    background-color: #4CAF50; /* Verde pentru progres */
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.5s ease;
+}
+.achievement-card.locked .progress {
+     background-color: var(--nav-icon-active, #B06AB3); /* Mov pentru progresul celor blocate */
+}
+
+.progress-text {
+    font-size: 12px;
+    color: var(--text-color-light, #65676B);
+    font-weight: 500;
+}
+
+.back-link { 
+    display: block; 
+    text-align: center;
+    margin-top: 40px;
+    color: var(--nav-icon-active, #B06AB3); 
+    text-decoration: none;
+    font-weight: bold;
+} 
+.back-link:hover { text-decoration: underline; }

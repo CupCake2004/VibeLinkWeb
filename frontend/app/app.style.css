@@ -1,28 +1,52 @@
-/* app.style.css - Varianta FINALĂ pentru Structură (Fără Margini) */
+/* app.style.css - Varianta FINALĂ (cu Teme Light/Dark) */
 
 :root {
-    /* Culorile sunt aici, dar nu afectează structura */
+    /* -- Tema LUMINATĂ (Default) -- */
     --header-bg: #FFFFFF;
     --sidebar-bg: #FFFFFF;
+    --content-bg: #f0f2f5;
     --text-color: #000000;
     --text-color-light: #65676B;
     --shadow-color: rgba(0, 0, 0, 0.1);
+    
     --nav-icon-active: #B06AB3;
     --nav-hover-bg: #f0f2f5;
+    --button-icon-bg: #e4e6eb;
+
     --header-height: 60px;
     --sidebar-width: 260px;
+    
     --bg-gradient-start: #B06AB3;
     --bg-gradient-end: #4568DC;
+    --gradient-text-color: #FFFFFF;
 }
+
+body.dark-mode {
+    /* -- Tema ÎNTUNECATĂ -- */
+    --header-bg: #242526;
+    --sidebar-bg: #242526;
+    --content-bg: #18191A;
+    --text-color: #E4E6EB;
+    --text-color-light: #B0B3B8;
+    --nav-icon-active: #B06AB3; /* Movul rămâne vibrant */
+    --nav-hover-bg: #3A3B3C;
+    --button-icon-bg: #3A3B3C;
+
+    --bg-gradient-start: #1A1A2E;
+    --bg-gradient-end: #2C3E50;
+    --gradient-text-color: #E4E6EB;
+}
+
 
 body {
     font-family: 'Roboto', sans-serif;
     margin: 0;
     padding: 0;
+    background-color: var(--content-bg);
     height: 100vh;
     overflow: hidden;
+    transition: background-color 0.3s ease;
 
-    /* Structura principală GRID pentru Desktop */
     display: grid;
     grid-template-areas:
         "header  header"
@@ -39,20 +63,17 @@ body {
     align-items: center;
     padding: 0 20px;
     background-color: var(--header-bg);
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--nav-hover-bg);
     z-index: 100;
 }
 .header-left .header-logo-img { height: 36px; padding-left: 10px; }
 .header-middle { overflow: hidden; color: var(--text-color-light); font-weight: 500; }
 .proverb-ticker { display: inline-block; white-space: nowrap; padding-left: 100%; animation: marquee 20s linear infinite; }
 .proverb-ticker p { margin: 0; }
-@keyframes marquee {
-    0%   { transform: translateX(0); }
-    100% { transform: translateX(-100%); }
-}
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
 .header-right { display: flex; justify-content: flex-end; gap: 10px; }
-.icon-btn { background: #e4e6eb; border: none; color: var(--text-color); font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; }
-.icon-btn:hover { background: #d8dbdf; }
+.icon-btn { background: var(--button-icon-bg); border: none; color: var(--text-color); font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; }
+.icon-btn:hover { filter: brightness(0.95); }
 
 /* --- 2. Sidebar (Bara din stânga) --- */
 .sidebar-nav {
@@ -60,25 +81,25 @@ body {
     background-color: var(--sidebar-bg);
     padding: 20px 10px;
     overflow-y: auto;
-    border-right: 1px solid #ddd;
+    border-right: 1px solid var(--nav-hover-bg);
     z-index: 50;
+    display: flex;
+    flex-direction: column;
 }
-.sidebar-logo { font-family: 'Pacifico', cursive; font-weight: 400; font-size: 28px; color: var(--text-color); margin: 0; padding: 0px 10px 20px 10px; }
-.nav-item { display: flex; align-items: center; gap: 15px; padding: 12px; border-radius: 8px; background: none; border: none; cursor: pointer; width: 100%; font-size: 16px; font-weight: 500; color: var(--text-color); }
+.sidebar-logo { font-family: 'Pacifico', cursive; font-weight: 400; font-size: 28px; color: var(--text-color); margin: 0; padding: 0px 10px 20px 10px; flex-shrink: 0; }
+.nav-item { display: flex; align-items: center; gap: 15px; padding: 12px; border-radius: 8px; background: none; border: none; cursor: pointer; width: 100%; font-size: 16px; font-weight: 500; color: var(--text-color); flex-shrink: 0; }
 .nav-item i { font-size: 24px; width: 30px; text-align: center; color: var(--text-color-light); }
 .nav-item:hover { background-color: var(--nav-hover-bg); }
 .nav-item.active { color: var(--nav-icon-active); font-weight: 700; }
 .nav-item.active i { color: var(--nav-icon-active); }
+.nav-item[data-page="more"] { margin-top: auto; margin-bottom: 10px; }
 
-/* --- 3. Content (Zona principală) - AICI ESTE CORECȚIA --- */
+/* --- 3. Content (Zona principală) --- */
 .app-content {
     grid-area: content;
     overflow-y: auto;
-    
-    /* MODIFICARE: Fără padding și cu fundal gradient */
-    padding: 0; 
+    padding: 0;
     background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
-    
     display: flex;
     justify-content: center;
     align-items: center;
@@ -86,7 +107,7 @@ body {
     z-index: 1;
 }
 
-/* === STILURILE PENTRU MOBIL (NU S-AU SCHIMBAT) === */
+/* === STILURILE PENTRU MOBIL === */
 @media (max-width: 768px) {
     body { display: flex; flex-direction: column; grid-template-areas: none; grid-template-rows: auto 1fr auto; grid-template-columns: none; }
     .app-header { order: 1; display: flex; justify-content: space-between; height: auto; }
@@ -94,32 +115,23 @@ body {
     .header-middle { display: none; }
     .header-right { padding-right: 0; }
     .icon-btn { width: 36px; height: 36px; font-size: 16px; }
-    .sidebar-nav { order: 3; flex-direction: row; justify-content: space-around; padding: 8px 0; box-shadow: 0 -2px 5px var(--shadow-color); background-color: var(--sidebar-bg); border-right: none; }
+    .sidebar-nav { order: 3; display: flex; flex-direction: row; justify-content: space-around; padding: 8px 0; box-shadow: 0 -2px 5px var(--shadow-color); border-right: none; }
     .sidebar-logo { display: none; }
     .nav-item { flex-direction: column; font-size: 10px; gap: 4px; padding: 4px; }
     .nav-item span { display: none; }
+    .nav-item[data-page="more"] { margin-top: 0; margin-bottom: 0; }
     .app-content { order: 2; flex-grow: 1; }
 }
 
 /* --- STILURILE PENTRU ELEMENTELE DIN CONȚINUT --- */
-/* MODIFICARE: .home-view nu mai are nevoie de fundal propriu */
-.home-view {
-    display: flex; 
-    flex-direction: column;
-    align-items: center; 
-    gap: 15px;
-    width: 100%;
-    height: 100%;
-    justify-content: center;
-    color: #FFFFFF;
-}
+.home-view { display: flex; flex-direction: column; align-items: center; gap: 15px; width: 100%; height: 100%; justify-content: center; color: var(--gradient-text-color); }
 .tagline { font-size: 1.2rem; font-weight: 300; letter-spacing: 1.5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
 .main-heading { font-size: 2rem; font-weight: 700; margin: 0 0 30px 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
 .connect-btn, .chat-btn { display: inline-flex; align-items: center; gap: 15px; padding: 20px 50px; border: none; border-radius: 30px; background-color: var(--nav-icon-active); color: #FFFFFF; font-size: 22px; font-weight: bold; cursor: pointer; box-shadow: 0 8px 15px var(--shadow-color); transition: transform 0.2s ease; animation: pulse 2s infinite ease-in-out; }
 .connect-btn:hover, .chat-btn:hover { transform: translateY(-3px); }
 @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
-.status-text { font-size: 18px; color: #FFFFFF;}
+.status-text { font-size: 18px; color: var(--gradient-text-color);}
 .connection-icon { font-size: 60px; color: #4CAF50; margin-bottom: 20px; }
-.loader { border: 5px solid rgba(255, 255, 255, 0.3); border-top: 5px solid #FFFFFF; border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+.loader { border: 5px solid rgba(255, 255, 255, 0.3); border-top: 5px solid var(--gradient-text-color); border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin-bottom: 20px; }
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 .hidden { display: none !important; }

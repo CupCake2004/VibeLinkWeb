@@ -1,33 +1,52 @@
-/* Stiluri generale și variabile */
+/* login/style.css - Varianta cu Teme (Light/Dark) */
+
+/* === DEFINIȚII TEME (VARIABILE) === */
 :root {
+    /* -- Tema LUMINATĂ (Default) -- */
     --bg-gradient-start: #B06AB3;
     --bg-gradient-end: #4568DC;
-    --text-color: #FFF; /* Text alb pentru contrast mai bun pe fundal */
-    --card-bg-color: rgba(255, 255, 255, 0.15); /* Card semi-transparent */
-    --input-bg-color: rgba(255, 255, 255, 0.2);
-    --primary-color: #8E44AD; /* Mov asortat */
-    --shadow-color: rgba(0, 0, 0, 0.2);
-    --input-text-color: #FFF;
+    --text-color: #FFFFFF;
     --placeholder-color: rgba(255, 255, 255, 0.7);
+    --card-bg-color: rgba(255, 255, 255, 0.1);
+    --input-bg-color: rgba(255, 255, 255, 0.2);
+    --primary-color: #8E44AD;
+    --button-social-bg: #FFFFFF;
+    --button-social-text: #333333;
+    --error-bg: #FFCDD2;
+    --error-text: #D32F2F;
+    --shadow-color: rgba(0, 0, 0, 0.2);
 }
 
+body.dark-mode {
+    /* -- Tema ÎNTUNECATĂ -- */
+    --bg-gradient-start: #1A1A2E;
+    --bg-gradient-end: #2C3E50;
+    --text-color: #EAEAEA;
+    --placeholder-color: rgba(234, 234, 234, 0.6);
+    --card-bg-color: rgba(0, 0, 0, 0.2);
+    --input-bg-color: rgba(0, 0, 0, 0.3);
+    --primary-color: #B06AB3; /* Movul din tema ta dark */
+    --button-social-bg: #424242;
+    --button-social-text: #FFFFFF;
+    --error-bg: #5D2129;
+    --error-text: #FFCDD2;
+}
+
+/* Restul CSS-ului folosește acum variabile */
 body {
     font-family: 'Roboto', sans-serif;
     margin: 0;
     padding: 24px;
     box-sizing: border-box;
-    
-    /* === CORECȚIA PENTRU CENTRARE === */
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh; 
-    
+    min-height: 100vh;
     background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
     color: var(--text-color);
+    transition: background 0.3s ease;
 }
 
-/* Containerul principal */
 .auth-container {
     width: 100%;
     max-width: 400px;
@@ -52,7 +71,6 @@ h1 {
     display: none !important;
 }
 
-/* Stiluri Butoane */
 .social-btn {
     width: 85%;
     max-width: 300px;
@@ -60,8 +78,8 @@ h1 {
     margin-bottom: 15px;
     border-radius: 30px;
     border: 1px solid rgba(255, 255, 255, 0.5);
-    background-color: rgba(255, 255, 255, 0.9);
-    color: #333;
+    background-color: var(--button-social-bg);
+    color: var(--button-social-text);
     font-size: 16px;
     font-weight: bold;
     cursor: pointer;
@@ -72,16 +90,11 @@ h1 {
     box-shadow: 0 4px 8px var(--shadow-color);
     transition: all 0.2s ease;
 }
-
 .social-btn:hover {
     box-shadow: 0 6px 12px var(--shadow-color);
     transform: translateY(-2px);
 }
-
-.social-btn .icon {
-    width: 20px;
-    height: 20px;
-}
+.social-btn .icon { width: 20px; height: 20px; }
 
 .link-btn {
     background: none;
@@ -93,35 +106,13 @@ h1 {
     opacity: 0.9;
     padding: 5px;
 }
+.link-btn.small { font-size: 14px; opacity: 0.8; }
+.separator { margin: 15px 0; opacity: 0.8; }
 
-.link-btn.small {
-    font-size: 14px;
-    opacity: 0.8;
-}
+.legal-section { margin-top: 40px; }
+.legal-section hr { border: none; height: 1px; background-color: rgba(255, 255, 255, 0.3); margin-bottom: 15px; }
+.legal-link { display: block; margin: 8px 0; color: var(--text-color); font-size: 14px; }
 
-.separator {
-    margin: 15px 0;
-    opacity: 0.8;
-}
-
-/* Secțiunea legală */
-.legal-section {
-    margin-top: 40px;
-}
-.legal-section hr {
-    border: none;
-    height: 1px;
-    background-color: rgba(255, 255, 255, 0.3);
-    margin-bottom: 15px;
-}
-.legal-link {
-    display: block;
-    margin: 8px 0;
-    color: var(--text-color);
-    font-size: 14px;
-}
-
-/* Formularul de Email */
 .auth-form {
     background-color: var(--card-bg-color);
     padding: 25px;
@@ -131,17 +122,8 @@ h1 {
     border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.input-group {
-    text-align: left;
-    margin-bottom: 15px;
-}
-
-.input-group label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: 500;
-}
-
+.input-group { text-align: left; margin-bottom: 15px; }
+.input-group label { display: block; margin-bottom: 5px; font-weight: 500; }
 .input-group input {
     width: 100%;
     padding: 12px;
@@ -150,11 +132,9 @@ h1 {
     background-color: var(--input-bg-color);
     box-sizing: border-box;
     font-size: 16px;
-    color: var(--input-text-color);
+    color: var(--text-color);
 }
-.input-group input::placeholder {
-    color: var(--placeholder-color);
-}
+.input-group input::placeholder { color: var(--placeholder-color); }
 
 .submit-btn {
     width: 100%;
@@ -166,33 +146,23 @@ h1 {
     font-size: 16px;
     font-weight: bold;
     cursor: pointer;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 8px var(--shadow-color);
     transition: background-color 0.2s;
 }
+.submit-btn:hover { filter: brightness(1.15); }
 
-.submit-btn:hover {
-    background-color: #7B241C;
-}
-
-/* Mesaj de eroare */
 .error-message {
-    color: #D32F2F;
-    background-color: #FFCDD2;
+    color: var(--error-text);
+    background-color: var(--error-bg);
     padding: 12px;
     border-radius: 8px;
     margin-top: 20px;
     font-weight: 500;
     display: none;
 }
+.error-message.show { display: block; }
 
-.error-message.show {
-    display: block;
-}
-
-/* Loader */
-.loader-container {
-    padding: 20px 0;
-}
+.loader-container { padding: 20px 0; }
 .loader {
     border: 4px solid rgba(255, 255, 255, 0.3);
     border-top: 4px solid var(--text-color);
@@ -206,15 +176,10 @@ h1 {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
-/* La finalul login/style.css */
 
 @media (min-width: 768px) {
-    
     .auth-container {
-        /* Lărgim containerul pe ecrane mari */
         max-width: 500px;
-
-        /* Îi dăm un fundal și o umbră ca să iasă în evidență */
         background-color: rgba(255, 255, 255, 0.05);
         border: 1px solid rgba(255, 255, 255, 0.1);
         padding: 40px;

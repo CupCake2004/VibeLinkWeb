@@ -1,0 +1,157 @@
+/* premium/premium.style.css */
+
+/* Stiluri generale preluate din variabilele globale */
+body { 
+    font-family: 'Roboto', sans-serif; 
+    padding: 0; 
+    margin: 0;
+    background-color: var(--content-bg, #f0f2f5); 
+    color: var(--text-color, #000); 
+    min-height: 100vh; 
+    box-sizing: border-box;
+} 
+
+.premium-page-container {
+    max-width: 900px; 
+    margin: 0 auto; 
+    padding: 20px; 
+}
+
+.premium-header {
+    text-align: center;
+    padding: 30px 20px;
+    margin-bottom: 30px;
+    background: linear-gradient(135deg, var(--bg-gradient-start, #B06AB3), var(--bg-gradient-end, #4568DC));
+    color: var(--gradient-text-color, #FFF);
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.premium-icon {
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.premium-header h1 { 
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 28px;
+    font-weight: 700;
+} 
+
+.premium-header p {
+    font-size: 16px;
+    opacity: 0.9;
+    margin: 0;
+}
+
+.premium-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); /* Grid responsiv */
+    gap: 30px;
+}
+
+.plan-card {
+    background-color: var(--sidebar-bg, #FFF);
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 2px 8px var(--shadow-color, rgba(0,0,0,0.1));
+    text-align: center;
+    position: relative; /* Pentru badge */
+    overflow: hidden; /* Pentru badge */
+}
+
+.plan-card.popular {
+    border: 2px solid var(--nav-icon-active, #B06AB3); /* Bordură accentuată */
+}
+
+.popular-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background-color: var(--nav-icon-active, #B06AB3);
+    color: white;
+    padding: 5px 15px;
+    font-size: 12px;
+    font-weight: bold;
+    border-bottom-left-radius: 12px;
+}
+
+.plan-card h2 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    font-size: 22px;
+    color: var(--text-color, #000);
+}
+
+.price {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--nav-icon-active, #B06AB3);
+    margin-bottom: 5px;
+}
+.period {
+    font-size: 14px;
+    color: var(--text-color-light, #65676B);
+    font-weight: normal;
+}
+.savings {
+    font-size: 14px;
+    color: #4CAF50; /* Verde */
+    font-weight: 500;
+    margin-top: -10px;
+    margin-bottom: 20px;
+}
+
+.features-list {
+    list-style: none;
+    padding: 0;
+    margin: 30px 0;
+    text-align: left;
+    color: var(--text-color-light, #65676B);
+}
+
+.features-list li {
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+}
+.features-list i {
+    color: #4CAF50; /* Verde pentru checkmark */
+    margin-right: 10px;
+}
+
+.subscribe-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--button-icon-bg, #e4e6eb);
+    color: var(--text-color, #000);
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.subscribe-btn:hover {
+    filter: brightness(0.95);
+}
+
+.popular-btn {
+    background-color: var(--nav-icon-active, #B06AB3);
+    color: white;
+}
+.popular-btn:hover {
+    filter: brightness(1.1);
+}
+
+.back-link { 
+    display: block; /* Ocupă toată lățimea */
+    text-align: center; /* Centrează textul */
+    margin-top: 40px;
+    color: var(--nav-icon-active, #B06AB3); 
+    text-decoration: none;
+    font-weight: bold;
+} 
+.back-link:hover { text-decoration: underline; }

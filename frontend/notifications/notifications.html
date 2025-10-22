@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notificări - VibeLink</title>
+    <link rel="stylesheet" href="notifications.style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Container principal care simulează panoul -->
+    <div class="notifications-panel"> 
+        <header class="panel-header">
+            <h1>Notificări</h1>
+            <button class="filter-link">Filtrează</button> 
+        </header>
+
+        <main class="notifications-content">
+            <!-- Grup de notificări -->
+            <h2 class="time-group">Săptămâna aceasta</h2>
+            
+            <div class="notification-item">
+                <img src="https://placehold.co/40x40/B06AB3/FFFFFF?text=U1" alt="Avatar" class="avatar">
+                <div class="notification-text">
+                    <p><strong>Utilizator123</strong> a început să te urmărească.</p> 
+                    <span class="timestamp">Sep 04</span>
+                </div>
+                <button class="action-button">Urmărește</button>
+            </div>
+
+            <div class="notification-item">
+                 <img src="https://placehold.co/40x40/4568DC/FFFFFF?text=U2" alt="Avatar" class="avatar">
+                <div class="notification-text">
+                    <p><strong>AltUser</strong> ți-a apreciat postarea.</p>
+                    <span class="timestamp">Sep 03</span>
+                </div>
+                <!-- Fără buton de acțiune aici -->
+            </div>
+            
+             <h2 class="time-group">Luna aceasta</h2>
+
+             <div class="notification-item">
+                 <img src="https://placehold.co/40x40/FFA07A/FFFFFF?text=A" alt="Avatar" class="avatar">
+                <div class="notification-text">
+                    <p><strong>Admin</strong>: Bun venit pe VibeLink!</p>
+                    <span class="timestamp">Aug 28</span>
+                </div>
+            </div>
+
+            <!-- Placeholder dacă nu există notificări -->
+            <!-- 
+            <p class="placeholder-text">Nu ai notificări noi.</p>
+            -->
+        </main>
+        
+        <!-- Link-ul înapoi poate fi scos dacă vrem să arate strict ca un panou -->
+         <a href="../app/app.html" class="back-link">← Înapoi la Acasă</a> 
+    </div>
+
+    <script type="module" src="notifications.script.js"></script>
+</body>
+</html>
