@@ -1,0 +1,159 @@
+/* accessibility.style.css */
+/* Actualizat să folosească Variabilele Globale */
+
+.acc-header {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.acc-desc {
+    font-size: 14px;
+    color: var(--text-color-light); /* Variabilă */
+    margin-top: 5px;
+}
+
+.acc-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* Cardurile Setărilor */
+.acc-card {
+    background-color: var(--card-bg); /* Variabilă (Sticlă) */
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 5px var(--shadow-color);
+    
+    /* Tranziție fină pentru când se schimbă tema */
+    transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.2s;
+    
+    backdrop-filter: blur(10px);
+}
+
+.acc-card:hover {
+    border-color: var(--nav-icon-active); /* Efect vizual la hover */
+}
+
+.acc-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.acc-col {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.acc-row-header {
+    display: flex;
+    align-items: center;
+}
+
+/* Iconița din stânga */
+.acc-icon-wrapper {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--nav-hover-bg); /* Variabilă */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+}
+
+.acc-icon-wrapper i {
+    font-size: 20px;
+    color: var(--nav-icon-active); /* Variabilă */
+}
+
+.acc-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.acc-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-color); /* Variabilă */
+}
+
+.acc-subtitle {
+    font-size: 12px;
+    color: var(--text-color-light); /* Variabilă */
+    margin-top: 2px;
+}
+
+/* Slider Customizat */
+.slider-container {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding-top: 10px;
+}
+
+.range-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: var(--button-icon-bg); /* Variabilă */
+    border-radius: 5px;
+    outline: none;
+    cursor: pointer;
+}
+
+.range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--nav-icon-active); /* Variabilă */
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    transition: transform 0.1s;
+}
+
+.range-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+.slider-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--nav-icon-active);
+    min-width: 50px;
+    text-align: right;
+}
+
+/* Switch (Toggle) */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+    position: absolute; cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: .4s; border-radius: 34px;
+}
+.slider:before {
+    position: absolute; content: "";
+    height: 20px; width: 20px; left: 2px; bottom: 2px;
+    background-color: white; transition: .4s; border-radius: 50%;
+}
+input:checked + .slider {
+    background-color: var(--nav-icon-active); /* Variabilă */
+}
+input:checked + .slider:before {
+    transform: translateX(20px);
+}

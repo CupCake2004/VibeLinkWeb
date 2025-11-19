@@ -3,130 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <title>Profil - VibeLink</title>
-    <link rel="stylesheet" href="profil.style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="profil.style.css"> 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1.css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Pacifico&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="profile-container">
-        <header class="profile-header">
-            <img src="https://placehold.co/120x120/B06AB3/FFFFFF?text=VL" alt="Avatar" class="avatar">
-            <h2 id="profile-username">Nume Utilizator</h2>
-            <p id="profile-email">email@exemplu.com</p>
-        </header>
+    
+    <div class="profile-card-container"> 
 
-        <div class="settings-list">
-
-            <!-- Setări Avansate -->
-            <h3 class="section-header">Setări Avansate</h3>
-            <div class="settings-card">
-                <a href="#" class="setting-item" data-target-page="advanced_settings">
-                    <i class="fa-solid fa-sliders"></i>
-                    <span>Setări Avansate</span>
-                    <i class="fa-solid fa-chevron-right"></i>
-                </a>
-            </div>
-
-            <!-- Cont -->
-            <h3 class="section-header">Cont</h3>
-            <div class="settings-card">
-                 <div class="setting-item switch-item">
-                     <i class="fa-solid fa-eye"></i>
-                     <!-- AM SCOS SUBTITLUL DE AICI -->
-                     <span>Vizibilitate Profil</span>
-                     <label class="switch">
-                         <input type="checkbox" id="profile-visibility-toggle" checked>
-                         <span class="slider round"></span>
-                     </label>
-                 </div>
-            </div>
-
-            <!-- Preferințe & Experiență -->
-            <h3 class="section-header">Preferințe & Experiență</h3>
-            <div class="settings-card">
-                <a href="#" class="setting-item" data-target-page="notifications_settings"><i class="fa-solid fa-bell"></i><span>Notificări</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="emotions"><i class="fa-solid fa-face-smile-beam"></i><span>Alege Emoții Preferate</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="country_region"><i class="fa-solid fa-globe"></i><span>Regiune</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="time_management"><i class="fa-solid fa-clock"></i><span>Managementul Timpului</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="language"><i class="fa-solid fa-language"></i><span>Limbă</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="currency"><i class="fa-solid fa-coins"></i><span>Monedă</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="explicit_content"><i class="fa-solid fa-eye-slash"></i><span>Filtru Conținut Explicit</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="active_status"><i class="fa-solid fa-circle-dot"></i><span>Status Activ</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="avatar_settings"><i class="fa-solid fa-user-astronaut"></i><span>Avatar</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                 <a href="#" class="setting-item" data-target-page="accessibility"><i class="fa-solid fa-universal-access"></i><span>Accesibilitate</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                 <a href="#" class="setting-item" data-target-page="saved_content"><i class="fa-solid fa-bookmark"></i><span>Conținut Salvat</span><i class="fa-solid fa-chevron-right"></i></a>
-            </div>
-
-            <!-- Securitate & Confidențialitate -->
-            <h3 class="section-header">Securitate & Confidențialitate</h3>
-            <div class="settings-card">
-                 <a href="#" class="setting-item" data-target-page="identity_disclosure"><i class="fa-solid fa-id-card"></i><span>Dezvăluire Identitate</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                 <a href="#" class="setting-item" data-target-page="account_security"><i class="fa-solid fa-shield-halved"></i><span>Securitate Cont</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="../privacy/privacy.html" class="setting-item" data-target-page="privacy_policy"><i class="fa-solid fa-user-secret"></i><span>Politica de Confidențialitate</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="../terms/terms.html" class="setting-item" data-target-page="terms"><i class="fa-solid fa-file-contract"></i><span>Termeni și Condiții</span><i class="fa-solid fa-chevron-right"></i></a>
-                 <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="app_permissions"><i class="fa-solid fa-list-check"></i><span>Permisiuni Aplicație</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                 <a href="#" class="setting-item" data-target-page="security_center"><i class="fa-solid fa-shield-virus"></i><span>Centrul de Siguranță</span><i class="fa-solid fa-chevron-right"></i></a>
-                 <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="blocked_users"><i class="fa-solid fa-user-slash"></i><span>Utilizatori Blocați</span><i class="fa-solid fa-chevron-right"></i></a>
-            </div>
-
-             <!-- Date & Siguranță -->
-            <h3 class="section-header">Date & Siguranță</h3>
-            <div class="settings-card">
-                <a href="#" class="setting-item" data-target-page="data_export"><i class="fa-solid fa-cloud-arrow-down"></i><span>Descarcă Datele Personale</span><i class="fa-solid fa-chevron-right"></i></a>
-            </div>
-
-            <!-- Despre & Suport -->
-            <h3 class="section-header">Despre & Suport</h3>
-            <div class="settings-card">
-                 <!-- STRUCTURĂ MODIFICATĂ PENTRU VERSIUNE -->
-                 <div class="setting-item" data-target-page="about">
-                    <i class="fa-solid fa-info-circle"></i>
-                    <span>Despre Aplicație</span>
-                    <span class="app-version">1.0.0</span> <!-- Versiunea e la final acum -->
-                 </div>
-                 <div class="divider"></div>
-                 <a href="#" class="setting-item" data-target-page="share"><i class="fa-solid fa-share-nodes"></i><span>Distribuie Aplicația</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="app_updates"><i class="fa-solid fa-arrows-rotate"></i><span>Actualizări Aplicație</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="report_problem"><i class="fa-solid fa-bug"></i><span>Raportează o Problemă</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                 <a href="#" class="setting-item" data-target-page="help_contact"><i class="fa-solid fa-headset"></i><span>Ajutor</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                 <a href="#" class="setting-item" data-target-page="faq"><i class="fa-solid fa-circle-question"></i><span>FAQ</span><i class="fa-solid fa-chevron-right"></i></a>
-                 <div class="divider"></div>
-                <a href="#" class="setting-item" data-target-page="activity_log"><i class="fa-solid fa-list-ul"></i><span>Jurnal Activitate</span><i class="fa-solid fa-chevron-right"></i></a>
-            </div>
-
-            <!-- Management Cont -->
-            <h3 class="section-header">Management Cont</h3>
-            <div class="settings-card">
-                <a href="#" class="setting-item" data-target-page="add_account"><i class="fa-solid fa-user-plus"></i><span>Adaugă Cont</span><i class="fa-solid fa-chevron-right"></i></a>
-                <div class="divider"></div>
-                <a href="#" id="logout-btn" class="setting-item destructive"><i class="fa-solid fa-right-from-bracket"></i><span>Deconectare</span></a>
-                <div class="divider"></div>
-                 <a href="#" class="setting-item destructive" data-target-page="delete_account"><i class="fa-solid fa-trash-can"></i><span>Șterge Cont</span><i class="fa-solid fa-chevron-right"></i></a>
+        
+        <div class="card-header">
+            <span class="card-logo">VibeLink</span> 
+            <div class="card-header-icons">
+                
             </div>
         </div>
-        <div style="height: 50px;"></div>
-    </div>
+
+        
+        <div class="profile-content-area">
+            <img src="https://placehold.co/150x150/B06AB3/FFFFFF?text=VL" alt="Avatar" class="profile-avatar-main">
+            <h2 id="profile-username-main">andra.stefan</h2>
+            <p id="profile-handle-main">@andra_s</p>
+            <p id="profile-bio-main">Creator. Explorer. Connecting through music & art.<br>Bucharest.</p>
+            
+            
+            <button id="go-to-settings-btn" class="edit-profile-button-main">
+                <i class="fa-solid fa-pencil"></i> Editează profilul
+            </button>
+        </div>
+        
+         
+
+    </div> 
+
     
+    <a href="../app/app.html" class="back-link-outside">← Înapoi la Acasă</a>
+
     <script type="module" src="profil.script.js"></script> 
 </body>
 </html>
-

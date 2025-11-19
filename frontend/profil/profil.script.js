@@ -1,18 +1,4 @@
-console.log("SCRIPT-UL PENTRU PROFIL S-A ÎNCĂRCAT CORECT!");
+console.log("Script-ul (gol) pentru conținutul profilului s-a încărcat.");
 
-// Aici va veni logica specifică paginii de profil:
-// - Preluarea datelor utilizatorului din Firestore
-// - Logica pentru butoanele de setări
-// - Funcția de Deconectare (Logout)
-
-// Adăugăm un mic test să vedem că funcționează
-document.addEventListener('DOMContentLoaded', () => {
-    const logoutButton = document.getElementById('logout-btn');
-    if (logoutButton) {
-        logoutButton.addEventListener('click', (event) => {
-            event.preventDefault(); // Oprește link-ul din a naviga
-            alert("Butonul de Deconectare a fost apăsat! Scriptul funcționează!");
-            // Aici va veni logica reală de la Firebase pentru signOut
-        });
-    }
-});
+// Aici vei adăuga DOAR logica specifică elementelor DIN INTERIORUL profil-content.html
+// de exemplu, încărcarea dinamică a numelui, bio, postărilor, logica tab-urilor etc.

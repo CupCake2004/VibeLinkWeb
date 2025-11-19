@@ -1,0 +1,99 @@
+/* frontend/themes/global_theme.style.css */
+/* DEFINIȚII DE CULOARE (Sursa Adevărului) */
+
+/* =========================================
+   1. TEMA DEFAULT (LIGHT MODE)
+   inspirat din Flutter: _lightGradientColors
+   ========================================= */
+:root {
+    /* --- Gradient Fundal (Albastru -> Roz) --- */
+    --bg-gradient-start: #4568DC; 
+    --bg-gradient-end: #B06AB3;   
+
+    /* --- Fundaluri Elemente (Tip Sticlă / Glass) --- */
+    /* Flutter folosește alb cu transparență pentru carduri pe fundal gradient */
+    --header-bg: rgba(255, 255, 255, 0.85);
+    --sidebar-bg: rgba(255, 255, 255, 0.85);
+    --card-bg: rgba(255, 255, 255, 0.9);
+    
+    /* Fundal transparent pentru zonele care trebuie să arate gradientul */
+    --content-bg: transparent; 
+    
+    /* Input-uri (Căsuțe de text) */
+    --input-bg: #f0f2f5; 
+    
+    /* --- Text --- */
+    --text-color: #000000;
+    --text-color-light: #65676B; /* Gri Facebook style */
+    --text-on-active: #FFFFFF;   /* Text alb pe butoane active */
+    
+    /* --- Accente & Navigare --- */
+    --nav-icon-active: #4568DC;       /* Albastrul principal */
+    --nav-hover-bg: rgba(69, 104, 220, 0.1); /* Albastru foarte pal */
+    --button-icon-bg: #e4e6eb;
+    
+    /* --- Diverse --- */
+    --border-color: rgba(0, 0, 0, 0.1);
+    --shadow-color: rgba(0, 0, 0, 0.1);
+    
+    /* --- Dimensiuni Globale --- */
+    --header-height: 60px;
+    --sidebar-width: 260px;
+}
+
+/* =========================================
+   2. TEMA DARK MODE (Întunecat)
+   inspirat din Flutter: _darkGradientColors
+   ========================================= */
+[data-theme="dark"] {
+    /* --- Gradient Fundal (Navy -> Dark Grey Blue) --- */
+    --bg-gradient-start: #1A1A2E; 
+    --bg-gradient-end: #2C3E50;
+
+    /* --- Fundaluri Elemente (Dark Glass) --- */
+    /* Folosim nuanțe închise cu transparență */
+    --header-bg: rgba(30, 30, 46, 0.9); 
+    --sidebar-bg: rgba(30, 30, 46, 0.9); 
+    --card-bg: rgba(44, 62, 80, 0.8); /* Bazat pe culoarea #2C3E50 */
+    
+    --content-bg: transparent;
+    
+    /* Input-uri mai închise */
+    --input-bg: rgba(0, 0, 0, 0.3);
+    
+    /* --- Text --- */
+    --text-color: #E4E6EB;       /* Alb spre gri (Eye comfort) */
+    --text-color-light: #B0B3B8; /* Gri mediu */
+    --text-on-active: #FFFFFF;
+    
+    /* --- Accente --- */
+    /* Flutter: primaryColor în Dark Mode este un Mov Deschis (#E0C3FC) */
+    --nav-icon-active: #E0C3FC; 
+    --nav-hover-bg: rgba(224, 195, 252, 0.15);
+    --button-icon-bg: rgba(255, 255, 255, 0.1);
+    
+    /* --- Diverse --- */
+    --border-color: rgba(255, 255, 255, 0.1);
+    --shadow-color: rgba(0, 0, 0, 0.4);
+}
+
+/* =========================================
+   3. APLICAREA GLOBALĂ (Pe Body)
+   ========================================= */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Roboto', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+
+    /* AICI SE APLICĂ GRADIENTUL PRINCIPAL */
+    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+    background-attachment: fixed; /* Rămâne fix când dai scroll */
+    
+    /* Aplicăm culoarea textului */
+    color: var(--text-color);
+    
+    /* Tranziție fină de 0.3s pentru toate culorile când schimbi tema */
+    transition: background 0.3s ease, color 0.3s ease;
+}

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setări - VibeLink</title>
+    
+    <link rel="stylesheet" href="../themes/global_theme.style.css">
+
+    <link rel="stylesheet" href="settings.style.css">
+    
+    <link rel="stylesheet" href="../advanced_settings/advanced_settings.style.css">
+    <link rel="stylesheet" href="../accessibility/accessibility.style.css"> 
+    <link rel="stylesheet" href="../notifications/notifications.style.css">
+    <link rel="stylesheet" href="../preferred_emotions/preferred_emotions.style.css">
+    <link rel="stylesheet" href="../country_region/country_region.style.css">
+    <link rel="stylesheet" href="../time_management/time_management.style.css">
+    <link rel="stylesheet" href="../language/language.style.css">
+    <link rel="stylesheet" href="../currency/currency.style.css">
+    <link rel="stylesheet" href="../explicit_content/explicit_content.style.css">
+    <link rel="stylesheet" href="../active_status/active_status.style.css">
+    <link rel="stylesheet" href="../avatar/avatar.style.css">
+    <link rel="stylesheet" href="../saved_content/saved_content.style.css">
+    <link rel="stylesheet" href="../account_security/account_security.style.css">
+    <link rel="stylesheet" href="../privacy_policy/privacy_policy.style.css">
+    <link rel="stylesheet" href="../terms_conditions/terms_conditions.style.css">
+    <link rel="stylesheet" href="../app_permissions/app_permissions.style.css">
+    <link rel="stylesheet" href="../safety_center/safety_center.style.css">
+    <link rel="stylesheet" href="../blocked_users/blocked_users.style.css">
+    <link rel="stylesheet" href="../download_data/download_data.style.css">
+    <link rel="stylesheet" href="../about_app/about_app.style.css">
+    <link rel="stylesheet" href="../share_app/share_app.style.css">
+    <link rel="stylesheet" href="../app_updates/app_updates.style.css">
+    <link rel="stylesheet" href="../report_issue/report_issue.style.css">
+    <link rel="stylesheet" href="../help/help.style.css">
+    <link rel="stylesheet" href="../faq/faq.style.css">
+    <link rel="stylesheet" href="../activity_log/activity_log.style.css">
+    <link rel="stylesheet" href="../add_account/add_account.style.css">
+    <link rel="stylesheet" href="../sign_out/sign_out.style.css">
+    <link rel="stylesheet" href="../delete_account/delete_account.style.css">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="full-page-wrapper">
+        
+        <nav class="global-sidebar">
+            <h1 class="global-logo">VibeLink</h1>
+            <a href="../app/app.html" class="global-nav-item"><i class="fa-solid fa-house"></i><span>Acasă</span></a>
+            <a href="../app/app.html" class="global-nav-item"><i class="fa-solid fa-search"></i><span>Caută</span></a>
+            <a href="../app/app.html" class="global-nav-item"><i class="fa-solid fa-chart-line"></i><span>Analiză</span></a>
+            <a href="../app/app.html" class="global-nav-item"><i class="fa-solid fa-gem"></i><span>Premium</span></a>
+            <a href="../app/app.html#profil" class="global-nav-item active"><i class="fa-solid fa-user"></i><span>Profil</span></a>
+            <a href="../app/app.html" class="global-nav-item"><i class="fa-solid fa-trophy"></i><span>Achievements</span></a>
+            <a href="../app/app.html" class="global-nav-item"><i class="fa-solid fa-bell"></i><span>Notificări</span></a>
+            <div class="global-nav-item more-btn"><i class="fa-solid fa-bars"></i><span>Mai multe</span></div>
+        </nav>
+
+        <div class="settings-area">
+            
+            <div class="settings-sidebar">
+                <h2 class="settings-title">Settings</h2>
+
+                <div class="meta-box" onclick="switchTab(event, 'advanced_settings'); loadDynamicContent('advanced_settings');">
+                    <i class="fa-solid fa-sliders" style="font-size: 24px;"></i>
+                    <div class="meta-text">
+                        <strong>Advanced Settings</strong>
+                        <p>Gestionează configurațiile complexe.</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+
+                <nav class="settings-nav">
+                    <div class="nav-group-title">Account</div>
+                    <a href="#" class="settings-nav-item active" onclick="switchTab(event, 'edit-profile')">
+                        <i class="fa-solid fa-user-pen"></i> <span>Edit Profile</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'visibility')">
+                        <i class="fa-solid fa-eye"></i> <span>Profile Visibility</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'active_status'); loadDynamicContent('active_status');">
+                        <i class="fa-solid fa-circle-dot"></i> <span>Active Status</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'avatar'); loadDynamicContent('avatar');">
+                        <i class="fa-regular fa-id-badge"></i> <span>Avatar</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'saved_content'); loadDynamicContent('saved_content');">
+                        <i class="fa-regular fa-bookmark"></i> <span>Saved Content</span>
+                    </a>
+
+                    <div class="nav-group-title">Preferences</div>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'notifications'); loadDynamicContent('notifications');">
+                        <i class="fa-solid fa-bell"></i> <span>Notifications</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'preferred_emotions'); loadDynamicContent('preferred_emotions');">
+                        <i class="fa-regular fa-face-smile"></i> <span>Preferred Emotions</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'country_region'); loadDynamicContent('country_region');">
+                        <i class="fa-solid fa-globe"></i> <span>Country & Region</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'time_management'); loadDynamicContent('time_management');">
+                        <i class="fa-regular fa-clock"></i> <span>Manage Time</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'language'); loadDynamicContent('language');">
+                        <i class="fa-solid fa-language"></i> <span>Language</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'currency'); loadDynamicContent('currency');">
+                        <i class="fa-solid fa-coins"></i> <span>Currency</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'explicit_content'); loadDynamicContent('explicit_content');">
+                        <i class="fa-solid fa-ban"></i> <span>Explicit Content Filter</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'accessibility'); loadDynamicContent('accessibility');">
+                        <i class="fa-solid fa-universal-access"></i> <span>Accessibility</span>
+                    </a>
+
+                    <div class="nav-group-title">Security & Privacy</div>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'account_security'); loadDynamicContent('account_security');">
+                        <i class="fa-solid fa-shield-halved"></i> <span>Account Security</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'privacy_policy'); loadDynamicContent('privacy_policy');">
+                        <i class="fa-solid fa-file-shield"></i> <span>Privacy Policy</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'terms_conditions'); loadDynamicContent('terms_conditions');">
+                        <i class="fa-solid fa-file-contract"></i> <span>Terms & Conditions</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_permissions'); loadDynamicContent('app_permissions');">
+                        <i class="fa-solid fa-mobile-screen-button"></i> <span>App Permissions</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'safety_center'); loadDynamicContent('safety_center');">
+                        <i class="fa-solid fa-user-shield"></i> <span>Safety Center</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'blocked_users'); loadDynamicContent('blocked_users');">
+                        <i class="fa-solid fa-user-slash"></i> <span>Blocked Users</span>
+                    </a>
+
+                    <div class="nav-group-title">Data Safety</div>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'download_data'); loadDynamicContent('download_data');">
+                        <i class="fa-solid fa-cloud-arrow-down"></i> <span>Download Personal Data</span>
+                    </a>
+
+                    <div class="nav-group-title">About & Support</div>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'about_app'); loadDynamicContent('about_app');">
+                        <i class="fa-solid fa-circle-info"></i> <span>About App</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'share_app'); loadDynamicContent('share_app');">
+                        <i class="fa-solid fa-share-nodes"></i> <span>Share App</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_updates'); loadDynamicContent('app_updates');">
+                        <i class="fa-solid fa-rotate"></i> <span>App Updates</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'report_issue'); loadDynamicContent('report_issue');">
+                        <i class="fa-solid fa-bug"></i> <span>Report Technical Issue</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'help'); loadDynamicContent('help');">
+                        <i class="fa-regular fa-circle-question"></i> <span>Help</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'faq'); loadDynamicContent('faq');">
+                        <i class="fa-regular fa-comments"></i> <span>FAQ</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'activity_log'); loadDynamicContent('activity_log');">
+                        <i class="fa-solid fa-clock-rotate-left"></i> <span>Activity Log</span>
+                    </a>
+
+                    <div class="nav-group-title">Account Management</div>
+                    <a href="#" class="settings-nav-item" onclick="switchTab(event, 'add_account'); loadDynamicContent('add_account');">
+                        <i class="fa-solid fa-user-plus"></i> <span>Add Account</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" style="color: #ff4444;" onclick="switchTab(event, 'sign_out'); loadDynamicContent('sign_out');">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span>Sign Out</span>
+                    </a>
+                    <a href="#" class="settings-nav-item" style="color: #ff4444;" onclick="switchTab(event, 'delete_account'); loadDynamicContent('delete_account');">
+                        <i class="fa-solid fa-trash-can"></i> <span>Delete Account</span>
+                    </a>
+                    
+                    <div style="height: 80px;"></div>
+                </nav>
+            </div>
+
+            <div class="settings-content">
+                
+                <div id="edit-profile" class="tab-content active">
+                    <h2 class="content-title">Edit profile</h2>
+                    <div class="edit-photo-section">
+                        <div class="photo-wrapper">
+                            <img src="https://placehold.co/60x60/B06AB3/FFFFFF?text=VL" class="edit-avatar">
+                            <div class="user-info">
+                                <span class="username-bold">nume.utilizator</span>
+                                <span class="fullname-light">Nume Complet</span>
+                            </div>
+                        </div>
+                        <button class="change-photo-btn">Change photo</button>
+                    </div>
+                    <div class="edit-form">
+                        <div class="form-group">
+                            <label>Website</label>
+                            <div class="input-wrapper disabled">
+                                <input type="text" placeholder="Website" disabled value="Editing your links is only available on mobile">
+                            </div>
+                        </div>
+                        <button class="submit-btn">Submit</button>
+                    </div>
+                </div>
+
+                <div id="advanced_settings" class="tab-content" style="display:none;"></div>
+                <div id="notifications" class="tab-content" style="display:none;"></div>
+                <div id="preferred_emotions" class="tab-content" style="display:none;"></div>
+                <div id="country_region" class="tab-content" style="display:none;"></div>
+                <div id="time_management" class="tab-content" style="display:none;"></div>
+                <div id="language" class="tab-content" style="display:none;"></div>
+                <div id="currency" class="tab-content" style="display:none;"></div>
+                <div id="explicit_content" class="tab-content" style="display:none;"></div>
+                <div id="active_status" class="tab-content" style="display:none;"></div>
+                <div id="avatar" class="tab-content" style="display:none;"></div>
+                <div id="accessibility" class="tab-content" style="display:none;"></div>
+                <div id="saved_content" class="tab-content" style="display:none;"></div>
+                <div id="account_security" class="tab-content" style="display:none;"></div>
+                <div id="privacy_policy" class="tab-content" style="display:none;"></div>
+                <div id="terms_conditions" class="tab-content" style="display:none;"></div>
+                <div id="app_permissions" class="tab-content" style="display:none;"></div>
+                <div id="safety_center" class="tab-content" style="display:none;"></div>
+                <div id="blocked_users" class="tab-content" style="display:none;"></div>
+                <div id="download_data" class="tab-content" style="display:none;"></div>
+                <div id="about_app" class="tab-content" style="display:none;"></div>
+                <div id="share_app" class="tab-content" style="display:none;"></div>
+                <div id="app_updates" class="tab-content" style="display:none;"></div>
+                <div id="report_issue" class="tab-content" style="display:none;"></div>
+                <div id="help" class="tab-content" style="display:none;"></div>
+                <div id="faq" class="tab-content" style="display:none;"></div>
+                <div id="activity_log" class="tab-content" style="display:none;"></div>
+                <div id="add_account" class="tab-content" style="display:none;"></div>
+                <div id="sign_out" class="tab-content" style="display:none;"></div>
+                <div id="delete_account" class="tab-content" style="display:none;"></div>
+
+                <div id="visibility" class="tab-content" style="display:none;">
+                    <h2 class="content-title">Profile Visibility</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../themes/theme_manager.script.js"></script> <script src="settings.script.js"></script>                 </body>
+</html>
