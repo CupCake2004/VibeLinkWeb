@@ -1,0 +1,157 @@
+/* frontend/currency/currency.style.css */
+/* DESIGN: IDENTIC CU LANGUAGE (Carduri Colorate + Centrat 500px) */
+
+.currency-content-wrapper {
+    /* AICI E FIX-UL: 500px ca la Limbă */
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 20px 10px;
+}
+
+/* Header */
+.currency-header-section {
+    margin-bottom: 20px;
+    text-align: center;
+    padding: 0 10px;
+}
+
+.currency-section-title {
+    font-size: 15px; 
+    font-weight: 700; 
+    color: var(--text-color-subtitle);
+    text-transform: uppercase; 
+    margin-top: 10px;
+}
+
+.currency-description {
+    font-size: 13px; 
+    color: var(--text-color-subtitle); 
+    margin-bottom: 20px;
+    line-height: 1.4;
+}
+
+/* Search Bar */
+.currency-search-container {
+    margin-bottom: 20px;
+    padding: 0 10px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.search-input-box {
+    background-color: var(--card-bg);
+    border-radius: 12px;
+    padding: 10px 15px;
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border-color);
+    backdrop-filter: blur(5px);
+}
+
+.search-icon {
+    color: var(--text-color-subtitle);
+    margin-right: 10px;
+    font-size: 16px;
+}
+
+.search-input-box input {
+    border: none;
+    background: transparent;
+    outline: none;
+    width: 100%;
+    font-size: 15px;
+    color: var(--text-color-card);
+}
+
+/* LISTA */
+.currency-list-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 10px 60px 10px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* CARD INDIVIDUAL (Style Card, nu Flat) */
+.currency-item {
+    background-color: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    padding: 16px 20px;
+    
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    
+    cursor: pointer;
+    backdrop-filter: blur(5px);
+    transition: transform 0.1s ease, border-color 0.2s;
+    color: var(--text-color-card);
+}
+
+.currency-item:hover {
+    filter: brightness(0.95);
+    transform: scale(1.01);
+}
+.currency-item:active {
+    transform: scale(0.98);
+}
+
+/* Selectat */
+.currency-item.selected {
+    border: 2px solid var(--nav-icon-active);
+}
+.currency-item.selected .currency-name {
+    font-weight: 700;
+    color: var(--nav-icon-active);
+}
+
+/* Text */
+.currency-text-group {
+    display: flex;
+    flex-direction: column;
+}
+.currency-name {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-color-card);
+}
+.currency-code {
+    font-size: 13px;
+    color: var(--text-color-subtitle);
+    margin-top: 3px;
+}
+
+/* Bifa (Cerc Dreapta) */
+.check-container {
+    padding-left: 15px;
+}
+
+.radio-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--text-color-subtitle);
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.currency-item.selected .radio-circle {
+    border-color: var(--nav-icon-active);
+    background-color: var(--nav-icon-active);
+}
+
+.radio-circle i {
+    color: #FFF;
+    font-size: 14px;
+    display: none;
+}
+
+.currency-item.selected .radio-circle i {
+    display: block;
+}

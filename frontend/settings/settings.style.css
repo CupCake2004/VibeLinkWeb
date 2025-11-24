@@ -1,292 +1,188 @@
 /* frontend/settings/settings.style.css */
-/* DEFAULT: LIGHT MODE (LUMINOS) - Gradient Albastru -> Roz */
-/* STRUCTURA: Transparentă (Sticlă) */
+/* FINAL FIX: Slider vizibil pe Dark Mode */
 
 /* =========================================
-   1. VARIABILE DE CULOARE
+   1. VARIABILE
    ========================================= */
 
-/* ☀️ TEMA LIGHT (Aceasta este DEFAULT) */
+/* ☀️ TEMA LIGHT */
 :root {
-    /* Gradientul VibeLink Light (Albastru -> Roz) */
+    --app-contrast: 100%;
     --bg-gradient-start: #4568DC; 
-    --bg-gradient-end: #B06AB3;   
-
-    /* Fundaluri (Sticlă Albă) */
-    --sidebar-bg: rgba(255, 255, 255, 0.85);
+    --bg-gradient-end: #B06AB3;
+    --card-bg: rgba(255, 255, 255, 0.4); 
+    --sidebar-bg: rgba(255, 255, 255, 0.15); 
     --content-bg: transparent; 
-    --card-bg: rgba(255, 255, 255, 0.9);
-    --input-bg: #f0f2f5;
-    
-    /* Text */
-    --text-color: #000000;
-    --text-color-light: #444444;
-    --text-on-active: #FFFFFF;
-    
-    /* Elemente Active */
-    --nav-icon-active: #4568DC;       
+    --text-color: #FFFFFF; 
+    --text-color-card: #000000; 
+    --text-color-subtitle: #666666;
+    --nav-icon-active: #4568DC; 
     --nav-hover-bg: rgba(255, 255, 255, 0.2);
-    --button-icon-bg: rgba(255, 255, 255, 0.3);
+    --button-icon-bg: #e4e6eb; 
     
-    /* Diverse */
-    --border-color: rgba(0, 0, 0, 0.1);
+    /* --- FIX: Culoare Slider pe Light (Gri Întunecat) --- */
+    --slider-track-bg: rgba(0, 0, 0, 0.15);
+
+    --border-color: rgba(255, 255, 255, 0.2);
     --shadow-color: rgba(0, 0, 0, 0.1);
-    
+    --input-bg: #f0f2f5;
     --sidebar-width: 260px;
-    --header-height: 60px;
 }
 
-/* 🌙 TEMA DARK (Se activează doar la buton) */
+/* 🌙 TEMA DARK */
 [data-theme="dark"] {
-    /* Gradient Dark (Navy -> Grey) */
     --bg-gradient-start: #1A1A2E; 
     --bg-gradient-end: #2C3E50;
-
-    /* Fundaluri Dark (Sticlă închisă) */
-    --sidebar-bg: rgba(30, 30, 46, 0.95); 
-    --card-bg: rgba(44, 62, 80, 0.9); 
-    --input-bg: rgba(0, 0, 0, 0.3);
-    
-    /* Text */
-    --text-color: #E4E6EB;       
-    --text-color-light: #B0B3B8; 
-    
-    /* Accente */
-    --nav-icon-active: #E0C3FC; 
+    --card-bg: #2C3E50;
+    --sidebar-bg: rgba(0, 0, 0, 0.3);
+    --text-color: #E4E6EB;
+    --text-color-card: #FFFFFF;
+    --text-color-subtitle: #B0B3B8;
+    --nav-icon-active: #FF4081; /* Roz Aprins */
+    --icon-card-color: #FFFFFF; 
     --nav-hover-bg: rgba(255, 255, 255, 0.1);
     --button-icon-bg: rgba(255, 255, 255, 0.15);
     
-    /* Diverse */
+    /* --- FIX: Culoare Slider pe Dark (Alb Luminos) --- */
+    /* Acum se va vedea clar pe fundalul negru */
+    --slider-track-bg: rgba(255, 255, 255, 0.25);
+
     --border-color: rgba(255, 255, 255, 0.1);
-    --shadow-color: rgba(0, 0, 0, 0.4);
+    --input-bg: rgba(0, 0, 0, 0.3);
 }
 
-/* 👁️ HIGHLIGHT ACTIONS (Accesibilitate) */
+/* Contrast Ridicat */
+body.high-contrast-mode {
+    --card-bg: #FFFFFF !important;
+    --sidebar-bg: rgba(255, 255, 255, 0.95) !important;
+    --input-bg: #FFFFFF !important;
+    --border-color: #000000 !important;
+    --text-color-subtitle: #000000 !important;
+    --shadow-color: rgba(0,0,0,0.4) !important;
+    --slider-track-bg: #000000 !important; /* Slider negru solid */
+}
+[data-theme="dark"] body.high-contrast-mode {
+    --card-bg: #000000 !important;
+    --sidebar-bg: #121212 !important;
+    --input-bg: #333333 !important;
+    --border-color: #FFFFFF !important;
+    --text-color-card: #FFFFFF !important;
+    --slider-track-bg: #FFFFFF !important; /* Slider alb solid */
+}
+
+body.highlight-mode .acc-card,
 body.highlight-mode button,
-body.highlight-mode a,
-body.highlight-mode input,
 body.highlight-mode .switch {
     outline: 3px solid #FF00FF !important;
-    box-shadow: 0 0 10px #FF00FF !important;
 }
 
 /* =========================================
-   2. STILURI GENERALE & LAYOUT
+   2. BACKGROUND & BODY
    ========================================= */
-
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-body {
+html, body {
+    height: 100%; width: 100%; overflow: hidden;
     font-family: 'Roboto', sans-serif;
-    height: 100vh;
-    overflow: hidden;
-    
-    /* AICI SE APLICĂ GRADIENTUL PE TOT ECRANUL */
+}
+
+body {
     background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
     background-attachment: fixed;
-    
     color: var(--text-color);
-    transition: background 0.3s ease, color 0.3s ease;
+    transition: background 0.3s ease;
+    filter: contrast(var(--app-contrast));
 }
 
-/* Wrapper Principal (Transparent) */
 .full-page-wrapper {
-    display: flex;
-    width: 100%;
-    height: 100vh;
-    background: transparent;
+    display: flex; width: 100%; height: 100%; background: transparent; overflow: hidden;
 }
 
 /* =========================================
-   3. COLOANA 1: SIDEBAR STÂNGA
+   3. COLOANE
    ========================================= */
 .global-sidebar {
-    width: var(--sidebar-width);
-    flex-shrink: 0;
-    
-    background-color: var(--sidebar-bg); /* Sticlă */
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    
+    width: var(--sidebar-width); min-width: var(--sidebar-width); flex-shrink: 0;
+    height: 100%; overflow-y: auto;
+    background-color: transparent; 
     border-right: 1px solid var(--border-color);
-    display: flex; flex-direction: column;
-    padding: 20px 10px;
-    z-index: 10;
-    box-shadow: 2px 0 5px var(--shadow-color);
-    transition: background-color 0.3s ease;
+    display: flex; flex-direction: column; padding: 20px 10px; z-index: 10;
+    backdrop-filter: blur(5px);
 }
 
-.global-logo {
-    font-family: 'Pacifico', cursive;
-    font-size: 28px;
-    color: var(--text-color);
-    margin-bottom: 30px; padding-left: 10px;
-}
-
-.global-nav-item {
-    display: flex; align-items: center; gap: 15px; padding: 12px;
-    border-radius: 8px; text-decoration: none;
-    color: var(--text-color);
-    font-size: 16px; font-weight: 500;
-    transition: background-color 0.2s; margin-bottom: 2px;
-}
-
+.global-logo { font-family: 'Pacifico', cursive; font-size: 28px; color: var(--text-color); margin-bottom: 30px; padding-left: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.global-nav-item { display: flex; align-items: center; gap: 15px; padding: 12px; border-radius: 12px; text-decoration: none; color: var(--text-color); font-size: 16px; font-weight: 500; transition: background-color 0.2s; margin-bottom: 2px; flex-shrink: 0; }
 .global-nav-item:hover { background-color: var(--nav-hover-bg); }
+.global-nav-item.active { background-color: rgba(255, 255, 255, 0.25); font-weight: 700; }
+.global-nav-item i { width: 25px; font-size: 20px; color: var(--text-color); text-align: center; }
+.more-btn { margin-top: auto; cursor: pointer; flex-shrink: 0; }
 
-.global-nav-item.active {
-    background-color: var(--nav-icon-active) !important;
-    color: var(--text-on-active) !important;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-}
-.global-nav-item i { color: var(--text-color-light); font-size: 20px; width: 30px; text-align: center; }
-.global-nav-item.active i { color: var(--text-on-active) !important; }
-
-.more-btn { margin-top: auto; cursor: pointer; }
-
-/* =========================================
-   4. COLOANA 2: SETTINGS MENU (Mijloc)
-   ========================================= */
-.settings-area { flex: 1; display: flex; background-color: transparent; }
-
+.settings-area { flex: 1; display: flex; height: 100%; background-color: transparent; overflow: hidden; }
 .settings-sidebar {
-    width: 320px;
-    flex-shrink: 0;
-    
-    background-color: var(--sidebar-bg); /* Sticlă */
-    backdrop-filter: blur(10px);
-    
-    border-right: 1px solid var(--border-color);
-    display: flex; flex-direction: column;
-    padding: 20px 0; overflow-y: auto;
-    transition: background-color 0.3s ease;
+    width: 320px; min-width: 320px; flex-shrink: 0; height: 100%; overflow-y: auto;
+    background-color: transparent; border-right: 1px solid var(--border-color);
+    display: flex; flex-direction: column; padding: 20px 0; backdrop-filter: blur(5px);
 }
-
-.settings-title {
-    font-size: 24px; font-weight: 700; color: var(--text-color);
-    margin-bottom: 20px; padding: 0 20px;
-}
-
-/* Card Advanced */
-.meta-box {
-    background-color: var(--nav-hover-bg);
-    margin: 0 15px 20px 15px; padding: 15px;
-    border-radius: 12px; display: flex; align-items: center;
-    cursor: pointer; border: 1px solid var(--border-color);
-    transition: transform 0.1s ease;
-}
-.meta-box:active { transform: scale(0.98); }
-.meta-box i { color: var(--nav-icon-active); }
+.settings-title { font-size: 24px; font-weight: 700; color: var(--text-color); margin-bottom: 20px; padding: 0 20px; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.meta-box { background-color: var(--nav-hover-bg); margin: 0 15px 20px 15px; padding: 15px; border-radius: 12px; display: flex; align-items: center; cursor: pointer; border: 1px solid var(--border-color); transition: transform 0.1s ease; flex-shrink: 0; }
+.meta-box i { color: var(--text-color); }
 .meta-text { margin-left: 15px; flex: 1; }
 .meta-text strong { display: block; font-size: 15px; color: var(--text-color); }
-.meta-text p { font-size: 12px; color: var(--text-color-light); margin-top: 2px; }
-
-.settings-nav { padding: 0 10px; }
-
-.nav-group-title {
-    font-size: 12px; font-weight: 600; color: var(--text-color-light);
-    text-transform: uppercase; margin: 20px 10px 10px 10px; opacity: 0.8;
-}
-
-.settings-nav-item {
-    display: flex; align-items: center; padding: 10px 15px;
-    text-decoration: none; color: var(--text-color);
-    font-size: 15px; border-radius: 8px;
-    transition: background-color 0.2s;
-}
+.meta-text p { font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+.nav-group-title { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.8); text-transform: uppercase; margin: 20px 10px 10px 10px; flex-shrink: 0; }
+.settings-nav-item { display: flex; align-items: center; padding: 10px 15px; text-decoration: none; color: var(--text-color); font-size: 15px; border-radius: 8px; margin: 0 8px; transition: background-color 0.2s; flex-shrink: 0; }
 .settings-nav-item:hover { background-color: var(--nav-hover-bg); }
-.settings-nav-item.active {
-    background-color: var(--button-icon-bg);
-    color: var(--nav-icon-active) !important;
-    font-weight: 600;
-}
-.settings-nav-item i { color: var(--text-color); opacity: 0.8; width: 30px; font-size: 18px; }
-.settings-nav-item.active i { color: var(--nav-icon-active) !important; opacity: 1; }
+.settings-nav-item.active { background-color: var(--button-icon-bg); font-weight: 600; }
+.settings-nav-item i { color: var(--text-color); opacity: 0.9; width: 30px; font-size: 18px; }
+
+.settings-content { flex: 1; height: 100%; overflow-y: auto; padding: 40px 60px 100px 60px; background-color: transparent; color: var(--text-color); }
+.content-title { font-size: 26px; font-weight: 700; color: var(--text-color); margin-bottom: 30px; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 
 /* =========================================
-   5. COLOANA 3: CONȚINUT (Dreapta)
+   4. ELEMENTE UI
    ========================================= */
-.settings-content {
-    flex: 1; padding: 40px 60px; overflow-y: auto;
-    
-    background-color: transparent; /* Transparent pentru a vedea gradientul */
-    color: var(--text-color);
-}
-
-.content-title {
-    font-size: 24px; font-weight: 600; color: var(--text-color); margin-bottom: 30px;
-}
-
-/* Carduri Generice */
 .edit-photo-section, .adv-card, .acc-card {
-    background-color: var(--card-bg); /* Sticlă */
+    background-color: var(--card-bg);
     border-radius: 16px; padding: 20px;
     border: 1px solid var(--border-color);
-    box-shadow: 0 2px 5px var(--shadow-color);
+    box-shadow: 0 4px 15px var(--shadow-color);
     margin-bottom: 20px;
-    backdrop-filter: blur(10px);
-    transition: background-color 0.3s ease;
+    backdrop-filter: blur(5px);
+    color: var(--text-color-card);
 }
+.acc-title, .adv-main-text, .username-bold, label, .form-group label { color: var(--text-color-card) !important; font-weight: 600; }
+.acc-subtitle, .adv-sub-text, .fullname-light, .note, p, .acc-desc { color: var(--text-color-subtitle) !important; font-size: 13px; }
+.acc-icon-wrapper { width: 45px; height: 45px; border-radius: 50%; background-color: var(--button-icon-bg); display: flex; align-items: center; justify-content: center; margin-right: 15px; }
+.acc-icon-wrapper i { color: var(--icon-card-color, var(--nav-icon-active)); font-size: 22px; }
 
-/* Avatar */
-.photo-wrapper { display: flex; align-items: center; }
-.edit-avatar {
-    width: 60px; height: 60px; border-radius: 50%; margin-right: 15px;
-    border: 2px solid var(--nav-icon-active); object-fit: cover;
-}
-.username-bold { font-weight: 700; font-size: 16px; color: var(--text-color); }
-.fullname-light { font-size: 14px; color: var(--text-color-light); }
+.edit-avatar { width: 60px; height: 60px; border-radius: 50%; margin-right: 15px; border: 2px solid var(--nav-icon-active); object-fit: cover; }
+.input-wrapper { background-color: var(--input-bg); border: 1px solid rgba(0,0,0,0.05); border-radius: 10px; padding: 10px 15px; display: flex; align-items: center; }
+.input-wrapper input { width: 100%; border: none; background: transparent !important; font-size: 15px; color: var(--text-color-card) !important; outline: none; }
+.submit-btn, .change-photo-btn { background-color: var(--nav-icon-active); color: #FFF; border: none; padding: 10px 24px; border-radius: 25px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+[data-theme="dark"] .submit-btn, [data-theme="dark"] .change-photo-btn { color: #FFFFFF; }
 
-/* Formular */
-.edit-form { max-width: 600px; }
-.form-group { margin-bottom: 25px; }
-.form-group label {
-    display: block; font-weight: 600; margin-bottom: 8px; font-size: 14px;
-    color: var(--text-color);
-}
-
-.input-wrapper {
-    background-color: var(--input-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 10px; padding: 10px 15px;
-    display: flex; align-items: center;
-}
-.input-wrapper.disabled { opacity: 0.6; pointer-events: none; }
-.input-wrapper input {
-    width: 100%; border: none; background: transparent !important;
-    font-size: 15px; color: var(--text-color) !important; outline: none;
-}
-
-/* Butoane */
-.submit-btn, .change-photo-btn {
-    background-color: var(--nav-icon-active);
-    color: var(--text-on-active);
-    border: none; padding: 10px 24px; border-radius: 8px;
-    font-weight: 600; cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-    transition: opacity 0.2s;
-}
-.change-photo-btn:hover, .submit-btn:hover { opacity: 0.9; }
-.submit-btn { padding: 12px 30px; font-size: 15px; margin-top: 10px; }
-
-/* Note */
-.note { font-size: 12px; color: var(--text-color-light); margin-top: 6px; line-height: 1.4; }
-.char-count { font-size: 12px; color: var(--text-color-light); margin-left: 10px; }
-
-/* Toggle Switch */
-.switch { position: relative; display: inline-block; width: 44px; height: 24px; }
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider {
-    position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
-    background-color: rgba(0,0,0,0.2); transition: .4s; border-radius: 34px;
-}
-.slider:before {
-    position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px;
-    background-color: white; transition: .4s; border-radius: 50%;
-}
+/* SWITCH */
+.switch { position: relative; display: inline-block; width: 48px; height: 26px; }
+.switch input { opacity: 0; width: 100%; height: 100%; position: absolute; cursor: pointer; z-index: 2; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--slider-track-bg); transition: .4s; border-radius: 34px; }
+.slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
 input:checked + .slider { background-color: var(--nav-icon-active); }
-input:checked + .slider:before { transform: translateX(20px); }
+input:checked + .slider:before { transform: translateX(22px); }
 
-/* Scrollbar */
+/* RANGE SLIDER (Fixat Culoarea de fundal) */
+.range-slider {
+    width: 100%; height: 6px; 
+    /* AICI FOLOSIM VARIABILA DINAMICĂ (Alb pe Dark, Gri pe Light) */
+    background: var(--slider-track-bg); 
+    border-radius: 5px; outline: none; appearance: none; -webkit-appearance: none;
+}
+.range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--nav-icon-active); cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--button-icon-bg); border-radius: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.4); border-radius: 10px; }

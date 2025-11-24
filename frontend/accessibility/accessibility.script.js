@@ -1,121 +1,92 @@
 // accessibility.script.js
-console.log("Accessibility Module Logic Loaded ♿");
+console.log("Accessibility: Max Zoom 200% ♿");
 
-/*
- * FOLOSIM EVENT DELEGATION
- * Deoarece HTML-ul este injectat dinamic, nu putem pune listeneri direct pe ID-uri
- * care poate nu există încă. Ascultăm tot documentul.
- */
+// --- 1. SINCRONIZARE VIZUALĂ LA PORNIRE ---
+(function initVisualState() {
+    setTimeout(() => {
+        if (typeof ThemeProvider === 'undefined') return;
 
-// 1. Ascultăm pentru CLICK-uri și SCHIMBĂRI (Switch-uri)
+        // Switch-uri
+        const dmToggle = document.getElementById('acc-dark-mode-toggle');
+        if (dmToggle) { const currentTheme = localStorage.getItem(ThemeProvider.KEYS.THEME); dmToggle.checked = (currentTheme === 'dark'); }
+        const srToggle = document.getElementById('acc-screen-reader');
+        if (srToggle) srToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.SCREEN_READER) === 'true');
+        const rmToggle = document.getElementById('acc-reduce-motion');
+        if (rmToggle) rmToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.REDUCE_MOTION) === 'true');
+        const hlToggle = document.getElementById('acc-highlight-actions');
+        if (hlToggle) hlToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.HIGHLIGHT) === 'true');
+
+        // --- FONT SIZE (MODIFICAT PENTRU 200%) ---
+        const fsSlider = document.getElementById('font-size-slider');
+        const savedFontSlider = localStorage.getItem('fontSliderVal') || '0';
+        
+        if (fsSlider) {
+            fsSlider.value = savedFontSlider;
+            const label = document.getElementById('font-size-value');
+            
+            // MODIFICARE: 100 + valoare (0->100%, 100->200%)
+            const totalZoom = 100 + parseInt(savedFontSlider);
+            
+            if (savedFontSlider === '0') {
+                label.innerText = 'Normal';
+            } else {
+                label.innerText = totalZoom + '%';
+            }
+            
+            // Trimitem la manager
+            if (typeof ThemeProvider !== 'undefined') ThemeProvider.setFontSize(savedFontSlider);
+        }
+
+        // --- CONTRAST (Rămâne la fel) ---
+        const cSlider = document.getElementById('contrast-slider');
+        const savedContrastVal = localStorage.getItem('contrastSliderVal') || '0';
+        if (cSlider) {
+            cSlider.value = savedContrastVal;
+            const label = document.getElementById('contrast-value');
+            if (savedContrastVal === '0') label.innerText = 'Normal';
+            else label.innerText = '+' + savedContrastVal;
+            if (typeof ThemeProvider !== 'undefined') ThemeProvider.setContrast(savedContrastVal);
+        }
+
+    }, 100);
+})();
+
+// --- 2. EVENIMENTE ---
 document.body.addEventListener('change', function(event) {
     const targetId = event.target.id;
-
-    // --- DARK MODE ---
-    if (targetId === 'acc-dark-mode-toggle') {
-        console.log("🎚️ Dark Mode Toggle");
-        if (typeof ThemeProvider !== 'undefined') {
-            ThemeProvider.toggleTheme(); // Apelăm funcția din Manager
-        } else {
-            console.error("Eroare: ThemeProvider nu este încărcat!");
-        }
-    }
-
-    // --- SCREEN READER ---
-    if (targetId === 'acc-screen-reader') {
-        const isChecked = event.target.checked;
-        localStorage.setItem(ThemeProvider.KEYS.SCREEN_READER, isChecked);
-        console.log("Screen Reader:", isChecked);
-    }
-
-    // --- REDUCE MOTION ---
-    if (targetId === 'acc-reduce-motion') {
-        const isChecked = event.target.checked;
-        if (typeof ThemeProvider !== 'undefined') {
-            ThemeProvider.setReduceMotion(isChecked);
-        }
-    }
-
-    // --- HIGHLIGHT ACTIONS ---
-    if (targetId === 'acc-highlight-actions') {
-        const isChecked = event.target.checked;
-        if (typeof ThemeProvider !== 'undefined') {
-            ThemeProvider.setHighlightActions(isChecked);
-        }
-    }
+    if (targetId === 'acc-dark-mode-toggle') { if (typeof ThemeProvider !== 'undefined') ThemeProvider.toggleTheme(); }
+    if (targetId === 'acc-screen-reader') localStorage.setItem(ThemeProvider.KEYS.SCREEN_READER, event.target.checked);
+    if (targetId === 'acc-reduce-motion') { if (typeof ThemeProvider !== 'undefined') ThemeProvider.setReduceMotion(event.target.checked); }
+    if (targetId === 'acc-highlight-actions') { if (typeof ThemeProvider !== 'undefined') ThemeProvider.setHighlightActions(event.target.checked); }
 });
 
-// 2. Ascultăm pentru INPUT (Slidere - Sliderul trimite evenimente în timp ce tragi de el)
+// --- SLIDERE (INPUT) ---
 document.body.addEventListener('input', function(event) {
-    const targetId = event.target.id;
-
-    // --- FONT SIZE ---
-    if (targetId === 'font-size-slider') {
-        const val = event.target.value;
-        // Actualizăm textul de lângă slider
+    
+    // FONT SIZE (AICI E MODIFICAREA PENTRU 200%)
+    if (event.target.id === 'font-size-slider') {
+        const val = parseInt(event.target.value);
         const label = document.getElementById('font-size-value');
-        if(label) label.innerText = val + '%';
         
-        // Apelăm Managerul
-        if (typeof ThemeProvider !== 'undefined') {
-            ThemeProvider.setFontSize(val);
-        }
+        // Calculăm afișajul: 100 + valoare
+        const totalZoom = 100 + val;
+
+        if (val === 0) label.innerText = 'Normal';
+        else label.innerText = totalZoom + '%';
+        
+        // Trimitem valoarea brută (0-100) la Manager
+        if (typeof ThemeProvider !== 'undefined') ThemeProvider.setFontSize(val);
+        localStorage.setItem('fontSliderVal', val);
     }
 
-    // --- CONTRAST ---
-    if (targetId === 'contrast-slider') {
+    // CONTRAST
+    if (event.target.id === 'contrast-slider') {
         const val = event.target.value;
-        // Actualizăm textul
         const label = document.getElementById('contrast-value');
-        if(label) label.innerText = (val === '100') ? 'Normal' : '+' + (val - 100) + '%';
-        
-        // Apelăm Managerul
-        if (typeof ThemeProvider !== 'undefined') {
-            ThemeProvider.setContrast(val);
-        }
+        if (val === '0') label.innerText = 'Normal';
+        else label.innerText = '+' + val;
+
+        if (typeof ThemeProvider !== 'undefined') ThemeProvider.setContrast(val);
+        localStorage.setItem('contrastSliderVal', val);
     }
 });
-
-// 3. Sincronizare Vizuală (Când se încarcă pagina, punem butoanele cum trebuie)
-// Rulăm asta cu un mic delay ca să fim siguri că HTML-ul e desenat
-setTimeout(() => {
-    if (typeof ThemeProvider === 'undefined') return;
-
-    // Dark Mode
-    const dmToggle = document.getElementById('acc-dark-mode-toggle');
-    if(dmToggle) {
-        const currentTheme = localStorage.getItem(ThemeProvider.KEYS.THEME);
-        dmToggle.checked = (currentTheme === 'dark');
-    }
-
-    // Reduce Motion
-    const rmToggle = document.getElementById('acc-reduce-motion');
-    if(rmToggle) {
-        rmToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.REDUCE_MOTION) === 'true');
-    }
-
-    // Highlight
-    const hlToggle = document.getElementById('acc-highlight-actions');
-    if(hlToggle) {
-        hlToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.HIGHLIGHT) === 'true');
-    }
-
-    // Font Size
-    const fsSlider = document.getElementById('font-size-slider');
-    if(fsSlider) {
-        const savedFont = localStorage.getItem(ThemeProvider.KEYS.FONT_SIZE) || '100';
-        fsSlider.value = savedFont;
-        const label = document.getElementById('font-size-value');
-        if(label) label.innerText = savedFont + '%';
-    }
-
-    // Contrast
-    const cSlider = document.getElementById('contrast-slider');
-    if(cSlider) {
-        const savedContrast = localStorage.getItem(ThemeProvider.KEYS.CONTRAST) || '100';
-        cSlider.value = savedContrast;
-        const label = document.getElementById('contrast-value');
-        if(label) label.innerText = (savedContrast === '100') ? 'Normal' : '+' + (savedContrast - 100) + '%';
-    }
-
-}, 200); // 200ms delay

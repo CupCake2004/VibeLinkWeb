@@ -1,4 +1,5 @@
-console.log("Settings Script - Manual Paths Version");
+/* frontend/settings/settings.script.js */
+console.log("Settings Script - Manual Paths Version ✅");
 
 // 1. Funcția standard de vizualizare (Tab-uri)
 function switchTab(event, tabId) {
@@ -19,21 +20,44 @@ function switchTab(event, tabId) {
 }
 
 // 2. Funcția Principală de Încărcare
-// Aici vom defini manual variabilele pentru FIECARE setare
+function loadContent(pageName) {
+    // Mapping pentru compatibilitate (dacă apelăm cu loadContent în loc de switchTab)
+    // Acestea sunt paginile care sunt DEJA în HTML
+    const staticPages = ['edit-profile', 'language', 'currency', 'time_management', 'accessibility'];
+    
+    if (staticPages.includes(pageName)) {
+        switchTab(null, pageName);
+        return; // Nu facem fetch, doar schimbăm tab-ul
+    }
+
+    // Pentru restul (care trebuie încărcate dinamic)
+    loadDynamicContent(pageName);
+}
+
 function loadDynamicContent(sectionName) {
     
-    const container = document.getElementById(sectionName);
+    // Caz special pentru Daily Limit: se încarcă într-un container dedicat sau peste time_management
+    // Dar în HTML-ul actual avem un div id="daily_limit", deci îl folosim pe acela.
+    let containerId = sectionName;
+    
+    const container = document.getElementById(containerId);
     if (!container) return;
 
-    // Verificăm dacă e gol ca să nu încărcăm de 100 de ori
+    // Încărcăm doar dacă e gol
     if (container.innerHTML.trim() === "") {
 
         let htmlPath = '';
         let scriptPath = '';
-        let stylePath = ''; // Adăugăm și CSS-ul ca să fie complet
+        let stylePath = ''; 
 
-        // --- AICI DEFINIM MANUAL CĂILE PENTRU FIECARE SETARE ---
-        if (sectionName === 'advanced_settings') {
+        // --- DEFINIRE CĂI ---
+
+        if (sectionName === 'daily_limit') {
+            htmlPath = '../daily_limit/daily_limit.html';
+            scriptPath = '../daily_limit/daily_limit.script.js';
+            stylePath = '../daily_limit/daily_limit.style.css';
+        }
+        else if (sectionName === 'advanced_settings') {
             htmlPath = '../advanced_settings/advanced_settings.html';
             scriptPath = '../advanced_settings/advanced_settings.script.js';
             stylePath = '../advanced_settings/advanced_settings.style.css';
@@ -53,21 +77,6 @@ function loadDynamicContent(sectionName) {
             scriptPath = '../country_region/country_region.script.js';
             stylePath = '../country_region/country_region.style.css';
         }
-        else if (sectionName === 'time_management') {
-            htmlPath = '../time_management/time_management.html';
-            scriptPath = '../time_management/time_management.script.js';
-            stylePath = '../time_management/time_management.style.css';
-        }
-        else if (sectionName === 'language') {
-            htmlPath = '../language/language.html';
-            scriptPath = '../language/language.script.js';
-            stylePath = '../language/language.style.css';
-        }
-        else if (sectionName === 'currency') {
-            htmlPath = '../currency/currency.html';
-            scriptPath = '../currency/currency.script.js';
-            stylePath = '../currency/currency.style.css';
-        }
         else if (sectionName === 'explicit_content') {
             htmlPath = '../explicit_content/explicit_content.html';
             scriptPath = '../explicit_content/explicit_content.script.js';
@@ -82,11 +91,6 @@ function loadDynamicContent(sectionName) {
             htmlPath = '../avatar/avatar.html';
             scriptPath = '../avatar/avatar.script.js';
             stylePath = '../avatar/avatar.style.css';
-        }
-        else if (sectionName === 'accessibility') {
-            htmlPath = '../accessibility/accessibility.html';
-            scriptPath = '../accessibility/accessibility.script.js';
-            stylePath = '../accessibility/accessibility.style.css';
         }
         else if (sectionName === 'saved_content') {
             htmlPath = '../saved_content/saved_content.html';
@@ -179,9 +183,11 @@ function loadDynamicContent(sectionName) {
             stylePath = '../delete_account/delete_account.style.css';
         }
 
-        // --- EXECUTAREA (FETCH) ---
-        // Dacă am găsit o cale validă (adică variabila htmlPath nu e goală), facem fetch
+        // --- EXECUTAREA (FETCH) DOAR DACA AVEM CALE ---
         if (htmlPath !== '') {
+            // Mai întâi afișăm tabul (ca să se vadă loading-ul sau tranziția)
+            switchTab(null, sectionName);
+
             console.log("Încarc secțiunea: " + sectionName);
             
             fetch(htmlPath)
@@ -190,10 +196,8 @@ function loadDynamicContent(sectionName) {
                     return response.text();
                 })
                 .then(htmlData => {
-                    // 1. Punem HTML
                     container.innerHTML = htmlData;
 
-                    // 2. Injectăm CSS (dacă există calea)
                     if (stylePath !== '') {
                         const link = document.createElement('link');
                         link.rel = 'stylesheet';
@@ -201,7 +205,6 @@ function loadDynamicContent(sectionName) {
                         document.head.appendChild(link);
                     }
 
-                    // 3. Injectăm JS (dacă există calea)
                     if (scriptPath !== '') {
                         const script = document.createElement('script');
                         script.src = scriptPath;
@@ -212,7 +215,13 @@ function loadDynamicContent(sectionName) {
                     console.error(error);
                     container.innerHTML = "<p style='color:red'>Eroare la încărcarea modulului: " + sectionName + "</p>";
                 });
+        } else {
+            // Dacă nu avem cale (e.g. Language, Currency care sunt deja în HTML), doar schimbăm tab-ul
+            switchTab(null, sectionName);
         }
+    } else {
+        // Dacă are deja conținut, doar schimbăm tab-ul
+        switchTab(null, sectionName);
     }
 }
 

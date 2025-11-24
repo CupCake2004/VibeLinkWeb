@@ -1,0 +1,40 @@
+<div class="time-content-wrapper">
+    
+    <div class="time-header-section">
+        <h2 class="content-title" data-i18n="link_time">Manage Time</h2>
+        <p class="time-description">See how much time you spend on VibeLink.</p>
+    </div>
+
+    <div class="time-stats-card">
+        <div id="time-today-value">0m</div>
+        <span class="time-label">Today</span>
+        <div class="time-average"><span class="avg-label">Daily Average:</span> <span id="time-average-value">0m</span></div>
+    </div>
+
+    <div class="chart-container">
+        <div class="chart-bars" id="weekly-chart"></div>
+    </div>
+
+    <div class="time-options-list">
+        
+        <div class="time-item" onclick="loadContent('daily_limit')">
+            <div class="time-text-group">
+                <span class="time-title">Daily Limit</span>
+                <span class="time-status" id="daily-limit-status">Off</span>
+            </div>
+            <i class="fa-solid fa-chevron-right chevron-icon"></i>
+        </div>
+
+        <div class="time-item">
+            <div class="time-text-group">
+                <span class="time-title">Sleep Mode</span>
+                <span class="time-status">Mute notifications</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="sleep-mode-toggle" onchange="toggleSleepMode(this.checked)">
+                <span class="slider round"></span>
+            </label>
+        </div>
+    </div>
+
+</div>

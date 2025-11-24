@@ -1,110 +1,167 @@
-:root {
-    --header-bg: #FFFFFF;
-    --sidebar-bg: #FFFFFF;
-    --content-bg: #f0f2f5;
-    --text-color: #000000;
-    --text-color-light: #65676B;
-    --shadow-color: rgba(0, 0, 0, 0.1);
-    --nav-icon-active: #B06AB3;
-    --nav-hover-bg: #f0f2f5;
-    --button-icon-bg: #e4e6eb;
-    --header-height: 60px;
-    --sidebar-width: 260px;
-    --bg-gradient-start: #B06AB3;
-    --bg-gradient-end: #4568DC;
-    --gradient-text-color: #FFFFFF;
-}
+/* frontend/app/app.style.css */
+/* ACTUALIZAT: Structura ta + Variabile Dinamice (Theme Manager) */
 
-body.dark-mode {
-    --header-bg: #242526;
-    --sidebar-bg: #242526;
-    --content-bg: #18191A;
-    --text-color: #E4E6EB;
-    --text-color-light: #B0B3B8;
-    --nav-icon-active: #B06AB3;
-    --nav-hover-bg: #3A3B3C;
-    --button-icon-bg: #3A3B3C;
-    --bg-gradient-start: #1A1A2E;
-    --bg-gradient-end: #2C3E50;
-    --gradient-text-color: #E4E6EB;
-}
+/* Nu mai definim :root aici, folosim variabilele globale din settings.style.css */
 
 body {
     font-family: 'Roboto', sans-serif;
     margin: 0;
     padding: 0;
-    background-color: var(--content-bg);
+    
+    /* Fundalul vine din body-ul global (settings.style.css), deci aici e transparent */
+    background-color: transparent;
+    
     height: 100vh;
     overflow: hidden;
-    transition: background-color 0.3s ease;
+    
+    /* Culoarea textului se schimbă automat (Negru/Alb) */
+    color: var(--text-color);
+    
+    /* Layout Grid Original */
     display: grid;
     grid-template-areas:
         "header  header"
         "sidebar content";
-    grid-template-rows: var(--header-height) 1fr;
-    grid-template-columns: var(--sidebar-width) 1fr;
+    grid-template-rows: 60px 1fr; /* Header height fix */
+    grid-template-columns: 260px 1fr; /* Sidebar width fix */
 }
 
+/* --- HEADER --- */
 .app-header {
     grid-area: header;
-    display: grid;
-    grid-template-columns: var(--sidebar-width) 1fr 300px;
+    display: flex; /* Am trecut pe Flex pentru aliniere mai ușoară, dar poți păstra Grid */
+    justify-content: space-between;
     align-items: center;
     padding: 0 20px;
-    background-color: var(--header-bg);
-    border-bottom: 1px solid var(--nav-hover-bg);
+    
+    /* Culoare fundal dinamică (Sticlă) */
+    background-color: var(--sidebar-bg); 
+    backdrop-filter: blur(10px);
+    
+    border-bottom: 1px solid var(--border-color);
     z-index: 100;
 }
+
 .header-left .header-logo-img { height: 36px; padding-left: 10px; }
-.header-middle { overflow: hidden; color: var(--text-color-light); font-weight: 500; }
+
+.header-middle { 
+    overflow: hidden; 
+    color: var(--text-color-subtitle); /* Gri dinamic */
+    font-weight: 500; 
+    flex: 1; 
+    text-align: center;
+}
+
 .proverb-ticker { display: inline-block; white-space: nowrap; padding-left: 100%; animation: marquee 20s linear infinite; }
 .proverb-ticker p { margin: 0; }
 @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
 .header-right { display: flex; justify-content: flex-end; gap: 10px; }
-.icon-btn { background: var(--button-icon-bg); border: none; color: var(--text-color); font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; }
+
+.icon-btn { 
+    background: var(--button-icon-bg); /* Cerculeț gri */
+    border: none; 
+    color: var(--text-color); /* Iconiță Neagră/Albă */
+    font-size: 20px; 
+    cursor: pointer; 
+    width: 40px; height: 40px; 
+    border-radius: 50%; 
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+}
 .icon-btn:hover { filter: brightness(0.95); }
 
+
+/* --- SIDEBAR --- */
 .sidebar-nav {
     grid-area: sidebar;
+    
+    /* Culoare fundal dinamică */
     background-color: var(--sidebar-bg);
+    backdrop-filter: blur(10px);
+    
     padding: 20px 10px;
     overflow-y: auto;
-    border-right: 1px solid var(--nav-hover-bg);
+    border-right: 1px solid var(--border-color);
     z-index: 50;
     display: flex;
     flex-direction: column;
 }
-.sidebar-logo { font-family: 'Pacifico', cursive; font-weight: 400; font-size: 28px; color: var(--text-color); margin: 0; padding: 0px 10px 20px 10px; flex-shrink: 0; }
-.nav-item { display: flex; align-items: center; gap: 15px; padding: 12px; border-radius: 8px; background: none; border: none; cursor: pointer; width: 100%; font-size: 16px; font-weight: 500; color: var(--text-color); flex-shrink: 0; }
-.nav-item i { font-size: 24px; width: 30px; text-align: center; color: var(--text-color-light); }
+
+.sidebar-logo { 
+    font-family: 'Pacifico', cursive; 
+    font-weight: 400; font-size: 28px; 
+    color: var(--text-color); 
+    margin: 0; padding: 0px 10px 20px 10px; 
+    flex-shrink: 0; 
+}
+
+.nav-item { 
+    display: flex; align-items: center; gap: 15px; 
+    padding: 12px; border-radius: 8px; 
+    background: none; border: none; cursor: pointer; width: 100%; 
+    font-size: 16px; font-weight: 500; 
+    color: var(--text-color); /* Text dinamic */
+    flex-shrink: 0; 
+    transition: background 0.2s;
+}
+
+.nav-item i { 
+    font-size: 24px; width: 30px; text-align: center; 
+    color: var(--text-color); /* Iconiță dinamică */
+    opacity: 0.7;
+}
+
 .nav-item:hover { background-color: var(--nav-hover-bg); }
-.nav-item.active { color: var(--nav-icon-active); font-weight: 700; }
-.nav-item.active i { color: var(--nav-icon-active); }
+
+/* Activ */
+.nav-item.active { 
+    background-color: rgba(255, 255, 255, 0.15); /* Ușor highlight */
+}
+.nav-item.active span, 
+.nav-item.active i { 
+    color: var(--nav-icon-active); /* Albastru/Roz */
+    font-weight: 700; 
+}
+
 .nav-item[data-page="more"] { margin-top: auto; margin-bottom: 10px; }
 
+
+/* --- CONTENT --- */
 .app-content {
     grid-area: content;
     overflow-y: auto;
     padding: 0;
-    background-color: var(--content-bg);
+    background-color: transparent; 
     z-index: 1;
 }
 
+/* Mobile Responsive */
 @media (max-width: 768px) {
-    body { display: flex; flex-direction: column; grid-template-areas: none; grid-template-rows: auto 1fr auto; grid-template-columns: none; }
-    .app-header { order: 1; display: flex; justify-content: space-between; height: auto; }
+    body { 
+        display: flex; flex-direction: column; 
+        grid-template-areas: none; grid-template-rows: auto 1fr auto; grid-template-columns: none; 
+    }
+    .app-header { order: 1; height: auto; padding: 10px 20px; }
     .header-logo-img { height: 30px; }
     .header-middle { display: none; }
     .header-right { padding-right: 0; }
-    .icon-btn { width: 36px; height: 36px; font-size: 16px; }
-    .sidebar-nav { order: 3; display: flex; flex-direction: row; justify-content: space-around; padding: 8px 0; box-shadow: 0 -2px 5px var(--shadow-color); border-right: none; }
+    
+    .sidebar-nav { 
+        order: 3; 
+        flex-direction: row; justify-content: space-around; 
+        padding: 8px 0; 
+        border-right: none; border-top: 1px solid var(--border-color);
+    }
     .sidebar-logo { display: none; }
-    .nav-item { flex-direction: column; font-size: 10px; gap: 4px; padding: 4px; }
-    .nav-item span { display: none; }
+    .nav-item { flex-direction: column; font-size: 10px; gap: 4px; padding: 4px; width: auto; }
+    .nav-item span { display: none; } /* Ascunde text pe mobil, lasă icon */
     .nav-item[data-page="more"] { margin-top: 0; margin-bottom: 0; }
+    
     .app-content { order: 2; flex-grow: 1; }
 }
 
+/* --- HOME VIEW --- */
 .app-content .home-view {
     display: flex;
     flex-direction: column;
@@ -113,78 +170,38 @@ body {
     width: 100%;
     min-height: 100%;
     justify-content: center;
-    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
-    color: var(--gradient-text-color);
-    box-sizing: border-box;
-}
-.app-content .tagline { font-size: 1.2rem; font-weight: 300; letter-spacing: 1.5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
-.app-content .main-heading { font-size: 2rem; font-weight: 700; margin: 0 0 30px 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
-.app-content .connect-btn,
-.app-content .chat-btn { display: inline-flex; align-items: center; gap: 15px; padding: 20px 50px; border: none; border-radius: 30px; background-color: var(--nav-icon-active); color: #FFFFFF; font-size: 22px; font-weight: bold; cursor: pointer; box-shadow: 0 8px 15px var(--shadow-color); transition: transform 0.2s ease; animation: pulse 2s infinite ease-in-out; }
-.app-content .connect-btn:hover,
-.app-content .chat-btn:hover { transform: translateY(-3px); }
-@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
-.app-content .status-text { font-size: 18px; color: var(--gradient-text-color);}
-.app-content .connection-icon { font-size: 60px; color: #4CAF50; margin-bottom: 20px; }
-.app-content .loader { border: 5px solid rgba(255, 255, 255, 0.3); border-top: 5px solid var(--gradient-text-color); border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin-bottom: 20px; }
-@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-.app-content .hidden { display: none !important; }
-
-.app-content #public-profile-view-content {
-    width: 100%;
-    min-height: 100%;
-    padding: 30px 40px;
-    box-sizing: border-box;
-    background-color: var(--sidebar-bg);
+    
+    /* Nu mai punem gradient aici, se vede cel de pe body */
     color: var(--text-color);
-}
-.app-content .public-profile-header-ig { display: flex; align-items: flex-start; margin-bottom: 44px; padding-bottom: 30px; border-bottom: 1px solid #dbdbdb; max-width: 935px; margin-left: auto; margin-right: auto;}
-.app-content .avatar-container-ig { flex-basis: 30%; margin-right: 30px; display: flex; justify-content: center; }
-.app-content .public-avatar-ig { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; }
-.app-content .info-container-ig { flex-basis: 70%; padding-top: 10px; }
-.app-content .username-actions-ig { display: flex; align-items: center; margin-bottom: 20px; gap: 15px; flex-wrap: wrap; }
-.app-content .username-ig { font-size: 20px; font-weight: 400; margin-right: 10px; color: #262626; }
-.app-content .action-button-ig { padding: 7px 14px; background-color: var(--nav-hover-bg); color: var(--text-color); border: 1px solid #dbdbdb; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; transition: background-color 0.2s; }
-.app-content .action-button-ig:hover { background-color: #dbdbdb; }
-.app-content .action-button-ig.secondary { background-color: transparent; }
-.app-content .bio-ig { margin-top: 10px; }
-.app-content .bio-ig p { margin: 2px 0; font-size: 14px; line-height: 1.4; color: #262626; }
-.app-content .fullname-ig { font-weight: 600; }
-.app-content .story-highlights-ig { display: flex; gap: 30px; padding: 20px 0; margin-bottom: 44px; border-bottom: 1px solid #dbdbdb; max-width: 935px; margin-left: auto; margin-right: auto;}
-.app-content .highlight-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-.app-content .highlight-circle { width: 77px; height: 77px; border-radius: 50%; border: 1px solid #dbdbdb; display: flex; justify-content: center; align-items: center; margin-bottom: 8px; overflow: hidden; }
-.app-content .highlight-circle img { width: 71px; height: 71px; border-radius: 50%; object-fit: cover; }
-.app-content .highlight-item.add-new .highlight-circle { background-color: #fafafa; }
-.app-content .highlight-item.add-new i { font-size: 28px; color: #ccc; }
-.app-content .highlight-item span { font-size: 12px; font-weight: 500; color: #262626; }
-.app-content .profile-tabs-ig { display: flex; justify-content: center; gap: 60px; border-top: 1px solid #dbdbdb; margin: 0 0 20px 0; padding-top: 15px; max-width: 935px; margin-left: auto; margin-right: auto;}
-.app-content .tab-item { background: none; border: none; border-top: 1px solid transparent; padding: 0 0 15px 0; margin-top: -1px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #8e8e8e; letter-spacing: 1px; text-transform: uppercase; }
-.app-content .tab-item.active { border-top-color: #262626; color: #262626; }
-.app-content .tab-item i { font-size: 12px; }
-.app-content .profile-grid-ig { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 935px; margin-left: auto; margin-right: auto;}
-.app-content .grid-item { aspect-ratio: 1 / 1; background-color: #efefef; display: flex; justify-content: center; align-items: center; color: #aaa; }
-
-@media (max-width: 975px) {
-     .app-content #public-profile-view-content { max-width: 100%; padding: 30px 10px;}
-      .app-content .public-profile-header-ig { max-width: 100%; }
-      .app-content .story-highlights-ig { max-width: 100%; }
-      .app-content .profile-tabs-ig { max-width: 100%; }
-      .app-content .profile-grid-ig { max-width: 100%; }
+    box-sizing: border-box;
 }
 
-@media (max-width: 768px) {
-    .app-content #public-profile-view-content { padding: 20px 0; }
-    .app-content .public-profile-header-ig { flex-direction: column; align-items: center; gap: 15px; margin-bottom: 20px; padding: 0 15px 20px 15px; border-bottom: none;}
-    .app-content .avatar-container-ig { margin-right: 0;}
-    .app-content .public-avatar-ig { width: 80px; height: 80px;}
-    .app-content .info-container-ig { flex-basis: auto; width: 100%; text-align: center;}
-    .app-content .username-actions-ig { justify-content: center; flex-wrap: wrap; gap: 10px;}
-    .app-content .bio-ig { text-align: center; padding: 0 15px;}
-    .app-content .story-highlights-ig { padding: 15px; margin-bottom: 20px; justify-content: flex-start; overflow-x: auto; gap: 15px; border-top: 1px solid #dbdbdb; border-bottom: none;}
-    .app-content .highlight-circle {width: 56px; height: 56px;}
-    .app-content .highlight-circle img {width: 50px; height: 50px;}
-    .app-content .profile-tabs-ig { gap: 20px; margin: 0;}
-    .app-content .profile-grid-ig { gap: 2px; }
+.app-content .tagline { 
+    font-size: 1.2rem; font-weight: 300; letter-spacing: 1.5px; 
+    color: var(--text-color-subtitle);
+}
+.app-content .main-heading { 
+    font-size: 2rem; font-weight: 700; margin: 0 0 30px 0; 
+    color: var(--text-color);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1); 
 }
 
-.app-content .placeholder-page { padding: 40px; text-align: center; width: 100%; min-height: 100%; box-sizing: border-box; display: flex; justify-content: center; align-items: center;}
+.app-content .connect-btn,
+.app-content .chat-btn { 
+    display: inline-flex; align-items: center; gap: 15px; 
+    padding: 20px 50px; 
+    border: none; border-radius: 30px; 
+    
+    /* Butonul ia culoarea temei */
+    background-color: var(--nav-icon-active); 
+    color: #FFFFFF; 
+    
+    font-size: 22px; font-weight: bold; cursor: pointer; 
+    box-shadow: 0 8px 15px var(--shadow-color); 
+    transition: transform 0.2s ease; 
+    animation: pulse 2s infinite ease-in-out; 
+}
+
+.app-content .connect-btn:hover { transform: translateY(-3px); }
+
+@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }

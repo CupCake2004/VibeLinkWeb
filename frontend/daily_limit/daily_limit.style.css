@@ -1,0 +1,92 @@
+/* frontend/daily_limit/daily_limit.style.css */
+
+.daily-limit-wrapper {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px 10px;
+}
+
+/* Header cu Săgeată */
+.daily-limit-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    padding: 0 10px;
+}
+
+.back-icon {
+    font-size: 20px;
+    color: var(--text-color);
+    cursor: pointer;
+    padding: 10px;
+    margin-left: -10px;
+    transition: color 0.2s;
+}
+.back-icon:hover { color: var(--nav-icon-active); }
+
+/* Titlu */
+.daily-limit-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0;
+}
+
+.daily-limit-desc {
+    font-size: 13px;
+    color: var(--text-color-subtitle);
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 0 20px;
+}
+
+/* LISTA */
+.limit-list-wrapper {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Element Listă */
+.limit-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 15px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-color);
+    transition: background-color 0.1s;
+}
+.limit-item:last-child { border-bottom: none; }
+.limit-item:hover { background-color: var(--nav-hover-bg); }
+
+/* Text */
+.limit-label {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-color);
+}
+
+/* Stare Selectată */
+.limit-item.selected .limit-label {
+    font-weight: 700;
+    color: var(--nav-icon-active);
+}
+
+/* Bifa (Radio Circle) */
+.check-container { padding-left: 15px; }
+.radio-circle {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--text-color-subtitle);
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.limit-item.selected .radio-circle {
+    border-color: var(--nav-icon-active);
+    background-color: var(--nav-icon-active);
+}
+
+.radio-circle i { color: #FFF; font-size: 14px; display: none; }
+.limit-item.selected .radio-circle i { display: block; }
