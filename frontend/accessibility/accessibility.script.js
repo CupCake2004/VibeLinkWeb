@@ -1,92 +1,105 @@
-// accessibility.script.js
-console.log("Accessibility: Max Zoom 200% ♿");
+/* frontend/accessibility/accessibility.script.js */
+console.log("Accessibility Module Loaded ♿");
 
-// --- 1. SINCRONIZARE VIZUALĂ LA PORNIRE ---
-(function initVisualState() {
-    setTimeout(() => {
-        if (typeof ThemeProvider === 'undefined') return;
+// Funcția de pornire (apelată din settings.script.js)
+window.initAccessibility = function() {
+    console.log(">> INIT Accessibility UI...");
 
-        // Switch-uri
-        const dmToggle = document.getElementById('acc-dark-mode-toggle');
-        if (dmToggle) { const currentTheme = localStorage.getItem(ThemeProvider.KEYS.THEME); dmToggle.checked = (currentTheme === 'dark'); }
-        const srToggle = document.getElementById('acc-screen-reader');
-        if (srToggle) srToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.SCREEN_READER) === 'true');
-        const rmToggle = document.getElementById('acc-reduce-motion');
-        if (rmToggle) rmToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.REDUCE_MOTION) === 'true');
-        const hlToggle = document.getElementById('acc-highlight-actions');
-        if (hlToggle) hlToggle.checked = (localStorage.getItem(ThemeProvider.KEYS.HIGHLIGHT) === 'true');
+    // Referință la Managerul Global
+    const TM = window.ThemeProvider;
 
-        // --- FONT SIZE (MODIFICAT PENTRU 200%) ---
-        const fsSlider = document.getElementById('font-size-slider');
-        const savedFontSlider = localStorage.getItem('fontSliderVal') || '0';
-        
-        if (fsSlider) {
-            fsSlider.value = savedFontSlider;
-            const label = document.getElementById('font-size-value');
-            
-            // MODIFICARE: 100 + valoare (0->100%, 100->200%)
-            const totalZoom = 100 + parseInt(savedFontSlider);
-            
-            if (savedFontSlider === '0') {
-                label.innerText = 'Normal';
-            } else {
-                label.innerText = totalZoom + '%';
-            }
-            
-            // Trimitem la manager
-            if (typeof ThemeProvider !== 'undefined') ThemeProvider.setFontSize(savedFontSlider);
-        }
+    if (!TM) {
+        console.error("Eroare: ThemeProvider nu este încărcat!");
+        return;
+    }
 
-        // --- CONTRAST (Rămâne la fel) ---
-        const cSlider = document.getElementById('contrast-slider');
-        const savedContrastVal = localStorage.getItem('contrastSliderVal') || '0';
-        if (cSlider) {
-            cSlider.value = savedContrastVal;
-            const label = document.getElementById('contrast-value');
-            if (savedContrastVal === '0') label.innerText = 'Normal';
-            else label.innerText = '+' + savedContrastVal;
-            if (typeof ThemeProvider !== 'undefined') ThemeProvider.setContrast(savedContrastVal);
-        }
+    // 1. DARK MODE TOGGLE
+    const dmToggle = document.getElementById('acc-dark-mode-toggle');
+    if (dmToggle) {
+        // Citim din localStorage
+        const isDark = localStorage.getItem(TM.KEYS.THEME) === 'dark';
+        dmToggle.checked = isDark;
 
-    }, 100);
-})();
+        dmToggle.onchange = (e) => {
+            TM.toggleTheme(e.target.checked);
+        };
+    }
 
-// --- 2. EVENIMENTE ---
-document.body.addEventListener('change', function(event) {
-    const targetId = event.target.id;
-    if (targetId === 'acc-dark-mode-toggle') { if (typeof ThemeProvider !== 'undefined') ThemeProvider.toggleTheme(); }
-    if (targetId === 'acc-screen-reader') localStorage.setItem(ThemeProvider.KEYS.SCREEN_READER, event.target.checked);
-    if (targetId === 'acc-reduce-motion') { if (typeof ThemeProvider !== 'undefined') ThemeProvider.setReduceMotion(event.target.checked); }
-    if (targetId === 'acc-highlight-actions') { if (typeof ThemeProvider !== 'undefined') ThemeProvider.setHighlightActions(event.target.checked); }
-});
+    // 2. SCREEN READER (Doar salvează preferința momentan)
+    const srToggle = document.getElementById('acc-screen-reader');
+    if (srToggle) {
+        srToggle.checked = (localStorage.getItem(TM.KEYS.SCREEN_READER) === 'true');
+        srToggle.onchange = (e) => {
+            localStorage.setItem(TM.KEYS.SCREEN_READER, e.target.checked);
+        };
+    }
 
-// --- SLIDERE (INPUT) ---
-document.body.addEventListener('input', function(event) {
+    // 3. FONT SIZE SLIDER
+    const fontSlider = document.getElementById('font-size-slider');
+    const fontLabel = document.getElementById('font-size-value');
     
-    // FONT SIZE (AICI E MODIFICAREA PENTRU 200%)
-    if (event.target.id === 'font-size-slider') {
-        const val = parseInt(event.target.value);
-        const label = document.getElementById('font-size-value');
-        
-        // Calculăm afișajul: 100 + valoare
-        const totalZoom = 100 + val;
+    if (fontSlider) {
+        // Citim valoarea salvată (0-100)
+        const savedFont = localStorage.getItem(TM.KEYS.FONT_SIZE) || '0';
+        fontSlider.value = savedFont;
+        updateFontLabel(savedFont, fontLabel);
 
-        if (val === 0) label.innerText = 'Normal';
-        else label.innerText = totalZoom + '%';
-        
-        // Trimitem valoarea brută (0-100) la Manager
-        if (typeof ThemeProvider !== 'undefined') ThemeProvider.setFontSize(val);
-        localStorage.setItem('fontSliderVal', val);
+        fontSlider.oninput = (e) => {
+            const val = e.target.value;
+            updateFontLabel(val, fontLabel);
+            TM.setFontSize(val); // Aplică live
+        };
     }
 
-    // CONTRAST
-    if (event.target.id === 'contrast-slider') {
-        const val = event.target.value;
-        const label = document.getElementById('contrast-value');
-        if (val === '0') label.innerText = 'Normal';
-        else label.innerText = '+' + val;
+    // 4. CONTRAST SLIDER
+    const contrastSlider = document.getElementById('contrast-slider');
+    const contrastLabel = document.getElementById('contrast-value');
 
-        if (typeof ThemeProvider !== 'undefined') ThemeProvider.setContrast(val);
-        localStorage.setItem('contrastSliderVal', val);
+    if (contrastSlider) {
+        const savedContrast = localStorage.getItem(TM.KEYS.CONTRAST) || '0';
+        contrastSlider.value = savedContrast;
+        updateContrastLabel(savedContrast, contrastLabel);
+
+        contrastSlider.oninput = (e) => {
+            const val = e.target.value;
+            updateContrastLabel(val, contrastLabel);
+            TM.setContrast(val); // Aplică live (schimbă gradientul)
+        };
     }
-});
+
+    // 5. REDUCE MOTION
+    const motionToggle = document.getElementById('acc-reduce-motion');
+    if (motionToggle) {
+        motionToggle.checked = (localStorage.getItem(TM.KEYS.REDUCE_MOTION) === 'true');
+        motionToggle.onchange = (e) => {
+            TM.setReduceMotion(e.target.checked);
+        };
+    }
+
+    // 6. HIGHLIGHT ACTIONS
+    const highToggle = document.getElementById('acc-highlight-actions');
+    if (highToggle) {
+        highToggle.checked = (localStorage.getItem(TM.KEYS.HIGHLIGHT) === 'true');
+        highToggle.onchange = (e) => {
+            TM.setHighlightActions(e.target.checked);
+        };
+    }
+    
+    // Traducem instant interfața proaspăt încărcată
+    if (window.LanguageProvider) {
+        window.LanguageProvider.translatePage();
+    }
+};
+
+// Helper pentru etichete
+function updateFontLabel(val, el) {
+    if (!el) return;
+    if (val == '0') el.innerText = 'Normal';
+    else el.innerText = '+' + val + '%';
+}
+
+function updateContrastLabel(val, el) {
+    if (!el) return;
+    if (val == '0') el.innerText = 'Normal';
+    else el.innerText = '+' + val;
+}

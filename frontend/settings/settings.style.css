@@ -1,188 +1,213 @@
-/* frontend/settings/settings.style.css */
-/* FINAL FIX: Slider vizibil pe Dark Mode */
+/* IMPORTURI */
+@import url('../accessibility/accessibility.style.css');
+@import url('../language/language.style.css');
+@import url('../currency/currency.style.css');
+@import url('../time_management/time_management.style.css');
 
-/* =========================================
-   1. VARIABILE
-   ========================================= */
-
-/* ☀️ TEMA LIGHT */
+/* 1. VARIABILE */
 :root {
     --app-contrast: 100%;
-    --bg-gradient-start: #4568DC; 
-    --bg-gradient-end: #B06AB3;
-    --card-bg: rgba(255, 255, 255, 0.4); 
-    --sidebar-bg: rgba(255, 255, 255, 0.15); 
-    --content-bg: transparent; 
-    --text-color: #FFFFFF; 
-    --text-color-card: #000000; 
-    --text-color-subtitle: #666666;
-    --nav-icon-active: #4568DC; 
-    --nav-hover-bg: rgba(255, 255, 255, 0.2);
-    --button-icon-bg: #e4e6eb; 
     
-    /* --- FIX: Culoare Slider pe Light (Gri Întunecat) --- */
-    --slider-track-bg: rgba(0, 0, 0, 0.15);
-
+    /* Culori Sticlă */
+    --card-bg: rgba(255, 255, 255, 0.1); 
+    --text-color: #FFFFFF; 
+    --text-color-card: #FFFFFF; 
+    --text-color-subtitle: rgba(255, 255, 255, 0.7);
+    --nav-icon-active: #4568DC; 
+    --nav-hover-bg: rgba(255, 255, 255, 0.15);
     --border-color: rgba(255, 255, 255, 0.2);
     --shadow-color: rgba(0, 0, 0, 0.1);
-    --input-bg: #f0f2f5;
-    --sidebar-width: 260px;
+    --input-bg: rgba(0, 0, 0, 0.2);
+    --dynamic-card-padding: 22px;
 }
 
-/* 🌙 TEMA DARK */
-[data-theme="dark"] {
-    --bg-gradient-start: #1A1A2E; 
-    --bg-gradient-end: #2C3E50;
-    --card-bg: #2C3E50;
-    --sidebar-bg: rgba(0, 0, 0, 0.3);
-    --text-color: #E4E6EB;
-    --text-color-card: #FFFFFF;
-    --text-color-subtitle: #B0B3B8;
-    --nav-icon-active: #FF4081; /* Roz Aprins */
-    --icon-card-color: #FFFFFF; 
-    --nav-hover-bg: rgba(255, 255, 255, 0.1);
-    --button-icon-bg: rgba(255, 255, 255, 0.15);
-    
-    /* --- FIX: Culoare Slider pe Dark (Alb Luminos) --- */
-    /* Acum se va vedea clar pe fundalul negru */
-    --slider-track-bg: rgba(255, 255, 255, 0.25);
+/* ============================================================ */
+/* 2. SCROLLBAR PERSONALIZAT (WEBKIT) - CUM ERA ÎNAINTE */
+/* ============================================================ */
 
-    --border-color: rgba(255, 255, 255, 0.1);
-    --input-bg: rgba(0, 0, 0, 0.3);
+/* Bara de scroll generală (subțire) */
+::-webkit-scrollbar {
+    width: 6px;  /* Lățime mică */
+    height: 6px;
 }
 
-/* Contrast Ridicat */
-body.high-contrast-mode {
-    --card-bg: #FFFFFF !important;
-    --sidebar-bg: rgba(255, 255, 255, 0.95) !important;
-    --input-bg: #FFFFFF !important;
-    --border-color: #000000 !important;
-    --text-color-subtitle: #000000 !important;
-    --shadow-color: rgba(0,0,0,0.4) !important;
-    --slider-track-bg: #000000 !important; /* Slider negru solid */
-}
-[data-theme="dark"] body.high-contrast-mode {
-    --card-bg: #000000 !important;
-    --sidebar-bg: #121212 !important;
-    --input-bg: #333333 !important;
-    --border-color: #FFFFFF !important;
-    --text-color-card: #FFFFFF !important;
-    --slider-track-bg: #FFFFFF !important; /* Slider alb solid */
+/* Culoarea șinei (track) - TRANSPARENTĂ, nu albă */
+::-webkit-scrollbar-track {
+    background: transparent; 
 }
 
-body.highlight-mode .acc-card,
-body.highlight-mode button,
-body.highlight-mode .switch {
-    outline: 3px solid #FF00FF !important;
+/* Butonul de scroll (thumb) - Rotunjit și semi-transparent */
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3); 
+    border-radius: 10px;
 }
 
-/* =========================================
-   2. BACKGROUND & BODY
-   ========================================= */
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-html, body {
-    height: 100%; width: 100%; overflow: hidden;
-    font-family: 'Roboto', sans-serif;
+/* Când pui mouse-ul pe scroll */
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5); 
 }
 
-body {
-    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
-    background-attachment: fixed;
-    color: var(--text-color);
-    transition: background 0.3s ease;
-    filter: contrast(var(--app-contrast));
+/* Ascundem butoanele sus/jos standard (săgetuțele de scroll) pt aspect curat */
+::-webkit-scrollbar-button {
+    display: none;
 }
+
+
+/* ============================================================ */
+/* 3. STRUCTURA GENERALĂ (REPARAT SUS) */
+/* ============================================================ */
 
 .full-page-wrapper {
-    display: flex; width: 100%; height: 100%; background: transparent; overflow: hidden;
+    display: flex; 
+    width: 100%; 
+    
+    /* FIX: Calculăm exact cât spațiu are sub header */
+    height: calc(100vh - 70px); 
+    margin-top: 70px; /* Împingem sub header */
+    
+    background: transparent !important; 
+    overflow: hidden; 
 }
 
-/* =========================================
-   3. COLOANE
-   ========================================= */
-.global-sidebar {
-    width: var(--sidebar-width); min-width: var(--sidebar-width); flex-shrink: 0;
-    height: 100%; overflow-y: auto;
-    background-color: transparent; 
-    border-right: 1px solid var(--border-color);
-    display: flex; flex-direction: column; padding: 20px 10px; z-index: 10;
-    backdrop-filter: blur(5px);
+/* Linia verticală */
+.full-page-wrapper::before {
+    content: '';
+    position: fixed; top: 70px; bottom: 0;
+    left: calc(260px + 340px); 
+    width: 1px;
+    background-color: var(--border-color);
+    z-index: 10; pointer-events: none; 
 }
 
-.global-logo { font-family: 'Pacifico', cursive; font-size: 28px; color: var(--text-color); margin-bottom: 30px; padding-left: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
-.global-nav-item { display: flex; align-items: center; gap: 15px; padding: 12px; border-radius: 12px; text-decoration: none; color: var(--text-color); font-size: 16px; font-weight: 500; transition: background-color 0.2s; margin-bottom: 2px; flex-shrink: 0; }
-.global-nav-item:hover { background-color: var(--nav-hover-bg); }
-.global-nav-item.active { background-color: rgba(255, 255, 255, 0.25); font-weight: 700; }
-.global-nav-item i { width: 25px; font-size: 20px; color: var(--text-color); text-align: center; }
-.more-btn { margin-top: auto; cursor: pointer; flex-shrink: 0; }
-
-.settings-area { flex: 1; display: flex; height: 100%; background-color: transparent; overflow: hidden; }
+/* ============================================================ */
+/* 4. COLOANA STÂNGA (MENIU) */
+/* ============================================================ */
 .settings-sidebar {
-    width: 320px; min-width: 320px; flex-shrink: 0; height: 100%; overflow-y: auto;
-    background-color: transparent; border-right: 1px solid var(--border-color);
-    display: flex; flex-direction: column; padding: 20px 0; backdrop-filter: blur(5px);
+    width: 340px; 
+    min-width: 340px; 
+    flex-shrink: 0; 
+    height: 100%; 
+    
+    /* Scroll activ pe meniu */
+    overflow-y: auto !important; 
+    
+    background-color: transparent !important; 
+    border-right: none; 
+    display: flex; flex-direction: column; 
+    padding-bottom: 50px; 
 }
-.settings-title { font-size: 24px; font-weight: 700; color: var(--text-color); margin-bottom: 20px; padding: 0 20px; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
-.meta-box { background-color: var(--nav-hover-bg); margin: 0 15px 20px 15px; padding: 15px; border-radius: 12px; display: flex; align-items: center; cursor: pointer; border: 1px solid var(--border-color); transition: transform 0.1s ease; flex-shrink: 0; }
-.meta-box i { color: var(--text-color); }
+
+.settings-title { 
+    font-size: 24px; font-weight: 700; color: var(--text-color); 
+    margin: 20px 0 15px 0; padding: 0 20px; 
+}
+
+/* Card Setări Avansate */
+.meta-box { 
+    background-color: var(--card-bg) !important; 
+    backdrop-filter: blur(10px); 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+    margin: 0 20px 10px 20px; 
+    padding: 15px; 
+    border-radius: 12px; 
+    display: flex; align-items: center; cursor: pointer; 
+    border: 1px solid var(--border-color); 
+    flex-shrink: 0; 
+    color: var(--text-color-card) !important; 
+}
+.meta-box i { color: var(--nav-icon-active); font-size: 20px; }
 .meta-text { margin-left: 15px; flex: 1; }
-.meta-text strong { display: block; font-size: 15px; color: var(--text-color); }
-.meta-text p { font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 2px; }
-.nav-group-title { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.8); text-transform: uppercase; margin: 20px 10px 10px 10px; flex-shrink: 0; }
-.settings-nav-item { display: flex; align-items: center; padding: 10px 15px; text-decoration: none; color: var(--text-color); font-size: 15px; border-radius: 8px; margin: 0 8px; transition: background-color 0.2s; flex-shrink: 0; }
-.settings-nav-item:hover { background-color: var(--nav-hover-bg); }
-.settings-nav-item.active { background-color: var(--button-icon-bg); font-weight: 600; }
-.settings-nav-item i { color: var(--text-color); opacity: 0.9; width: 30px; font-size: 18px; }
+.meta-text strong { display: block; font-size: 14px; color: #fff !important; }
+.meta-text p { font-size: 11px; color: var(--text-color-subtitle); margin: 0; }
+/* Săgetuța din cardul mare */
+.meta-box .arrow { color: #fff; opacity: 0.5; margin-left: auto; }
 
-.settings-content { flex: 1; height: 100%; overflow-y: auto; padding: 40px 60px 100px 60px; background-color: transparent; color: var(--text-color); }
-.content-title { font-size: 26px; font-weight: 700; color: var(--text-color); margin-bottom: 30px; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 
-/* =========================================
-   4. ELEMENTE UI
-   ========================================= */
-.edit-photo-section, .adv-card, .acc-card {
-    background-color: var(--card-bg);
-    border-radius: 16px; padding: 20px;
-    border: 1px solid var(--border-color);
+/* ============================================================ */
+/* 5. MENIU & SĂGETUȚE (CHEVRONS) */
+/* ============================================================ */
+
+/* Titluri Secțiuni (CONT, PREFERINȚE) */
+.nav-group-title {
+    font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.6);
+    text-transform: uppercase; letter-spacing: 1px;
+    padding-left: 20px; margin-top: 25px; margin-bottom: 10px; display: block;
+}
+
+/* Item Meniu */
+.list-group-item, .settings-nav-item {
+    display: flex; align-items: center; 
+    padding: 12px 20px; 
+    text-decoration: none; color: rgba(255, 255, 255, 0.8) !important; 
+    font-size: 15px; margin: 2px 0; border: none !important; 
+    background: transparent !important; cursor: pointer;
+    position: relative; /* Pt săgeată */
+}
+
+/* SĂGETUȚA DIN DREAPTA (>) PENTRU FIECARE BUTON */
+.list-group-item::after, .settings-nav-item::after {
+    content: '\f054'; /* FontAwesome Chevron Right */
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    position: absolute; right: 20px;
+    font-size: 12px; opacity: 0.5; color: inherit;
+}
+
+/* Hover */
+.list-group-item:hover { background-color: rgba(255, 255, 255, 0.15) !important; color: #ffffff !important; }
+
+/* Active */
+.list-group-item.active { 
+    background-color: rgba(255, 255, 255, 0.25) !important; 
+    color: #ffffff !important; font-weight: 700; 
+    border-left: 3px solid #fff !important; 
+}
+.list-group-item i { width: 25px; text-align: center; margin-right: 15px; }
+
+
+/* ============================================================ */
+/* 6. COLOANA DREAPTA (CONȚINUT) */
+/* ============================================================ */
+.settings-content { 
+    flex: 1; height: 100%; 
+    
+    /* Scroll activ pe conținut */
+    overflow-y: auto !important; 
+    
+    padding: 20px 60px 150px 60px; 
+    background-color: transparent !important; 
+    color: var(--text-color); 
+}
+
+/* Carduri Dreapta */
+.edit-photo-section, .adv-card, .acc-card, .setting-card {
+    background-color: var(--card-bg) !important; 
+    border-radius: 16px; padding: var(--dynamic-card-padding);
+    border: 1px solid var(--border-color); 
     box-shadow: 0 4px 15px var(--shadow-color);
-    margin-bottom: 20px;
-    backdrop-filter: blur(5px);
-    color: var(--text-color-card);
+    margin-bottom: 20px; color: #fff !important;
+    backdrop-filter: blur(10px);
 }
-.acc-title, .adv-main-text, .username-bold, label, .form-group label { color: var(--text-color-card) !important; font-weight: 600; }
-.acc-subtitle, .adv-sub-text, .fullname-light, .note, p, .acc-desc { color: var(--text-color-subtitle) !important; font-size: 13px; }
-.acc-icon-wrapper { width: 45px; height: 45px; border-radius: 50%; background-color: var(--button-icon-bg); display: flex; align-items: center; justify-content: center; margin-right: 15px; }
-.acc-icon-wrapper i { color: var(--icon-card-color, var(--nav-icon-active)); font-size: 22px; }
+.acc-title, .username-bold, label, h3, h4 { color: #fff !important; font-weight: 600; }
 
-.edit-avatar { width: 60px; height: 60px; border-radius: 50%; margin-right: 15px; border: 2px solid var(--nav-icon-active); object-fit: cover; }
-.input-wrapper { background-color: var(--input-bg); border: 1px solid rgba(0,0,0,0.05); border-radius: 10px; padding: 10px 15px; display: flex; align-items: center; }
-.input-wrapper input { width: 100%; border: none; background: transparent !important; font-size: 15px; color: var(--text-color-card) !important; outline: none; }
-.submit-btn, .change-photo-btn { background-color: var(--nav-icon-active); color: #FFF; border: none; padding: 10px 24px; border-radius: 25px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
-[data-theme="dark"] .submit-btn, [data-theme="dark"] .change-photo-btn { color: #FFFFFF; }
-
-/* SWITCH */
-.switch { position: relative; display: inline-block; width: 48px; height: 26px; }
-.switch input { opacity: 0; width: 100%; height: 100%; position: absolute; cursor: pointer; z-index: 2; }
-.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--slider-track-bg); transition: .4s; border-radius: 34px; }
-.slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
-input:checked + .slider { background-color: var(--nav-icon-active); }
-input:checked + .slider:before { transform: translateX(22px); }
-
-/* RANGE SLIDER (Fixat Culoarea de fundal) */
-.range-slider {
-    width: 100%; height: 6px; 
-    /* AICI FOLOSIM VARIABILA DINAMICĂ (Alb pe Dark, Gri pe Light) */
-    background: var(--slider-track-bg); 
-    border-radius: 5px; outline: none; appearance: none; -webkit-appearance: none;
+/* Input-uri */
+.input-wrapper { 
+    background-color: rgba(0, 0, 0, 0.2) !important; 
+    border-radius: 10px; padding: 12px 15px; display: flex; align-items: center; 
+    border: 1px solid var(--border-color); 
 }
-.range-slider::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none;
-    width: 20px; height: 20px; border-radius: 50%;
-    background: var(--nav-icon-active); cursor: pointer;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+.input-wrapper input { 
+    width: 100%; border: none; background: transparent !important; 
+    font-size: 15px; color: #fff !important; outline: none; 
 }
 
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.4); border-radius: 10px; }
+/* Butoane */
+.submit-btn, .change-photo-btn { 
+    background-color: var(--nav-icon-active); color: #FFF; 
+    border: none; padding: 10px 24px; border-radius: 25px; font-weight: 700; cursor: pointer; 
+}
+
+/* Fix Bootstrap White Backgrounds */
+.container, .container-fluid, .row, .col, .card, .list-group {
+    background: transparent !important;
+}

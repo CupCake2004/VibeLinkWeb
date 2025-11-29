@@ -1,250 +1,137 @@
-<!DOCTYPE html>
-<html lang="ro">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Setări - VibeLink</title>
-    
-    <link rel="stylesheet" href="settings.style.css">
-    
-    <link rel="stylesheet" href="../advanced_settings/advanced_settings.style.css">
-    <link rel="stylesheet" href="../accessibility/accessibility.style.css">
-    <link rel="stylesheet" href="../notifications/notifications.style.css">
-    <link rel="stylesheet" href="../language/language.style.css">
-    <link rel="stylesheet" href="../currency/currency.style.css">
-    <link rel="stylesheet" href="../time_management/time_management.style.css">
-    <link rel="stylesheet" href="../daily_limit/daily_limit.style.css">
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
-</head>
-<body>
-    
-    <div id="reloader-overlay" style="display: none;">
-        <div class="spinner"></div>
-        <p class="reloader-text">Updating...</p>
-    </div>
+<div id="reloader-overlay" style="display: none;">
+    <div class="spinner"></div>
+    <p class="reloader-text">Se actualizează...</p>
+</div>
 
-    <div class="full-page-wrapper">
-        
-        <nav class="global-sidebar">
-            <h1 class="global-logo">VibeLink</h1>
-            <a href="../app/app.html#home" class="global-nav-item"><i class="fa-solid fa-house"></i><span data-i18n="nav_home">Acasă</span></a>
-            <a href="../app/app.html#search" class="global-nav-item"><i class="fa-solid fa-search"></i><span data-i18n="nav_search">Caută</span></a>
-            <a href="../app/app.html#analytics" class="global-nav-item"><i class="fa-solid fa-chart-line"></i><span data-i18n="nav_analytics">Analiză</span></a>
-            <a href="../app/app.html#premium" class="global-nav-item"><i class="fa-solid fa-gem"></i><span data-i18n="nav_premium">Premium</span></a>
-            <a href="#" class="global-nav-item active"><i class="fa-solid fa-user"></i><span data-i18n="nav_profile">Profil</span></a>
-            <a href="../app/app.html#achievements" class="global-nav-item"><i class="fa-solid fa-trophy"></i><span data-i18n="nav_achievements">Achievements</span></a>
-            <a href="../app/app.html#notifications" class="global-nav-item"><i class="fa-solid fa-bell"></i><span data-i18n="nav_notifications">Notificări</span></a>
-            <div class="global-nav-item more-btn"><i class="fa-solid fa-bars"></i><span data-i18n="nav_more">Mai multe</span></div>
+<div class="full-page-wrapper">
+    
+    <div class="settings-sidebar">
+        <h2 class="settings-title" data-i18n="settings_title">Setări</h2>
+
+        <div class="meta-box" onclick="switchTab(event, 'advanced_settings'); loadContent('advanced_settings');">
+            <i class="fa-solid fa-sliders" style="font-size: 24px;"></i>
+            <div class="meta-text">
+                <strong data-i18n="adv_settings_title">Setări Avansate</strong>
+                <p data-i18n="adv_settings_desc">Gestionează configurațiile complexe.</p>
+            </div>
+            <i class="fa-solid fa-chevron-right"></i>
+        </div>
+
+        <nav class="settings-nav">
+            <div class="nav-group-title" data-i18n="cat_account">Account</div>
+            <a href="#" class="settings-nav-item active" onclick="switchTab(event, 'edit-profile')"><i class="fa-solid fa-user-pen"></i> <span data-i18n="link_edit_profile">Edit Profile</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'visibility')"><i class="fa-solid fa-eye"></i> <span data-i18n="link_visibility">Profile Visibility</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'active_status'); loadContent('active_status');"><i class="fa-solid fa-circle-dot"></i> <span data-i18n="link_active_status">Active Status</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'avatar'); loadContent('avatar');"><i class="fa-regular fa-id-badge"></i> <span data-i18n="link_avatar">Avatar</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'saved_content'); loadContent('saved_content');"><i class="fa-regular fa-bookmark"></i> <span data-i18n="link_saved">Saved Content</span></a>
+
+            <div class="nav-group-title" data-i18n="cat_preferences">Preferences</div>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'notifications'); loadContent('notifications')"><i class="fa-solid fa-bell"></i> <span data-i18n="link_notif">Notifications</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'preferred_emotions'); loadContent('preferred_emotions');"><i class="fa-regular fa-face-smile"></i> <span data-i18n="link_emotions">Preferred Emotions</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'country_region'); loadContent('country_region');"><i class="fa-solid fa-globe"></i> <span data-i18n="link_country">Country & Region</span></a>
+            
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'time_management'); loadContent('time_management')">
+                <i class="fa-regular fa-clock"></i> <span data-i18n="link_time">Manage Time</span>
+            </a>
+            
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'language'); loadContent('language')">
+                <i class="fa-solid fa-language"></i> <span data-i18n="link_language">Language</span>
+            </a>
+            
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'currency'); loadContent('currency')">
+                <i class="fa-solid fa-coins"></i> <span data-i18n="link_currency">Currency</span>
+            </a>
+            
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'explicit_content'); loadContent('explicit_content');"><i class="fa-solid fa-ban"></i> <span data-i18n="link_explicit">Explicit Content Filter</span></a>
+            
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'accessibility'); loadContent('accessibility')">
+                <i class="fa-solid fa-universal-access"></i> <span data-i18n="link_access">Accessibility</span>
+            </a>
+
+            <div class="nav-group-title" data-i18n="cat_security">Security</div>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'account_security'); loadContent('account_security');"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="link_account_sec">Account Security</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'privacy_policy'); loadContent('privacy_policy');"><i class="fa-solid fa-file-shield"></i> <span data-i18n="link_privacy">Privacy Policy</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'terms_conditions'); loadContent('terms_conditions');"><i class="fa-solid fa-file-contract"></i> <span data-i18n="link_terms">Terms & Conditions</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_permissions'); loadContent('app_permissions');"><i class="fa-solid fa-mobile-screen-button"></i> <span data-i18n="link_perms">App Permissions</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'safety_center'); loadContent('safety_center');"><i class="fa-solid fa-user-shield"></i> <span data-i18n="link_safety">Safety Center</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'blocked_users'); loadContent('blocked_users');"><i class="fa-solid fa-user-slash"></i> <span data-i18n="link_blocked">Blocked Users</span></a>
+
+            <div class="nav-group-title" data-i18n="cat_data">Data</div>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'download_data'); loadContent('download_data');"><i class="fa-solid fa-cloud-arrow-down"></i> <span data-i18n="link_download">Download Data</span></a>
+
+            <div class="nav-group-title" data-i18n="cat_support">Support</div>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'about_app'); loadContent('about_app');"><i class="fa-solid fa-circle-info"></i> <span data-i18n="link_about">About App</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'share_app'); loadContent('share_app');"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="link_share">Share App</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_updates'); loadContent('app_updates');"><i class="fa-solid fa-rotate"></i> <span data-i18n="link_update">App Updates</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'report_issue'); loadContent('report_issue');"><i class="fa-solid fa-bug"></i> <span data-i18n="link_report">Report Issue</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'help'); loadContent('help');"><i class="fa-regular fa-circle-question"></i> <span data-i18n="link_help">Help</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'faq'); loadContent('faq');"><i class="fa-regular fa-comments"></i> <span data-i18n="link_faq">FAQ</span></a>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'activity_log'); loadContent('activity_log');"><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="link_log">Activity Log</span></a>
+
+            <div class="nav-group-title" data-i18n="cat_management">Management</div>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'add_account'); loadContent('add_account');"><i class="fa-solid fa-user-plus"></i> <span data-i18n="link_add_account">Add Account</span></a>
+            <a href="#" class="settings-nav-item" style="color: #ff4444;" onclick="switchTab(event, 'sign_out'); loadContent('sign_out');"><i class="fa-solid fa-right-from-bracket"></i> <span data-i18n="link_logout">Sign Out</span></a>
+            <a href="#" class="settings-nav-item" style="color: #ff4444;" onclick="switchTab(event, 'delete_account'); loadContent('delete_account');"><i class="fa-solid fa-trash-can"></i> <span data-i18n="link_delete">Delete Account</span></a>
+            
+            <div style="height: 80px;"></div>
         </nav>
-
-        <div class="settings-sidebar">
-            <h2 class="settings-title" data-i18n="settings_title">Setări</h2>
-
-            <div class="meta-box" onclick="switchTab(event, 'advanced_settings'); loadDynamicContent('advanced_settings');">
-                <i class="fa-solid fa-sliders" style="font-size: 24px;"></i>
-                <div class="meta-text">
-                    <strong data-i18n="adv_settings_title">Setări Avansate</strong>
-                    <p data-i18n="adv_settings_desc">Gestionează configurațiile complexe.</p>
-                </div>
-                <i class="fa-solid fa-chevron-right"></i>
-            </div>
-
-            <nav class="settings-nav">
-                <div class="nav-group-title" data-i18n="cat_account">Account</div>
-                <a href="#" class="settings-nav-item active" onclick="switchTab(event, 'edit-profile')"><i class="fa-solid fa-user-pen"></i> <span data-i18n="link_edit_profile">Edit Profile</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'visibility')"><i class="fa-solid fa-eye"></i> <span data-i18n="link_visibility">Profile Visibility</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'active_status'); loadDynamicContent('active_status');"><i class="fa-solid fa-circle-dot"></i> <span data-i18n="link_active_status">Active Status</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'avatar'); loadDynamicContent('avatar');"><i class="fa-regular fa-id-badge"></i> <span data-i18n="link_avatar">Avatar</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'saved_content'); loadDynamicContent('saved_content');"><i class="fa-regular fa-bookmark"></i> <span data-i18n="link_saved">Saved Content</span></a>
-
-                <div class="nav-group-title" data-i18n="cat_preferences">Preferences</div>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'notifications'); loadDynamicContent('notifications')"><i class="fa-solid fa-bell"></i> <span data-i18n="link_notif">Notifications</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'preferred_emotions'); loadDynamicContent('preferred_emotions');"><i class="fa-regular fa-face-smile"></i> <span data-i18n="link_emotions">Preferred Emotions</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'country_region'); loadDynamicContent('country_region');"><i class="fa-solid fa-globe"></i> <span data-i18n="link_country">Country & Region</span></a>
-                
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'time_management')">
-                    <i class="fa-regular fa-clock"></i> <span data-i18n="link_time">Manage Time</span>
-                </a>
-                
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'language')">
-                    <i class="fa-solid fa-language"></i> <span data-i18n="link_language">Language</span>
-                </a>
-                
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'currency')">
-                    <i class="fa-solid fa-coins"></i> <span data-i18n="link_currency">Currency</span>
-                </a>
-                
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'explicit_content'); loadDynamicContent('explicit_content');"><i class="fa-solid fa-ban"></i> <span data-i18n="link_explicit">Explicit Content Filter</span></a>
-                
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'accessibility')">
-                    <i class="fa-solid fa-universal-access"></i> <span data-i18n="link_access">Accessibility</span>
-                </a>
-
-                <div class="nav-group-title" data-i18n="cat_security">Security</div>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'account_security'); loadDynamicContent('account_security');"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="link_account_sec">Account Security</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'privacy_policy'); loadDynamicContent('privacy_policy');"><i class="fa-solid fa-file-shield"></i> <span data-i18n="link_privacy">Privacy Policy</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'terms_conditions'); loadDynamicContent('terms_conditions');"><i class="fa-solid fa-file-contract"></i> <span data-i18n="link_terms">Terms & Conditions</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_permissions'); loadDynamicContent('app_permissions');"><i class="fa-solid fa-mobile-screen-button"></i> <span data-i18n="link_perms">App Permissions</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'safety_center'); loadDynamicContent('safety_center');"><i class="fa-solid fa-user-shield"></i> <span data-i18n="link_safety">Safety Center</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'blocked_users'); loadDynamicContent('blocked_users');"><i class="fa-solid fa-user-slash"></i> <span data-i18n="link_blocked">Blocked Users</span></a>
-
-                <div class="nav-group-title" data-i18n="cat_data">Data</div>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'download_data'); loadDynamicContent('download_data');"><i class="fa-solid fa-cloud-arrow-down"></i> <span data-i18n="link_download">Download Data</span></a>
-
-                <div class="nav-group-title" data-i18n="cat_support">Support</div>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'about_app'); loadDynamicContent('about_app');"><i class="fa-solid fa-circle-info"></i> <span data-i18n="link_about">About App</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'share_app'); loadDynamicContent('share_app');"><i class="fa-solid fa-share-nodes"></i> <span data-i18n="link_share">Share App</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_updates'); loadDynamicContent('app_updates');"><i class="fa-solid fa-rotate"></i> <span data-i18n="link_update">App Updates</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'report_issue'); loadDynamicContent('report_issue');"><i class="fa-solid fa-bug"></i> <span data-i18n="link_report">Report Issue</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'help'); loadDynamicContent('help');"><i class="fa-regular fa-circle-question"></i> <span data-i18n="link_help">Help</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'faq'); loadDynamicContent('faq');"><i class="fa-regular fa-comments"></i> <span data-i18n="link_faq">FAQ</span></a>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'activity_log'); loadDynamicContent('activity_log');"><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="link_log">Activity Log</span></a>
-
-                <div class="nav-group-title" data-i18n="cat_management">Management</div>
-                <a href="#" class="settings-nav-item" onclick="switchTab(event, 'add_account'); loadDynamicContent('add_account');"><i class="fa-solid fa-user-plus"></i> <span data-i18n="link_add_account">Add Account</span></a>
-                <a href="#" class="settings-nav-item" style="color: #ff4444;" onclick="switchTab(event, 'sign_out'); loadDynamicContent('sign_out');"><i class="fa-solid fa-right-from-bracket"></i> <span data-i18n="link_logout">Sign Out</span></a>
-                <a href="#" class="settings-nav-item" style="color: #ff4444;" onclick="switchTab(event, 'delete_account'); loadDynamicContent('delete_account');"><i class="fa-solid fa-trash-can"></i> <span data-i18n="link_delete">Delete Account</span></a>
-                
-                <div style="height: 80px;"></div>
-            </nav>
-        </div>
-
-        <div class="settings-content">
-            
-            <div id="edit-profile" class="tab-content active">
-                <h2 class="content-title" data-i18n="link_edit_profile">Edit profile</h2>
-                <div class="edit-photo-section">
-                    <div class="photo-wrapper">
-                        <img src="https://placehold.co/60x60/B06AB3/FFFFFF?text=VL" class="edit-avatar">
-                        <div class="user-info">
-                            <span class="username-bold">nume.utilizator</span>
-                            <span class="fullname-light">Nume Complet</span>
-                        </div>
-                    </div>
-                    <button class="change-photo-btn">Change photo</button>
-                </div>
-                <div class="edit-form">
-                    <div class="form-group">
-                        <label>Website</label>
-                        <div class="input-wrapper disabled">
-                            <input type="text" placeholder="Website" disabled value="Editing your links is only available on mobile">
-                        </div>
-                    </div>
-                    <button class="submit-btn">Submit</button>
-                </div>
-            </div>
-
-            <div id="language" class="tab-content" style="display:none;">
-                <div class="lang-page-container" style="max-width: 460px; margin: 0 auto;">
-                    <div class="lang-header-section">
-                        <div class="lang-section-title" data-i18n="lang_app_language">App language</div>
-                        <p class="lang-description" data-i18n="lang_desc">Choose your preferred language.</p>
-                    </div>
-                    <div class="lang-search-container">
-                        <div class="search-input-box">
-                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                            <input type="text" id="lang-search-input" placeholder="Search..." onkeyup="window.filterLanguages(this.value)">
-                        </div>
-                    </div>
-                    <div id="languages-list" class="lang-list-wrapper"></div>
-                </div>
-            </div>
-
-            <div id="currency" class="tab-content" style="display:none;">
-                 <div class="currency-content-wrapper">
-                    
-                    <div class="currency-header-section">
-                        <div class="currency-section-title">App Currency</div>
-                        <p class="currency-description">Select your preferred currency.</p>
-                    </div>
-
-                    <div class="currency-search-container">
-                        <div class="search-input-box">
-                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                            <input type="text" id="currency-search-input" placeholder="Search currency..." onkeyup="window.filterCurrencies(this.value)">
-                        </div>
-                    </div>
-
-                    <div id="currency-list" class="currency-list-wrapper"></div>
-                </div>
-            </div>
-            
-            <div id="time_management" class="tab-content" style="display:none;">
-                 <div class="time-content-wrapper">
-                    <div class="time-header-section">
-                        <h2 class="content-title" data-i18n="link_time">Manage Time</h2>
-                        <p class="time-description">See how much time you spend on VibeLink.</p>
-                    </div>
-                    <div class="time-stats-card">
-                        <div id="time-today-value">0m</div>
-                        <span class="time-label">Today</span>
-                        <div class="time-average"><span class="avg-label">Daily Average:</span> <span id="time-average-value">0m</span></div>
-                    </div>
-                    <div class="chart-container">
-                        <div class="chart-bars" id="weekly-chart"></div>
-                    </div>
-                    <div class="time-options-list">
-                        <div class="time-item" onclick="loadContent('daily_limit')">
-                            <div class="time-text-group"><span class="time-title">Daily Limit</span><span class="time-status" id="daily-limit-status">Off</span></div>
-                            <i class="fa-solid fa-chevron-right chevron-icon"></i>
-                        </div>
-                        <div class="time-item">
-                            <div class="time-text-group"><span class="time-title">Sleep Mode</span><span class="time-status">Mute notifications</span></div>
-                            <label class="switch"><input type="checkbox" id="sleep-mode-toggle" onchange="toggleSleepMode(this.checked)"><span class="slider round"></span></label>
-                        </div>
-                    </div>
-                 </div>
-            </div>
-
-            <div id="daily_limit" class="tab-content" style="display:none;"></div>
-
-            <div id="accessibility" class="tab-content" style="display:none;">
-                 <div class="acc-header"><h2 class="content-title" data-i18n="link_access">Accesibilitate</h2></div>
-                 <div class="acc-container">
-                    <div class="acc-card"><div class="acc-row"><div class="acc-icon-wrapper"><i class="fa-solid fa-moon"></i></div><div class="acc-info"><span class="acc-title">Mod Întunecat</span></div><label class="switch"><input type="checkbox" id="acc-dark-mode-toggle"><span class="slider round"></span></label></div></div>
-                    <div class="acc-card"><div class="acc-row"><div class="acc-icon-wrapper"><i class="fa-solid fa-volume-high"></i></div><div class="acc-info"><span class="acc-title">Cititor Ecran</span></div><label class="switch"><input type="checkbox" id="acc-screen-reader"><span class="slider round"></span></label></div></div>
-                    <div class="acc-card"><div class="acc-col"><div class="acc-row-header"><div class="acc-icon-wrapper"><i class="fa-solid fa-text-height"></i></div><div class="acc-info"><span class="acc-title">Mărimea Fontului</span></div></div><div class="slider-container"><input type="range" min="0" max="100" value="0" class="range-slider" id="font-size-slider"><span class="slider-value" id="font-size-value">Normal</span></div></div></div>
-                    <div class="acc-card"><div class="acc-col"><div class="acc-row-header"><div class="acc-icon-wrapper"><i class="fa-solid fa-circle-half-stroke"></i></div><div class="acc-info"><span class="acc-title">Contrast Ridicat</span></div></div><div class="slider-container"><input type="range" min="0" max="50" value="0" class="range-slider" id="contrast-slider"><span class="slider-value" id="contrast-value">Normal</span></div></div></div>
-                </div>
-            </div>
-
-            <div id="advanced_settings" class="tab-content" style="display:none;"></div>
-            <div id="notifications" class="tab-content" style="display:none;"></div>
-            <div id="account_security" class="tab-content" style="display:none;"></div>
-            <div id="visibility" class="tab-content" style="display:none;"></div>
-            <div id="privacy_policy" class="tab-content" style="display:none;"></div>
-            <div id="terms_conditions" class="tab-content" style="display:none;"></div>
-            <div id="app_permissions" class="tab-content" style="display:none;"></div>
-            <div id="safety_center" class="tab-content" style="display:none;"></div>
-            <div id="blocked_users" class="tab-content" style="display:none;"></div>
-            <div id="download_data" class="tab-content" style="display:none;"></div>
-            <div id="about_app" class="tab-content" style="display:none;"></div>
-            <div id="share_app" class="tab-content" style="display:none;"></div>
-            <div id="app_updates" class="tab-content" style="display:none;"></div>
-            <div id="report_issue" class="tab-content" style="display:none;"></div>
-            <div id="help" class="tab-content" style="display:none;"></div>
-            <div id="faq" class="tab-content" style="display:none;"></div>
-            <div id="activity_log" class="tab-content" style="display:none;"></div>
-            <div id="add_account" class="tab-content" style="display:none;"></div>
-            <div id="sign_out" class="tab-content" style="display:none;"></div>
-            <div id="delete_account" class="tab-content" style="display:none;"></div>
-
-        </div>
     </div>
 
-    <script src="../themes/theme_manager.script.js"></script>
-    <script src="../themes/language_manager.script.js"></script>
-    
-    <script src="../language/language.script.js"></script>
-    <script src="../currency/currency.script.js"></script>
-    <script src="../time_management/time_tracker.script.js"></script>
-    <script src="../time_management/time_management.script.js"></script>
-    <script src="../daily_limit/daily_limit.script.js"></script>
-    
-    <script src="../accessibility/accessibility.script.js"></script>
-    <script src="settings.script.js"></script>
+    <div class="settings-content">
+        
+        <div id="edit-profile" class="tab-content active">
+            <h2 class="content-title" data-i18n="link_edit_profile">Edit profile</h2>
+            <div class="edit-photo-section">
+                <div class="photo-wrapper">
+                    <img src="https://placehold.co/60x60/B06AB3/FFFFFF?text=VL" class="edit-avatar">
+                    <div class="user-info">
+                        <span class="username-bold">nume.utilizator</span>
+                        <span class="fullname-light">Nume Complet</span>
+                    </div>
+                </div>
+                <button class="change-photo-btn">Change photo</button>
+            </div>
+            <div class="edit-form">
+                <div class="form-group">
+                    <label>Website</label>
+                    <div class="input-wrapper disabled">
+                        <input type="text" placeholder="Website" disabled value="Editing your links is only available on mobile">
+                    </div>
+                </div>
+                <button class="submit-btn">Submit</button>
+            </div>
+        </div>
 
-</body>
-</html>
+        <div id="language" class="tab-content" style="display:none;"></div>
+        <div id="currency" class="tab-content" style="display:none;"></div>
+        <div id="time_management" class="tab-content" style="display:none;"></div>
+        <div id="accessibility" class="tab-content" style="display:none;"></div>
+        <div id="daily_limit" class="tab-content" style="display:none;"></div>
+        <div id="notifications" class="tab-content" style="display:none;"></div>
+        <div id="advanced_settings" class="tab-content" style="display:none;"></div>
+        <div id="active_status" class="tab-content" style="display:none;"></div>
+        <div id="avatar" class="tab-content" style="display:none;"></div>
+        <div id="saved_content" class="tab-content" style="display:none;"></div>
+        <div id="preferred_emotions" class="tab-content" style="display:none;"></div>
+        <div id="country_region" class="tab-content" style="display:none;"></div>
+        <div id="explicit_content" class="tab-content" style="display:none;"></div>
+        <div id="help" class="tab-content" style="display:none;"></div>
+        <div id="sign_out" class="tab-content" style="display:none;"></div>
+        <div id="account_security" class="tab-content" style="display:none;"></div>
+        <div id="privacy_policy" class="tab-content" style="display:none;"></div>
+        <div id="terms_conditions" class="tab-content" style="display:none;"></div>
+        <div id="app_permissions" class="tab-content" style="display:none;"></div>
+        <div id="safety_center" class="tab-content" style="display:none;"></div>
+        <div id="blocked_users" class="tab-content" style="display:none;"></div>
+        <div id="download_data" class="tab-content" style="display:none;"></div>
+        <div id="about_app" class="tab-content" style="display:none;"></div>
+        <div id="share_app" class="tab-content" style="display:none;"></div>
+        <div id="app_updates" class="tab-content" style="display:none;"></div>
+        <div id="report_issue" class="tab-content" style="display:none;"></div>
+        <div id="faq" class="tab-content" style="display:none;"></div>
+        <div id="activity_log" class="tab-content" style="display:none;"></div>
+        <div id="add_account" class="tab-content" style="display:none;"></div>
+        <div id="delete_account" class="tab-content" style="display:none;"></div>
+
+    </div>
+</div>

@@ -1,149 +1,177 @@
+console.log("App Logic Loaded & Ready 🚀");
+
 document.addEventListener('DOMContentLoaded', () => {
 
-    const navItems = document.querySelectorAll('.nav-item');
-    const appContent = document.getElementById('app-content');
-    const themeToggleButton = document.querySelector('.header-right .icon-btn');
-    const initialHomeElementsHTML = {
-        initial: document.getElementById('home-initial-view')?.outerHTML || '',
-        searching: document.getElementById('home-searching-view')?.outerHTML || '',
-        connected: document.getElementById('home-connected-view')?.outerHTML || ''
-    };
+    // 1. SELECTORI GLOBALI
+    const overlayContainer = document.getElementById('overlay-container');
+    const overlayContent = document.getElementById('dynamic-overlay-content');
+    
+    const moreBtn = document.getElementById('more-menu-btn');
+    const dropdown = document.getElementById('more-dropdown');
+    
+    // Selectăm butoanele de navigare
+    const navButtons = document.querySelectorAll('.nav-action');
+    
+    // Selectăm toate paginile (view-urile)
+    // Este mai sigur să le luăm după clasa comună
+    const views = document.querySelectorAll('.view-section');
 
-    const initializeHomePage = () => {
-        const connectBtn = appContent.querySelector('#connect-now-btn');
-        if (connectBtn) {
-            const newBtn = connectBtn.cloneNode(true);
-            connectBtn.parentNode.replaceChild(newBtn, connectBtn);
-            newBtn.addEventListener('click', startSearchLogic); // Folosim funcția definită mai jos
-        }
-    };
+    // Init Managers (Dacă există)
+    if (typeof ThemeProvider !== 'undefined') ThemeProvider.init(); 
+    else console.warn("ThemeProvider lipsă.");
 
-    // Funcția logică separată pentru butonul Start Search
-    const startSearchLogic = () => {
-         const initialView = appContent.querySelector('#home-initial-view');
-         const searchingView = appContent.querySelector('#home-searching-view');
-         const connectedView = appContent.querySelector('#home-connected-view');
-         if (initialView && searchingView && connectedView) {
-             initialView.classList.add('hidden');
-             connectedView.classList.add('hidden');
-             searchingView.classList.remove('hidden');
-             console.log("Începe căutarea...");
-             setTimeout(() => {
-                 console.log("Găsit!");
-                 searchingView.classList.add('hidden');
-                 const partnerIdSpan = appContent.querySelector('#partner-id');
-                 if (partnerIdSpan) partnerIdSpan.textContent = 'xyz-sim';
-                 connectedView.classList.remove('hidden');
-             }, 3000);
-         }
-    };
+    if (typeof LanguageProvider !== 'undefined') LanguageProvider.init();
+    else console.warn("LanguageProvider lipsă.");
 
-
-    const loadContent = async (pageName) => {
-        const filePath = `../${pageName}/${pageName}-content.html`;
-        appContent.innerHTML = `<div style="padding: 50px; text-align: center; color: var(--text-color-light);">Se încarcă ${pageName}...</div>`;
-        appContent.style.background = 'var(--content-bg)';
-
-        try {
-            console.log(`Încerc să încarc: ${filePath}`);
-            const response = await fetch(filePath);
-            if (!response.ok) {
-                const fallbackPath = `../${pageName}/${pageName}.html`;
-                console.warn(`Fișierul ${filePath} nu a fost găsit. Încerc ${fallbackPath}`);
-                const fallbackResponse = await fetch(fallbackPath);
-                if (!fallbackResponse.ok) {
-                     throw new Error(`Nici ${filePath}, nici ${fallbackPath} nu au fost găsite (Eroare ${fallbackResponse.status}). Verifică numele și calea.`);
-                }
-                 const fallbackContent = await fallbackResponse.text();
-                 const bodyMatch = fallbackContent.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-                 appContent.innerHTML = bodyMatch ? bodyMatch[1] : fallbackContent;
-            } else {
-                 const content = await response.text();
-                 appContent.innerHTML = content;
-            }
-
-            if (pageName === 'profil') {
-                attachEditProfileButtonLogic();
-            }
-
-        } catch (error) {
-            console.error("EROARE LA ÎNCĂRCAREA CONȚINUTULUI:", error);
-            appContent.innerHTML = `<div style="padding: 40px; text-align: center; color: red;"><h2>Eroare la încărcare</h2><p>${error.message}</p></div>`;
-        }
-    };
-
-    const attachEditProfileButtonLogic = () => {
-         const goToSettingsButton = appContent.querySelector('#go-to-settings-btn');
-         if (goToSettingsButton) {
-             const newEditBtn = goToSettingsButton.cloneNode(true);
-             goToSettingsButton.parentNode.replaceChild(newEditBtn, goToSettingsButton);
-             newEditBtn.addEventListener('click', () => {
-                 window.location.href = '../settings/settings.html';
-             });
-         }
-    };
-
-    // --- Funcția CENTRALĂ care gestionează ce conținut se afișează ---
-    const handleNavigation = (pageName) => {
-         // Scoate clasa activă de la vechiul item
-         document.querySelector('.nav-item.active')?.classList.remove('active');
-         // Adaugă clasa activă la noul item (dacă există)
-         const activeItem = document.querySelector(`.nav-item[data-page="${pageName}"]`);
-         if(activeItem) activeItem.classList.add('active');
-         else {
-              // Dacă venim cu un hash invalid, activăm Home
-              document.querySelector(`.nav-item[data-page="home"]`)?.classList.add('active');
-              pageName = 'home'; // Forțăm afișarea home
-         }
-
-         console.log(`Navigare către: ${pageName}`);
-
-         // Încarcă conținutul corespunzător
-         if (pageName === 'home') {
-             appContent.innerHTML = initialHomeElementsHTML.initial + initialHomeElementsHTML.searching + initialHomeElementsHTML.connected;
-             appContent.style.background = 'linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end))';
-             initializeHomePage(); // Re-atașăm logica butonului Start Search
-         } else if (pageName === 'more') {
-             appContent.innerHTML = `<div style="padding: 40px; text-align: center; color: var(--text-color, black);"><h1>Meniul 'Mai multe'</h1><p>(În construcție)</p></div>`;
-             appContent.style.background = 'var(--content-bg)';
-         } else {
-             // Toate celelalte secțiuni (profil, search etc.) se încarcă dinamic
-             loadContent(pageName);
-         }
-    };
-
-    // --- Logica de Navigare (Sidebar Clicks) ---
-    navItems.forEach(item => {
-        item.addEventListener('click', (event) => {
-            // Prevenim acțiunea default DOAR dacă e click pe sidebar
-            // (pentru a nu interfera cu link-ul Back din settings)
-            event.preventDefault(); 
-            const page = item.dataset.page;
-            // Actualizăm hash-ul ȘI încărcăm conținutul
-            window.location.hash = page; 
-            // handleNavigation(page); // NU mai chemăm aici, lăsăm hashchange să o facă
+    // 2. LOGICA DROPDOWN
+    if (moreBtn && dropdown) {
+        moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdown.classList.toggle('show');
         });
-    });
 
-    // --- ASCULTĂTOR NOU: Reacționează la schimbările de HASH ---
-    window.addEventListener('hashchange', () => {
-        const newHash = window.location.hash.substring(1);
-        console.log(`Hash-ul s-a schimbat în: #${newHash}`);
-        handleNavigation(newHash || 'home'); // Reîncarcă conținutul pe baza noului hash
-    });
-
-
-    // --- Logica de Test pentru Temă ---
-    if(themeToggleButton) {
-        themeToggleButton.addEventListener('click', () => {
-            document.body.classList.toggle('dark-mode');
+        document.addEventListener('click', (e) => {
+            if (!moreBtn.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.classList.remove('show');
+            }
         });
     }
 
-    // --- Inițializare ---
-    // Verificăm HASH-ul la încărcarea inițială a paginii
-    const initialHash = window.location.hash.substring(1); 
-    const pageToLoad = initialHash || 'home'; 
-    handleNavigation(pageToLoad); // Încărcăm conținutul corect de la început
+    // 3. LOGICA NAVIGARE
+    navButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            
+            const page = btn.dataset.page;
+            const type = btn.dataset.type;
 
-}); // Sfârșit DOMContentLoaded
+            console.log(`Click pe: ${page} (Tip: ${type})`);
+
+            if (!page) return;
+
+            // Închide dropdown
+            if(dropdown) dropdown.classList.remove('show');
+
+            if (type === 'overlay') {
+                // CAZ 1: SETĂRI (Deschide Overlay)
+                openSettingsOverlay(page);
+                
+                // Dezactivăm sidebar-ul (nu vrem buton activ când suntem în setări)
+                updateActiveSidebar(null); 
+            } else {
+                // CAZ 2: NAVIGARE NORMALĂ (Profil, Acasă...)
+                
+                // === FIX CRITIC: ÎNCHIDEM SETĂRILE COMPLET ===
+                closeSettingsOverlay(); 
+                
+                // Schimbăm pagina
+                switchPage(page);
+                updateActiveSidebar(btn);
+            }
+        });
+    });
+
+    // Funcția de schimbare pagină
+    function switchPage(pageId) {
+        // Ascundem toate paginile
+        views.forEach(view => {
+            view.style.display = 'none';
+            view.classList.add('hidden');
+        });
+        
+        // Afișăm pagina țintă
+        const target = document.getElementById(`${pageId}-view`);
+        if (target) {
+            target.style.display = 'block'; // Forțăm afișarea
+            target.classList.remove('hidden');
+            
+            // Încărcăm conținutul dinamic (dacă nu e Home)
+            if (pageId !== 'home') {
+                loadModule(pageId, target);
+            }
+        } else {
+            console.error(`Nu am găsit view-ul cu ID: ${pageId}-view`);
+        }
+    }
+
+    // Deschide Setări
+    function openSettingsOverlay(moduleName) {
+        if(overlayContainer) {
+            overlayContainer.style.display = 'flex';
+            setTimeout(() => overlayContainer.classList.add('active'), 10);
+            loadModule(moduleName, overlayContent);
+        }
+    }
+
+    // Închide Setări (FIX ECRAN ALB)
+    function closeSettingsOverlay() {
+        if(overlayContainer) {
+            overlayContainer.classList.remove('active');
+            // Ascundem imediat display-ul ca să nu blocheze click-urile pe profil
+            overlayContainer.style.display = 'none'; 
+        }
+    }
+
+    function updateActiveSidebar(clickedBtn) {
+        // Scoatem clasa active de pe toate butoanele din sidebar
+        document.querySelectorAll('.sidebar-area .nav-item').forEach(b => b.classList.remove('active'));
+
+        if (!clickedBtn) return;
+
+        // Dacă butonul apăsat e chiar în sidebar, îl activăm
+        if (clickedBtn.classList.contains('nav-item') && clickedBtn.closest('.sidebar-area')) {
+            clickedBtn.classList.add('active');
+        } else {
+            // Dacă am dat click din header, căutăm corespondentul în sidebar
+            const page = clickedBtn.dataset.page;
+            const sideBtn = document.querySelector(`.sidebar-area .nav-item[data-page="${page}"]`);
+            if (sideBtn) sideBtn.classList.add('active');
+        }
+    }
+
+    // Import Dinamic
+    function loadModule(name, container) {
+        // Verificăm doar dacă containerul e gol sau vrem refresh forțat
+        // Aici am scos verificarea strictă "data-loaded" pentru a forța re-traducerea
+        // sau poți păstra verificarea dar asiguri traducerea mai jos.
+        
+        console.log(`Se încarcă modulul: ${name}`);
+        const pathBase = `../${name}/${name}`;
+
+        fetch(`${pathBase}.html`)
+            .then(res => {
+                if(!res.ok) throw new Error(`Fișier lipsă: ${pathBase}.html`);
+                return res.text();
+            })
+            .then(html => {
+                container.innerHTML = html;
+                container.setAttribute('data-loaded', name);
+
+                // === FIX TRADUCERE INSTANTANEE ===
+                // Imediat ce HTML-ul e pus, îl traducem!
+                if (typeof LanguageProvider !== 'undefined') {
+                    LanguageProvider.translatePage();
+                }
+
+                // CSS
+                if (!document.querySelector(`link[href="${pathBase}.style.css"]`)) {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = `${pathBase}.style.css`;
+                    document.head.appendChild(link);
+                }
+
+                // JS
+                if (!document.querySelector(`script[src="${pathBase}.script.js"]`)) {
+                    const script = document.createElement('script');
+                    script.src = `${pathBase}.script.js`;
+                    script.async = true;
+                    document.body.appendChild(script);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                container.innerHTML = `<p style="padding:20px; color:red;">Eroare încărcare ${name}</p>`;
+            });
+    }
+});

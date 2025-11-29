@@ -4,80 +4,122 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VibeLink - Home</title>
-    <link rel="stylesheet" href="app.style.css">
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <script src="../themes/theme_manager.script.js"></script>
-    <script src="../themes/language_manager.script.js"></script>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Pacifico&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="app.style.css">
 </head>
 <body>
 
-    <header class="app-header">
-        <div class="header-left">
-            <img src="logo.png" alt="VibeLink Logo" class="header-logo-img">
-        </div>
-        <div class="header-middle">
-            <div class="proverb-ticker"><p>Un proverb inspirațional...</p></div>
-        </div>
-        <div class="header-right">
-            <button class="icon-btn"><i class="fa-solid fa-message"></i></button>
-            <button class="icon-btn"><i class="fa-solid fa-bell"></i></button>
-            <button class="icon-btn"><i class="fa-solid fa-user-circle"></i></button>
-        </div>
-    </header>
-
-    <nav class="sidebar-nav">
-        <h1 class="sidebar-logo">VibeLink</h1>
+    <div class="layout-container">
         
-        <!-- Lista completă de butoane, acum restaurată -->
-        <button class="nav-item active" data-page="home">
-            <i class="fa-solid fa-house"></i>
-            <span>Acasă</span>
-        </button>
-        <button class="nav-item" data-page="search">
-            <i class="fa-solid fa-search"></i>
-            <span>Caută</span>
-        </button>
-        <button class="nav-item" data-page="analytics">
-            <i class="fa-solid fa-chart-line"></i>
-            <span>Analiză</span>
-        </button>
-        <button class="nav-item" data-page="premium">
-            <i class="fa-solid fa-gem"></i>
-            <span>Premium</span>
-        </button>
-        <button class="nav-item" data-page="profil">
-            <i class="fa-solid fa-user"></i>
-            <span>Profil</span>
-        </button>
-        <button class="nav-item" data-page="achievements">
-            <i class="fa-solid fa-trophy"></i>
-            <span>Achievements</span>
-        </button>
-        <button class="nav-item" data-page="notifications">
-            <i class="fa-solid fa-bell"></i>
-            <span>Notificări</span>
-        </button>
-        <button class="nav-item" data-page="more" id="more-menu-btn">
-            <i class="fa-solid fa-bars"></i>
-            <span>Mai multe</span>
-        </button>
-    </nav>
+        <header class="app-header">
+            <div class="header-middle">
+                <div class="proverb-ticker">
+                    <p>VibeLink - Connect your mind.</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="icon-btn"><i class="fa-solid fa-message"></i></button>
+                <button class="icon-btn nav-action" data-page="notifications"><i class="fa-solid fa-bell"></i></button>
+                <button class="icon-btn nav-action" data-page="profil"><i class="fa-solid fa-user-circle"></i></button>
+            </div>
+        </header>
 
-    <main id="app-content" class="app-content">
-        <div id="home-initial-view" class="home-view">
-            <p class="tagline">Găsește-ți rezonanța</p>
-            <h2 class="main-heading">Începe o conversație anonimă</h2>
-            <button id="connect-now-btn" class="connect-btn">
-                <i class="fa-solid fa-brain"></i>
-                Conectează-te acum
-            </button>
-        </div>
-    </main>
+        <nav class="sidebar-area">
+            <h1 class="sidebar-logo">VibeLink</h1>
 
+            <div class="nav-links">
+                <button class="nav-item nav-action active" data-page="home">
+                    <i class="fa-solid fa-house"></i>
+                    <span data-i18n="nav_home">Acasă</span>
+                </button>
+                <button class="nav-item nav-action" data-page="search">
+                    <i class="fa-solid fa-search"></i>
+                    <span data-i18n="nav_search">Caută</span>
+                </button>
+                <button class="nav-item nav-action" data-page="analytics">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span data-i18n="nav_analytics">Analiză</span>
+                </button>
+                <button class="nav-item nav-action" data-page="premium">
+                    <i class="fa-solid fa-gem"></i>
+                    <span data-i18n="nav_premium">Premium</span>
+                </button>
+                <button class="nav-item nav-action" data-page="profil">
+                    <i class="fa-solid fa-user"></i>
+                    <span data-i18n="nav_profile">Profil</span>
+                </button>
+                <button class="nav-item nav-action" data-page="achievements">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span data-i18n="nav_achievements">Realizări</span>
+                </button>
+                <button class="nav-item nav-action" data-page="notifications">
+                    <i class="fa-solid fa-bell"></i>
+                    <span data-i18n="nav_notifications">Notificări</span>
+                </button>
+            </div>
+
+            <div class="more-section">
+                <div id="more-dropdown" class="more-dropdown-content">
+                    <div class="dropdown-item nav-action" data-page="settings" data-type="overlay">
+                        <i class="fa-solid fa-gear"></i>
+                        <span data-i18n="settings_title">Setări</span>
+                    </div>
+                    <div class="dropdown-item">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span data-i18n="link_log">Activitatea ta</span>
+                    </div>
+                    <div class="dropdown-item">
+                        <i class="fa-regular fa-bookmark"></i>
+                        <span data-i18n="link_saved">Salvate</span>
+                    </div>
+                    <div class="dropdown-divider"></div>
+                    <div class="dropdown-item logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span data-i18n="link_logout">Deconectare</span>
+                    </div>
+                </div>
+
+                <button class="nav-item" id="more-menu-btn">
+                    <i class="fa-solid fa-bars"></i>
+                    <span data-i18n="nav_more">Mai multe</span>
+                </button>
+            </div>
+        </nav>
+
+        <main id="app-content" class="content-wrapper">
+            
+            <div id="home-view" class="view-section">
+                <p class="tagline">Find your resonance</p>
+                <h2 class="main-heading">Start an anonymous conversation</h2>
+                <button id="connect-now-btn" class="connect-btn">
+                    <i class="fa-solid fa-brain"></i> Connect Now
+                </button>
+            </div>
+
+            <div id="search-view" class="view-section hidden"><h1>Search</h1></div>
+            <div id="analytics-view" class="view-section hidden"><h1>Analytics</h1></div>
+            <div id="premium-view" class="view-section hidden"><h1>Premium</h1></div>
+            <div id="profil-view" class="view-section hidden"><h1>Profile</h1></div>
+            <div id="achievements-view" class="view-section hidden"><h1>Achievements</h1></div>
+            <div id="notifications-view" class="view-section hidden"><h1>Notifications</h1></div>
+
+            <div id="overlay-container" class="settings-overlay">
+                <div class="overlay-inner">
+                    <div id="dynamic-overlay-content"></div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="../themes/theme_manager.script.js"></script>
+    <script src="../themes/language_manager.script.js"></script>
     <script src="app.script.js"></script>
+
 </body>
 </html>
-
