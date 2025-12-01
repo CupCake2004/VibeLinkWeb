@@ -8,28 +8,27 @@ const LIMIT_OPTIONS = [
     { label: '30m', value: 30 },
     { label: '45m', value: 45 },
     { label: '1h', value: 60 },
-    { label: '1h 30m', value: 90 }, // 90 min
-    { label: '2h', value: 120 },    // 120 min
-    { label: '3h', value: 180 }     // 180 min
+    { label: '1h 30m', value: 90 },
+    { label: '2h', value: 120 },    
+    { label: '3h', value: 180 }     
 ];
 
-// Inițializare
-document.addEventListener('DOMContentLoaded', () => {
-    // Așteptăm să fie injectat HTML-ul
-    const checkContainer = setInterval(() => {
-        if (document.getElementById('daily-limit-list')) {
-            renderLimitList();
-            clearInterval(checkContainer);
-        }
-    }, 100);
-});
+// NOU: Funcție de inițializare globală, apelată de scriptul părinte după injectarea HTML-ului
+window.initDailyLimit = function() {
+    console.log(">> INIT: daily_limit.script.js called by parent.");
+    renderLimitList();
+    setupBackButtonListener(); 
+};
+
 
 function renderLimitList() {
     const container = document.getElementById('daily-limit-list');
-    if (!container) return;
+    if (!container) {
+        console.error("Eroare de randare: Containerul #daily-limit-list nu a fost găsit.");
+        return;
+    }
 
     container.innerHTML = '';
-    // Citim limita curentă (default 0 / Off)
     const currentLimit = parseInt(localStorage.getItem('dailyLimit')) || 0;
 
     LIMIT_OPTIONS.forEach(opt => {
@@ -39,7 +38,6 @@ function renderLimitList() {
         item.className = `limit-item ${isSelected ? 'selected' : ''}`;
         item.onclick = () => selectLimit(opt.value);
 
-        // Structura: Text Stânga + Bifă Dreapta
         item.innerHTML = `
             <span class="limit-label">${opt.label}</span>
             
@@ -54,17 +52,20 @@ function renderLimitList() {
     });
 }
 
-// Funcția de setare
 window.selectLimit = function(minutes) {
     localStorage.setItem('dailyLimit', minutes);
     console.log(`Daily Limit set to: ${minutes}m`);
-    
-    // Re-randăm pentru feedback vizual
     renderLimitList();
-
-    // Opțional: Putem să ne întoarcem automat la Time Management după click
-    /* setTimeout(() => {
-        loadContent('time_management');
-    }, 300);
-    */
 };
+
+function setupBackButtonListener() {
+    const backButton = document.getElementById('back-to-time-management');
+    
+    if (backButton && typeof loadContent === 'function') {
+        backButton.style.cursor = 'pointer';
+        backButton.onclick = function() {
+            console.log("<< BACK: Revenire la Time Management");
+            loadContent('time_management');
+        };
+    }
+}

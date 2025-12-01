@@ -34,6 +34,12 @@ const settingsPaths = {
         style: '../currency/currency.style.css', 
         init: 'filterCurrencies' 
     },
+    'daily_limit': { 
+        html: '../daily_limit/daily_limit.html', 
+        script: '../daily_limit/daily_limit.script.js', 
+        style: '../daily_limit/daily_limit.style.css',
+        init: 'initDailyLimit' // FIX: Această funcție am definit-o anterior în daily_limit.script.js
+    },
     // ... restul modulelor standard ...
     'notifications': { html: '../notifications/notifications.html', script: '../notifications/notifications.script.js', style: '../notifications/notifications.style.css' },
     'active_status': { html: '../active_status/active_status.html', script: '../active_status/active_status.script.js', style: '../active_status/active_status.style.css' },

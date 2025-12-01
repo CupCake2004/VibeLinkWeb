@@ -14,7 +14,7 @@ window.initTimeManagement = function() {
     let data = {
         values: [0, 0, 0, 0, 0, 0, 0],
         labels: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
-        todayIndex: new Date().getDay() === 0 ? 6 : new Date().getDay() - 1, // 0=Duminica -> 6
+        todayIndex: new Date().getDay() === 0 ? 6 : new Date().getDay() - 1,
         today: 0,
         totalAvg: 0
     };
@@ -23,13 +23,11 @@ window.initTimeManagement = function() {
     if (typeof TimeTracker !== 'undefined') {
         console.log("✅ TimeTracker găsit. Folosesc date reale.");
         const realData = TimeTracker.getCurrentWeekData();
-        // Ne asigurăm că structura e compatibilă
         if (realData) {
             data = realData;
         }
     } else {
         console.warn("⚠️ TimeTracker lipsă. Afișez date demo temporar.");
-        // Date demo DOAR dacă nu s-a încărcat logica, ca să nu vezi gol
         data.values = [45, 120, 90, 60, 15, 0, 0]; 
         data.today = data.values[data.todayIndex];
         data.totalAvg = Math.round(data.values.reduce((a,b)=>a+b,0)/7);
@@ -39,70 +37,86 @@ window.initTimeManagement = function() {
     if(todayValElement) todayValElement.innerText = formatMinutes(data.today);
     if(avgValElement) avgValElement.innerText = formatMinutes(data.totalAvg);
 
-    // 3. DESENARE CILINDRI (Folosind structura ta CSS)
-    chartContainer.innerHTML = ''; // Curățăm
-    
-    // Maximul pentru scară (minim 60 min ca să arate bine)
+    // 3. DESENARE CILINDRI (Grafic)
+    chartContainer.innerHTML = ''; 
     const maxVal = Math.max(...data.values, 60); 
 
     data.values.forEach((minutes, index) => {
         const isToday = (index === data.todayIndex);
-        
-        // Container Coloană
         const col = document.createElement('div');
         col.className = 'bar-column';
-
-        // Track (Fundalul barei - țeava goală)
         const track = document.createElement('div');
         track.className = 'bar-track';
-
-        // Bara Colorată (Lichidul)
         const bar = document.createElement('div');
         bar.className = 'chart-bar';
         
-        // Calculăm înălțimea (relativ la 160px max-height din CSS sau procentual)
-        // Folosim procentual pentru simplitate, CSS-ul o limitează cu max-height
         let heightPercent = (minutes / maxVal) * 100;
-        if (heightPercent > 100) heightPercent = 100;
-        
-        // Ca să se vadă măcar puțin baza cilindrului dacă e 0
         if (heightPercent < 5 && minutes > 0) heightPercent = 5;
 
-        // Animăm înălțimea
         setTimeout(() => {
             bar.style.height = heightPercent + '%';
         }, 50);
         
         if (isToday) bar.classList.add('today');
-
-        // Tooltip
         bar.title = `${minutes} min`;
-
-        // Eticheta (L, M, M...)
         const label = document.createElement('div');
         label.className = `day-label ${isToday ? 'today' : ''}`;
         label.innerText = data.labels[index];
 
-        // ASAMBLARE:
-        // .bar-column
-        //    |-- .bar-track
-        //    |-- .chart-bar (peste track, controlat din CSS cu absolute bottom)
-        //    |-- .day-label
         col.appendChild(track);
         col.appendChild(bar);
         col.appendChild(label);
-        
         chartContainer.appendChild(col);
     });
+    
+    // 4. ATRIBUIE FUNCȚIA DE NAVIGARE PE BUTOANE
+    setupDailyLimitNavigation();
 };
 
-// Helper Formater (ex: 1h 30m)
+// Helper Formater
 function formatMinutes(mins) {
     if (!mins || mins <= 0) return "0m";
     if (mins < 60) return `${mins}m`;
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+// Funcție dedicată navigării (FIX VIZIBILITATE & CLICK)
+function setupDailyLimitNavigation() {
+    // Începem căutarea de la wrapper-ul principal al conținutului Time Management
+    const wrapper = document.querySelector('.time-content-wrapper');
+    if (!wrapper) {
+        console.error("Nu s-a putut găsi wrapper-ul principal al secțiunii Timp Petrecut.");
+        return;
+    }
+    
+    // 1. SELECTARE BUTON "Limită zilnică" (primul .time-item)
+    // Vom selecta primul .time-item din lista de opțiuni:
+    const dailyLimitButton = wrapper.querySelector('.time-options-list .time-item:first-child'); 
+    
+    if (dailyLimitButton) {
+        dailyLimitButton.style.cursor = 'pointer'; 
+        
+        // 2. ATAȘARE HANDLER
+        dailyLimitButton.onclick = function() {
+            // Presupunem că ecranul următor are ID-ul 'daily_limit'
+            if (typeof loadContent === 'function') {
+                console.log(">> NAV: Încărcare ecran 'daily_limit'");
+                
+                // Schimbăm tab-ul din sidebar și încărcăm conținutul
+                if (typeof switchTab === 'function') {
+                    // Simulează click-ul pe elementul 'Limită zilnică' din meniul setărilor
+                    switchTab(event, 'daily_limit');
+                }
+                loadContent('daily_limit'); 
+            } else {
+                console.error("Eroare de navigare: loadContent nu este definit global în settings.script.js.");
+            }
+        };
+    } else {
+        console.warn("Nu s-a găsit butonul 'Limită zilnică' pentru a atașa click-ul.");
+    }
 }
 
 // Funcții Setări (Sleep Mode etc.)
@@ -116,4 +130,7 @@ function loadSettings() {
     const sleep = localStorage.getItem('sleepMode') === 'true';
     const toggle = document.getElementById('sleep-mode-toggle');
     if(toggle) toggle.checked = sleep;
+    
+    // Asigurăm că navigarea este setată când se încarcă setările
+    // setupDailyLimitNavigation(); // Nu mai e nevoie aici, e în initTimeManagement
 }
