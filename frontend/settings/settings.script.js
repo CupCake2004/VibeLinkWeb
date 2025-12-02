@@ -1,72 +1,89 @@
-console.log("Settings Controller - FUNCTIONALITY FIX ✅");
+console.log("Settings Controller - MODULE SUPPORT UPDATE (Emotions + Language) ✅");
 
-// 1. CONFIGURARE CĂI
+// 1. CONFIGURARE CĂI (FOLOSIM CĂI ABSOLUTE PENTRU ROBUSTETE)
+const BASE_PATH = '/frontend'; 
+
 const settingsPaths = {
     // MANAGERII GLOBALI
-    'theme_manager': { script: '../themes/theme_manager.script.js' },
-    'language_manager': { script: '../themes/language_manager.script.js' },
+    'theme_manager': { script: `${BASE_PATH}/themes/theme_manager.script.js` },
+    'language_manager': { script: `${BASE_PATH}/themes/language_manager.script.js` },
 
     // MODULELE
     'time_management': { 
-        html: '../time_management/time_management.html',
-        script: '../time_management/time_management.script.js', 
-        extraScript: '../time_management/time_tracker.script.js', // Tracker-ul e vital pentru cilindri
-        style: '../time_management/time_management.style.css',
-        init: 'initTimeManagement' // Această funcție o definim în fișierul de mai jos
+        html: `${BASE_PATH}/time_management/time_management.html`,
+        script: `${BASE_PATH}/time_management/time_management.script.js`, 
+        extraScript: `${BASE_PATH}/time_management/time_tracker.script.js`,
+        style: `${BASE_PATH}/time_management/time_management.style.css`,
+        init: 'initTimeManagement'
     },
     'accessibility': { 
-        html: '../accessibility/accessibility.html',
-        script: '../accessibility/accessibility.script.js', 
-        style: '../accessibility/accessibility.style.css',
-        init: 'initAccessibility' // Această funcție o definim în fișierul de mai jos
+        html: `${BASE_PATH}/accessibility/accessibility.html`,
+        script: `${BASE_PATH}/accessibility/accessibility.script.js`, 
+        style: `${BASE_PATH}/accessibility/accessibility.style.css`,
+        init: 'initAccessibility'
     },
     'language': { 
-        html: '../language/language.html',
-        script: '../language/language.script.js', 
-        style: '../language/language.style.css', 
-        
-        // MODIFICARE AICI: Funcția de pornire corectă
-        init: 'initLanguageList' 
+        html: `${BASE_PATH}/language/language.html`,
+        script: `${BASE_PATH}/language/language.script.js`, 
+        style: `${BASE_PATH}/language/language.style.css`, 
+        init: 'initLanguageList',
+        isModule: true // <--- MODIFICAT: Acum Limbile folosesc Firebase (import), deci trebuie sa fie MODUL!
     },
     'currency': { 
-        html: '../currency/currency.html',
-        script: '../currency/currency.script.js', 
-        style: '../currency/currency.style.css', 
-        init: 'filterCurrencies' 
+        html: `${BASE_PATH}/currency/currency.html`,
+        script: `${BASE_PATH}/currency/currency.script.js`, 
+        style: `${BASE_PATH}/currency/currency.style.css`, 
+        init: 'filterCurrencies',
+        isModule: true // <--- MODIFICAT: Acum Currency folosesc Firebase (import), deci trebuie sa fie MODUL!
     },
     'daily_limit': { 
-        html: '../daily_limit/daily_limit.html', 
-        script: '../daily_limit/daily_limit.script.js', 
-        style: '../daily_limit/daily_limit.style.css',
-        init: 'initDailyLimit' // FIX: Această funcție am definit-o anterior în daily_limit.script.js
+        html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
+        script: `${BASE_PATH}/daily_limit/daily_limit.script.js`, 
+        style: `${BASE_PATH}/daily_limit/daily_limit.style.css`,
+        init: 'initDailyLimit' 
     },
-    // ... restul modulelor standard ...
-    'notifications': { html: '../notifications/notifications.html', script: '../notifications/notifications.script.js', style: '../notifications/notifications.style.css' },
-    'active_status': { html: '../active_status/active_status.html', script: '../active_status/active_status.script.js', style: '../active_status/active_status.style.css' },
-    'avatar': { html: '../avatar/avatar.html', script: '../avatar/avatar.script.js', style: '../avatar/avatar.style.css' },
-    'saved_content': { html: '../saved_content/saved_content.html', script: '../saved_content/saved_content.script.js', style: '../saved_content/saved_content.style.css' },
-    'daily_limit': { html: '../daily_limit/daily_limit.html', script: '../daily_limit/daily_limit.script.js', style: '../daily_limit/daily_limit.style.css' },
-    'advanced_settings': { html: '../advanced_settings/advanced_settings.html', script: '../advanced_settings/advanced_settings.script.js', style: '../advanced_settings/advanced_settings.style.css' },
-    'preferred_emotions': { html: '../preferred_emotions/preferred_emotions.html', script: '../preferred_emotions/preferred_emotions.script.js', style: '../preferred_emotions/preferred_emotions.style.css' },
-    'country_region': { html: '../country_region/country_region.html', script: '../country_region/country_region.script.js', style: '../country_region/country_region.style.css' },
-    'explicit_content': { html: '../explicit_content/explicit_content.html', script: '../explicit_content/explicit_content.script.js', style: '../explicit_content/explicit_content.style.css' },
-    'account_security': { html: '../account_security/account_security.html', script: '../account_security/account_security.script.js', style: '../account_security/account_security.style.css' },
-    'privacy_policy': { html: '../privacy_policy/privacy_policy.html', script: '../privacy_policy/privacy_policy.script.js', style: '../privacy_policy/privacy_policy.style.css' },
-    'terms_conditions': { html: '../terms_conditions/terms_conditions.html', script: '../terms_conditions/terms_conditions.script.js', style: '../terms_conditions/terms_conditions.style.css' },
-    'app_permissions': { html: '../app_permissions/app_permissions.html', script: '../app_permissions/app_permissions.script.js', style: '../app_permissions/app_permissions.style.css' },
-    'safety_center': { html: '../safety_center/safety_center.html', script: '../safety_center/safety_center.script.js', style: '../safety_center/safety_center.style.css' },
-    'blocked_users': { html: '../blocked_users/blocked_users.html', script: '../blocked_users/blocked_users.script.js', style: '../blocked_users/blocked_users.style.css' },
-    'download_data': { html: '../download_data/download_data.html', script: '../download_data/download_data.script.js', style: '../download_data/download_data.style.css' },
-    'about_app': { html: '../about_app/about_app.html', script: '../about_app/about_app.script.js', style: '../about_app/about_app.style.css' },
-    'share_app': { html: '../share_app/share_app.html', script: '../share_app/share_app.script.js', style: '../share_app/share_app.style.css' },
-    'app_updates': { html: '../app_updates/app_updates.html', script: '../app_updates/app_updates.script.js', style: '../app_updates/app_updates.style.css' },
-    'report_issue': { html: '../report_issue/report_issue.html', script: '../report_issue/report_issue.script.js', style: '../report_issue/report_issue.style.css' },
-    'help': { html: '../help/help.html', script: '../help/help.script.js', style: '../help/help.style.css' },
-    'faq': { html: '../faq/faq.html', script: '../faq/faq.script.js', style: '../faq/faq.style.css' },
-    'activity_log': { html: '../activity_log/activity_log.html', script: '../activity_log/activity_log.script.js', style: '../activity_log/activity_log.style.css' },
-    'add_account': { html: '../add_account/add_account.html', script: '../add_account/add_account.script.js', style: '../add_account/add_account.style.css' },
-    'sign_out': { html: '../sign_out/sign_out.html', script: '../sign_out/sign_out.script.js', style: '../sign_out/sign_out.style.css' },
-    'delete_account': { html: '../delete_account/delete_account.html', script: '../delete_account/delete_account.script.js', style: '../delete_account/delete_account.style.css' }
+    'country_region': { 
+        html: `${BASE_PATH}/country_region/country_region.html`, 
+        script: `${BASE_PATH}/country_region/country_region.script.js`, 
+        style: `${BASE_PATH}/country_region/country_region.style.css`,
+        init: 'initCountryRegion' 
+    },
+    'preferred_emotions': { 
+        html: `${BASE_PATH}/preferred_emotions/preferred_emotions.html`, 
+        script: `${BASE_PATH}/preferred_emotions/preferred_emotions.script.js`, 
+        style: `${BASE_PATH}/preferred_emotions/preferred_emotions.style.css`,
+        init: 'initPreferredEmotions',
+        isModule: true // Deja activat pentru Emoții
+    },
+    'notifications': { 
+        html: `${BASE_PATH}/notifications/notifications.html`, 
+        script: `${BASE_PATH}/notifications/notifications.script.js`, 
+        style: `${BASE_PATH}/notifications/notifications.style.css`,
+        init: 'initNotifications'
+    },
+    // ... restul modulelor standard
+    'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
+    'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
+    'saved_content': { html: `${BASE_PATH}/saved_content/saved_content.html`, script: `${BASE_PATH}/saved_content/saved_content.script.js`, style: `${BASE_PATH}/saved_content/saved_content.style.css` },
+    'advanced_settings': { html: `${BASE_PATH}/advanced_settings/advanced_settings.html`, script: `${BASE_PATH}/advanced_settings/advanced_settings.script.js`, style: `${BASE_PATH}/advanced_settings/advanced_settings.style.css` },
+    'explicit_content': { html: `${BASE_PATH}/explicit_content/explicit_content.html`, script: `${BASE_PATH}/explicit_content/explicit_content.script.js`, style: `${BASE_PATH}/explicit_content/explicit_content.style.css` },
+    'account_security': { html: `${BASE_PATH}/account_security/account_security.html`, script: `${BASE_PATH}/account_security/account_security.script.js`, style: `${BASE_PATH}/account_security/account_security.style.css` },
+    'privacy_policy': { html: `${BASE_PATH}/privacy_policy/privacy_policy.html`, script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`, style: `${BASE_PATH}/privacy_policy/privacy_policy.style.css` },
+    'terms_conditions': { html: `${BASE_PATH}/terms_conditions/terms_conditions.html`, script: `${BASE_PATH}/terms_conditions/terms_conditions.script.js`, style: `${BASE_PATH}/terms_conditions/terms_conditions.style.css` },
+    'app_permissions': { html: `${BASE_PATH}/app_permissions/app_permissions.html`, script: `${BASE_PATH}/app_permissions/app_permissions.script.js`, style: `${BASE_PATH}/app_permissions/app_permissions.style.css` },
+    'safety_center': { html: `${BASE_PATH}/safety_center/safety_center.html`, script: `${BASE_PATH}/safety_center/safety_center.script.js`, style: `${BASE_PATH}/safety_center/safety_center.style.css` },
+    'blocked_users': { html: `${BASE_PATH}/blocked_users/blocked_users.html`, script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, style: `${BASE_PATH}/blocked_users/blocked_users.style.css` },
+    'download_data': { html: `${BASE_PATH}/download_data/download_data.html`, script: `${BASE_PATH}/download_data/download_data.script.js`, style: `${BASE_PATH}/download_data/download_data.style.css` },
+    'about_app': { html: `${BASE_PATH}/about_app/about_app.html`, script: `${BASE_PATH}/about_app/about_app.script.js`, style: `${BASE_PATH}/about_app/about_app.style.css` },
+    'share_app': { html: `${BASE_PATH}/share_app/share_app.html`, script: `${BASE_PATH}/share_app/share_app.script.js`, style: `${BASE_PATH}/share_app/share_app.style.css` },
+    'app_updates': { html: `${BASE_PATH}/app_updates/app_updates.html`, script: `${BASE_PATH}/app_updates/app_updates.script.js`, style: `${BASE_PATH}/app_updates/app_updates.style.css` },
+    'report_issue': { html: `${BASE_PATH}/report_issue/report_issue.html`, script: `${BASE_PATH}/report_issue/report_issue.script.js`, style: `${BASE_PATH}/report_issue/report_issue.style.css` },
+    'help': { html: `${BASE_PATH}/help/help.html`, script: `${BASE_PATH}/help/help.script.js`, style: `${BASE_PATH}/help/help.style.css` },
+    'faq': { html: `${BASE_PATH}/faq/faq.html`, script: `${BASE_PATH}/faq/faq.script.js`, style: `${BASE_PATH}/faq/faq.style.css` },
+    'activity_log': { html: `${BASE_PATH}/activity_log/activity_log.html`, script: `${BASE_PATH}/activity_log/activity_log.script.js`, style: `${BASE_PATH}/activity_log/activity_log.style.css` },
+    'add_account': { html: `${BASE_PATH}/add_account/add_account.html`, script: `${BASE_PATH}/add_account/add_account.script.js`, style: `${BASE_PATH}/add_account/add_account.style.css` },
+    'sign_out': { html: `${BASE_PATH}/sign_out/sign_out.html`, script: `${BASE_PATH}/sign_out/sign_out.script.js`, style: `${BASE_PATH}/sign_out/sign_out.style.css` },
+    'delete_account': { html: `${BASE_PATH}/delete_account/delete_account.html`, script: `${BASE_PATH}/delete_account/delete_account.script.js`, style: `${BASE_PATH}/delete_account/delete_account.style.css` }
 };
 
 // 2. NAVIGARE TAB-URI
@@ -99,10 +116,11 @@ window.loadSettingsModule = function(moduleName) {
 
     const container = document.getElementById(moduleName);
 
-    // Aceasta e funcția care pornește totul după ce avem HTML-ul
+    // Funcția care rulează logica după încărcare
     const runLogic = () => {
         window.injectAsset('css', config.style);
         
+        // MODIFICARE AICI: Trimitem parametrul config.isModule
         window.injectAsset('js', config.script, () => {
             // Dacă avem script secundar (Tracker), îl încărcăm și pe el
             if (config.extraScript) {
@@ -117,7 +135,7 @@ window.loadSettingsModule = function(moduleName) {
             if (typeof LanguageProvider !== 'undefined') {
                 LanguageProvider.translatePage();
             }
-        });
+        }, config.isModule); // <--- Aici pasăm true dacă e modul
     };
 
     // Dacă HTML-ul lipsește, îl descărcăm
@@ -128,15 +146,15 @@ window.loadSettingsModule = function(moduleName) {
                 container.innerHTML = html;
                 runLogic();
             })
-            .catch(err => console.error("Eroare HTML:", err));
+            .catch(err => console.error(`🚨 Eroare HTML la încărcarea ${moduleName}:`, err));
     } else {
-        // Dacă HTML-ul e deja acolo, rulăm logica direct (re-desenare grafic etc.)
+        // Dacă HTML-ul e deja acolo, rulăm logica direct
         runLogic();
     }
 };
 
-// 4. INJECTOR UNIVERSAL
-window.injectAsset = function(type, path, callback) {
+// 4. INJECTOR UNIVERSAL (ACTUALIZAT PENTRU MODULE)
+window.injectAsset = function(type, path, callback, isModule = false) {
     if (!path) {
         if (callback) callback();
         return;
@@ -146,13 +164,26 @@ window.injectAsset = function(type, path, callback) {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
             link.href = path;
+            link.onerror = () => console.error(`🚨 EROARE CSS: Fișierul nu a fost găsit la calea ${path}`);
             document.head.appendChild(link);
         }
     } else if (type === 'js') {
+        // Verificăm dacă există deja scriptul
+        // Atenție: scripturile type="module" sunt tratate puțin diferit, dar e bine să nu le duplicăm
         if (!document.querySelector(`script[src="${path}"]`)) {
             const script = document.createElement('script');
             script.src = path;
-            script.onload = () => { if (callback) callback(); };
+            
+            // MODIFICARE CRITICĂ: Setăm tipul 'module' dacă este cerut
+            if (isModule) {
+                script.type = 'module';
+            }
+
+            script.onload = () => { 
+                console.log(`✅ Script încărcat (${isModule ? 'MODUL' : 'STANDARD'}): ${path}`);
+                if (callback) callback(); 
+            };
+            script.onerror = () => console.error(`🚨 EROARE JAVASCRIPT: Fișierul nu a fost găsit la calea ${path}`);
             document.body.appendChild(script);
         } else {
             if (callback) callback();
@@ -160,15 +191,32 @@ window.injectAsset = function(type, path, callback) {
     }
 };
 
-// AICI E CHEIA: Funcția care pornește logica specifică
+// 5. FUNCȚIE DE INIȚIALIZARE CU POLLING (Sincronizare garantată)
 function runInitFunction(funcName) {
-    if (funcName && typeof window[funcName] === 'function') {
-        console.log(`🚀 Execut funcția de start: ${funcName}()`);
-        window[funcName]();
-    }
+    if (!funcName) return;
+
+    const maxChecks = 50; 
+    let attempts = 0;
+    
+    const poller = setInterval(() => {
+        if (typeof window[funcName] === 'function') {
+            clearInterval(poller);
+            console.log(`🚀 Execut funcția de start: ${funcName}()`);
+            window[funcName]();
+        } else if (attempts++ >= maxChecks) {
+            clearInterval(poller);
+            console.error(`🚨 EROARE CRITICĂ: Funcția "${funcName}" nu a fost găsită după 5 secunde.`);
+        }
+    }, 100); 
 }
 
-// 5. START
+/* --- NAVIGARE GLOBALĂ BACK --- */
+window.goBackToSettingsMenu = function() {
+    console.log("🔙 Navigare: Înapoi la meniul principal");
+    window.switchTab(null, 'edit-profile'); 
+};
+
+// 6. START
 document.addEventListener('DOMContentLoaded', () => {
     // Încărcăm Managerii Globali
     window.injectAsset('js', settingsPaths.theme_manager.script);

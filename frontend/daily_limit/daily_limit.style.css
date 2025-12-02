@@ -1,92 +1,155 @@
-/* frontend/daily_limit/daily_limit.style.css */
+/* ============================================================ */
+/* 1. LAYOUT & DESIGN COMPACT */
+/* ============================================================ */
 
-.daily-limit-wrapper {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 20px 10px;
+/* Wrapper General */
+.compact-view {
+    max-width: 500px !important; 
+    margin: 0 auto; 
+    padding-top: 10px !important;
 }
 
-/* Header cu Săgeată */
-.daily-limit-header {
+/* Header */
+.compact-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 15px;
-    padding: 0 10px;
+    margin-bottom: 20px !important;
+    padding: 0 5px;
 }
 
-.back-icon {
-    font-size: 20px;
-    color: var(--text-color);
+/* Săgeata Înapoi */
+.back-button {
+    font-size: 20px !important;
+    color: var(--text-color); /* Variabilă globală */
+    margin-right: 15px !important;
+    padding: 8px;
+    border-radius: 50%;
     cursor: pointer;
-    padding: 10px;
-    margin-left: -10px;
-    transition: color 0.2s;
+    transition: background-color 0.2s, transform 0.2s;
 }
-.back-icon:hover { color: var(--nav-icon-active); }
 
-/* Titlu */
-.daily-limit-header h2 {
-    font-size: 18px;
+.back-button:hover {
+    background-color: var(--nav-hover-bg);
+    transform: translateX(-2px);
+}
+
+/* Texte Header */
+.header-text { flex: 1; }
+
+.compact-title {
+    font-size: 20px !important;
     font-weight: 700;
+    margin: 0 !important;
     color: var(--text-color);
-    margin: 0;
 }
 
-.daily-limit-desc {
-    font-size: 13px;
+.compact-subtitle {
+    font-size: 13px !important;
+    margin: 4px 0 0 0 !important;
+    opacity: 0.7;
     color: var(--text-color-subtitle);
-    text-align: center;
-    margin-bottom: 30px;
-    padding: 0 20px;
 }
 
-/* LISTA */
-.limit-list-wrapper {
+/* Cardul Compact */
+.compact-card {
+    padding: 15px !important; 
+    /* Fundalul și borderul vin din clasa .setting-card din settings.style.css */
+}
+
+.small-title {
+    font-size: 14px !important;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px !important;
+    opacity: 0.8;
+    color: var(--text-color-subtitle);
+}
+
+.compact-list {
     display: flex;
     flex-direction: column;
+    gap: 5px; /* Spațiu mic între elemente */
 }
 
-/* Element Listă */
+/* ============================================================ */
+/* 2. ELEMENTE LISTĂ (LOGICA EXACTĂ CA LA LIMBĂ) */
+/* ============================================================ */
+
 .limit-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 18px 15px;
+    
+    padding: 12px 15px !important;
+    border-radius: 12px !important;
+    
+    background-color: var(--card-bg); /* Sticlă/Alb */
+    border: 1px solid var(--border-color); /* Bordură subtilă */
+    
     cursor: pointer;
-    border-bottom: 1px solid var(--border-color);
-    transition: background-color 0.1s;
+    transition: all 0.2s ease;
+    color: var(--text-color);
 }
-.limit-item:last-child { border-bottom: none; }
-.limit-item:hover { background-color: var(--nav-hover-bg); }
 
-/* Text */
+.limit-item:hover {
+    background-color: var(--nav-hover-bg); /* Hover din temă */
+    transform: scale(1.01);
+}
+
+/* Textul Opțiunii */
 .limit-label {
-    font-size: 16px;
+    font-size: 15px !important;
     font-weight: 500;
     color: var(--text-color);
 }
 
-/* Stare Selectată */
-.limit-item.selected .limit-label {
-    font-weight: 700;
-    color: var(--nav-icon-active);
+/* ============================================================ */
+/* 3. STARE SELECTATĂ (Folosind variabilele temei) */
+/* ============================================================ */
+
+.limit-item.selected {
+    /* Folosim culoarea activă (Albastru sau Roz, în funcție de temă) */
+    border: 2px solid var(--nav-icon-active) !important; 
+    background-color: transparent; 
 }
 
-/* Bifa (Radio Circle) */
-.check-container { padding-left: 15px; }
+/* Textul devine colorat */
+.limit-item.selected .limit-label {
+    font-weight: 700;
+    color: var(--nav-icon-active) !important; 
+}
+
+/* ============================================================ */
+/* 4. CERCUL ȘI BIFA */
+/* ============================================================ */
+
+.check-container {
+    display: flex; align-items: center; justify-content: center;
+}
+
 .radio-circle {
-    width: 24px; height: 24px; border-radius: 50%;
+    width: 22px; height: 22px; border-radius: 50%;
+    
+    /* Cerc gol implicit */
     border: 2px solid var(--text-color-subtitle);
     background: transparent;
+    
     display: flex; align-items: center; justify-content: center;
     transition: all 0.2s ease;
 }
 
+/* Cercul Când e selectat -> Ia culoarea temei */
 .limit-item.selected .radio-circle {
-    border-color: var(--nav-icon-active);
-    background-color: var(--nav-icon-active);
+    background-color: var(--nav-icon-active) !important; 
+    border-color: var(--nav-icon-active) !important;
 }
 
-.radio-circle i { color: #FFF; font-size: 14px; display: none; }
-.limit-item.selected .radio-circle i { display: block; }
+/* Bifa din interior */
+.radio-circle i {
+    font-size: 12px; color: #FFF; display: none; 
+}
+
+.limit-item.selected .radio-circle i {
+    display: block; /* Apare bifa albă */
+}

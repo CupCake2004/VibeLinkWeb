@@ -1,5 +1,11 @@
 /* frontend/currency/currency.script.js */
-console.log("Currency Logic Loaded & Initialized 💰");
+
+// 1. IMPORTURI FIREBASE
+import { auth, db } from '../login/firebase-config.js';
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+
+console.log("Currency Logic: Firebase Sync Loaded 💰");
 
 const CURRENCIES_DB = [
     { code: 'USD', name: 'United States Dollar', symbol: '$' },
@@ -18,30 +24,113 @@ const CURRENCIES_DB = [
     { code: 'ZAR', name: 'South African Rand', symbol: 'R' }
 ];
 
-// --- INIȚIALIZARE GARANTATĂ ---
-// Încercăm să populăm lista imediat ce scriptul se încarcă
-initCurrencyList();
+let currentUser = null;
+// Default local sau USD
+let currentCurrency = localStorage.getItem('appCurrency') || 'USD'; 
 
-// Încercăm din nou când documentul e gata (pentru siguranță)
-document.addEventListener('DOMContentLoaded', () => {
-    initCurrencyList();
-    // Și încă o dată puțin după, în caz că HTML-ul întârzie
-    setTimeout(initCurrencyList, 100);
-    setTimeout(initCurrencyList, 500);
-});
+// --- INIȚIALIZARE ---
+window.filterCurrencies = function(term) {
+    if(!term) term = "";
+    const lowerTerm = term.toLowerCase();
+
+    const filtered = CURRENCIES_DB.filter(c => 
+        c.name.toLowerCase().includes(lowerTerm) || 
+        c.code.toLowerCase().includes(lowerTerm)
+    );
+    
+    renderCurrencyList(filtered);
+};
 
 // Aceasta este funcția care pornește totul
-function initCurrencyList() {
-    const container = document.getElementById('currency-list');
+// O expunem pe window ca să poată fi apelată de settings.script.js
+window.filterCurrencies = function(term) {
+    // Folosim această funcție și ca "init" (dacă term e undefined, arată tot)
+    const listWrapper = document.getElementById('currency-list');
+    if (!listWrapper) {
+        // Retry system dacă HTML-ul nu e gata
+        setTimeout(() => window.filterCurrencies(term), 100);
+        return;
+    }
     
-    // Dacă containerul nu există sau ARE DEJA conținut, ne oprim
-    // (Verificarea innerHTML.trim() !== "" previne re-randarea inutilă dacă e deja populat)
-    if (!container) return;
-    if (container.innerHTML.trim() !== "") return; 
+    const searchTerm = term || document.getElementById('currency-search-input')?.value || "";
+    const lowerTerm = searchTerm.toLowerCase();
 
-    console.log("Populating Currency List...");
-    renderCurrencyList(CURRENCIES_DB);
+    const filtered = CURRENCIES_DB.filter(c => 
+        c.name.toLowerCase().includes(lowerTerm) || 
+        c.code.toLowerCase().includes(lowerTerm)
+    );
+
+    renderCurrencyList(filtered);
+};
+
+// START LOGICĂ FIREBASE
+(function initFirebaseLogic() {
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUser = user;
+            console.log("User logged in (Currency):", user.uid);
+            await loadCurrencyFromCloud(user.uid);
+        } else {
+            console.log("No user. Using local currency:", currentCurrency);
+            window.filterCurrencies(); // Randăm cu ce avem local
+        }
+    });
+})();
+
+async function loadCurrencyFromCloud(uid) {
+    try {
+        const docRef = doc(db, "user_settings", uid);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            // Câmpul este 'selected_currency' (conform discuției pt Android)
+            if (data.selected_currency) {
+                console.log("Cloud Currency Found:", data.selected_currency);
+                currentCurrency = data.selected_currency;
+                localStorage.setItem('appCurrency', currentCurrency);
+                
+                // Re-randăm lista ca să se mute bifa
+                window.filterCurrencies();
+            }
+        }
+    } catch (e) {
+        console.error("Error loading currency:", e);
+    }
 }
+
+// --- SELECTARE (SYNC) ---
+// Atașăm funcția pe window pentru a fi accesibilă din HTML onclick
+window.selectCurrency = async function(code) {
+    console.log(`Currency Selected: ${code}`);
+
+    // 1. Update Local & UI Instant
+    currentCurrency = code;
+    localStorage.setItem('appCurrency', code);
+    
+    // Păstrăm ce a scris omul în search bar
+    const searchInput = document.getElementById('currency-search-input');
+    const term = searchInput ? searchInput.value : "";
+    window.filterCurrencies(term);
+
+    // 2. Update Cloud
+    if (currentUser) {
+        try {
+            const docRef = doc(db, "user_settings", currentUser.uid);
+            await setDoc(docRef, {
+                selected_currency: code,
+                last_updated_currency: new Date()
+            }, { merge: true });
+            
+            console.log("Currency synced to Firebase!");
+        } catch (e) {
+            console.error("Firebase Sync Error:", e);
+        }
+    }
+    
+    // Opțional: Dacă vrei reload ca la limbă, decomentează linia de mai jos:
+    // location.reload(); 
+};
 
 // Funcția de Randare
 function renderCurrencyList(list) {
@@ -49,16 +138,16 @@ function renderCurrencyList(list) {
     if (!container) return;
 
     container.innerHTML = '';
-    const currentCurrency = localStorage.getItem('appCurrency') || 'USD';
 
     list.forEach(curr => {
         const isSelected = (curr.code === currentCurrency);
         
         const card = document.createElement('div');
         card.className = `currency-item ${isSelected ? 'selected' : ''}`;
+        
+        // IMPORTANT: Apelăm funcția globală
         card.onclick = () => window.selectCurrency(curr.code);
 
-        // Conținutul: Cod (Simbol) / Nume Complet
         const rightIconHtml = `
             <div class="check-container">
                 <div class="radio-circle">
@@ -77,33 +166,3 @@ function renderCurrencyList(list) {
         container.appendChild(card);
     });
 }
-
-// Selectare Monedă
-window.selectCurrency = function(code) {
-    localStorage.setItem('appCurrency', code);
-    console.log("Monedă selectată:", code);
-
-    // Re-randăm lista pentru a muta bifa vizual
-    // Luăm valoarea din search ca să nu pierdem filtrarea dacă utilizatorul a căutat ceva
-    const searchInput = document.getElementById('currency-search-input');
-    const searchTerm = searchInput ? searchInput.value : "";
-    
-    window.filterCurrencies(searchTerm);
-};
-
-// Filtrare (Căutare)
-window.filterCurrencies = function(term) {
-    if(!term) term = "";
-    const lowerTerm = term.toLowerCase();
-
-    const filtered = CURRENCIES_DB.filter(c => 
-        c.name.toLowerCase().includes(lowerTerm) || 
-        c.code.toLowerCase().includes(lowerTerm)
-    );
-    
-    // Când filtrăm, golim containerul și îl repopulăm cu rezultatele filtrate
-    const container = document.getElementById('currency-list');
-    if (container) container.innerHTML = ''; // Reset forțat pentru randare nouă
-    
-    renderCurrencyList(filtered);
-};

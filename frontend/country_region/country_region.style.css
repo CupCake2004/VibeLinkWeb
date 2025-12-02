@@ -1,0 +1,185 @@
+/* ============================================================ */
+/* DESIGN: IDENTIC CU CURRENCY */
+/* ============================================================ */
+
+.country-wrapper {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 20px 10px;
+    /* Scoatem height: 100% ca să nu forțăm pagina, lăsăm conținutul să dicteze, dar limităm lista */
+}
+
+/* HEADER */
+.country-header-section {
+    margin-bottom: 20px;
+    text-align: center;
+    padding: 0 10px;
+    position: relative;
+}
+
+.back-icon {
+    font-size: 20px;
+    color: var(--text-color);
+    transition: transform 0.2s;
+}
+.back-icon:hover { transform: translateX(-3px); }
+
+.country-section-title {
+    font-size: 15px; 
+    font-weight: 700; 
+    color: var(--text-color-subtitle);
+    text-transform: uppercase; 
+    margin-top: 10px;
+    letter-spacing: 1px;
+}
+
+.country-description {
+    font-size: 13px; 
+    color: var(--text-color-subtitle); 
+    margin-bottom: 20px;
+    line-height: 1.4;
+}
+
+/* SEARCH BAR */
+.country-search-container {
+    margin-bottom: 20px;
+    padding: 0 10px;
+    /* Sticky ca să rămână sus când dai scroll, opțional */
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.search-input-box {
+    background-color: var(--card-bg);
+    border-radius: 12px;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border-color);
+    backdrop-filter: blur(5px);
+}
+
+.search-icon {
+    color: var(--text-color-subtitle);
+    margin-right: 10px;
+    font-size: 16px;
+}
+
+.search-input-box input {
+    border: none;
+    background: transparent;
+    outline: none;
+    width: 100%;
+    font-size: 15px;
+    color: var(--text-color-card);
+}
+
+/* ============================================================ */
+/* LISTA CU SCROLL (AICI E FIX-UL) */
+/* ============================================================ */
+
+.country-list-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 10px 20px 10px; /* Padding jos ca să nu se taie ultimul element */
+    
+    /* FIX SCROLLBAR: */
+    max-height: 55vh; /* Ocupă maxim 55% din ecran, apoi apare scroll */
+    overflow-y: auto; /* Scroll activ */
+    
+    /* Scrollbar Subțire */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.4) transparent;
+}
+
+/* Scrollbar Webkit (Chrome) */
+.country-list-wrapper::-webkit-scrollbar { width: 6px; }
+.country-list-wrapper::-webkit-scrollbar-track { background: transparent; }
+.country-list-wrapper::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.4);
+    border-radius: 10px;
+}
+.country-list-wrapper::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.6);
+}
+
+/* ============================================================ */
+/* CARD INDIVIDUAL */
+/* ============================================================ */
+
+.country-item {
+    background-color: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    padding: 16px 20px;
+    
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    
+    cursor: pointer;
+    backdrop-filter: blur(5px);
+    transition: transform 0.1s ease, border-color 0.2s;
+    color: var(--text-color-card);
+}
+
+.country-item:hover {
+    background-color: var(--nav-hover-bg);
+    transform: scale(1.01);
+}
+
+/* STARE SELECTATĂ */
+.country-item.selected {
+    border: 2px solid var(--nav-icon-active);
+}
+
+.country-item.selected .country-code-title {
+    font-weight: 700;
+    color: var(--nav-icon-active);
+}
+
+/* TEXTE */
+.country-text-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.country-code-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-color-card);
+}
+
+.country-full-name {
+    font-size: 13px;
+    color: var(--text-color-subtitle);
+    margin-top: 3px;
+}
+
+/* BIFA */
+.check-container { padding-left: 15px; }
+
+.radio-circle {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--text-color-subtitle);
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.country-item.selected .radio-circle {
+    border-color: var(--nav-icon-active);
+    background-color: var(--nav-icon-active);
+}
+
+.radio-circle i {
+    color: #FFF;
+    font-size: 14px;
+    display: none;
+}
+
+.country-item.selected .radio-circle i {
+    display: block;
+}

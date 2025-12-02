@@ -1,0 +1,207 @@
+/* ============================================================ */
+/* LAYOUT GENERAL */
+/* ============================================================ */
+
+.notifications-wrapper {
+    max-width: 600px;
+    margin: 0 auto;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 15px;
+    box-sizing: border-box;
+}
+
+/* HEADER */
+.notifications-header {
+    text-align: center;
+    margin-bottom: 25px;
+    padding: 0 10px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.back-icon {
+    font-size: 20px;
+    color: var(--text-color);
+    transition: transform 0.2s;
+}
+.back-icon:hover { transform: translateX(-3px); }
+
+.page-title {
+    font-size: 16px; 
+    font-weight: 800; 
+    color: var(--text-color-subtitle);
+    text-transform: uppercase; 
+    margin-top: 10px;
+    letter-spacing: 1px;
+}
+
+.page-subtitle {
+    font-size: 13px; 
+    color: var(--text-color);
+    margin-top: 8px;
+    font-weight: 500;
+    opacity: 0.8;
+}
+
+/* Scroll Area */
+.notifications-scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 5px;
+    padding-bottom: 20px;
+    
+    /* Scrollbar */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.3) transparent;
+}
+
+.notifications-scroll-area::-webkit-scrollbar { width: 6px; }
+.notifications-scroll-area::-webkit-scrollbar-track { background: transparent; }
+.notifications-scroll-area::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+}
+
+/* ============================================================ */
+/* CARDURI INDIVIDUALE */
+/* ============================================================ */
+
+/* Stilul comun pentru toate cardurile */
+.setting-card {
+    background-color: var(--card-bg); /* Sticlă */
+    border: 1px solid var(--border-color); /* Bordură simplă albă/gri */
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    
+    padding: 20px;
+    margin-bottom: 12px; /* Spațiu între carduri */
+    
+    transition: transform 0.2s, background-color 0.2s;
+}
+
+.setting-card:hover {
+    background-color: var(--nav-hover-bg);
+}
+
+/* MASTER CARD - FIX: FĂRĂ BORDURĂ COLORATĂ 
+   Acum arată la fel ca restul cardurilor, doar separat vizual
+*/
+.master-card {
+    /* Am scos border-ul colorat. Acum e identic cu restul. */
+    border: 1px solid var(--border-color);
+    background-color: var(--card-bg);
+    margin-bottom: 25px; /* Spațiu mai mare sub el */
+}
+
+/* Flexbox pentru conținutul din card */
+.notif-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Titlu Secțiune */
+.section-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-color-subtitle);
+    padding: 5px 5px 15px 5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* ============================================================ */
+/* TEXTE */
+/* ============================================================ */
+
+.notif-text {
+    display: flex;
+    flex-direction: column;
+    padding-right: 15px;
+    flex: 1;
+}
+
+.notif-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.notif-subtitle {
+    font-size: 13px;
+    color: var(--text-color-subtitle);
+    margin-top: 4px;
+    line-height: 1.3;
+}
+
+/* ============================================================ */
+/* STARE DEZACTIVATĂ (BLOCATĂ) */
+/* ============================================================ */
+
+.sub-cards-container {
+    transition: opacity 0.3s ease;
+}
+
+.disabled-group {
+    opacity: 0.5;
+    pointer-events: none; /* Blochează click-urile pe tot grupul */
+    filter: grayscale(0.5);
+}
+
+/* ============================================================ */
+/* SWITCH MODERN (BIFĂ) */
+/* ============================================================ */
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+}
+
+.switch input { 
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: rgba(128, 128, 128, 0.4); /* Gri default */
+    transition: .3s;
+    border-radius: 34px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* Când e activat -> Culoarea Temei (Albastru/Roz automat) */
+input:checked + .slider {
+    background-color: var(--nav-icon-active);
+}
+
+input:checked + .slider:before {
+    transform: translateX(20px);
+}
+
+/* Dark Mode Fixes */
+@media (prefers-color-scheme: dark) {
+    .slider {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+}

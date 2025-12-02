@@ -1,0 +1,210 @@
+/* ============================================================ */
+/* LAYOUT GENERAL */
+/* ============================================================ */
+
+.emotions-wrapper {
+    max-width: 600px;
+    margin: 0 auto;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 15px;
+    box-sizing: border-box;
+}
+
+/* HEADER */
+.emotions-header {
+    text-align: center;
+    margin-bottom: 10px;
+    padding: 0 10px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.back-icon {
+    font-size: 20px;
+    color: var(--text-color);
+    transition: transform 0.2s;
+}
+.back-icon:hover { transform: translateX(-3px); }
+
+.page-title {
+    font-size: 16px; 
+    font-weight: 800; 
+    color: var(--text-color-subtitle);
+    text-transform: uppercase; 
+    margin-top: 10px;
+    letter-spacing: 1px;
+}
+
+.page-subtitle {
+    font-size: 13px; 
+    color: var(--text-color);
+    margin-top: 8px;
+    font-weight: 500;
+    opacity: 0.8;
+}
+
+/* ============================================================ */
+/* ZONA DE SCROLL */
+/* ============================================================ */
+
+.emotions-scroll-area {
+    flex: 1; 
+    overflow-y: auto; 
+    padding-right: 5px;
+    padding-bottom: 20px;
+    
+    max-height: 60vh;
+    
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.3) transparent;
+}
+
+.emotions-scroll-area::-webkit-scrollbar { width: 6px; }
+.emotions-scroll-area::-webkit-scrollbar-track { background: transparent; }
+.emotions-scroll-area::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+}
+
+/* ============================================================ */
+/* GRID & CATEGORII */
+/* ============================================================ */
+
+.emotion-category-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-color-subtitle);
+    text-transform: uppercase;
+    margin: 20px 0 10px 0;
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 5px;
+    display: inline-block;
+}
+
+.emotion-grid {
+    display: grid;
+    /* 3 coloane */
+    grid-template-columns: repeat(3, 1fr); 
+    gap: 10px; /* Spațiu mai mic */
+    margin-bottom: 10px;
+}
+
+/* ============================================================ */
+/* CARD EMOȚIE (MAI MIC ȘI COMPACT) */
+/* ============================================================ */
+
+.emotion-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    
+    background-color: var(--card-bg); 
+    border: 1px solid var(--border-color);
+    border-radius: 14px; /* Rotunjire un pic mai mică */
+    backdrop-filter: blur(5px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    
+    /* MODIFICAT: Înălțime redusă */
+    height: 80px; 
+    padding: 5px;
+    
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.emotion-item:hover {
+    background-color: var(--nav-hover-bg);
+    transform: translateY(-2px);
+}
+
+/* Iconița (Mai mică) */
+.emotion-icon {
+    font-size: 22px; /* Redus de la 26px */
+    color: var(--text-color); 
+    opacity: 0.7;
+    margin-bottom: 5px;
+    transition: all 0.2s ease;
+}
+
+/* Textul (Mai mic) */
+.emotion-name {
+    font-size: 10px; /* Redus de la 11px */
+    font-weight: 600;
+    color: var(--text-color);
+    line-height: 1.1;
+    transition: all 0.2s ease;
+    
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+}
+
+/* ============================================================ */
+/* STARE SELECTATĂ */
+/* ============================================================ */
+
+.emotion-item.selected {
+    border: 2px solid var(--nav-icon-active);
+    background-color: rgba(69, 104, 220, 0.1); 
+}
+
+/* Dark Mode Background Fix */
+@media (prefers-color-scheme: dark) {
+    .emotion-item.selected {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+}
+
+.emotion-item.selected .emotion-icon {
+    color: var(--nav-icon-active);
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.emotion-item.selected .emotion-name {
+    color: var(--nav-icon-active);
+    font-weight: 700;
+}
+
+/* ============================================================ */
+/* FOOTER FIX & BUTON (CULORILE TEMEI) */
+/* ============================================================ */
+
+.emotions-footer {
+    padding-top: 15px;
+    flex-shrink: 0;
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.save-emotions-btn {
+    width: 100%;
+    padding: 12px; /* Mai subțire puțin */
+    border-radius: 25px;
+    border: none;
+    
+    /* MODIFICAT: Folosim variabila temei (Albastru sau Roz automat) */
+    background-color: var(--nav-icon-active); 
+    color: #FFFFFF;
+    
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    text-transform: uppercase;
+}
+
+.save-emotions-btn:hover {
+    opacity: 0.9;
+    transform: scale(1.02);
+}
+.save-emotions-btn:active {
+    transform: scale(0.98);
+}

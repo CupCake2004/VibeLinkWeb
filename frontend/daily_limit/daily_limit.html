@@ -1,17 +1,21 @@
-<div class="settings-page-content daily-limit-view">
+<div class="settings-page-content daily-limit-view compact-view">
     
-    <div class="content-header-group">
-        <i class="fa-solid fa-arrow-left back-button" id="back-to-time-management"></i> 
+    <div class="content-header-group compact-header">
+        <i class="fa-solid fa-arrow-left back-button" 
+           onclick="goBackToTime()" 
+           style="cursor: pointer; position: relative; z-index: 1000;"></i> 
         
-        <h2 class="content-title">Limită Zilnică</h2>
-        <p class="content-subtitle">Îți vom trimite o notificare când atingi această limită.</p>
+        <div class="header-text">
+            <h2 class="content-title compact-title">Limită Zilnică</h2>
+            <p class="content-subtitle compact-subtitle">Notificare la atingerea limitei.</p>
+        </div>
     </div>
     
-    <div class="setting-card">
-        <h3 class="card-title">Alege Limita Zilnică</h3>
+    <div class="setting-card compact-card">
+        <h3 class="card-title small-title">Alege Limita Zilnică</h3>
         
-        <div id="daily-limit-list" class="limit-options-container">
+        <div id="daily-limit-list" class="limit-options-container compact-list">
             </div>
     </div>
     
-    </div>
+</div>

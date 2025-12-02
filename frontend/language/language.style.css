@@ -1,49 +1,49 @@
-/* frontend/language/language.style.css */
-/* DESIGN: Carduri individuale pentru fiecare limbă/monedă, centrate, cu culorile temei */
+/* ============================================================ */
+/* DESIGN: IDENTIC CU CURRENCY & COUNTRY */
+/* ============================================================ */
 
-/* Wrapper general */
-/* frontend/language/language.style.css */
-
-/* Wrapper general */
-.lang-content-wrapper {
-    max-width: 600px;
-    
-    /* --- AICI E MODIFICAREA PENTRU ÎNĂLȚIME --- */
-    /* Schimbă '0' cu '80px' (sau cât vrei tu) ca să coboare */
-    margin-top: 100px; 
-    margin-left: auto;
-    margin-right: auto;
-    
-    padding: 20px 0;
+.language-content-wrapper {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 20px 10px;
+    /* Scoatem height: 100% ca să nu forțăm, lăsăm max-height să lucreze */
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
 }
 
-/* ... restul codului rămâne neschimbat ... */
-
-/* Header */
-.lang-header-section {
+/* HEADER */
+.language-header-section {
     margin-bottom: 20px;
     text-align: center;
     padding: 0 10px;
+    flex-shrink: 0;
 }
-.lang-section-title {
+
+.language-section-title {
     font-size: 15px; 
     font-weight: 700; 
     color: var(--text-color-subtitle);
     text-transform: uppercase; 
     margin-top: 10px;
+    letter-spacing: 1px;
 }
-.lang-description {
+
+.language-description {
     font-size: 13px; 
     color: var(--text-color-subtitle); 
     margin-bottom: 20px;
     line-height: 1.4;
 }
 
-/* Search Bar */
-.lang-search-container {
+/* SEARCH BAR */
+.language-search-container {
     margin-bottom: 20px;
     padding: 0 10px;
-    position: relative;
+    /* Sticky: Rămâne sus când dai scroll */
+    position: sticky;
+    top: 0;
+    z-index: 10;
 }
 
 .search-input-box {
@@ -71,43 +71,72 @@
     color: var(--text-color-card);
 }
 
-/* LISTA DE LIMBI / MONEDA — SCROLL SEPARAT */
-.lang-list-wrapper {
+/* ============================================================ */
+/* LISTA CU SCROLL (AICI E FIXUL) */
+/* ============================================================ */
+
+.language-list-wrapper {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 0 10px 60px 10px;
-
-    max-height: 400px;  /* Scroll doar aici */
-    overflow-y: auto;
-
-    /* Fără background pentru a păstra efectele cardurilor */
+    padding: 0 10px 20px 10px;
+    
+    /* FIX CRITIC: Limităm înălțimea ca să apară scroll-ul și să dispară elementele */
+    max-height: 55vh; /* Ocupă jumătate de ecran, restul e scroll */
+    overflow-y: auto; /* Activează scroll-ul */
+    
+    /* Scrollbar Subțire */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.3) transparent;
 }
 
-/* CARD INDIVIDUAL */
+.language-list-wrapper::-webkit-scrollbar { width: 6px; }
+.language-list-wrapper::-webkit-scrollbar-track { background: transparent; }
+.language-list-wrapper::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+}
+.language-list-wrapper::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+
+/* ============================================================ */
+/* CARD INDIVIDUAL (STIL MARE) */
+/* ============================================================ */
+
 .lang-item {
     background-color: var(--card-bg);
     border-radius: 16px;
     border: 1px solid var(--border-color);
-    padding: 16px 20px;
+    padding: 16px 20px; /* Carduri înalte */
+    
     display: flex;
     align-items: center;
     justify-content: space-between;
+    
     cursor: pointer;
     backdrop-filter: blur(5px);
-    transition: transform 0.1s ease, background-color 0.2s;
+    transition: transform 0.1s ease, border-color 0.2s;
     color: var(--text-color-card);
 }
 
 .lang-item:hover {
-    filter: brightness(0.95);
+    background-color: var(--nav-hover-bg);
     transform: scale(1.01);
 }
-.lang-item:active {
-    transform: scale(0.98);
+
+/* STARE SELECTATĂ */
+.lang-item.selected {
+    border: 2px solid var(--nav-icon-active); /* Albastru/Roz */
 }
 
-/* Text */
+.lang-item.selected .lang-native {
+    font-weight: 700;
+    color: var(--nav-icon-active);
+}
+
+/* TEXTE */
 .lang-text-group {
     display: flex;
     flex-direction: column;
@@ -125,29 +154,17 @@
     margin-top: 3px;
 }
 
-/* Selectat */
-.lang-item.selected {
-    border: 2px solid var(--nav-icon-active);
-}
-.lang-item.selected .lang-native {
-    font-weight: 700;
-    color: var(--nav-icon-active);
-}
+/* ============================================================ */
+/* CERCUL DE SELECȚIE */
+/* ============================================================ */
 
-/* BIFA (dreapta) */
-.check-container {
-    padding-left: 15px;
-}
+.check-container { padding-left: 15px; }
 
 .radio-circle {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
+    width: 24px; height: 24px; border-radius: 50%;
     border: 2px solid var(--text-color-subtitle);
     background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: flex; align-items: center; justify-content: center;
     transition: all 0.2s ease;
 }
 

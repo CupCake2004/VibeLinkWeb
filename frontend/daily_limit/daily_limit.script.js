@@ -1,7 +1,6 @@
 /* frontend/daily_limit/daily_limit.script.js */
 console.log("Daily Limit Logic Loaded ⏳");
 
-// Opțiunile (Minute)
 const LIMIT_OPTIONS = [
     { label: 'Off', value: 0 },
     { label: '15m', value: 15 },
@@ -13,20 +12,15 @@ const LIMIT_OPTIONS = [
     { label: '3h', value: 180 }     
 ];
 
-// NOU: Funcție de inițializare globală, apelată de scriptul părinte după injectarea HTML-ului
+// Inițializare
 window.initDailyLimit = function() {
-    console.log(">> INIT: daily_limit.script.js called by parent.");
+    console.log(">> INIT: daily_limit pornit.");
     renderLimitList();
-    setupBackButtonListener(); 
 };
-
 
 function renderLimitList() {
     const container = document.getElementById('daily-limit-list');
-    if (!container) {
-        console.error("Eroare de randare: Containerul #daily-limit-list nu a fost găsit.");
-        return;
-    }
+    if (!container) return;
 
     container.innerHTML = '';
     const currentLimit = parseInt(localStorage.getItem('dailyLimit')) || 0;
@@ -36,36 +30,23 @@ function renderLimitList() {
         
         const item = document.createElement('div');
         item.className = `limit-item ${isSelected ? 'selected' : ''}`;
+        
+        // Salvăm la click
         item.onclick = () => selectLimit(opt.value);
 
         item.innerHTML = `
             <span class="limit-label">${opt.label}</span>
-            
             <div class="check-container">
                 <div class="radio-circle">
                     <i class="fa-solid fa-check"></i>
                 </div>
             </div>
         `;
-
         container.appendChild(item);
     });
 }
 
 window.selectLimit = function(minutes) {
     localStorage.setItem('dailyLimit', minutes);
-    console.log(`Daily Limit set to: ${minutes}m`);
     renderLimitList();
 };
-
-function setupBackButtonListener() {
-    const backButton = document.getElementById('back-to-time-management');
-    
-    if (backButton && typeof loadContent === 'function') {
-        backButton.style.cursor = 'pointer';
-        backButton.onclick = function() {
-            console.log("<< BACK: Revenire la Time Management");
-            loadContent('time_management');
-        };
-    }
-}

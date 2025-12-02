@@ -5,26 +5,33 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebas
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
 
-// Obiectul tău de configurare Firebase
+// Configurare Firebase (Proiectul VibeLink3)
 const firebaseConfig = {
-  apiKey: "AIzaSyAg5S9iaRoLdV-mU1QmkYJb9VKrXLQKJqI",
-  authDomain: "vibelinkweb.firebaseapp.com",
-  projectId: "vibelinkweb",
-  storageBucket: "vibelinkweb.appspot.com",
-  messagingSenderId: "340232340005",
-  appId: "1:340232340005:web:a8ece36182fc84a16235cc",
-  measurementId: "G-W5VWL0875B"
+  apiKey: "AIzaSyDBCdtiar9mhpJOUvQZlhHj5Vv38PSZhjE",
+  authDomain: "vibelink3-888ba.firebaseapp.com",
+  projectId: "vibelink3-888ba",
+  storageBucket: "vibelink3-888ba.firebasestorage.app",
+  messagingSenderId: "349281218255",
+  appId: "1:349281218255:web:66a74d8efb342ab8f411ba",
+  measurementId: "G-L7GD2L3PV3"
 };
 
-// Inițializează aplicația Firebase
+// Inițializează aplicația
 const app = initializeApp(firebaseConfig);
 
-// Exportăm serviciile pentru a le putea folosi în script.js
+// Inițializăm serviciile
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// --- CONFIGURARE GOOGLE AUTH ---
 export const googleProvider = new GoogleAuthProvider();
 
-// Exportăm și funcțiile specifice de care avem nevoie
+// AICI ESTE TRUCUL: Această linie forțează Google să îți arate lista de conturi de fiecare dată
+googleProvider.setCustomParameters({
+  prompt: 'select_account'
+});
+
+// Exportăm funcțiile
 export { 
   signInWithPopup, 
   signInWithEmailAndPassword, 
