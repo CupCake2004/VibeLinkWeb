@@ -1,11 +1,9 @@
 /* frontend/accessibility/accessibility.script.js */
 console.log("Accessibility Module Loaded ♿");
 
-// Funcția de pornire (apelată din settings.script.js)
 window.initAccessibility = function() {
     console.log(">> INIT Accessibility UI...");
 
-    // Referință la Managerul Global
     const TM = window.ThemeProvider;
 
     if (!TM) {
@@ -16,21 +14,20 @@ window.initAccessibility = function() {
     // 1. DARK MODE TOGGLE
     const dmToggle = document.getElementById('acc-dark-mode-toggle');
     if (dmToggle) {
-        // Citim din localStorage
         const isDark = localStorage.getItem(TM.KEYS.THEME) === 'dark';
         dmToggle.checked = isDark;
-
         dmToggle.onchange = (e) => {
             TM.toggleTheme(e.target.checked);
         };
     }
 
-    // 2. SCREEN READER (Doar salvează preferința momentan)
+    // 2. SCREEN READER (Acum trece prin TM pentru Cloud Sync)
     const srToggle = document.getElementById('acc-screen-reader');
     if (srToggle) {
         srToggle.checked = (localStorage.getItem(TM.KEYS.SCREEN_READER) === 'true');
         srToggle.onchange = (e) => {
-            localStorage.setItem(TM.KEYS.SCREEN_READER, e.target.checked);
+            // MODIFICARE: Apelăm funcția din ThemeProvider
+            TM.setScreenReader(e.target.checked);
         };
     }
 
@@ -39,7 +36,6 @@ window.initAccessibility = function() {
     const fontLabel = document.getElementById('font-size-value');
     
     if (fontSlider) {
-        // Citim valoarea salvată (0-100)
         const savedFont = localStorage.getItem(TM.KEYS.FONT_SIZE) || '0';
         fontSlider.value = savedFont;
         updateFontLabel(savedFont, fontLabel);
@@ -47,7 +43,7 @@ window.initAccessibility = function() {
         fontSlider.oninput = (e) => {
             const val = e.target.value;
             updateFontLabel(val, fontLabel);
-            TM.setFontSize(val); // Aplică live
+            TM.setFontSize(val); // Salvează în Cloud
         };
     }
 
@@ -63,7 +59,7 @@ window.initAccessibility = function() {
         contrastSlider.oninput = (e) => {
             const val = e.target.value;
             updateContrastLabel(val, contrastLabel);
-            TM.setContrast(val); // Aplică live (schimbă gradientul)
+            TM.setContrast(val); // Salvează în Cloud
         };
     }
 
@@ -72,7 +68,7 @@ window.initAccessibility = function() {
     if (motionToggle) {
         motionToggle.checked = (localStorage.getItem(TM.KEYS.REDUCE_MOTION) === 'true');
         motionToggle.onchange = (e) => {
-            TM.setReduceMotion(e.target.checked);
+            TM.setReduceMotion(e.target.checked); // Salvează în Cloud
         };
     }
 
@@ -81,17 +77,15 @@ window.initAccessibility = function() {
     if (highToggle) {
         highToggle.checked = (localStorage.getItem(TM.KEYS.HIGHLIGHT) === 'true');
         highToggle.onchange = (e) => {
-            TM.setHighlightActions(e.target.checked);
+            TM.setHighlightActions(e.target.checked); // Salvează în Cloud
         };
     }
     
-    // Traducem instant interfața proaspăt încărcată
     if (window.LanguageProvider) {
         window.LanguageProvider.translatePage();
     }
 };
 
-// Helper pentru etichete
 function updateFontLabel(val, el) {
     if (!el) return;
     if (val == '0') el.innerText = 'Normal';

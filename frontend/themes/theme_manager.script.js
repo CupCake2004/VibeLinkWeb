@@ -1,5 +1,9 @@
 /* frontend/themes/theme_manager.script.js */
-console.log("Theme Manager Loaded 🎨");
+import { auth, db } from '../login/firebase-config.js';
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+
+console.log("Theme Manager: Connected to user_accessibility ♿☁️");
 
 const ThemeProvider = {
     KEYS: {
@@ -11,6 +15,11 @@ const ThemeProvider = {
         SCREEN_READER: 'screenReader' 
     },
 
+    currentUser: null,
+    // COLECȚIA NOUĂ DEDICATĂ
+    COLLECTION: 'user_accessibility',
+
+    // Culori pentru Contrast Dinamic
     colorsLightStart: { start: [69, 104, 220], end: [176, 106, 179], cardAlpha: 0.4, icon: [69, 104, 220] },
     colorsLightTarget: { start: [25, 118, 210], end: [123, 31, 162], cardAlpha: 0.95, icon: [148, 0, 211] },
     colorsDarkStart:  { start: [26, 26, 46], end: [44, 62, 80], card: [44, 62, 80], icon: [224, 195, 252] },
@@ -18,30 +27,94 @@ const ThemeProvider = {
 
     init: function() {
         try {
-            this.loadTheme();
-            this.loadContrast();
-            this.loadFontSize(); // Asta va rula acum corect
-            this.loadMotion();
-            this.loadHighlight();
+            // 1. Încărcăm imediat din Local Storage
+            this.loadAllLocal();
+
+            // 2. Ascultăm Login-ul pentru a descărca setările din Cloud
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    this.currentUser = user;
+                    console.log(`♿ ThemeManager: User ${user.uid} logat. Syncing from ${this.COLLECTION}...`);
+                    await this.syncFromCloud();
+                }
+            });
+
             console.log("Theme Manager Initialized ✅");
         } catch (e) {
             console.error("Theme Manager Init Error:", e);
         }
     },
 
-    lerp: function(start, end, t) { return start + (end - start) * t; },
-
-    // --- DARK MODE ---
-    loadTheme: function() {
-        const savedTheme = localStorage.getItem(this.KEYS.THEME);
-        if (savedTheme === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        } else {
-            document.documentElement.removeAttribute('data-theme');
+    // --- LOGICĂ FIREBASE ---
+    
+    saveSettingToCloud: async function(key, value) {
+        if (!this.currentUser) return;
+        try {
+            // Folosim noua colecție 'user_accessibility'
+            const docRef = doc(db, this.COLLECTION, this.currentUser.uid);
+            await setDoc(docRef, {
+                [key]: value,
+                last_updated: new Date()
+            }, { merge: true });
+            console.log(`☁️ Salvat în ${this.COLLECTION}: ${key} = ${value}`);
+        } catch (e) {
+            console.error("Eroare salvare accesibilitate:", e);
         }
-        this.loadContrast(); 
     },
 
+    syncFromCloud: async function() {
+        if (!this.currentUser) return;
+        try {
+            const docRef = doc(db, this.COLLECTION, this.currentUser.uid);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                console.log("📥 Accesibilitate descărcată:", data);
+
+                if (data.themeMode) this.setThemeMode(data.themeMode, false);
+                if (data.contrastLevel) this.setContrast(data.contrastLevel, false);
+                if (data.fontSizeLevel) this.setFontSize(data.fontSizeLevel, false);
+                if (data.reduceMotion !== undefined) this.setReduceMotion(data.reduceMotion, false);
+                if (data.highlightActions !== undefined) this.setHighlightActions(data.highlightActions, false);
+                if (data.screenReader !== undefined) this.setScreenReader(data.screenReader, false);
+            }
+        } catch (e) {
+            console.error("Eroare sync accesibilitate:", e);
+        }
+    },
+
+    // --- HELPER LOCAL ---
+    loadAllLocal: function() {
+        this.loadTheme();
+        this.loadContrast();
+        this.loadFontSize();
+        this.loadMotion();
+        this.loadHighlight();
+    },
+
+    lerp: function(start, end, t) { return start + (end - start) * t; },
+
+    // --- SETĂRI ---
+
+    // 1. THEME
+    loadTheme: function() {
+        const savedTheme = localStorage.getItem(this.KEYS.THEME);
+        if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        else document.documentElement.removeAttribute('data-theme');
+        this.loadContrast(); 
+    },
+    setThemeMode: function(mode, saveToCloud = true) {
+        if (mode === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem(this.KEYS.THEME, 'dark');
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+            localStorage.setItem(this.KEYS.THEME, 'light');
+        }
+        this.loadContrast();
+        if (saveToCloud) this.saveSettingToCloud('themeMode', mode);
+    },
     toggleTheme: function(forceDark) {
         let isDark = false;
         if (typeof forceDark === 'boolean') {
@@ -50,31 +123,22 @@ const ThemeProvider = {
             const currentAttr = document.documentElement.getAttribute('data-theme');
             isDark = (currentAttr !== 'dark');
         }
-
-        if (isDark) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-            localStorage.setItem(this.KEYS.THEME, 'dark');
-        } else {
-            document.documentElement.removeAttribute('data-theme');
-            localStorage.setItem(this.KEYS.THEME, 'light');
-        }
-        this.loadContrast(); 
+        this.setThemeMode(isDark ? 'dark' : 'light');
     },
 
-    // --- CONTRAST ---
+    // 2. CONTRAST
     loadContrast: function() {
         const val = localStorage.getItem(this.KEYS.CONTRAST) || '0';
         this.applyContrast(val);
     },
-    setContrast: function(value) {
+    setContrast: function(value, saveToCloud = true) {
         localStorage.setItem(this.KEYS.CONTRAST, value);
         this.applyContrast(value);
+        if (saveToCloud) this.saveSettingToCloud('contrastLevel', value);
     },
-    
     applyContrast: function(value) {
         let sliderVal = parseInt(value);
         if (isNaN(sliderVal)) sliderVal = 0;
-
         const t = sliderVal / 50; 
 
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -111,66 +175,66 @@ const ThemeProvider = {
         root.setProperty('--nav-icon-active', `rgb(${ri}, ${gi}, ${bi})`); 
     },
 
-    // --- FONT SIZE (FIX: ZOOM DIRECT + VARIABILĂ PADDING) ---
+    // 3. FONT SIZE
     loadFontSize: function() { 
         const val = localStorage.getItem(this.KEYS.FONT_SIZE) || '0'; 
         this.applyFontSize(val); 
     },
-    setFontSize: function(value) { 
+    setFontSize: function(value, saveToCloud = true) { 
         localStorage.setItem(this.KEYS.FONT_SIZE, value); 
         this.applyFontSize(value); 
+        if (saveToCloud) this.saveSettingToCloud('fontSizeLevel', value);
     },
     applyFontSize: function(value) {
         let intVal = parseInt(value);
         if (isNaN(intVal)) intVal = 0;
-
-        // Calculăm factorul de zoom (1.0 până la 1.15)
         const zoomFactor = 1 + (intVal * 0.0015);
-        
-        // Calculăm padding-ul (22px scade spre 12px)
         let padding = 22 - (intVal * 0.1);
         if (padding < 10) padding = 10;
 
-        // 1. Setăm variabilele pentru CSS (Padding inteligent & Zoom fix)
         const root = document.documentElement.style;
         root.setProperty('--app-zoom', zoomFactor);
         root.setProperty('--dynamic-card-padding', `${padding}px`);
-        
-        // 2. APLICĂM ZOOM DIRECT PE BODY (Asta repară "nu mai citește fontul")
         document.body.style.zoom = zoomFactor;
-        
-        console.log(`Zoom aplicat: ${zoomFactor} | Padding: ${padding}px`);
     },
 
-    // --- ALTELE ---
+    // 4. MOTION
     loadMotion: function() { 
         const isReduce = localStorage.getItem(this.KEYS.REDUCE_MOTION) === 'true'; 
         this.applyMotion(isReduce); 
     },
-    setReduceMotion: function(isReduce) { 
+    setReduceMotion: function(isReduce, saveToCloud = true) { 
         localStorage.setItem(this.KEYS.REDUCE_MOTION, isReduce); 
         this.applyMotion(isReduce); 
+        if (saveToCloud) this.saveSettingToCloud('reduceMotion', isReduce);
     },
     applyMotion: function(disable) {
         if (disable) document.body.classList.add('reduce-motion');
         else document.body.classList.remove('reduce-motion');
     },
 
+    // 5. HIGHLIGHT
     loadHighlight: function() { 
         const isHighlight = localStorage.getItem(this.KEYS.HIGHLIGHT) === 'true'; 
         this.applyHighlight(isHighlight); 
     },
-    setHighlightActions: function(isActive) { 
+    setHighlightActions: function(isActive, saveToCloud = true) { 
         localStorage.setItem(this.KEYS.HIGHLIGHT, isActive); 
         this.applyHighlight(isActive); 
+        if (saveToCloud) this.saveSettingToCloud('highlightActions', isActive);
     },
     applyHighlight: function(active) {
         if (active) document.body.classList.add('highlight-mode');
         else document.body.classList.remove('highlight-mode');
+    },
+
+    // 6. SCREEN READER
+    setScreenReader: function(isActive, saveToCloud = true) {
+        localStorage.setItem(this.KEYS.SCREEN_READER, isActive);
+        if (saveToCloud) this.saveSettingToCloud('screenReader', isActive);
     }
 };
 
-// AUTO-START
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => ThemeProvider.init());
 } else {

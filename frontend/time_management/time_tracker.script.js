@@ -1,10 +1,29 @@
 /* frontend/time_management/time_tracker.script.js */
-console.log("⏳ Time Tracker: Calendar Week Mode (Mon-Sun)...");
+import { auth, db } from '../login/firebase-config.js';
+import { doc, getDoc, setDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+
+console.log("⏳ Time Tracker: Firebase Connected (user_time) ☁️");
 
 const TimeTracker = {
     STORAGE_KEY: 'vibelink_time_data',
+    currentUser: null,
+    localData: {},
 
     init: function() {
+        // 1. Încărcăm datele locale imediat (pentru viteză)
+        this.localData = this.getAllDataLocal();
+
+        // 2. Ascultăm autentificarea pentru a sincroniza cu Cloud
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                this.currentUser = user;
+                console.log("Tracker: User authenticated. Syncing time...");
+                await this.syncWithCloud();
+            }
+        });
+
+        // 3. Pornim ceasul (1 minut)
         setInterval(() => {
             this.addMinute();
         }, 60000);
@@ -14,30 +33,92 @@ const TimeTracker = {
         return date.toISOString().split('T')[0]; 
     },
 
+    // Funcție critică: Adaugă 1 minut (Local + Cloud)
     addMinute: function() {
         const todayKey = this.getDateKey(new Date());
-        let data = this.getAllData();
+        
+        // A. Update Local
+        if (!this.localData[todayKey]) this.localData[todayKey] = 0;
+        this.localData[todayKey] += 1;
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.localData));
 
-        if (!data[todayKey]) data[todayKey] = 0;
-        data[todayKey] += 1;
+        // B. Update Cloud (doar dacă e logat)
+        if (this.currentUser) {
+            this.pushMinuteToCloud(todayKey);
+        }
         
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(data));
-        
-        if (typeof window.updateTimeUI === 'function') {
-            window.updateTimeUI();
+        // C. Update UI dacă e deschis
+        if (typeof window.initTimeManagement === 'function' && document.getElementById('weekly-chart')) {
+            window.initTimeManagement();
         }
     },
 
-    getAllData: function() {
+    // Trimite incrementul în Cloud
+    pushMinuteToCloud: async function(dateKey) {
+        try {
+            const docRef = doc(db, "user_time", this.currentUser.uid);
+            
+            // Folosim 'increment(1)' pentru a evita conflictele de scriere simultană (Web + Android)
+            await setDoc(docRef, {
+                [dateKey]: increment(1),
+                last_updated: new Date()
+            }, { merge: true });
+            
+        } catch (e) {
+            console.error("Time Sync Error:", e);
+        }
+    },
+
+    // Descarcă tot istoricul din Cloud la login
+    syncWithCloud: async function() {
+        if (!this.currentUser) return;
+        try {
+            const docRef = doc(db, "user_time", this.currentUser.uid);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const cloudData = docSnap.data();
+                
+                // Combinăm inteligent: Luăm maximul dintre Local și Cloud pentru fiecare zi
+                // (Ca să nu pierdem minutele numărate offline)
+                let hasChanges = false;
+                for (const [key, val] of Object.entries(cloudData)) {
+                    if (key === 'last_updated') continue;
+                    
+                    const localVal = this.localData[key] || 0;
+                    if (val > localVal) {
+                        this.localData[key] = val;
+                        hasChanges = true;
+                    }
+                }
+                
+                if (hasChanges) {
+                    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.localData));
+                    console.log("Tracker: Local data updated from Cloud.");
+                    
+                    // Refresh UI
+                    if (typeof window.initTimeManagement === 'function') {
+                        window.initTimeManagement();
+                    }
+                }
+            }
+        } catch (e) {
+            console.error("Cloud Fetch Error:", e);
+        }
+    },
+
+    getAllDataLocal: function() {
         const raw = localStorage.getItem(this.STORAGE_KEY);
         return raw ? JSON.parse(raw) : {};
     },
 
-    // --- FIX: RETURNAM SĂPTĂMÂNA CURENTĂ (LUNI -> DUMINICĂ) ---
+    // Returnează datele pentru grafic
     getCurrentWeekData: function() {
-        const allData = this.getAllData();
+        // Folosim datele din memorie (care sunt sincronizate)
+        const allData = this.localData;
+        
         const result = {
-            labels: ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'], // Fix română
+            labels: ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'],
             values: [],
             totalAvg: 0,
             today: 0,
@@ -45,21 +126,16 @@ const TimeTracker = {
         };
 
         const now = new Date();
-        // Aflăm ziua săptămânii (0=Dum, 1=Lun... 6=Sâm)
         let currentDay = now.getDay(); 
-        // Convertim la 0=Luni ... 6=Duminică
         let jsDay = currentDay === 0 ? 6 : currentDay - 1;
-        
-        result.todayIndex = jsDay; // Salvăm indexul zilei curente pentru highlight
+        result.todayIndex = jsDay; 
 
-        // Găsim data de Luni a săptămânii curente
         const monday = new Date(now);
         monday.setDate(now.getDate() - jsDay); 
 
         let totalSum = 0;
         let daysCounted = 0;
 
-        // Iterăm de la 0 (Luni) la 6 (Duminică)
         for (let i = 0; i < 7; i++) {
             const d = new Date(monday);
             d.setDate(monday.getDate() + i);
@@ -69,7 +145,6 @@ const TimeTracker = {
             
             result.values.push(minutes);
             
-            // Calculăm media doar pentru zilele care au trecut (inclusiv azi)
             if (i <= jsDay) {
                 totalSum += minutes;
                 daysCounted++;

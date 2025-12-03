@@ -12,9 +12,11 @@ const settingsPaths = {
     'time_management': { 
         html: `${BASE_PATH}/time_management/time_management.html`,
         script: `${BASE_PATH}/time_management/time_management.script.js`, 
-        extraScript: `${BASE_PATH}/time_management/time_tracker.script.js`,
+        // ȘTERGE linia cu extraScript, nu mai e nevoie de ea aici!
+        // extraScript: `${BASE_PATH}/time_management/time_tracker.script.js`, 
         style: `${BASE_PATH}/time_management/time_management.style.css`,
-        init: 'initTimeManagement'
+        init: 'initTimeManagement',
+        // isModule: true // Poți lăsa sau scoate, scriptul principal de UI nu neapărat e modul dacă nu are importuri
     },
     'accessibility': { 
         html: `${BASE_PATH}/accessibility/accessibility.html`,
