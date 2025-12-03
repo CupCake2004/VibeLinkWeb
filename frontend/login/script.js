@@ -1,166 +1,260 @@
-// MODIFICARE CRUCIALĂ: Importăm din noul fișier de configurare, nu din index.html
+/* frontend/login/script.js */
+
+// 1. IMPORTURI
+import { auth, db, googleProvider } from './firebase-config.js';
 import { 
-    auth, 
-    db, 
-    googleProvider,
     signInWithPopup,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     signInAnonymously,
-    doc,
-    getDoc
-} from './firebase-config.js';
+    signOut,
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-document.addEventListener('DOMContentLoaded', () => {
+import { 
+    doc, 
+    getDoc, 
+    setDoc, 
+    serverTimestamp 
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-    // --- SELECȚIA ELEMENTELOR DIN DOM ---
+console.log("Login Script: Robust Logic Update 🛡️🌍");
+
+document.addEventListener('DOMContentLoaded', async () => {
+
+    // ============================================================
+    // A. RESETARE NUCLEARĂ (Curățenie la start)
+    // ============================================================
+    console.log("🧹 Execut Resetare Totală...");
+    
+    // 1. Logout Firebase
+    if(auth) await signOut(auth);
+
+    // 2. Ștergere LocalStorage
+    localStorage.clear(); 
+    
+    // 3. Resetare Vizuală (CSS)
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style = "";
+    document.body.style = "";
+    document.body.className = "";
+
+    // 4. Resetare ThemeManager (memorie)
+    if (window.ThemeProvider) {
+        window.ThemeProvider.currentTheme = 'light';
+        window.ThemeProvider.currentUser = null;
+    }
+    console.log("✨ Gata pentru user nou.");
+    // ============================================================
+
+    // B. ELEMENTE UI
     const socialLoginView = document.getElementById('social-login-view');
     const emailFormView = document.getElementById('email-form-view');
     const subtitle = document.getElementById('subtitle');
     const loader = document.getElementById('loader');
-    const googleBtn = document.getElementById('google-signin-btn');
-    const emailBtn = document.getElementById('email-signin-btn');
-    const anonymousBtn = document.getElementById('anonymous-signin-btn');
-    const emailForm = document.getElementById('email-form');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const formSubmitBtn = document.getElementById('form-submit-btn');
-    const toggleModeBtn = document.getElementById('toggle-mode-btn');
-    const forgotPasswordBtn = document.getElementById('forgot-password-btn');
-    const backToSocialBtn = document.getElementById('back-to-social-btn');
     const errorMessage = document.getElementById('error-message');
 
-    // --- STAREA APLICAȚIEI ---
-    let isLoginMode = true;
-    let isEmailViewVisible = false; // Ne ajută să știm ce să re-afișăm după loader
-
-    // --- FUNCȚII PENTRU MANIPULAREA UI (VERSIUNE ÎMBUNĂTĂȚITĂ) ---
+    function showLoader(show) {
+        if(loader) show ? loader.classList.remove('hidden') : loader.classList.add('hidden');
+    }
     
-    const showLoader = (show) => {
-        if (show) {
-            loader.classList.remove('hidden');
-            socialLoginView.classList.add('hidden');
-            emailFormView.classList.add('hidden');
+    function showError(msg) {
+        if(errorMessage) {
+            errorMessage.innerText = msg;
+            errorMessage.style.display = 'block';
         } else {
-            loader.classList.add('hidden');
-            // Când ascundem loader-ul, ne asigurăm că afișăm înapoi vederea corectă
-            if (isEmailViewVisible) {
-                emailFormView.classList.remove('hidden');
-            } else {
-                socialLoginView.classList.remove('hidden');
+            alert(msg);
+        }
+    }
+
+    // --- C. DETECTARE AUTOMATĂ LOCAȚIE & SETĂRI ---
+    async function detectLocationAndDefaults() {
+        try {
+            console.log("🌍 Detecting user location...");
+            const response = await fetch('https://ipapi.co/json/');
+            const data = await response.json();
+
+            const detectedData = {
+                country: data.country_name || "United States",
+                country_code: data.country_code || "US",
+                currency: data.currency || "USD",
+                language: "en"
+            };
+
+            // Logică simplă pentru limba Română
+            if (data.country_code === 'RO' || data.country_code === 'MD') {
+                detectedData.language = 'ro';
             }
+
+            console.log("📍 Detectat:", detectedData);
+            return detectedData;
+        } catch (error) {
+            console.warn("⚠️ Fallback location (API block/error):", error);
+            return {
+                country: "United States",
+                country_code: "US",
+                currency: "USD",
+                language: "en"
+            };
         }
+    }
+
+    // --- D. GENERATOR NUME ANONIM ---
+    function generateRandomName() {
+        const adjs = ['Swift', 'Cosmic', 'Bold', 'Lazy', 'Happy'];
+        const nouns = ['Panda', 'Tiger', 'Eagle', 'Fox', 'Wolf'];
+        return adjs[Math.floor(Math.random()*adjs.length)] + nouns[Math.floor(Math.random()*nouns.length)] + Math.floor(Math.random()*1000);
+    }
+
+    // --- E. LOGICA CENTRALĂ DE PROFIL ȘI SETĂRI (BLINDATĂ) ---
+    async function createOrUpdateUserProfile(user) {
+        console.log("Processing user:", user.uid);
+        const userRef = doc(db, "users", user.uid);
+        const settingsRef = doc(db, "users", user.uid, "user_settings", "general");
+        
+        try {
+            // 1. Verificăm Profilul Principal (Există Userul?)
+            const userSnap = await getDoc(userRef);
+            if (!userSnap.exists()) {
+                console.log("🆕 User Nou - Creăm profil...");
+                let name = "Utilizator Nou";
+                let photoUrl = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
+
+                if (user.isAnonymous) name = generateRandomName();
+                else if (user.displayName) name = user.displayName;
+                if (user.photoURL) photoUrl = user.photoURL;
+
+                await setDoc(userRef, {
+                    uid: user.uid,
+                    email: user.email || null,
+                    name: name,
+                    photoUrl: photoUrl,
+                    createdAt: serverTimestamp(),
+                    is2FAEnabled: false
+                });
+            } else {
+                console.log("✅ Profil User existent.");
+            }
+
+            // 2. Verificăm Setările (Limbă, Monedă) - INDEPENDENT DE PROFIL!
+            // Asta repară conturile vechi care nu au setări
+            const settingsSnap = await getDoc(settingsRef);
+            
+            if (!settingsSnap.exists()) {
+                console.log("⚠️ Setări lipsă! Rulăm detectarea automată...");
+                
+                // Generăm setările acum
+                const defaults = await detectLocationAndDefaults();
+
+                await setDoc(settingsRef, {
+                    language: defaults.language,
+                    currency: defaults.currency,
+                    country: defaults.country,
+                    country_code: defaults.country_code,
+                    auto_detected: true,
+                    repaired_at: serverTimestamp()
+                });
+
+                // Aplicăm local imediat
+                localStorage.setItem('appLang', defaults.language);
+                localStorage.setItem('appCurrency', defaults.currency);
+                localStorage.setItem('appCountryCode', defaults.country_code);
+                console.log("✅ Setări generate și salvate!");
+
+            } else {
+                // Userul are setări, le folosim pe ale lui
+                const saved = settingsSnap.data();
+                console.log("📥 Setări descărcate:", saved);
+                
+                if (saved.language) localStorage.setItem('appLang', saved.language);
+                if (saved.currency) localStorage.setItem('appCurrency', saved.currency);
+                if (saved.country_code) localStorage.setItem('appCountryCode', saved.country_code);
+            }
+
+        } catch (error) {
+            console.error("❌ Eroare Profil/Setări:", error);
+            showError("Database Error: " + error.message);
+        }
+    }
+
+    // --- F. HANDLERS PENTRU BUTOANE ---
+
+    // 1. ANONIM
+    const handleAnonymousLogin = async () => {
+        showLoader(true);
+        try {
+            const result = await signInAnonymously(auth);
+            await createOrUpdateUserProfile(result.user);
+            window.location.href = '../app/app.html';
+        } catch(e) { showError(e.message); showLoader(false); }
     };
 
-    const showError = (message) => {
-        errorMessage.textContent = message;
-        errorMessage.classList.add('show');
+    // 2. GOOGLE
+    const handleGoogleLogin = async () => {
+        showLoader(true);
+        try {
+            googleProvider.setCustomParameters({ prompt: 'select_account' });
+            const result = await signInWithPopup(auth, googleProvider);
+            await createOrUpdateUserProfile(result.user);
+            window.location.href = '../app/app.html';
+        } catch(e) { showError(e.message); showLoader(false); }
     };
+
+    // 3. EMAIL
+    const handleEmailAuth = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const pass = document.getElementById('password').value;
+        showLoader(true);
+        try {
+            const isLogin = document.getElementById('form-submit-btn').innerText.includes('Log');
+            let result;
+            if (isLogin) result = await signInWithEmailAndPassword(auth, email, pass);
+            else result = await createUserWithEmailAndPassword(auth, email, pass);
+            
+            await createOrUpdateUserProfile(result.user);
+            window.location.href = '../app/app.html';
+        } catch(e) { showError(e.message); showLoader(false); }
+    };
+
+    // --- G. EVENT LISTENERS ---
     
-    const clearError = () => {
-        errorMessage.textContent = '';
-        errorMessage.classList.remove('show');
-    };
+    const btnAnon = document.getElementById('anonymous-signin-btn');
+    if(btnAnon) btnAnon.addEventListener('click', handleAnonymousLogin);
 
-    const updateFormUI = () => {
-        clearError();
-        emailForm.reset();
-        if (isLoginMode) {
-            subtitle.textContent = 'Log in with Email';
-            formSubmitBtn.textContent = 'Log In';
-            toggleModeBtn.textContent = "Don't have an account? Register";
-            forgotPasswordBtn.classList.remove('hidden');
-        } else {
-            subtitle.textContent = 'Register with Email';
-            formSubmitBtn.textContent = 'Register';
-            toggleModeBtn.textContent = 'Already have an account? Log In';
-            forgotPasswordBtn.classList.add('hidden');
-        }
-    };
+    const btnGoogle = document.getElementById('google-signin-btn');
+    if(btnGoogle) btnGoogle.addEventListener('click', handleGoogleLogin);
 
-    const showEmailForm = () => {
-        isLoginMode = true;
-        isEmailViewVisible = true; // Setăm starea
-        updateFormUI();
+    const emailForm = document.getElementById('email-form');
+    if(emailForm) emailForm.addEventListener('submit', handleEmailAuth);
+
+    // Navigare UI (Toggle Forms)
+    const btnEmailShow = document.getElementById('email-signin-btn');
+    if(btnEmailShow) btnEmailShow.addEventListener('click', () => {
         socialLoginView.classList.add('hidden');
         emailFormView.classList.remove('hidden');
-    };
+    });
 
-    const showSocialLogin = () => {
-        isEmailViewVisible = false; // Setăm starea
-        subtitle.textContent = 'Log in to continue';
+    const btnBack = document.getElementById('back-to-social-btn');
+    if(btnBack) btnBack.addEventListener('click', () => {
         emailFormView.classList.add('hidden');
         socialLoginView.classList.remove('hidden');
-        clearError();
-    };
+    });
 
-    // --- LOGICA DE AUTENTIFICARE REALĂ CU FIREBASE ---
-
-    const signInWithGoogle = async () => {
-        clearError();
-        showLoader(true);
-        try {
-            const result = await signInWithPopup(auth, googleProvider);
-            console.log("Autentificare Google reușită:", result.user.displayName);
-            // Redirecționare la succes
-            window.location.href = '../app/app.html'; // <-- MODIFICARE APLICATĂ
-        } catch (error) {
-            showError(`Eroare Google: ${error.message}`);
-            showLoader(false); // La eroare, ascunde loader-ul și arată înapoi butoanele
+    const btnToggle = document.getElementById('toggle-mode-btn');
+    if(btnToggle) btnToggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('subtitle');
+        const btn = document.getElementById('form-submit-btn');
+        const isLogin = btn.innerText.includes('Log');
+        if(isLogin) {
+            title.innerText = 'Register with Email';
+            btn.innerText = 'Register';
+            btnToggle.innerText = 'Already have an account? Log In';
+        } else {
+            title.innerText = 'Log in with Email';
+            btn.innerText = 'Log In';
+            btnToggle.innerText = "Don't have an account? Register";
         }
-    };
-
-    const signInAnonymously = async () => {
-        clearError();
-        showLoader(true);
-        try {
-            await signInAnonymously(auth);
-            console.log("Autentificare anonimă reușită.");
-            window.location.href = '../app/app.html'; // <-- MODIFICARE APLICATĂ
-        } catch (error) {
-            showError(`Eroare: ${error.message}`);
-            showLoader(false);
-        }
-    };
-
-    const handleEmailFormSubmit = async (event) => {
-        event.preventDefault();
-        clearError();
-        const email = emailInput.value.trim();
-        const password = passwordInput.value.trim();
-
-        if (!email || password.length < 6) {
-            showError("Te rog, completează corect ambele câmpuri.");
-            return;
-        }
-
-        showLoader(true);
-
-        try {
-            let userCredential;
-            if (isLoginMode) {
-                userCredential = await signInWithEmailAndPassword(auth, email, password);
-            } else {
-                userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            }
-            console.log("Succes:", userCredential.user.email);
-            window.location.href = '../app/app.html'; // <-- MODIFICARE APLICATĂ
-        } catch (error) {
-            switch (error.code) {
-                case 'auth/user-not-found': showError('Nu există un cont cu acest email.'); break;
-                case 'auth/wrong-password': showError('Parolă incorectă. Încearcă din nou.'); break;
-                case 'auth/email-already-in-use': showError('Acest email este deja folosit.'); break;
-                default: showError(error.message);
-            }
-            showLoader(false); // La eroare, ascunde loader-ul și arată înapoi formularul
-        }
-    };
-
-    // --- ATAȘAREA EVENIMENTELOR ---
-    googleBtn.addEventListener('click', signInWithGoogle);
-    anonymousBtn.addEventListener('click', signInAnonymously);
-    emailBtn.addEventListener('click', showEmailForm);
-    backToSocialBtn.addEventListener('click', showSocialLogin);
-    toggleModeBtn.addEventListener('click', () => { isLoginMode = !isLoginMode; updateFormUI(); });
-    emailForm.addEventListener('submit', handleEmailFormSubmit);
+    });
 });

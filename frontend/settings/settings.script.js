@@ -1,6 +1,6 @@
-console.log("Settings Controller - MODULE SUPPORT UPDATE (Emotions + Language) ✅");
+console.log("Settings Controller - FULL MODULE SUPPORT ✅");
 
-// 1. CONFIGURARE CĂI (FOLOSIM CĂI ABSOLUTE PENTRU ROBUSTETE)
+// 1. CONFIGURARE CĂI (CĂI ABSOLUTE)
 const BASE_PATH = '/frontend'; 
 
 const settingsPaths = {
@@ -8,62 +8,70 @@ const settingsPaths = {
     'theme_manager': { script: `${BASE_PATH}/themes/theme_manager.script.js` },
     'language_manager': { script: `${BASE_PATH}/themes/language_manager.script.js` },
 
-    // MODULELE
+    // MODULELE (Toate cele care folosesc Firebase trebuie să aibă isModule: true)
+    
+    'country_region': { 
+        html: `${BASE_PATH}/country_region/country_region.html`, 
+        script: `${BASE_PATH}/country_region/country_region.script.js`, 
+        style: `${BASE_PATH}/country_region/country_region.style.css`,
+        init: 'initCountryRegion',
+        isModule: true // <--- MODIFICAT AICI (Acum e Modul)
+    },
+
     'time_management': { 
         html: `${BASE_PATH}/time_management/time_management.html`,
         script: `${BASE_PATH}/time_management/time_management.script.js`, 
-        // ȘTERGE linia cu extraScript, nu mai e nevoie de ea aici!
-        // extraScript: `${BASE_PATH}/time_management/time_tracker.script.js`, 
         style: `${BASE_PATH}/time_management/time_management.style.css`,
         init: 'initTimeManagement',
-        // isModule: true // Poți lăsa sau scoate, scriptul principal de UI nu neapărat e modul dacă nu are importuri
     },
-    'accessibility': { 
-        html: `${BASE_PATH}/accessibility/accessibility.html`,
-        script: `${BASE_PATH}/accessibility/accessibility.script.js`, 
-        style: `${BASE_PATH}/accessibility/accessibility.style.css`,
-        init: 'initAccessibility'
+    
+    'daily_limit': { 
+        html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
+        script: `${BASE_PATH}/daily_limit/daily_limit.script.js`, 
+        style: `${BASE_PATH}/daily_limit/daily_limit.style.css`,
+        init: 'initDailyLimit',
+        isModule: true
     },
+
     'language': { 
         html: `${BASE_PATH}/language/language.html`,
         script: `${BASE_PATH}/language/language.script.js`, 
         style: `${BASE_PATH}/language/language.style.css`, 
         init: 'initLanguageList',
-        isModule: true // <--- MODIFICAT: Acum Limbile folosesc Firebase (import), deci trebuie sa fie MODUL!
+        isModule: true 
     },
+
     'currency': { 
         html: `${BASE_PATH}/currency/currency.html`,
         script: `${BASE_PATH}/currency/currency.script.js`, 
         style: `${BASE_PATH}/currency/currency.style.css`, 
         init: 'filterCurrencies',
-        isModule: true // <--- MODIFICAT: Acum Currency folosesc Firebase (import), deci trebuie sa fie MODUL!
+        isModule: true 
     },
-    'daily_limit': { 
-        html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
-        script: `${BASE_PATH}/daily_limit/daily_limit.script.js`, 
-        style: `${BASE_PATH}/daily_limit/daily_limit.style.css`,
-        init: 'initDailyLimit' 
-    },
-    'country_region': { 
-        html: `${BASE_PATH}/country_region/country_region.html`, 
-        script: `${BASE_PATH}/country_region/country_region.script.js`, 
-        style: `${BASE_PATH}/country_region/country_region.style.css`,
-        init: 'initCountryRegion' 
-    },
+
     'preferred_emotions': { 
         html: `${BASE_PATH}/preferred_emotions/preferred_emotions.html`, 
         script: `${BASE_PATH}/preferred_emotions/preferred_emotions.script.js`, 
         style: `${BASE_PATH}/preferred_emotions/preferred_emotions.style.css`,
         init: 'initPreferredEmotions',
-        isModule: true // Deja activat pentru Emoții
+        isModule: true 
     },
+
     'notifications': { 
         html: `${BASE_PATH}/notifications/notifications.html`, 
         script: `${BASE_PATH}/notifications/notifications.script.js`, 
         style: `${BASE_PATH}/notifications/notifications.style.css`,
         init: 'initNotifications'
     },
-    // ... restul modulelor standard
+
+    'accessibility': { 
+        html: `${BASE_PATH}/accessibility/accessibility.html`,
+        script: `${BASE_PATH}/accessibility/accessibility.script.js`, 
+        style: `${BASE_PATH}/accessibility/accessibility.style.css`,
+        init: 'initAccessibility'
+    },
+
+    // ... Restul modulelor (Statice sau care nu au fost încă migrate la Firebase)
     'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
     'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
     'saved_content': { html: `${BASE_PATH}/saved_content/saved_content.html`, script: `${BASE_PATH}/saved_content/saved_content.script.js`, style: `${BASE_PATH}/saved_content/saved_content.style.css` },
@@ -107,8 +115,9 @@ window.switchTab = function(event, tabId) {
     }
 };
 
+// Încărcare dinamică (Wrapper)
 window.loadContent = function(pageName) {
-    window.loadSettingsModule(pageName);
+    window.switchTab(null, pageName);
 };
 
 // 3. ÎNCĂRCAREA MODULELOR
@@ -122,9 +131,7 @@ window.loadSettingsModule = function(moduleName) {
     const runLogic = () => {
         window.injectAsset('css', config.style);
         
-        // MODIFICARE AICI: Trimitem parametrul config.isModule
         window.injectAsset('js', config.script, () => {
-            // Dacă avem script secundar (Tracker), îl încărcăm și pe el
             if (config.extraScript) {
                 window.injectAsset('js', config.extraScript, () => {
                     runInitFunction(config.init);
@@ -137,7 +144,7 @@ window.loadSettingsModule = function(moduleName) {
             if (typeof LanguageProvider !== 'undefined') {
                 LanguageProvider.translatePage();
             }
-        }, config.isModule); // <--- Aici pasăm true dacă e modul
+        }, config.isModule); 
     };
 
     // Dacă HTML-ul lipsește, îl descărcăm
@@ -155,7 +162,7 @@ window.loadSettingsModule = function(moduleName) {
     }
 };
 
-// 4. INJECTOR UNIVERSAL (ACTUALIZAT PENTRU MODULE)
+// 4. INJECTOR UNIVERSAL (MODUL SUPPORT)
 window.injectAsset = function(type, path, callback, isModule = false) {
     if (!path) {
         if (callback) callback();
@@ -170,13 +177,11 @@ window.injectAsset = function(type, path, callback, isModule = false) {
             document.head.appendChild(link);
         }
     } else if (type === 'js') {
-        // Verificăm dacă există deja scriptul
-        // Atenție: scripturile type="module" sunt tratate puțin diferit, dar e bine să nu le duplicăm
         if (!document.querySelector(`script[src="${path}"]`)) {
             const script = document.createElement('script');
             script.src = path;
             
-            // MODIFICARE CRITICĂ: Setăm tipul 'module' dacă este cerut
+            // Setăm type="module" dacă este cerut
             if (isModule) {
                 script.type = 'module';
             }
@@ -188,12 +193,13 @@ window.injectAsset = function(type, path, callback, isModule = false) {
             script.onerror = () => console.error(`🚨 EROARE JAVASCRIPT: Fișierul nu a fost găsit la calea ${path}`);
             document.body.appendChild(script);
         } else {
+            // Dacă scriptul există deja, doar rulăm callback-ul
             if (callback) callback();
         }
     }
 };
 
-// 5. FUNCȚIE DE INIȚIALIZARE CU POLLING (Sincronizare garantată)
+// 5. FUNCȚIE DE INIȚIALIZARE CU POLLING
 function runInitFunction(funcName) {
     if (!funcName) return;
 
@@ -220,11 +226,12 @@ window.goBackToSettingsMenu = function() {
 
 // 6. START
 document.addEventListener('DOMContentLoaded', () => {
-    // Încărcăm Managerii Globali
+    // Încărcăm managerii globali
     window.injectAsset('js', settingsPaths.theme_manager.script);
     window.injectAsset('js', settingsPaths.language_manager.script);
 
     setTimeout(() => {
+        // Deschidem tab-ul implicit
         window.switchTab(null, 'edit-profile');
     }, 150);
 });

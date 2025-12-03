@@ -1,7 +1,7 @@
-/* frontend/themes/theme_manager.script.js */
+// 1. IMPORTURI (Actualizate la v10.11.1 pentru consistență)
 import { auth, db } from '../login/firebase-config.js';
-import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
 console.log("Theme Manager: Connected to user_accessibility ♿☁️");
 
@@ -16,7 +16,7 @@ const ThemeProvider = {
     },
 
     currentUser: null,
-    // COLECȚIA NOUĂ DEDICATĂ
+    // Datele se salvează în colecția 'user_accessibility' -> documentul {uid}
     COLLECTION: 'user_accessibility',
 
     // Culori pentru Contrast Dinamic
@@ -27,17 +27,22 @@ const ThemeProvider = {
 
     init: function() {
         try {
-            // 1. Încărcăm imediat din Local Storage
+            // 1. Încărcăm imediat din Local Storage (pentru viteză)
             this.loadAllLocal();
 
             // 2. Ascultăm Login-ul pentru a descărca setările din Cloud
-            onAuthStateChanged(auth, async (user) => {
-                if (user) {
-                    this.currentUser = user;
-                    console.log(`♿ ThemeManager: User ${user.uid} logat. Syncing from ${this.COLLECTION}...`);
-                    await this.syncFromCloud();
-                }
-            });
+            if (auth) {
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        this.currentUser = user;
+                        console.log(`♿ ThemeManager: User ${user.uid} logat. Syncing...`);
+                        await this.syncFromCloud();
+                    } else {
+                        this.currentUser = null;
+                        console.log("♿ ThemeManager: Niciun user logat (folosim setările locale sau default).");
+                    }
+                });
+            }
 
             console.log("Theme Manager Initialized ✅");
         } catch (e) {
@@ -48,9 +53,10 @@ const ThemeProvider = {
     // --- LOGICĂ FIREBASE ---
     
     saveSettingToCloud: async function(key, value) {
-        if (!this.currentUser) return;
+        // Nu salvăm dacă nu e nimeni logat
+        if (!this.currentUser || !db) return;
+
         try {
-            // Folosim noua colecție 'user_accessibility'
             const docRef = doc(db, this.COLLECTION, this.currentUser.uid);
             await setDoc(docRef, {
                 [key]: value,
@@ -63,7 +69,8 @@ const ThemeProvider = {
     },
 
     syncFromCloud: async function() {
-        if (!this.currentUser) return;
+        if (!this.currentUser || !db) return;
+
         try {
             const docRef = doc(db, this.COLLECTION, this.currentUser.uid);
             const docSnap = await getDoc(docRef);
@@ -72,12 +79,16 @@ const ThemeProvider = {
                 const data = docSnap.data();
                 console.log("📥 Accesibilitate descărcată:", data);
 
+                // Aplicăm setările, dar punem 'false' la saveToCloud ca să nu intrăm în buclă infinită
                 if (data.themeMode) this.setThemeMode(data.themeMode, false);
                 if (data.contrastLevel) this.setContrast(data.contrastLevel, false);
                 if (data.fontSizeLevel) this.setFontSize(data.fontSizeLevel, false);
                 if (data.reduceMotion !== undefined) this.setReduceMotion(data.reduceMotion, false);
                 if (data.highlightActions !== undefined) this.setHighlightActions(data.highlightActions, false);
                 if (data.screenReader !== undefined) this.setScreenReader(data.screenReader, false);
+            } else {
+                console.log("ℹ️ User nou (fără setări salvate). Păstrăm setările curente.");
+                // Opțional: Putem salva setările curente în Cloud pentru prima dată
             }
         } catch (e) {
             console.error("Eroare sync accesibilitate:", e);
@@ -95,13 +106,14 @@ const ThemeProvider = {
 
     lerp: function(start, end, t) { return start + (end - start) * t; },
 
-    // --- SETĂRI ---
+    // --- SETĂRI (GETTERS & SETTERS) ---
 
     // 1. THEME
     loadTheme: function() {
         const savedTheme = localStorage.getItem(this.KEYS.THEME);
         if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
         else document.documentElement.removeAttribute('data-theme');
+        // Re-calculăm contrastul când se schimbă tema
         this.loadContrast(); 
     },
     setThemeMode: function(mode, saveToCloud = true) {
@@ -112,6 +124,13 @@ const ThemeProvider = {
             document.documentElement.removeAttribute('data-theme');
             localStorage.setItem(this.KEYS.THEME, 'light');
         }
+        
+        // Actualizăm iconița dacă suntem pe o pagină cu toggle button
+        const themeIcon = document.getElementById('theme-toggle-icon');
+        if (themeIcon) {
+            themeIcon.className = mode === 'dark' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+        }
+
         this.loadContrast();
         if (saveToCloud) this.saveSettingToCloud('themeMode', mode);
     },
@@ -195,6 +214,7 @@ const ThemeProvider = {
         const root = document.documentElement.style;
         root.setProperty('--app-zoom', zoomFactor);
         root.setProperty('--dynamic-card-padding', `${padding}px`);
+        // Nota: zoom pe body poate afecta layout-ul fix, dar e ok pentru accesibilitate simplă
         document.body.style.zoom = zoomFactor;
     },
 
@@ -235,6 +255,7 @@ const ThemeProvider = {
     }
 };
 
+// Pornire automată
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => ThemeProvider.init());
 } else {

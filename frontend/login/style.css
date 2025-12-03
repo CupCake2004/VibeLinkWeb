@@ -1,10 +1,13 @@
-/* login/style.css - Varianta cu Teme (Light/Dark) */
+/* login/style.css - Sincronizat cu Theme Manager */
 
 /* === DEFINIȚII TEME (VARIABILE) === */
 :root {
-    /* -- Tema LUMINATĂ (Default) -- */
-    --bg-gradient-start: #B06AB3;
-    --bg-gradient-end: #4568DC;
+    /* -- Tema LUMINATĂ (DEFAULT EXACT CA ÎN JS) -- */
+    /* Folosim RGB exact ca în ThemeManager pentru a preveni flash-ul */
+    --bg-gradient-start: rgb(69, 104, 220);  /* Albastru */
+    --bg-gradient-end: rgb(176, 106, 179);   /* Roz */
+    
+    /* Alte variabile (ajustate pentru transparență) */
     --text-color: #FFFFFF;
     --placeholder-color: rgba(255, 255, 255, 0.7);
     --card-bg-color: rgba(255, 255, 255, 0.1);
@@ -15,24 +18,28 @@
     --error-bg: #FFCDD2;
     --error-text: #D32F2F;
     --shadow-color: rgba(0, 0, 0, 0.2);
+    
+    /* Variabile dinamice controlate de JS */
+    --app-zoom: 1;
 }
 
-body.dark-mode {
-    /* -- Tema ÎNTUNECATĂ -- */
-    --bg-gradient-start: #1A1A2E;
-    --bg-gradient-end: #2C3E50;
+/* Clasă aplicată de ThemeManager pentru Dark Mode */
+/* (Aceasta suprascrie variabilele de mai sus când JS detectează Dark Mode) */
+[data-theme="dark"] {
+    --bg-gradient-start: rgb(26, 26, 46);
+    --bg-gradient-end: rgb(44, 62, 80);
     --text-color: #EAEAEA;
     --placeholder-color: rgba(234, 234, 234, 0.6);
-    --card-bg-color: rgba(0, 0, 0, 0.2);
-    --input-bg-color: rgba(0, 0, 0, 0.3);
-    --primary-color: #B06AB3; /* Movul din tema ta dark */
+    --card-bg-color: rgba(0, 0, 0, 0.4);
+    --input-bg-color: rgba(0, 0, 0, 0.5);
+    --primary-color: #B06AB3;
     --button-social-bg: #424242;
     --button-social-text: #FFFFFF;
     --error-bg: #5D2129;
     --error-text: #FFCDD2;
 }
 
-/* Restul CSS-ului folosește acum variabile */
+/* === STILURI GENERALE === */
 body {
     font-family: 'Roboto', sans-serif;
     margin: 0;
@@ -42,9 +49,22 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
+    
+    /* Gradient Fixat */
     background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+    background-attachment: fixed;
+    background-size: cover;
+    
     color: var(--text-color);
-    transition: background 0.3s ease;
+    
+    /* Tranziție doar dacă nu e oprită de Theme Manager */
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* Suport pentru Reduce Motion din Theme Manager */
+body.reduce-motion * {
+    transition: none !important;
+    animation: none !important;
 }
 
 .auth-container {
@@ -71,6 +91,7 @@ h1 {
     display: none !important;
 }
 
+/* === BUTOANE === */
 .social-btn {
     width: 85%;
     max-width: 300px;
@@ -113,6 +134,7 @@ h1 {
 .legal-section hr { border: none; height: 1px; background-color: rgba(255, 255, 255, 0.3); margin-bottom: 15px; }
 .legal-link { display: block; margin: 8px 0; color: var(--text-color); font-size: 14px; }
 
+/* === FORMULAR === */
 .auth-form {
     background-color: var(--card-bg-color);
     padding: 25px;
@@ -120,6 +142,7 @@ h1 {
     box-shadow: 0 8px 16px var(--shadow-color);
     margin-bottom: 15px;
     border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px); /* Efect modern de sticlă */
 }
 
 .input-group { text-align: left; margin-bottom: 15px; }
@@ -185,5 +208,6 @@ h1 {
         padding: 40px;
         border-radius: 20px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(5px);
     }
 }

@@ -1,11 +1,9 @@
-// firebase-config.js
+// 1. IMPORTĂM DOAR CE E NECESAR PENTRU CONFIGURARE
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-// Importăm funcțiile necesare din SDK-uri
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
-
-// Configurare Firebase (Proiectul VibeLink3)
+// 2. CONFIGURAREA TA (Proiectul VibeLink3)
 const firebaseConfig = {
   apiKey: "AIzaSyDBCdtiar9mhpJOUvQZlhHj5Vv38PSZhjE",
   authDomain: "vibelink3-888ba.firebaseapp.com",
@@ -16,27 +14,21 @@ const firebaseConfig = {
   measurementId: "G-L7GD2L3PV3"
 };
 
-// Inițializează aplicația
+// 3. INIȚIALIZARE APLICAȚIE
 const app = initializeApp(firebaseConfig);
 
-// Inițializăm serviciile
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+// 4. INIȚIALIZARE SERVICII
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-// --- CONFIGURARE GOOGLE AUTH ---
-export const googleProvider = new GoogleAuthProvider();
-
-// AICI ESTE TRUCUL: Această linie forțează Google să îți arate lista de conturi de fiecare dată
+// 5. CONFIGURARE GOOGLE AUTH (CU SELECȚIA FORȚATĂ)
+const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account'
 });
 
-// Exportăm funcțiile
-export { 
-  signInWithPopup, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword,
-  signInAnonymously,
-  doc, 
-  getDoc
-};
+console.log("🔥 Firebase Config Initialized: Auth, DB, GoogleProvider ready.");
+
+// 6. EXPORTĂM DOAR INSTANȚELE
+// (Funcțiile de logică precum signInWithPopup le luăm din script.js direct din CDN)
+export { auth, db, googleProvider, app };

@@ -1,10 +1,10 @@
-// frontend/preferred_emotions/preferred_emotions.script.js
+/* frontend/preferred_emotions/preferred_emotions.script.js */
 
 import { auth, db } from '../login/firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore.js";
 
-console.log("Emotions UI: Syncing with Android Structure (user_emotions) 🎭");
+console.log("Emotions UI: Syncing with Android & Translations 🎭🌐");
 
 // LISTA COMPLETĂ (UI Keys - Prima literă mare, fără prefix)
 const EMOTIONS_DATA = {
@@ -115,7 +115,7 @@ function fromDbFormat(dbKey) {
 
 
 window.initPreferredEmotions = function() {
-    console.log(">> INIT Emotions with Android Sync...");
+    console.log(">> INIT Emotions...");
     
     onAuthStateChanged(auth, async (user) => {
         if (user) {
@@ -132,7 +132,6 @@ window.initPreferredEmotions = function() {
 // 1. ÎNCĂRCARE DIN FIREBASE (COLECȚIA: user_emotions)
 async function loadEmotionsFromFirebase(uid) {
     try {
-        // MODIFICAT: Citim din colecția 'user_emotions'
         const userDocRef = doc(db, "user_emotions", uid); 
         const docSnap = await getDoc(userDocRef);
 
@@ -147,8 +146,6 @@ async function loadEmotionsFromFirebase(uid) {
                 selectedEmotions = new Set(uiList);
                 console.log("Emotions loaded & converted:", selectedEmotions);
             }
-        } else {
-            console.log("No emotions found in user_emotions.");
         }
     } catch (error) {
         console.error("Error loading emotions:", error);
@@ -173,12 +170,11 @@ window.saveEmotionsSelection = async function() {
     const listForDB = listUI.map(uiKey => toDbFormat(uiKey));
     
     try {
-        // MODIFICAT: Salvăm în 'user_emotions'
         const userDocRef = doc(db, "user_emotions", currentUser.uid);
         
         await setDoc(userDocRef, { 
             emotions: listForDB,
-            lastUpdated: new Date() // E bine să avem și un timestamp
+            lastUpdated: new Date()
         }, { merge: true });
 
         btn.innerText = "Saved! ✓";
@@ -197,7 +193,6 @@ window.saveEmotionsSelection = async function() {
     }, 1500);
 };
 
-// ... Restul funcțiilor de randare rămân la fel ...
 function renderEmotionsGrid() {
     const container = document.getElementById('emotions-grid-container');
     if (!container) {
@@ -205,6 +200,9 @@ function renderEmotionsGrid() {
         return;
     }
     
+    // Referință la Managerul de Limbi pentru traduceri
+    const LP = window.LanguageProvider;
+
     container.innerHTML = '';
 
     for (const [category, emotions] of Object.entries(EMOTIONS_DATA)) {
@@ -219,13 +217,18 @@ function renderEmotionsGrid() {
         emotions.forEach(emo => {
             const isSelected = selectedEmotions.has(emo.key);
             
+            // AICI ESTE MODIFICAREA PENTRU TRADUCERE:
+            // Căutăm cheia de tip "emo_Happy", "emo_Sad" etc. în dicționar
+            // Dacă nu o găsim, afișăm cheia originală (Fallback)
+            const translatedName = LP ? LP.getText('emo_' + emo.key) : emo.key;
+
             const card = document.createElement('div');
             card.className = `emotion-item ${isSelected ? 'selected' : ''}`;
             card.onclick = () => toggleEmotion(emo.key);
             
             card.innerHTML = `
                 <i class="fa-solid ${emo.icon} emotion-icon"></i>
-                <span class="emotion-name">${emo.key}</span>
+                <span class="emotion-name">${translatedName}</span>
             `;
             
             grid.appendChild(card);

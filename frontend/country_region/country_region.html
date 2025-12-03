@@ -1,20 +1,21 @@
 <div class="settings-page-content country-wrapper">
     
     <div class="country-header-section">
-        <i class="fa-solid fa-arrow-left back-icon" id="back-to-settings" onclick="window.goBackToSettingsMenu()" style="cursor: pointer; position: absolute; left: 0; top: 5px; padding: 10px;"></i>
+        <i class="fa-solid fa-arrow-left back-icon" id="back-to-settings" onclick="window.goBackToSettingsMenu()" style="cursor: pointer; position: absolute; left: 20px; top: 25px; padding: 5px; font-size: 20px;"></i>
         
-        <h2 class="country-section-title" data-i18n="country_region_title">COUNTRY & REGION</h2>
-        <p class="country-description" data-i18n="country_region_desc">Select your preferred region for localized content.</p>
+        <div style="margin-left: 30px;"> <h2 class="country-section-title" data-i18n="country_title">COUNTRY & REGION</h2>
+            <p class="country-description" data-i18n="country_desc">Select your preferred region for localized content.</p>
+        </div>
     </div>
     
     <div class="country-search-container">
         <div class="search-input-box">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="country-search-input" placeholder="Search country..." autocomplete="off">
+            <input type="text" id="country-search-input" data-i18n="country_search_hint" placeholder="Search country..." autocomplete="off">
         </div>
     </div>
 
     <div id="country-list-wrapper" class="country-list-wrapper">
-        </div>
+    </div>
     
 </div>

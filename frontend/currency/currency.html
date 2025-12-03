@@ -1,18 +1,18 @@
 <div class="currency-content-wrapper">
     
     <div class="currency-header-section">
-        <div class="currency-section-title">App Currency</div>
-        <p class="currency-description">Select your preferred currency for display and transactions.</p>
+        <div class="currency-section-title" data-i18n="curr_app_title">App Currency</div>
+        <p class="currency-description" data-i18n="curr_desc">Select your preferred currency for display and transactions.</p>
     </div>
 
     <div class="currency-search-container">
         <div class="search-input-box">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="currency-search-input" placeholder="Search currency..." onkeyup="window.filterCurrencies(this.value)">
+            <input type="text" id="currency-search-input" data-i18n="curr_search_hint" placeholder="Search currency..." onkeyup="window.filterCurrencies(this.value)">
         </div>
     </div>
 
     <div id="currency-list" class="currency-list-wrapper">
-        </div>
+    </div>
 
 </div>

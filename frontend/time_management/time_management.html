@@ -1,14 +1,14 @@
 <div class="time-content-wrapper">
     <div class="time-header-section">
-        <h2 class="content-title">Timp petrecut</h2>
-        <p class="time-description">Vezi cât timp petreci pe VibeLink.</p>
+        <h2 class="content-title" data-i18n="time_title">Timp petrecut</h2>
+        <p class="time-description" data-i18n="time_desc">Vezi cât timp petreci pe VibeLink.</p>
     </div>
 
     <div class="time-stats-card">
         <div id="time-today-value">0m</div>
-        <span class="time-label">ASTĂZI</span>
+        <span class="time-label" data-i18n="time_today">ASTĂZI</span>
         <div class="time-average">
-            Media zilnică: <span id="time-average-value">45m</span>
+            <span data-i18n="time_average">Media zilnică</span>: <span id="time-average-value">45m</span>
         </div>
     </div>
 
@@ -19,16 +19,16 @@
     <div class="time-options-list">
         <div class="time-item">
             <div class="time-text-group">
-                <span class="time-title">Limită zilnică</span>
-                <span class="time-status">Oprit</span>
+                <span class="time-title" data-i18n="limit_title">Limită zilnică</span>
+                <span class="time-status" data-i18n="status_off">Oprit</span>
             </div>
             <i class="fa-solid fa-chevron-right chevron-icon"></i>
         </div>
 
         <div class="time-item">
             <div class="time-text-group">
-                <span class="time-title">Mod Somn</span>
-                <span class="time-status">Oprește notificările</span>
+                <span class="time-title" data-i18n="time_sleep_mode">Mod Somn</span>
+                <span class="time-status" data-i18n="notif_stop">Oprește notificările</span>
             </div>
             <label class="switch">
                 <input type="checkbox" id="sleep-mode-toggle" onchange="toggleSleepMode(this.checked)">

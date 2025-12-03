@@ -8,7 +8,38 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-</head>
+
+    <script>
+        (function() {
+            try {
+                console.log("⚡ Execut Instant Clean din HTML...");
+                
+                // 1. Ștergem instant memoria vizuală a browserului
+                localStorage.removeItem('appTheme');
+                localStorage.removeItem('themeMode');
+                localStorage.removeItem('contrastLevel');
+                localStorage.removeItem('fontSizeLevel');
+                localStorage.removeItem('reduceMotion');
+                localStorage.removeItem('highlightActions');
+                localStorage.removeItem('appLang'); 
+                localStorage.removeItem('dailyLimit');
+
+                // 2. Curățăm HTML-ul înainte să fie desenat pixel cu pixel
+                // Asta previne apariția culorilor mov/negre dacă au rămas agățate
+                document.documentElement.removeAttribute('data-theme');
+                document.documentElement.style = ""; 
+                if (document.body) {
+                    document.body.style = ""; 
+                    document.body.className = "";
+                }
+                
+                console.log("⚡ Instant Clean finalizat.");
+            } catch (e) {
+                console.error("Eroare la curățarea rapidă:", e);
+            }
+        })();
+    </script>
+    </head>
 <body>
 
     <div class="auth-container">
@@ -26,8 +57,7 @@
                     Log in with Google
                 </button>
                 <button id="email-signin-btn" class="social-btn">
-                    <span class="icon">&#9993;</span> <!-- Iconiță de email -->
-                    Log in with Email
+                    <span class="icon">&#9993;</span> Log in with Email
                 </button>
             </div>
 
@@ -66,14 +96,10 @@
         <p id="error-message" class="error-message"></p>
     </div>
 
-    <!-- ===== SCRIPTURI JAVASCRIPT ===== -->
-
-    <!-- Am eliminat configurarea Firebase de aici. -->
-    <!-- Logica este acum în firebase-config.js și este importată de script.js -->
-
-    <!-- Încarcă scriptul principal, care la rândul său va încărca configurarea. -->
     <script type="module" src="script.js"></script>
+    
     <script type="module" src="../themes/theme_manager.script.js"></script>
+    
     <script type="module" src="../time_management/time_tracker.script.js"></script>
 
 </body>
