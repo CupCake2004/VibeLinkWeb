@@ -1,10 +1,9 @@
 /* frontend/language/language.script.js */
-
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("Language Manager: Connected & Styled ✅");
+console.log("Language Manager: Root Sync & Visuals ✅");
 
 const LanguagePage = {
     currentUser: null,
@@ -71,12 +70,11 @@ const LanguagePage = {
             
             const item = document.createElement('div');
             
-            // === CLASE SPECIFICE CSS LIMBĂ ===
+            // CLASA: .lang-item (Specifică CSS-ului tău)
             item.className = `lang-item ${isSelected ? 'selected' : ''}`;
-            
             item.onclick = () => this.selectLanguage(lang.code);
 
-            // === STRUCTURĂ HTML SPECIFICĂ ===
+            // STRUCTURA HTML: .lang-text-group, .lang-native, .lang-en
             item.innerHTML = `
                 <div class="lang-text-group">
                     <span class="lang-native">${lang.name}</span>
@@ -104,14 +102,17 @@ const LanguagePage = {
             window.LanguageProvider.setLanguage(code); 
         }
 
-        // Firebase Save
+        // Firebase Save (user_settings/{uid})
         if (this.currentUser && db) {
             try {
-                const docRef = doc(db, "users", this.currentUser.uid, "user_settings", "general");
+                // MODIFICARE AICI: Direct în user_settings
+                const docRef = doc(db, "user_settings", this.currentUser.uid);
                 await setDoc(docRef, {
                     language: code,
                     last_updated: new Date()
                 }, { merge: true });
+                
+                console.log("✅ Limbă salvată în Cloud!");
             } catch (e) {
                 console.error("Eroare salvare limbă:", e);
             }
@@ -121,7 +122,8 @@ const LanguagePage = {
     syncFromCloud: async function() {
         if (!this.currentUser || !db) return;
         try {
-            const docRef = doc(db, "users", this.currentUser.uid, "user_settings", "general");
+            // MODIFICARE AICI: Direct în user_settings
+            const docRef = doc(db, "user_settings", this.currentUser.uid);
             const snap = await getDoc(docRef);
 
             if (snap.exists()) {

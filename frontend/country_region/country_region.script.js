@@ -1,8 +1,9 @@
+/* frontend/country_region/country_region.script.js */
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("Country Manager: CSS Sync Updated 🌍✨");
+console.log("Country Manager: Root Sync & Design Updated 🌍✅");
 
 const CountryManager = {
     currentUser: null,
@@ -52,7 +53,6 @@ const CountryManager = {
         this.renderList(currentCode, filtered);
     },
 
-    // --- MODIFICARE PENTRU A POTRIVI CU CSS-UL TĂU ---
     renderList: function(selectedCode, listToRender = null) {
         const listContainer = document.getElementById('country-list-wrapper');
         if (!listContainer) return;
@@ -98,12 +98,16 @@ const CountryManager = {
 
         if (this.currentUser && db) {
             try {
-                const docRef = doc(db, "users", this.currentUser.uid, "user_settings", "general");
+                // MODIFICARE: Salvăm în user_settings/{uid} (Root Collection)
+                const docRef = doc(db, "user_settings", this.currentUser.uid);
+                
                 await setDoc(docRef, {
                     country: country.name,
                     country_code: country.code,
                     last_updated: new Date()
                 }, { merge: true });
+                
+                console.log("✅ Țara salvată în Cloud:", country.code);
             } catch (e) {
                 console.error("Eroare salvare țară:", e);
             }
@@ -113,14 +117,18 @@ const CountryManager = {
     syncFromCloud: async function() {
         if (!this.currentUser || !db) return;
         try {
-            const docRef = doc(db, "users", this.currentUser.uid, "user_settings", "general");
+            // MODIFICARE: Citim din user_settings/{uid} (Root Collection)
+            const docRef = doc(db, "user_settings", this.currentUser.uid);
             const docSnap = await getDoc(docRef);
 
             if (docSnap.exists()) {
                 const data = docSnap.data();
                 if (data.country_code) {
-                    localStorage.setItem('appCountryCode', data.country_code);
-                    this.renderList(data.country_code);
+                    // Actualizăm doar dacă e diferit de local
+                    if (localStorage.getItem('appCountryCode') !== data.country_code) {
+                        localStorage.setItem('appCountryCode', data.country_code);
+                        this.renderList(data.country_code);
+                    }
                 }
             }
         } catch (e) {

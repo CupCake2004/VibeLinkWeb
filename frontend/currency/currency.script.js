@@ -1,10 +1,9 @@
 /* frontend/currency/currency.script.js */
-
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("Currency Manager: Connected & Styled 💰✅");
+console.log("Currency Manager: Root Sync & Visuals ✅");
 
 const CurrencyPage = {
     currentUser: null,
@@ -21,20 +20,16 @@ const CurrencyPage = {
     ],
 
     init: function() {
-        // 1. Search
         const searchInput = document.getElementById('currency-search-input');
         if (searchInput) {
             searchInput.addEventListener('keyup', (e) => this.filterList(e.target.value));
         }
 
-        // 2. Randare Locală
         const currentCurr = localStorage.getItem('appCurrency') || 'USD';
         this.renderList(currentCurr);
 
-        // 3. Traducere
         if(window.LanguageProvider) window.LanguageProvider.translatePage();
 
-        // 4. Firebase Sync
         if (auth) {
             onAuthStateChanged(auth, async (user) => {
                 if (user) {
@@ -56,44 +51,39 @@ const CurrencyPage = {
     },
 
     renderList: function(selectedCode, listToRender = null) {
-        const container = document.getElementById('currency-list-wrapper');
-        // Fallback pentru vechiul ID
-        const actualContainer = container || document.getElementById('currency-list'); 
-        if (!actualContainer) return;
+        const container = document.getElementById('currency-list-wrapper') || document.getElementById('currency-list');
+        if (!container) return;
 
-        actualContainer.innerHTML = '';
+        container.innerHTML = '';
         const targetList = listToRender || this.currencies;
 
         targetList.forEach(curr => {
             const isSelected = (curr.code === selectedCode);
-            
             const item = document.createElement('div');
             
-            // === CLASE SPECIFICE CSS MONEDĂ (Identice cu structura Country) ===
-            // Dacă nu ai currency-item în CSS, copiază stilul de la country-item
+            // Folosim clasa .currency-item (Verifică să ai clasa asta în CSS, dacă nu, pune .country-item)
             item.className = `currency-item ${isSelected ? 'selected' : ''}`;
             
-            // Stil de siguranță inline dacă lipsește clasa din CSS
-            if (!item.className.includes('currency-item')) {
+            // Fallback styles în caz că lipsește clasa din CSS
+            if (!item.classList.contains('currency-item')) {
                  item.style.display = 'flex';
                  item.style.justifyContent = 'space-between';
                  item.style.padding = '15px';
                  item.style.border = '1px solid rgba(255,255,255,0.2)';
                  item.style.borderRadius = '12px';
                  item.style.marginBottom = '10px';
-                 if(isSelected) item.style.borderColor = 'var(--nav-icon-active)';
+                 item.style.cursor = 'pointer';
+                 if(isSelected) item.style.border = '2px solid #B06AB3';
             }
 
             item.onclick = () => this.selectCurrency(curr.code);
 
-            // Traducere nume
             let displayName = curr.name;
             if (window.LanguageProvider) {
                 const translated = window.LanguageProvider.getText('curr_' + curr.code);
                 if (translated && !translated.startsWith('curr_')) displayName = translated;
             }
 
-            // === STRUCTURĂ HTML ===
             item.innerHTML = `
                 <div class="currency-text-group">
                     <span class="currency-code-title">
@@ -109,19 +99,19 @@ const CurrencyPage = {
                     </div>
                 </div>
             `;
-            actualContainer.appendChild(item);
+            container.appendChild(item);
         });
     },
 
     selectCurrency: async function(code) {
         console.log("Selected Currency:", code);
-        
         localStorage.setItem('appCurrency', code);
         this.renderList(code);
 
         if (this.currentUser && db) {
             try {
-                const docRef = doc(db, "users", this.currentUser.uid, "user_settings", "general");
+                // MODIFICARE: Direct în user_settings/{uid}
+                const docRef = doc(db, "user_settings", this.currentUser.uid);
                 await setDoc(docRef, {
                     currency: code,
                     last_updated: new Date()
@@ -136,14 +126,17 @@ const CurrencyPage = {
     syncFromCloud: async function() {
         if (!this.currentUser || !db) return;
         try {
-            const docRef = doc(db, "users", this.currentUser.uid, "user_settings", "general");
+            // MODIFICARE: Direct în user_settings/{uid}
+            const docRef = doc(db, "user_settings", this.currentUser.uid);
             const snap = await getDoc(docRef);
 
             if (snap.exists()) {
                 const data = snap.data();
                 if (data.currency) {
-                    localStorage.setItem('appCurrency', data.currency);
-                    this.renderList(data.currency);
+                    if (data.currency !== localStorage.getItem('appCurrency')) {
+                        localStorage.setItem('appCurrency', data.currency);
+                        this.renderList(data.currency);
+                    }
                 }
             }
         } catch (e) {
@@ -156,7 +149,6 @@ window.filterCurrencies = function(term) {
     if (CurrencyPage) CurrencyPage.filterList(term);
 };
 
-// Pornire
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => CurrencyPage.init());
 } else {
