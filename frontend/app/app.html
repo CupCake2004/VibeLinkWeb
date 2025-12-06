@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VibeLink - Home</title>
+    <title>VibeLink - Dashboard</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <link rel="stylesheet" href="app.style.css">
-</head>
+    </head>
 <body>
 
     <div class="layout-container">
@@ -57,10 +57,6 @@
                     <i class="fa-solid fa-trophy"></i>
                     <span data-i18n="nav_achievements">Realizări</span>
                 </button>
-                <button class="nav-item nav-action" data-page="notifications">
-                    <i class="fa-solid fa-bell"></i>
-                    <span data-i18n="nav_notifications">Notificări</span>
-                </button>
             </div>
 
             <div class="more-section">
@@ -78,8 +74,9 @@
                         <span data-i18n="link_saved">Salvate</span>
                     </div>
                     <div class="dropdown-divider"></div>
+                    
                     <div class="dropdown-item logout">
-                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <i class="fa-solid fa-right-from-bracket" style="color: #ff3b30;"></i>
                         <span data-i18n="link_logout">Deconectare</span>
                     </div>
                 </div>
@@ -93,20 +90,14 @@
 
         <main id="app-content" class="content-wrapper">
             
-            <div id="home-view" class="view-section">
-                <p class="tagline">Find your resonance</p>
-                <h2 class="main-heading">Start an anonymous conversation</h2>
-                <button id="connect-now-btn" class="connect-btn">
-                    <i class="fa-solid fa-brain"></i> Connect Now
-                </button>
-            </div>
+            <div id="home-view" class="view-section"></div>
 
-            <div id="search-view" class="view-section hidden"><h1>Search</h1></div>
-            <div id="analytics-view" class="view-section hidden"><h1>Analytics</h1></div>
-            <div id="premium-view" class="view-section hidden"><h1>Premium</h1></div>
-            <div id="profil-view" class="view-section hidden"><h1>Profile</h1></div>
-            <div id="achievements-view" class="view-section hidden"><h1>Achievements</h1></div>
-            <div id="notifications-view" class="view-section hidden"><h1>Notifications</h1></div>
+            <div id="search-view" class="view-section hidden"></div>
+            <div id="analytics-view" class="view-section hidden"></div>
+            <div id="premium-view" class="view-section hidden"></div>
+            <div id="profil-view" class="view-section hidden"></div>
+            <div id="achievements-view" class="view-section hidden"></div>
+            <div id="notifications-view" class="view-section hidden"></div>
 
             <div id="overlay-container" class="settings-overlay">
                 <div class="overlay-inner">
@@ -117,12 +108,29 @@
         </main>
     </div>
 
+    <div id="logout-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="icon-circle-large">
+                <i class="fa-solid fa-power-off"></i>
+            </div>
+            
+            <h3 class="modal-title" data-i18n="logout_confirm_title">Te deconectezi?</h3>
+            <p class="modal-desc" data-i18n="logout_confirm_desc">Va trebui să te autentifici din nou pentru a accesa contul.</p>
+            
+            <div class="modal-actions">
+                <button id="cancel-logout-btn" class="modal-btn cancel" data-i18n="btn_cancel">Anulează</button>
+                <button id="confirm-logout-btn" class="modal-btn confirm" data-i18n="btn_logout">Deconectare</button>
+            </div>
+        </div>
+    </div>
+
     <script type="module" src="../themes/theme_manager.script.js"></script>
     <script src="../themes/language_manager.script.js"></script>
+    
     <script src="app.script.js"></script>
 
-    <!-- MOTORUL DE TIMP (Adăugat aici pentru a rula Global) -->
     <script type="module" src="../time_management/time_tracker.script.js"></script>
+    <script type="module" src="../sign_out/sign_out.script.js"></script>
 
 </body>
 </html>

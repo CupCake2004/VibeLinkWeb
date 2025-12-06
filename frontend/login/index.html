@@ -4,42 +4,52 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VibeLink - Autentificare</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Ascundem tot corpul paginii inițial */
+        body {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in;
+        }
+        
+        /* Clasă ajutătoare pentru când pagina e gata */
+        body.loaded {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Setăm fundalul DEFAULT pentru Dark Mode aici, inline, ca să nu fie alb */
+        html[data-theme="dark"] {
+            background-color: #1a1a2e; /* Sau culoarea ta exactă de fundal */
+            color: #ffffff;
+        }
+    </style>
 
     <script>
         (function() {
             try {
-                console.log("⚡ Execut Instant Clean din HTML...");
-                
-                // 1. Ștergem instant memoria vizuală a browserului
-                localStorage.removeItem('appTheme');
-                localStorage.removeItem('themeMode');
-                localStorage.removeItem('contrastLevel');
-                localStorage.removeItem('fontSizeLevel');
-                localStorage.removeItem('reduceMotion');
-                localStorage.removeItem('highlightActions');
-                localStorage.removeItem('appLang'); 
-                localStorage.removeItem('dailyLimit');
+                const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
+                const root = document.documentElement;
 
-                // 2. Curățăm HTML-ul înainte să fie desenat pixel cu pixel
-                // Asta previne apariția culorilor mov/negre dacă au rămas agățate
-                document.documentElement.removeAttribute('data-theme');
-                document.documentElement.style = ""; 
-                if (document.body) {
-                    document.body.style = ""; 
-                    document.body.className = "";
+                // Aplicăm tema instantaneu
+                if (savedTheme === 'dark') {
+                    root.setAttribute('data-theme', 'dark');
+                    // FORȚĂM culoarea de fundal direct pe element, pentru siguranță maximă
+                    root.style.backgroundColor = '#1a1a2e'; 
+                } else {
+                    root.removeAttribute('data-theme');
+                    root.style.backgroundColor = '#ffffff';
                 }
-                
-                console.log("⚡ Instant Clean finalizat.");
-            } catch (e) {
-                console.error("Eroare la curățarea rapidă:", e);
-            }
+            } catch (e) { console.error(e); }
         })();
     </script>
-    </head>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
 <body>
 
     <div class="auth-container">
@@ -96,10 +106,22 @@
         <p id="error-message" class="error-message"></p>
     </div>
 
+    <script>
+        // Când DOM-ul e gata, facem body-ul vizibil
+        document.addEventListener('DOMContentLoaded', () => {
+            // Un mic delay de 10ms asigură că randarea e completă
+            setTimeout(() => {
+                document.body.classList.add('loaded');
+                // Curățăm stilul forțat pe html ca să lăsăm CSS-ul extern să preia controlul
+                setTimeout(() => {
+                    document.documentElement.style.backgroundColor = '';
+                }, 300);
+            }, 10);
+        });
+    </script>
+
     <script type="module" src="script.js"></script>
-    
     <script type="module" src="../themes/theme_manager.script.js"></script>
-    
     <script type="module" src="../time_management/time_tracker.script.js"></script>
 
 </body>

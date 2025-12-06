@@ -12,7 +12,11 @@ const LanguageProvider = {
             "nav_home": "Home", "nav_search": "Search", "nav_analytics": "Analytics", "nav_premium": "Premium",
             "nav_profile": "Profile", "nav_achievements": "Achievements", "nav_notifications": "Notifications", "nav_more": "More",
             "settings_title": "Settings", "adv_settings_title": "Advanced Settings", "adv_settings_desc": "Manage complex configurations.",
-            
+           
+            "logout_confirm_title": "Log out of VibeLink?",
+            "logout_confirm_desc": "You will need to log in again to access your account.",
+            "btn_logout": "Log Out",
+            "btn_cancel": "Cancel",
             // --- CATEGORII SETĂRI ---
             "cat_account": "Account", "cat_preferences": "Preferences", "cat_security": "Security & Privacy", 
             "cat_data": "Data Safety", "cat_support": "About & Support", "cat_management": "Account Management",
@@ -122,6 +126,10 @@ const LanguageProvider = {
             "nav_profile": "Profil", "nav_achievements": "Realizări", "nav_notifications": "Notificări", "nav_more": "Mai multe",
             "settings_title": "Setări", "adv_settings_title": "Setări Avansate", "adv_settings_desc": "Gestionează configurațiile complexe.",
             
+            "logout_confirm_title": "Te deconectezi de la VibeLink?",
+            "logout_confirm_desc": "Va trebui să te autentifici din nou pentru a accesa contul.",
+            "btn_logout": "Deconectare",
+            "btn_cancel": "Anulează",
             // --- CATEGORII SETĂRI ---
             "cat_account": "Cont", "cat_preferences": "Preferințe", "cat_security": "Securitate", 
             "cat_data": "Date", "cat_support": "Suport", "cat_management": "Gestionare",

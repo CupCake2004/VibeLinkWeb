@@ -1,0 +1,102 @@
+.sign-out-wrapper {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 20px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.sign-out-header {
+    text-align: center;
+    position: relative;
+    margin-bottom: 40px;
+}
+
+.sign-out-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.confirmation-card {
+    text-align: center;
+    padding: 40px 30px !important;
+    width: 100%;
+    /* Fundalul vine din clasa .setting-card, dar putem forța centrarea */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.icon-circle-large {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background-color: rgba(255, 59, 48, 0.1); /* Roșu transparent */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.icon-circle-large i {
+    font-size: 35px;
+    color: #ff3b30; /* Roșu Apple */
+}
+
+.confirmation-title {
+    font-size: 20px;
+    margin-bottom: 10px;
+    color: var(--text-color);
+}
+
+.confirmation-desc {
+    font-size: 14px;
+    color: var(--text-color-subtitle);
+    margin-bottom: 30px;
+    line-height: 1.5;
+}
+
+.action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 100%;
+}
+
+.logout-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 30px;
+    background-color: #ff3b30; /* Roșu */
+    color: white;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.logout-btn:hover {
+    transform: scale(1.02);
+    box-shadow: 0 5px 15px rgba(255, 59, 48, 0.3);
+}
+
+.cancel-btn {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 30px;
+    background-color: transparent;
+    color: var(--text-color);
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.cancel-btn:hover {
+    background-color: var(--nav-hover-bg);
+}

@@ -8,23 +8,24 @@ const settingsPaths = {
     'theme_manager': { script: `${BASE_PATH}/themes/theme_manager.script.js` },
     'language_manager': { script: `${BASE_PATH}/themes/language_manager.script.js` },
 
-    // MODULELE (Toate cele care folosesc Firebase trebuie să aibă isModule: true)
+    // --- MODULELE FIREBASE (isModule: true) ---
     
     'country_region': { 
         html: `${BASE_PATH}/country_region/country_region.html`, 
         script: `${BASE_PATH}/country_region/country_region.script.js`, 
         style: `${BASE_PATH}/country_region/country_region.style.css`,
         init: 'initCountryRegion',
-        isModule: true // <--- MODIFICAT AICI (Acum e Modul)
+        isModule: true 
     },
 
-    'time_management': { 
-        html: `${BASE_PATH}/time_management/time_management.html`,
-        script: `${BASE_PATH}/time_management/time_management.script.js`, 
-        style: `${BASE_PATH}/time_management/time_management.style.css`,
-        init: 'initTimeManagement',
+    'explicit_content': { 
+        html: `${BASE_PATH}/explicit_content/explicit_content.html`, 
+        script: `${BASE_PATH}/explicit_content/explicit_content.script.js`, 
+        style: `${BASE_PATH}/explicit_content/explicit_content.style.css`,
+        init: 'initExplicitContent',
+        isModule: true // Aici este configurația CORECTĂ
     },
-    
+
     'daily_limit': { 
         html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
         script: `${BASE_PATH}/daily_limit/daily_limit.script.js`, 
@@ -57,6 +58,15 @@ const settingsPaths = {
         isModule: true 
     },
 
+    // --- MODULELE STANDARD (fără Firebase imports sau încă nemigrate) ---
+
+    'time_management': { 
+        html: `${BASE_PATH}/time_management/time_management.html`,
+        script: `${BASE_PATH}/time_management/time_management.script.js`, 
+        style: `${BASE_PATH}/time_management/time_management.style.css`,
+        init: 'initTimeManagement',
+    },
+
     'notifications': { 
         html: `${BASE_PATH}/notifications/notifications.html`, 
         script: `${BASE_PATH}/notifications/notifications.script.js`, 
@@ -71,12 +81,13 @@ const settingsPaths = {
         init: 'initAccessibility'
     },
 
-    // ... Restul modulelor (Statice sau care nu au fost încă migrate la Firebase)
     'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
     'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
     'saved_content': { html: `${BASE_PATH}/saved_content/saved_content.html`, script: `${BASE_PATH}/saved_content/saved_content.script.js`, style: `${BASE_PATH}/saved_content/saved_content.style.css` },
     'advanced_settings': { html: `${BASE_PATH}/advanced_settings/advanced_settings.html`, script: `${BASE_PATH}/advanced_settings/advanced_settings.script.js`, style: `${BASE_PATH}/advanced_settings/advanced_settings.style.css` },
-    'explicit_content': { html: `${BASE_PATH}/explicit_content/explicit_content.html`, script: `${BASE_PATH}/explicit_content/explicit_content.script.js`, style: `${BASE_PATH}/explicit_content/explicit_content.style.css` },
+    
+    // NOTĂ: Am șters linia duplicată cu 'explicit_content' de aici!
+    
     'account_security': { html: `${BASE_PATH}/account_security/account_security.html`, script: `${BASE_PATH}/account_security/account_security.script.js`, style: `${BASE_PATH}/account_security/account_security.style.css` },
     'privacy_policy': { html: `${BASE_PATH}/privacy_policy/privacy_policy.html`, script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`, style: `${BASE_PATH}/privacy_policy/privacy_policy.style.css` },
     'terms_conditions': { html: `${BASE_PATH}/terms_conditions/terms_conditions.html`, script: `${BASE_PATH}/terms_conditions/terms_conditions.script.js`, style: `${BASE_PATH}/terms_conditions/terms_conditions.style.css` },

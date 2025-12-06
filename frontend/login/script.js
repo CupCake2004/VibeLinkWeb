@@ -7,44 +7,47 @@ import {
     signInWithEmailAndPassword, 
     createUserWithEmailAndPassword, 
     signInAnonymously, 
-    signOut 
+    signOut,
+    onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Login Script: Force Light Mode on Entry ☀️🛡️");
+console.log("Login Script: Persistent Theme + Explicit Init (NULL Fix) 🛡️✅");
 
 document.addEventListener('DOMContentLoaded', async () => {
 
     // ============================================================
-    // A. RESETARE NUCLEARĂ & FORȚARE LIGHT MODE
+    // A. LOGICA DE PASTRARE TEMA + LOGOUT
     // ============================================================
-    console.log("🧹 Execut Resetare Totală...");
     
-    // 1. Logout Firebase (ca să nu intre singur)
+    // 1. Salvăm tema curentă ÎNAINTE să facem orice altceva
+    const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
+    console.log("🎨 Tema anterioară detectată:", savedTheme);
+
+    // 2. Aplicăm tema imediat pe Login Screen
+    if (savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        if (window.ThemeProvider) window.ThemeProvider.currentTheme = 'dark';
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+        if (window.ThemeProvider) window.ThemeProvider.currentTheme = 'light';
+    }
+
+    // 3. Deconectăm utilizatorul (Siguranță)
     if(auth) await signOut(auth);
 
-    // 2. Ștergere COMPLETĂ LocalStorage (uităm tot ce știa browserul)
-    localStorage.clear(); 
+    // 4. Curățăm DOAR datele sensibile, dar PĂSTRĂM TEMA
+    const keysToRemove = [
+        'appLang', 
+        'appCurrency', 
+        'appCountryCode', 
+        'dailyLimit',
+        'explicitContentSettings' // Curățăm setările vechi ca să le re-descărcăm corect
+    ];
     
-    // 3. FORȚARE VIZUALĂ PE LIGHT MODE (Ignorăm Windows-ul)
-    // Scoatem atributul 'data-theme' -> CSS-ul revine la default (Light)
-    document.documentElement.removeAttribute('data-theme');
+    keysToRemove.forEach(key => localStorage.removeItem(key));
     
-    // Ștergem orice stil calculat (gradient, culori) rămas agățat
-    document.documentElement.style = "";
-    document.body.style = "";
-    document.body.className = "";
-
-    // 4. Resetare ThemeManager în memorie (ca să nu aplice nimic automat)
-    if (window.ThemeProvider) {
-        window.ThemeProvider.currentTheme = 'light'; // Îl forțăm pe Light
-        window.ThemeProvider.currentUser = null;
-        // Re-aplicăm light mode explicit prin manager
-        if(typeof window.ThemeProvider.setThemeMode === 'function') {
-            window.ThemeProvider.setThemeMode('light', false);
-        }
-    }
-    console.log("✨ Gata! Ecran curat (Light Mode).");
+    console.log("🧹 Datele utilizatorului șterse, dar Tema păstrată.");
     // ============================================================
 
     // B. ELEMENTE UI
@@ -60,29 +63,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- DETECTARE LOCAȚIE ---
     async function detectLocationAndDefaults() {
         try {
+            console.log("🌍 Detecting user location...");
             const response = await fetch('https://ipapi.co/json/');
             const data = await response.json();
+
             const detectedData = {
                 country: data.country_name || "United States",
                 country_code: data.country_code || "US",
                 currency: data.currency || "USD",
                 language: "en"
             };
-            if (data.country_code === 'RO' || data.country_code === 'MD') detectedData.language = 'ro';
+
+            if (data.country_code === 'RO' || data.country_code === 'MD') {
+                detectedData.language = 'ro';
+            }
             return detectedData;
         } catch (error) {
+            console.warn("⚠️ Fallback location:", error);
             return { country: "United States", country_code: "US", currency: "USD", language: "en" };
         }
     }
 
-    // --- GENERATOR NUME ---
+    // --- GENERATOR NUME ANONIM ---
     function generateRandomName() {
         const adjs = ['Swift', 'Cosmic', 'Bold', 'Lazy', 'Happy'];
         const nouns = ['Panda', 'Tiger', 'Eagle', 'Fox', 'Wolf'];
         return adjs[Math.floor(Math.random()*adjs.length)] + nouns[Math.floor(Math.random()*nouns.length)] + Math.floor(Math.random()*1000);
     }
 
-    // --- LOGICA PROFIL ---
+    // --- LOGICA CENTRALĂ ---
     async function createOrUpdateUserProfile(user) {
         console.log("Processing user:", user.uid);
         const userRef = doc(db, "users", user.uid);
@@ -108,17 +117,28 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
 
-            // B. Setări (Dacă nu există, le generăm; dacă există, le aplicăm)
+            // B. Setări
             const settingsSnap = await getDoc(settingsRef);
             if (!settingsSnap.exists()) {
-                console.log("⚠️ Setări lipsă! Generăm defaults...");
+                console.log("⚠️ Setări lipsă! Generăm...");
                 const defaults = await detectLocationAndDefaults();
+
+                // Păstrăm tema curentă în setările noi ale userului
+                const currentTheme = localStorage.getItem('appTheme') || 'light';
 
                 await setDoc(settingsRef, {
                     language: defaults.language,
                     currency: defaults.currency,
                     country: defaults.country,
                     country_code: defaults.country_code,
+                    theme: currentTheme, 
+                    
+                    // === INIT EXPLICIT CONTENT (MODIFICAT: filterLevel este NULL) ===
+                    explicit_content: { 
+                        isEnabled: false, 
+                        filterLevel: null 
+                    },
+                    
                     auto_detected: true,
                     repaired_at: serverTimestamp()
                 });
@@ -126,12 +146,35 @@ document.addEventListener('DOMContentLoaded', async () => {
                 localStorage.setItem('appLang', defaults.language);
                 localStorage.setItem('appCurrency', defaults.currency);
                 localStorage.setItem('appCountryCode', defaults.country_code);
+                
+                // Salvăm local cu filterLevel: null
+                localStorage.setItem('explicitContentSettings', JSON.stringify({ isEnabled: false, filterLevel: null }));
+
             } else {
                 const saved = settingsSnap.data();
                 console.log("📥 Setări descărcate:", saved);
+                
                 if (saved.language) localStorage.setItem('appLang', saved.language);
                 if (saved.currency) localStorage.setItem('appCurrency', saved.currency);
                 if (saved.country_code) localStorage.setItem('appCountryCode', saved.country_code);
+                
+                // === DESCĂRCĂM EXPLICIT CONTENT (SAU ÎL REPARĂM) ===
+                if (saved.explicit_content) {
+                    localStorage.setItem('explicitContentSettings', JSON.stringify(saved.explicit_content));
+                } else {
+                    // Dacă userul e vechi și nu are câmpul, îl creăm cu filterLevel: null
+                    await setDoc(settingsRef, { 
+                        explicit_content: { isEnabled: false, filterLevel: null } 
+                    }, { merge: true });
+                    localStorage.setItem('explicitContentSettings', JSON.stringify({ isEnabled: false, filterLevel: null }));
+                }
+
+                // Dacă userul are o temă salvată în cloud, o aplicăm acum
+                if (saved.theme) {
+                    localStorage.setItem('appTheme', saved.theme);
+                    if(saved.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+                    else document.documentElement.removeAttribute('data-theme');
+                }
             }
 
         } catch (error) {
@@ -180,7 +223,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const btn = document.getElementById('form-submit-btn');
         const isLogin = btn.innerText.includes('Log');
         document.getElementById('subtitle').innerText = isLogin ? 'Register with Email' : 'Log in with Email';
-        btn.innerText = isLogin ? 'Register' : 'Log In';
+        document.getElementById('form-submit-btn').innerText = isLogin ? 'Register' : 'Log In';
         e.target.innerText = isLogin ? 'Already have an account? Log In' : "Don't have an account? Register";
     });
 });

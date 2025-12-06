@@ -1,0 +1,84 @@
+<div class="settings-page-content explicit-filter-wrapper">
+    
+    <div class="settings-header">
+        <i class="fa-solid fa-arrow-left back-icon" onclick="window.goBackToSettingsMenu()" style="cursor: pointer;"></i>
+        <div class="header-titles">
+            <h2 class="page-title" data-i18n="explicit_title">Filtru Conținut Explicit</h2>
+            <p class="page-subtitle" data-i18n="explicit_desc">Gestionează modul în care vezi conținutul sensibil.</p>
+        </div>
+    </div>
+
+    <div class="explicit-content-container scrollable-content">
+        
+        <div class="setting-card main-toggle-card">
+            <div class="toggle-info">
+                <div class="icon-circle-medium shield-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="toggle-text">
+                    <h3 data-i18n="explicit_toggle_title">Activează Filtrarea</h3>
+                    <p data-i18n="explicit_toggle_desc">Ascunde automat imaginile sensibile.</p>
+                </div>
+            </div>
+            
+            <label class="switch-lg">
+                <input type="checkbox" id="explicit-filter-toggle">
+                <span class="slider-lg round"></span>
+            </label>
+        </div>
+
+        <div class="visual-examples-section">
+            <h4 class="section-title" data-i18n="explicit_examples_title">Cum funcționează</h4>
+            <div class="examples-grid">
+                <div class="browser-card blurred-example">
+                    <div class="browser-header">
+                        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                    </div>
+                    <div class="browser-content blurred-bg">
+                        <div class="hidden-overlay">
+                            <i class="fa-solid fa-eye-slash"></i>
+                            <span data-i18n="explicit_hidden_label">Ascuns</span>
+                        </div>
+                    </div>
+                    <p class="example-caption" data-i18n="explicit_caption_on">Când filtrul este PORNIT</p>
+                </div>
+                <div class="browser-card safe-example">
+                    <div class="browser-header">
+                        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                    </div>
+                    <div class="browser-content safe-bg">
+                        <div class="safe-illustration"><i class="fa-solid fa-image-portrait"></i></div>
+                    </div>
+                    <p class="example-caption" data-i18n="explicit_caption_off">Conținut sigur</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="protection-levels-container" class="additional-options disabled-section">
+            <h4 class="section-title" data-i18n="explicit_options_title">Nivel de protecție</h4>
+            
+            <div class="setting-card radio-option" id="card-strict">
+                <div class="radio-info">
+                    <strong>Strict</strong>
+                    <p>Blochează tot conținutul explicit detectat.</p>
+                </div>
+                <label class="switch-lg">
+                    <input type="checkbox" id="switch-strict" disabled> 
+                    <span class="slider-lg round"></span>
+                </label>
+            </div>
+            
+            <div class="setting-card radio-option" id="card-medium">
+                <div class="radio-info">
+                    <strong>Mediu (Recomandat)</strong>
+                    <p>Blurează imaginile, dar permite vizualizarea.</p>
+                </div>
+                <label class="switch-lg">
+                    <input type="checkbox" id="switch-medium" disabled>
+                    <span class="slider-lg round"></span>
+                </label>
+            </div>
+        </div>
+
+    </div>
+</div>

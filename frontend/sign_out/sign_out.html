@@ -1,0 +1,25 @@
+<div class="settings-page-content sign-out-wrapper">
+    
+    <div class="sign-out-header">
+        <i class="fa-solid fa-arrow-left back-icon" onclick="window.goBackToSettingsMenu()" style="cursor: pointer; position: absolute; left: 0; top: 5px; padding: 10px;"></i>
+        <h2 class="content-title" data-i18n="link_logout">Sign Out</h2>
+    </div>
+
+    <div class="sign-out-container">
+        <div class="setting-card confirmation-card">
+            <div class="icon-circle-large">
+                <i class="fa-solid fa-power-off"></i>
+            </div>
+            
+            <h3 class="confirmation-title" data-i18n="logout_confirm_title">Log out of VibeLink?</h3>
+            <p class="confirmation-desc" data-i18n="logout_confirm_desc">You will need to log in again to access your account.</p>
+            
+            <div class="action-buttons">
+                <button class="cancel-btn" onclick="window.goBackToSettingsMenu()" data-i18n="btn_cancel">Cancel</button>
+                
+                <button id="confirm-logout-btn" class="logout-btn" data-i18n="btn_logout">Log Out</button>
+            </div>
+        </div>
+    </div>
+
+</div>

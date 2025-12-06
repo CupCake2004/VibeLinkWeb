@@ -1,3 +1,4 @@
+/* frontend/app/app.script.js */
 console.log("App Logic Loaded & Ready 🚀");
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -13,7 +14,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const navButtons = document.querySelectorAll('.nav-action');
     
     // Selectăm toate paginile (view-urile)
-    // Este mai sigur să le luăm după clasa comună
     const views = document.querySelectorAll('.view-section');
 
     // Init Managers (Dacă există)
@@ -37,7 +37,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 3. LOGICA NAVIGARE
+    // 3. LOGICA BUTON LOGOUT
+    const logoutBtn = document.querySelector('.dropdown-item.logout');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            if(dropdown) dropdown.classList.remove('show');
+            
+            const modal = document.getElementById('logout-modal');
+            if(modal) {
+                modal.style.display = 'flex';
+                setTimeout(() => modal.classList.add('show'), 10);
+            } else {
+                console.error("Nu am găsit modalul de logout!");
+            }
+        });
+    }
+
+    // 4. LOGICA NAVIGARE
     navButtons.forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -71,6 +87,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Pornim direct cu Home
+    switchPage('home');
+
     // Funcția de schimbare pagină
     function switchPage(pageId) {
         // Ascundem toate paginile
@@ -85,10 +104,9 @@ document.addEventListener('DOMContentLoaded', () => {
             target.style.display = 'block'; // Forțăm afișarea
             target.classList.remove('hidden');
             
-            // Încărcăm conținutul dinamic (dacă nu e Home)
-            if (pageId !== 'home') {
-                loadModule(pageId, target);
-            }
+            // Încărcăm conținutul dinamic (dacă nu e deja Home încărcat)
+            // Notă: Am scos condiția "if pageId !== home" ca să se asigure că Home se încarcă corect prima dată
+            loadModule(pageId, target);
         } else {
             console.error(`Nu am găsit view-ul cu ID: ${pageId}-view`);
         }
@@ -103,11 +121,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Închide Setări (FIX ECRAN ALB)
+    // Închide Setări
     function closeSettingsOverlay() {
         if(overlayContainer) {
             overlayContainer.classList.remove('active');
-            // Ascundem imediat display-ul ca să nu blocheze click-urile pe profil
             overlayContainer.style.display = 'none'; 
         }
     }
@@ -131,10 +148,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Import Dinamic
     function loadModule(name, container) {
-        // Verificăm doar dacă containerul e gol sau vrem refresh forțat
-        // Aici am scos verificarea strictă "data-loaded" pentru a forța re-traducerea
-        // sau poți păstra verificarea dar asiguri traducerea mai jos.
-        
+        // Verificăm dacă e deja încărcat DOAR ca să nu descărcăm iar HTML-ul,
+        // dar tot verificăm init-ul pentru Home
+        if (container.getAttribute('data-loaded') === name) {
+            // == FIX AICI: DACĂ E HOME ȘI E DEJA ÎNCĂRCAT, PORNEȘTE FUNCȚIA ==
+            if (name === 'home' && typeof window.initHome === 'function') {
+                window.initHome();
+            }
+            return;
+        }
+
         console.log(`Se încarcă modulul: ${name}`);
         const pathBase = `../${name}/${name}`;
 
@@ -148,7 +171,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 container.setAttribute('data-loaded', name);
 
                 // === FIX TRADUCERE INSTANTANEE ===
-                // Imediat ce HTML-ul e pus, îl traducem!
                 if (typeof LanguageProvider !== 'undefined') {
                     LanguageProvider.translatePage();
                 }
@@ -166,12 +188,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     const script = document.createElement('script');
                     script.src = `${pathBase}.script.js`;
                     script.async = true;
+                    
+                    // == FIX AICI: PORNIREA INIT PENTRU HOME ==
+                    script.onload = () => {
+                        if (name === 'home' && typeof window.initHome === 'function') {
+                            console.log("🚀 Pornire Init Home");
+                            window.initHome();
+                        }
+                    };
+                    // ==========================================
+
                     document.body.appendChild(script);
+                } else {
+                    // Dacă scriptul există deja, rulăm init-ul
+                   if (name === 'home' && typeof window.initHome === 'function') {
+                        window.initHome();
+                    }
                 }
             })
             .catch(err => {
                 console.error(err);
-                container.innerHTML = `<p style="padding:20px; color:red;">Eroare încărcare ${name}</p>`;
+                // container.innerHTML = `<p style="padding:20px; color:red;">Eroare încărcare ${name}</p>`;
             });
     }
 });
