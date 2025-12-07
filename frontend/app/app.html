@@ -5,14 +5,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VibeLink - Dashboard</title>
     
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
+                const root = document.documentElement;
+                
+                // Aplicăm tema Dark înainte să se randeze pagina
+                if (savedTheme === 'dark') {
+                    root.setAttribute('data-theme', 'dark');
+                    root.style.backgroundColor = '#1a1a2e'; 
+                    root.style.color = '#ffffff';
+                } else {
+                    root.removeAttribute('data-theme');
+                    root.style.backgroundColor = '#ffffff';
+                }
+            } catch (e) { console.error(e); }
+        })();
+    </script>
+
+    <style>
+        body { opacity: 0; transition: opacity 0.2s ease-in; }
+        body.loaded { opacity: 1; }
+        html[data-theme="dark"] { background-color: #1a1a2e; }
+    </style>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Pacifico&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <link rel="stylesheet" href="app.style.css">
-    </head>
+</head>
 <body>
+
+    <script>
+        // Dacă cumva JS-ul principal întârzie, afișăm pagina oricum după puțin timp
+        window.addEventListener('load', () => document.body.classList.add('loaded'));
+        setTimeout(() => document.body.classList.add('loaded'), 500); 
+    </script>
 
     <div class="layout-container">
         

@@ -12,48 +12,46 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Login Script: Persistent Theme + Explicit Init (NULL Fix) 🛡️✅");
+console.log("Login Script: Security Sync Added 🛡️✅");
+
+// ============================================================
+// 0. FIX PENTRU "FLASH" (Execuție Imediată)
+// ============================================================
+(function applyThemeImmediately() {
+    const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
+    if (savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+    }
+})();
 
 document.addEventListener('DOMContentLoaded', async () => {
 
     // ============================================================
-    // A. LOGICA DE PASTRARE TEMA + LOGOUT
+    // A. CURĂȚARE DATE + LOGOUT
     // ============================================================
     
-    // 1. Salvăm tema curentă ÎNAINTE să facem orice altceva
-    const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
-    console.log("🎨 Tema anterioară detectată:", savedTheme);
-
-    // 2. Aplicăm tema imediat pe Login Screen
-    if (savedTheme === 'dark') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        if (window.ThemeProvider) window.ThemeProvider.currentTheme = 'dark';
-    } else {
-        document.documentElement.removeAttribute('data-theme');
-        if (window.ThemeProvider) window.ThemeProvider.currentTheme = 'light';
+    // Setăm provider-ul global
+    if (window.ThemeProvider) {
+        const currentT = document.documentElement.getAttribute('data-theme');
+        window.ThemeProvider.currentTheme = currentT === 'dark' ? 'dark' : 'light';
     }
 
-    // 3. Deconectăm utilizatorul (Siguranță)
     if(auth) await signOut(auth);
 
-    // 4. Curățăm DOAR datele sensibile, dar PĂSTRĂM TEMA
     const keysToRemove = [
-        'appLang', 
-        'appCurrency', 
-        'appCountryCode', 
-        'dailyLimit',
-        'explicitContentSettings' // Curățăm setările vechi ca să le re-descărcăm corect
+        'appLang', 'appCurrency', 'appCountryCode', 'dailyLimit',
+        'explicitContentSettings', 'notificationSettings', 'accountSecurityState' 
     ];
     
     keysToRemove.forEach(key => localStorage.removeItem(key));
     
-    console.log("🧹 Datele utilizatorului șterse, dar Tema păstrată.");
-    // ============================================================
+    console.log("🧹 Datele utilizatorului șterse.");
 
     // B. ELEMENTE UI
     const socialLoginView = document.getElementById('social-login-view');
     const emailFormView = document.getElementById('email-form-view');
-    const subtitle = document.getElementById('subtitle');
     const loader = document.getElementById('loader');
     const errorMessage = document.getElementById('error-message');
 
@@ -63,42 +61,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- DETECTARE LOCAȚIE ---
     async function detectLocationAndDefaults() {
         try {
-            console.log("🌍 Detecting user location...");
             const response = await fetch('https://ipapi.co/json/');
             const data = await response.json();
-
             const detectedData = {
                 country: data.country_name || "United States",
                 country_code: data.country_code || "US",
                 currency: data.currency || "USD",
                 language: "en"
             };
-
-            if (data.country_code === 'RO' || data.country_code === 'MD') {
-                detectedData.language = 'ro';
-            }
+            if (data.country_code === 'RO' || data.country_code === 'MD') detectedData.language = 'ro';
             return detectedData;
         } catch (error) {
-            console.warn("⚠️ Fallback location:", error);
             return { country: "United States", country_code: "US", currency: "USD", language: "en" };
         }
     }
 
-    // --- GENERATOR NUME ANONIM ---
+    // --- GENERATOR NUME ---
     function generateRandomName() {
         const adjs = ['Swift', 'Cosmic', 'Bold', 'Lazy', 'Happy'];
         const nouns = ['Panda', 'Tiger', 'Eagle', 'Fox', 'Wolf'];
         return adjs[Math.floor(Math.random()*adjs.length)] + nouns[Math.floor(Math.random()*nouns.length)] + Math.floor(Math.random()*1000);
     }
 
-    // --- LOGICA CENTRALĂ ---
+    // --- LOGICA CENTRALĂ (CU SALVARE LOCALĂ SECURITATE) ---
     async function createOrUpdateUserProfile(user) {
         console.log("Processing user:", user.uid);
         const userRef = doc(db, "users", user.uid);
         const settingsRef = doc(db, "user_settings", user.uid);
-        
+        const securityRef = doc(db, "user_security", user.uid); 
+
         try {
-            // A. Profil
+            // A. Profil de bază
             const userSnap = await getDoc(userRef);
             if (!userSnap.exists()) {
                 let name = "Utilizator Nou";
@@ -117,13 +110,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
 
-            // B. Setări
+            // B. Setări Generale
             const settingsSnap = await getDoc(settingsRef);
+            const defaultNotifications = {
+                master: true,
+                vib_general: true,
+                vib_app: true,
+                vib_messages: true
+            };
+
             if (!settingsSnap.exists()) {
+                // --- UTILIZATOR NOU ---
                 console.log("⚠️ Setări lipsă! Generăm...");
                 const defaults = await detectLocationAndDefaults();
-
-                // Păstrăm tema curentă în setările noi ale userului
                 const currentTheme = localStorage.getItem('appTheme') || 'light';
 
                 await setDoc(settingsRef, {
@@ -132,25 +131,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                     country: defaults.country,
                     country_code: defaults.country_code,
                     theme: currentTheme, 
-                    
-                    // === INIT EXPLICIT CONTENT (MODIFICAT: filterLevel este NULL) ===
-                    explicit_content: { 
-                        isEnabled: false, 
-                        filterLevel: null 
-                    },
-                    
+                    explicit_content: { isEnabled: false, filterLevel: null },
+                    notifications: defaultNotifications,
+                    daily_limit: 0,
                     auto_detected: true,
                     repaired_at: serverTimestamp()
                 });
 
+                // Salvăm local
                 localStorage.setItem('appLang', defaults.language);
                 localStorage.setItem('appCurrency', defaults.currency);
                 localStorage.setItem('appCountryCode', defaults.country_code);
-                
-                // Salvăm local cu filterLevel: null
                 localStorage.setItem('explicitContentSettings', JSON.stringify({ isEnabled: false, filterLevel: null }));
+                localStorage.setItem('notificationSettings', JSON.stringify(defaultNotifications));
 
             } else {
+                // --- UTILIZATOR EXISTENT ---
                 const saved = settingsSnap.data();
                 console.log("📥 Setări descărcate:", saved);
                 
@@ -158,23 +154,60 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (saved.currency) localStorage.setItem('appCurrency', saved.currency);
                 if (saved.country_code) localStorage.setItem('appCountryCode', saved.country_code);
                 
-                // === DESCĂRCĂM EXPLICIT CONTENT (SAU ÎL REPARĂM) ===
+                // Explicit Content
                 if (saved.explicit_content) {
                     localStorage.setItem('explicitContentSettings', JSON.stringify(saved.explicit_content));
                 } else {
-                    // Dacă userul e vechi și nu are câmpul, îl creăm cu filterLevel: null
-                    await setDoc(settingsRef, { 
-                        explicit_content: { isEnabled: false, filterLevel: null } 
-                    }, { merge: true });
+                    await setDoc(settingsRef, { explicit_content: { isEnabled: false, filterLevel: null } }, { merge: true });
                     localStorage.setItem('explicitContentSettings', JSON.stringify({ isEnabled: false, filterLevel: null }));
                 }
 
-                // Dacă userul are o temă salvată în cloud, o aplicăm acum
+                // Notifications
+                if (saved.notifications) {
+                    localStorage.setItem('notificationSettings', JSON.stringify(saved.notifications));
+                } else {
+                    await setDoc(settingsRef, { notifications: defaultNotifications }, { merge: true });
+                    localStorage.setItem('notificationSettings', JSON.stringify(defaultNotifications));
+                }
+
+                // Daily Limit
+                if (saved.daily_limit !== undefined) {
+                    localStorage.setItem('dailyLimit', saved.daily_limit);
+                }
+
+                // Tema
                 if (saved.theme) {
                     localStorage.setItem('appTheme', saved.theme);
                     if(saved.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
                     else document.documentElement.removeAttribute('data-theme');
                 }
+            }
+
+            // C. SECURITATE CONT (user_security) - CU SALVARE LOCALĂ
+            const securitySnap = await getDoc(securityRef);
+            
+            // Setările default pentru securitate
+            const defaultSecurity = {
+                anti_malware: true,       
+                suspicious_app: false,    
+                file_check: true,         
+                vpn_active: false,        
+                phishing_alert: true,     
+                file_encryption: true,    
+                last_scan_score: null,
+                last_scan_date: null
+            };
+
+            if (!securitySnap.exists()) {
+                console.log("🛡️ Creating Security Profile...");
+                await setDoc(securityRef, defaultSecurity);
+                // SALVĂM LOCAL (Nou)
+                localStorage.setItem('accountSecurityState', JSON.stringify(defaultSecurity));
+            } else {
+                console.log("🛡️ Security Profile Loaded.");
+                // SALVĂM LOCAL (Existent)
+                const secData = securitySnap.data();
+                localStorage.setItem('accountSecurityState', JSON.stringify(secData));
             }
 
         } catch (error) {
@@ -218,6 +251,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     document.getElementById('email-signin-btn')?.addEventListener('click', () => { socialLoginView.classList.add('hidden'); emailFormView.classList.remove('hidden'); });
     document.getElementById('back-to-social-btn')?.addEventListener('click', () => { emailFormView.classList.add('hidden'); socialLoginView.classList.remove('hidden'); });
+    
     document.getElementById('toggle-mode-btn')?.addEventListener('click', (e) => {
         e.preventDefault();
         const btn = document.getElementById('form-submit-btn');

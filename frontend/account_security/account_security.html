@@ -1,0 +1,87 @@
+<div class="security-dashboard-wrapper">
+    
+    <div class="security-header-nav">
+        <i class="fa-solid fa-arrow-left back-button" id="btn-back-security"></i>
+        <div class="header-text">
+            <h2 data-i18n="security_title">Centru de Securitate</h2>
+            <p class="subtitle" data-i18n="sec_subtitle">Monitorizare Activă & Protecție</p>
+        </div>
+    </div>
+
+    <section class="top-section">
+        <div class="panel status-panel">
+            <h3 data-i18n="sec_score_title">SCOR SECURITATE</h3>
+            <div class="circular-progress-container">
+                <canvas id="circularProgress" width="160" height="160"></canvas>
+                <div class="percentage">
+                    <span class="number" id="security-score-display">--%</span>
+                    <span class="label" data-i18n="sec_label_none">NEVALUAT</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel events-panel">
+            <h3 data-i18n="sec_log_title">JURNAL ACTIVITATE</h3>
+            <ul class="event-list" id="real-activity-list">
+                <li style="justify-content:center; color:#777; padding: 20px;">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Sync...
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="bottom-section">
+        
+        <div class="panel active-scan">
+            <h3 data-i18n="sec_diag_title">DIAGNOSTIC SISTEM</h3>
+            <div class="scan-ui">
+                <div class="progress-label">
+                    <span id="scan-status-text" data-i18n="sec_state_standby">STANDBY</span>
+                    <span id="scan-percentage">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="scan-progress-bar" style="width: 0%;"></div>
+                </div>
+                
+                <div class="scan-controls">
+                    <button id="btn-start-complex-scan">
+                        <i class="fa-solid fa-microchip"></i> <span data-i18n="sec_btn_start">INIȚIERE DIAGNOSTIC</span>
+                    </button>
+                </div>
+
+                <div class="scan-info-grid">
+                    <div class="info-item"><i class="fa-solid fa-wifi"></i> PING: <span class="val" id="ping-val">...</span></div>
+                    <div class="info-item"><i class="fa-solid fa-database"></i> DB: <span class="val" style="color:#2ecc71">ONLINE</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel vulnerabilities">
+            <h3 data-i18n="sec_finger_title">AMPRENTĂ DIGITALĂ</h3>
+            <ul class="vuln-list" id="system-info-list">
+                <li>Loading...</li>
+            </ul>
+        </div>
+
+        <div class="panel real-time">
+            <h3 data-i18n="sec_net_title">LATENȚĂ REȚEA (ms)</h3>
+            <div class="chart-wrapper">
+                <canvas id="realTimeChart" width="250" height="100"></canvas>
+            </div>
+            <div class="mini-stats">
+                <span><span data-i18n="sec_net_conn">CONEXIUNE:</span> <b id="net-status" style="color:#2ecc71" data-i18n="sec_net_active">ACTIVĂ</b></span>
+                <span><span data-i18n="sec_net_proto">PROTOCOL:</span> <b>HTTPS</b></span>
+            </div>
+        </div>
+
+        <div class="panel alerts">
+            <h3 data-i18n="sec_mods_title">STARE MODULE</h3>
+            <ul class="alert-list" id="recommendations-list">
+                <li class="alert-item">
+                    <div class="alert-head"><i class="fa-solid fa-circle-notch fa-spin"></i> ...</div>
+                </li>
+            </ul>
+        </div>
+
+    </section>
+</div>

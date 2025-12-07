@@ -18,6 +18,14 @@ const settingsPaths = {
         isModule: true 
     },
 
+    'account_security': { 
+        html: `${BASE_PATH}/account_security/account_security.html`, 
+        script: `${BASE_PATH}/account_security/account_security.script.js`, 
+        style: `${BASE_PATH}/account_security/account_security.style.css`,
+        init: 'initAccountSecurity',
+        isModule: true
+    },
+
     'explicit_content': { 
         html: `${BASE_PATH}/explicit_content/explicit_content.html`, 
         script: `${BASE_PATH}/explicit_content/explicit_content.script.js`, 
@@ -88,7 +96,6 @@ const settingsPaths = {
     
     // NOTĂ: Am șters linia duplicată cu 'explicit_content' de aici!
     
-    'account_security': { html: `${BASE_PATH}/account_security/account_security.html`, script: `${BASE_PATH}/account_security/account_security.script.js`, style: `${BASE_PATH}/account_security/account_security.style.css` },
     'privacy_policy': { html: `${BASE_PATH}/privacy_policy/privacy_policy.html`, script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`, style: `${BASE_PATH}/privacy_policy/privacy_policy.style.css` },
     'terms_conditions': { html: `${BASE_PATH}/terms_conditions/terms_conditions.html`, script: `${BASE_PATH}/terms_conditions/terms_conditions.script.js`, style: `${BASE_PATH}/terms_conditions/terms_conditions.style.css` },
     'app_permissions': { html: `${BASE_PATH}/app_permissions/app_permissions.html`, script: `${BASE_PATH}/app_permissions/app_permissions.script.js`, style: `${BASE_PATH}/app_permissions/app_permissions.style.css` },

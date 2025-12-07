@@ -1,0 +1,201 @@
+:root {
+    /* Culorile Tale de Brand */
+    --app-blue: #4568DC;
+    --app-purple: #B06AB3;
+    
+    /* Fundaluri de sticlă bazate pe brand */
+    --glass-bg: rgba(69, 104, 220, 0.1); 
+    --glass-border: rgba(255, 255, 255, 0.1);
+    
+    /* Culori Semantice (doar pentru text) */
+    --status-safe: #2ecc71;
+    --status-danger: #e74c3c;
+}
+
+/* Container Principal */
+.security-dashboard-wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding-bottom: 30px;
+    color: #fff;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* Header Navigare */
+.security-header-nav {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--glass-border);
+    margin-bottom: 10px;
+}
+
+.back-button {
+    font-size: 20px;
+    padding: 10px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+    transition: 0.3s;
+}
+.back-button:hover { background: var(--app-blue); box-shadow: 0 0 10px var(--app-blue); }
+
+.header-text h2 { margin: 0; font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.header-text .subtitle { margin: 0; font-size: 12px; opacity: 0.6; }
+
+/* PANEL GENERAL STYLE (Glass Branduit) */
+.panel {
+    background: linear-gradient(145deg, rgba(30, 30, 50, 0.9), rgba(69, 104, 220, 0.05));
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+}
+
+.panel h3 {
+    margin: 0 0 15px 0;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding-bottom: 10px;
+}
+
+/* === TOP SECTION === */
+.top-section {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr; 
+    gap: 15px;
+}
+
+/* Status Circular */
+.status-panel { align-items: center; justify-content: center; position: relative; }
+
+/* Aici e șmecheria: Statusul e colorat cu brandul, nu verde */
+.status-optim { 
+    color: var(--app-blue); 
+    float: right; 
+    font-weight: 800; 
+    text-shadow: 0 0 15px rgba(69, 104, 220, 0.8);
+}
+
+.circular-progress-container {
+    position: relative;
+    width: 170px; height: 170px;
+    display: flex; align-items: center; justify-content: center;
+}
+.percentage {
+    position: absolute;
+    text-align: center;
+}
+.percentage .number { 
+    font-size: 3rem; 
+    font-weight: 800; 
+    display: block; 
+    color: #fff; 
+    /* Umbră colorată cu Mov */
+    text-shadow: 0 5px 20px rgba(176, 106, 179, 0.5); 
+}
+.percentage .label { font-size: 0.9rem; color: #ccc; letter-spacing: 1px; text-transform: uppercase;}
+
+/* Event List */
+.event-list { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+.event-list li { 
+    margin-bottom: 10px; 
+    display: flex; align-items: center; 
+    padding: 10px; 
+    background: rgba(255,255,255,0.03); 
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.02);
+}
+
+/* Buline Gradient */
+.status-dot { 
+    width: 10px; height: 10px; 
+    background: linear-gradient(135deg, var(--app-blue), var(--app-purple)); 
+    border-radius: 50%; 
+    margin-right: 12px; 
+    box-shadow: 0 0 10px var(--app-blue); 
+}
+.status-dot.warning { background: #ff9f43; box-shadow: 0 0 5px #ff9f43; }
+
+.time { color: #888; font-size: 11px; margin-right: 15px; min-width: 35px; }
+.status-green { color: var(--status-safe); margin-left: auto; font-weight: 600; font-size: 11px; text-transform: uppercase;}
+.status-orange { color: #ff9f43; margin-left: auto; font-weight: 600; font-size: 11px; text-transform: uppercase;}
+
+/* === BOTTOM SECTION (GRID) === */
+.bottom-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+/* Scanare Activă */
+.scan-ui { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.progress-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; color: #fff; font-weight: 600; }
+.progress-bar-bg { height: 10px; background: rgba(0,0,0,0.3); border-radius: 5px; overflow: hidden; margin-bottom: 25px; border: 1px solid rgba(255,255,255,0.05); }
+
+/* Bară Gradient */
+.progress-bar-fill { 
+    height: 100%; 
+    background: linear-gradient(90deg, var(--app-blue), var(--app-purple)); 
+    width: 0%; 
+    transition: width 0.3s; 
+    box-shadow: 0 0 20px var(--app-blue); 
+}
+
+.scan-controls button {
+    width: 100%; 
+    /* Buton Gradient Puternic */
+    background: linear-gradient(135deg, var(--app-blue), var(--app-purple)); 
+    border: none; color: #fff;
+    padding: 14px; border-radius: 12px; cursor: pointer; font-weight: 700;
+    transition: 0.3s;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 5px 20px rgba(69, 104, 220, 0.4);
+}
+.scan-controls button:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(176, 106, 179, 0.6); }
+.scan-controls button:disabled { opacity: 0.7; cursor: not-allowed; transform: scale(0.98); filter: grayscale(0.5); }
+
+.scan-info-grid { display: flex; justify-content: space-between; margin-top: 20px; font-size: 13px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.05);}
+.scan-info-grid i { color: var(--app-purple); margin-right: 8px; }
+.scan-info-grid .val { color: #fff; font-weight: 700; }
+
+/* Vulnerabilități */
+.vuln-list { list-style: none; padding: 0; margin-top: 5px;}
+.vuln-list li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+.vuln-list li:last-child { border: none; }
+.vuln-list i { width: 25px; color: #777; transition: 0.3s; }
+.vuln-list li:hover i { color: #fff; }
+
+.badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+/* OK = Brand Blue */
+.badge.ok { background: rgba(69, 104, 220, 0.2); color: #fff; border: 1px solid var(--app-blue); box-shadow: 0 0 10px rgba(69, 104, 220, 0.2); }
+/* Warning = Mov */
+.badge.warning { background: rgba(176, 106, 179, 0.2); color: #fff; border: 1px solid var(--app-purple); box-shadow: 0 0 10px rgba(176, 106, 179, 0.2); }
+
+/* Grafic */
+.chart-wrapper { width: 100%; height: 110px; margin-bottom: 15px; position: relative; }
+.mini-stats { display: flex; justify-content: space-between; font-size: 13px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px;}
+.red { color: #ff6b6b; font-weight: bold;}
+
+/* Alerte */
+.alert-list { list-style: none; padding: 0; }
+.alert-item { padding: 12px; background: rgba(255,0,0,0.05); border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #ff6b6b; }
+.alert-head { color: #fff; font-size: 13px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;}
+.alert-sub { color: rgba(255,255,255,0.5); font-size: 11px; }
+
+/* MOBILE */
+@media (max-width: 600px) {
+    .top-section, .bottom-section { grid-template-columns: 1fr; }
+    .security-dashboard-wrapper { max-width: 100%; }
+}
