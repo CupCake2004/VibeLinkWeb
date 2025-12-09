@@ -13,6 +13,7 @@ const LanguageProvider = {
             "search_curr_placeholder": "Search currency...",
             "search_country_placeholder": "Search country...",
 
+            // --- SECURITATE CONT (Module Noi) ---
             "security_title": "Security Center",
             "sec_subtitle": "Active Monitoring & Protection",
             

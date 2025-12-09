@@ -1,4 +1,4 @@
-/* frontend/login/script.js */
+// frontend/login/script.js
 
 // 1. IMPORTURI
 import { auth, db, googleProvider } from './firebase-config.js';
@@ -12,10 +12,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Login Script: Security Sync Added 🛡️✅");
+console.log("Login Script: ANDROID SYNC (Names & Avatars) 🤖✅");
+
+// URL-ul pozei default, copiat EXACT din codul tău de Android (helper.dart)
+const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
 
 // ============================================================
-// 0. FIX PENTRU "FLASH" (Execuție Imediată)
+// 0. FIX PENTRU "FLASH"
 // ============================================================
 (function applyThemeImmediately() {
     const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
@@ -26,13 +29,29 @@ console.log("Login Script: Security Sync Added 🛡️✅");
     }
 })();
 
+// --- Helper pentru IP ---
+async function getPublicIP() {
+    try {
+        const res = await fetch('https://api.ipify.org?format=json');
+        const json = await res.json();
+        return json.ip;
+    } catch (e) { return "Unknown"; }
+}
+
+// --- Helper pentru OS ---
+function getOS() {
+    let os = "Unknown OS";
+    if (navigator.userAgent.indexOf("Win") != -1) os = "Windows";
+    if (navigator.userAgent.indexOf("Mac") != -1) os = "MacOS";
+    if (navigator.userAgent.indexOf("Linux") != -1) os = "Linux";
+    if (navigator.userAgent.indexOf("Android") != -1) os = "Android";
+    if (navigator.userAgent.indexOf("iPhone") != -1) os = "iOS";
+    return os;
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
 
-    // ============================================================
     // A. CURĂȚARE DATE + LOGOUT
-    // ============================================================
-    
-    // Setăm provider-ul global
     if (window.ThemeProvider) {
         const currentT = document.documentElement.getAttribute('data-theme');
         window.ThemeProvider.currentTheme = currentT === 'dark' ? 'dark' : 'light';
@@ -44,9 +63,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         'appLang', 'appCurrency', 'appCountryCode', 'dailyLimit',
         'explicitContentSettings', 'notificationSettings', 'accountSecurityState' 
     ];
-    
     keysToRemove.forEach(key => localStorage.removeItem(key));
-    
     console.log("🧹 Datele utilizatorului șterse.");
 
     // B. ELEMENTE UI
@@ -76,14 +93,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // --- GENERATOR NUME ---
-    function generateRandomName() {
-        const adjs = ['Swift', 'Cosmic', 'Bold', 'Lazy', 'Happy'];
-        const nouns = ['Panda', 'Tiger', 'Eagle', 'Fox', 'Wolf'];
-        return adjs[Math.floor(Math.random()*adjs.length)] + nouns[Math.floor(Math.random()*nouns.length)] + Math.floor(Math.random()*1000);
+    // --- GENERATOR NUME (Copiat din helper.dart) ---
+    function generateRandomNameAndroidStyle() {
+        // Listele exacte din Android
+        const adjectives = ['Swift', 'Bright', 'Clever', 'Wild', 'Silent', 'Golden', 'Mystic'];
+        const nouns = ['Panda', 'Eagle', 'Ghost', 'Phoenix', 'Comet', 'Viking', 'Shadow'];
+        
+        const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+        const noun = nouns[Math.floor(Math.random() * nouns.length)];
+        const number = Math.floor(Math.random() * 1000) + 1;
+        
+        return `${adj}${noun}${number}`;
     }
 
-    // --- LOGICA CENTRALĂ (CU SALVARE LOCALĂ SECURITATE) ---
+    // --- LOGICA CENTRALĂ DE CREARE PROFIL ---
     async function createOrUpdateUserProfile(user) {
         console.log("Processing user:", user.uid);
         const userRef = doc(db, "users", user.uid);
@@ -91,14 +114,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         const securityRef = doc(db, "user_security", user.uid); 
 
         try {
-            // A. Profil de bază
+            // A. Verificăm Profilul
             const userSnap = await getDoc(userRef);
+
+            // ACTUALIZARE POZĂ GOOGLE (dacă există)
+            // Dacă userul vine cu poză de la Google, o actualizăm. 
+            // Dacă nu, NU suprascriem cu null, ca să nu stricăm poza default.
+            if (user.photoURL) {
+                await setDoc(userRef, { photoUrl: user.photoURL }, { merge: true });
+            }
+
+            // CREARE PROFIL NOU (Dacă nu există)
             if (!userSnap.exists()) {
-                let name = "Utilizator Nou";
-                let photoUrl = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
-                if (user.isAnonymous) name = generateRandomName();
-                else if (user.displayName) name = user.displayName;
-                if (user.photoURL) photoUrl = user.photoURL;
+                console.log("🆕 Utilizator nou detectat. Generăm profil Android-Style...");
+                
+                let name = "Utilizator";
+                let photoUrl = DEFAULT_ANDROID_AVATAR; // Implicit poza din Android
+
+                // 1. LOGICA PENTRU NUME ȘI POZĂ
+                if (user.isAnonymous) {
+                    // CAZ ANONIM: Nume random + Poză Default
+                    name = generateRandomNameAndroidStyle();
+                    photoUrl = DEFAULT_ANDROID_AVATAR;
+                } 
+                else if (user.providerData.some(p => p.providerId === 'password')) {
+                    // CAZ EMAIL: Nume din email + Poză Default
+                    name = user.email ? user.email.split('@')[0] : 'Utilizator Nou';
+                    photoUrl = DEFAULT_ANDROID_AVATAR;
+                } 
+                else if (user.photoURL) {
+                    // CAZ GOOGLE: Nume și Poză de la Google
+                    name = user.displayName || "Google User";
+                    photoUrl = user.photoURL;
+                }
 
                 await setDoc(userRef, {
                     uid: user.uid,
@@ -107,10 +155,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     photoUrl: photoUrl,
                     createdAt: serverTimestamp(),
                     is2FAEnabled: false
-                });
+                }, { merge: true });
             }
 
-            // B. Setări Generale
+            // B. Setări Generale (Standard)
             const settingsSnap = await getDoc(settingsRef);
             const defaultNotifications = {
                 master: true,
@@ -120,8 +168,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
 
             if (!settingsSnap.exists()) {
-                // --- UTILIZATOR NOU ---
-                console.log("⚠️ Setări lipsă! Generăm...");
                 const defaults = await detectLocationAndDefaults();
                 const currentTheme = localStorage.getItem('appTheme') || 'light';
 
@@ -138,7 +184,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     repaired_at: serverTimestamp()
                 });
 
-                // Salvăm local
                 localStorage.setItem('appLang', defaults.language);
                 localStorage.setItem('appCurrency', defaults.currency);
                 localStorage.setItem('appCountryCode', defaults.country_code);
@@ -146,36 +191,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 localStorage.setItem('notificationSettings', JSON.stringify(defaultNotifications));
 
             } else {
-                // --- UTILIZATOR EXISTENT ---
                 const saved = settingsSnap.data();
-                console.log("📥 Setări descărcate:", saved);
-                
                 if (saved.language) localStorage.setItem('appLang', saved.language);
                 if (saved.currency) localStorage.setItem('appCurrency', saved.currency);
                 if (saved.country_code) localStorage.setItem('appCountryCode', saved.country_code);
-                
-                // Explicit Content
-                if (saved.explicit_content) {
-                    localStorage.setItem('explicitContentSettings', JSON.stringify(saved.explicit_content));
-                } else {
-                    await setDoc(settingsRef, { explicit_content: { isEnabled: false, filterLevel: null } }, { merge: true });
-                    localStorage.setItem('explicitContentSettings', JSON.stringify({ isEnabled: false, filterLevel: null }));
-                }
-
-                // Notifications
-                if (saved.notifications) {
-                    localStorage.setItem('notificationSettings', JSON.stringify(saved.notifications));
-                } else {
-                    await setDoc(settingsRef, { notifications: defaultNotifications }, { merge: true });
-                    localStorage.setItem('notificationSettings', JSON.stringify(defaultNotifications));
-                }
-
-                // Daily Limit
-                if (saved.daily_limit !== undefined) {
-                    localStorage.setItem('dailyLimit', saved.daily_limit);
-                }
-
-                // Tema
                 if (saved.theme) {
                     localStorage.setItem('appTheme', saved.theme);
                     if(saved.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
@@ -183,31 +202,39 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
-            // C. SECURITATE CONT (user_security) - CU SALVARE LOCALĂ
+            // C. SECURITATE
             const securitySnap = await getDoc(securityRef);
-            
-            // Setările default pentru securitate
+            const realIP = await getPublicIP();
+            const realOS = getOS();
+            const browserType = navigator.userAgent.includes("Chrome") ? "Chrome" : "Safari/Other";
+            const authProvider = user.providerData[0]?.providerId || 'password';
+            const isHttps = window.location.protocol === 'https:';
+
             const defaultSecurity = {
-                anti_malware: true,       
-                suspicious_app: false,    
-                file_check: true,         
-                vpn_active: false,        
-                phishing_alert: true,     
-                file_encryption: true,    
+                real_ip: realIP,
+                real_os: realOS,
+                real_browser: browserType,
+                connection_secure: isHttps,
+                auth_method: authProvider,
+                email_verified: user.emailVerified,
+                anti_malware: true, 
                 last_scan_score: null,
                 last_scan_date: null
             };
 
             if (!securitySnap.exists()) {
-                console.log("🛡️ Creating Security Profile...");
                 await setDoc(securityRef, defaultSecurity);
-                // SALVĂM LOCAL (Nou)
                 localStorage.setItem('accountSecurityState', JSON.stringify(defaultSecurity));
             } else {
-                console.log("🛡️ Security Profile Loaded.");
-                // SALVĂM LOCAL (Existent)
                 const secData = securitySnap.data();
-                localStorage.setItem('accountSecurityState', JSON.stringify(secData));
+                const updatedSecData = {
+                    ...secData,
+                    real_ip: realIP,
+                    real_os: realOS,
+                    connection_secure: isHttps
+                };
+                await setDoc(securityRef, updatedSecData, { merge: true });
+                localStorage.setItem('accountSecurityState', JSON.stringify(updatedSecData));
             }
 
         } catch (error) {

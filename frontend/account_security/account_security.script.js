@@ -1,290 +1,295 @@
-/* frontend/account_security/account_security.script.js */
 import { auth, db } from '../login/firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Security Dashboard: REAL MODE & RIGID UI 🟢");
+console.log("Security Dashboard: NO FLASH & EXPLAINED SCORE 🟢");
 
-let currentUser = null;
-let isScanning = false;
-let pingInterval = null;
-
-const BRAND_BLUE = '#4568DC';
-const BRAND_PURPLE = '#B06AB3';
-
-// ==========================================
-// 1. INIT
-// ==========================================
-window.initAccountSecurity = function() {
-    
-    // Navigare Back
-    const backBtn = document.getElementById('btn-back-security');
-    if (backBtn) backBtn.onclick = () => window.loadSettingsModule('edit-profile');
-
-    // Buton Scanare
-    const scanBtn = document.getElementById('btn-start-complex-scan');
-    if (scanBtn) scanBtn.onclick = runSystemDiagnostic;
-
-    // 1. Monitorizare Rețea
-    startNetworkMonitor();
-
-    // 2. Amprentă Sistem
-    detectSystemFingerprint();
-
-    // 3. Date Utilizator
-    initUserData();
-    
-    // 4. Reset Grafic
-    drawCircularProgress(0);
+// --- 0. HELPER TRADUCERI ---
+const t = (key, defaultText) => {
+    if (window.LanguageProvider) {
+        return window.LanguageProvider.getText(key);
+    }
+    return defaultText || key;
 };
 
-// ==========================================
-// 2. LOGICA SCORE & USER DATA
-// ==========================================
-function initUserData() {
-    onAuthStateChanged(auth, (user) => {
-        if (user) {
-            currentUser = user;
-            
-            // Ascultăm schimbările din DB
-            const docRef = doc(db, "user_security", user.uid);
-            onSnapshot(docRef, (docSnap) => {
-                if (docSnap.exists() && !isScanning) {
-                    const data = docSnap.data();
-                    const score = data.last_scan_score; 
-                    
-                    if (score) {
-                        updateScoreUI(score);
-                    } else {
-                        updateScoreUI(0, "NEVALUAT");
-                    }
-                }
-            });
-
-            // Populate History (Real Auth Data)
-            populateActivityList(user);
-            populateRecommendations(user);
-        }
-    });
+// --- 1. UTILS ---
+async function getPublicIP() {
+    try {
+        const res = await fetch('https://api.ipify.org?format=json');
+        const json = await res.json();
+        return json.ip;
+    } catch (e) { return "Unknown"; }
 }
 
-function populateActivityList(user) {
-    const list = document.getElementById('real-activity-list');
-    if (!list) return;
-
-    const lastSign = new Date(user.metadata.lastSignInTime).toLocaleTimeString('ro-RO', {hour: '2-digit', minute:'2-digit'});
-    const created = new Date(user.metadata.creationTime).toLocaleDateString('ro-RO');
-
-    list.innerHTML = `
-        <li>
-            <span class="status-dot"></span> 
-            <span class="time">ACUM</span> 
-            MONITORIZARE: <span class="status-green">ACTIVĂ</span>
-        </li>
-        <li>
-            <span class="status-dot"></span> 
-            <span class="time">${lastSign}</span> 
-            AUTENTIFICARE: <span class="status-green">SUCCES</span>
-        </li>
-        <li>
-            <span class="status-dot warning"></span> 
-            <span class="time">INFO</span> 
-            PROVIDER: <span class="status-orange">${user.providerData[0]?.providerId.toUpperCase() || 'EMAIL'}</span>
-        </li>
-        <li>
-            <span class="status-dot"></span> 
-            <span class="time">DATA</span> 
-            CREARE CONT: <span class="status-green">${created}</span>
-        </li>
-    `;
-}
-
-function populateRecommendations(user) {
-    const list = document.getElementById('recommendations-list');
-    if(!list) return;
-    
-    list.innerHTML = '';
-    const issues = [];
-
-    if(!user.emailVerified) issues.push("Verifică adresa de email");
-    if(!user.photoURL) issues.push("Completează profilul");
-
-    if(issues.length === 0) {
-        list.innerHTML = `
-            <li class="alert-item" style="border-left: 3px solid #2ecc71;">
-                <div class="alert-head"><i class="fa-solid fa-check-circle" style="color:#2ecc71"></i> TOATE SISTEMELE OK</div>
-                <div class="alert-sub">Nicio vulnerabilitate critică.</div>
-            </li>`;
-    } else {
-        issues.forEach(txt => {
-            list.innerHTML += `
-            <li class="alert-item" style="border-left: 3px solid #f1c40f;">
-                <div class="alert-head" style="color:#f1c40f"><i class="fa-solid fa-triangle-exclamation"></i> ATENȚIE</div>
-                <div class="alert-sub">${txt} pentru scor maxim.</div>
-            </li>`;
-        });
-    }
-}
-
-// ==========================================
-// 3. AMPRENTĂ SISTEM
-// ==========================================
-async function detectSystemFingerprint() {
-    const list = document.getElementById('system-info-list');
-    if (!list) return;
-
-    let os = "Unknown";
+function getOS() {
+    let os = "Unknown OS";
     if (navigator.userAgent.indexOf("Win") != -1) os = "Windows";
     if (navigator.userAgent.indexOf("Mac") != -1) os = "MacOS";
     if (navigator.userAgent.indexOf("Linux") != -1) os = "Linux";
     if (navigator.userAgent.indexOf("Android") != -1) os = "Android";
     if (navigator.userAgent.indexOf("iPhone") != -1) os = "iOS";
-
-    const browser = navigator.userAgent.includes("Chrome") ? "Chrome" : "Safari";
-    let ip = "Detecting...";
-
-    try {
-        const res = await fetch('https://api.ipify.org?format=json');
-        const json = await res.json();
-        ip = json.ip;
-    } catch (e) { ip = "Ascuns"; }
-
-    list.innerHTML = `
-        <li>
-            <span><i class="fa-solid fa-desktop"></i> SISTEM:</span>
-            <span class="badge ok">${os.toUpperCase()}</span>
-        </li>
-        <li>
-            <span><i class="fa-brands fa-chrome"></i> BROWSER:</span>
-            <span class="badge ok">${browser.toUpperCase()}</span>
-        </li>
-        <li>
-            <span><i class="fa-solid fa-network-wired"></i> IP PUBLIC:</span>
-            <span class="badge warning">${ip}</span>
-        </li>
-        <li>
-            <span><i class="fa-solid fa-lock"></i> PROTOCOL:</span>
-            <span class="badge ok">TLS 1.3</span>
-        </li>
-    `;
+    return os;
 }
 
-// ==========================================
-// 4. MONITORIZARE PING
-// ==========================================
-function startNetworkMonitor() {
-    const canvas = document.getElementById('realTimeChart');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const pingText = document.getElementById('ping-val');
-    
-    let dataPoints = new Array(20).fill(0);
+// --- 2. SERVICIUL GLOBAL ---
+if (!window.SecurityService) {
+    window.SecurityService = {
+        pingHistory: new Array(20).fill(0),
+        isScanning: false,
+        scanProgress: 0,
+        monitorInterval: null,
+        scanInterval: null,
 
-    const measurePing = async () => {
-        const start = performance.now();
-        try { await fetch(window.location.href, { method: 'HEAD', cache: 'no-cache' }); } catch(e) {}
-        return Math.round(performance.now() - start);
-    };
+        getThemeColor: () => {
+            const color = getComputedStyle(document.documentElement).getPropertyValue('--nav-icon-active').trim();
+            return color || '#E5B8F4';
+        },
 
-    if (pingInterval) clearInterval(pingInterval);
+        startBackgroundMonitoring: function() {
+            if (this.monitorInterval) return;
+            this.monitorInterval = setInterval(async () => {
+                const start = performance.now();
+                try { await fetch(window.location.href, { method: 'HEAD', cache: 'no-cache' }); } catch(e) {}
+                const ping = Math.round(performance.now() - start);
 
-    pingInterval = setInterval(async () => {
-        const ping = await measurePing();
-        if (pingText) pingText.innerText = `${ping} ms`;
-        
-        dataPoints.shift();
-        dataPoints.push(ping);
-        drawGraph(ctx, canvas.width, canvas.height, dataPoints);
-    }, 1000);
-}
+                this.pingHistory.shift();
+                this.pingHistory.push(ping);
 
-function drawGraph(ctx, w, h, data) {
-    ctx.clearRect(0, 0, w, h);
-    const maxVal = 200; 
-    const step = w / (data.length - 1);
+                const canvas = document.getElementById('realTimeChart');
+                const pingText = document.getElementById('ping-val');
+                
+                if (canvas && pingText) {
+                    pingText.innerText = `${ping} ms`;
+                    pingText.style.color = ping < 100 ? "var(--status-safe)" : "var(--status-warn)";
+                    const ctx = canvas.getContext('2d');
+                    if (window.drawGraphExternal) {
+                        window.drawGraphExternal(ctx, canvas.width, canvas.height, this.pingHistory);
+                    }
+                }
+            }, 1000);
+        },
 
-    ctx.beginPath();
-    ctx.moveTo(0, h - (data[0] / maxVal * h));
+        startScan: function(currentUser) {
+            if (this.isScanning) return;
+            this.isScanning = true;
+            this.scanProgress = 0;
 
-    for (let i = 1; i < data.length; i++) {
-        const val = data[i] > maxVal ? maxVal : data[i];
-        ctx.lineTo(i * step, h - (val / maxVal * h));
-    }
+            this.scanInterval = setInterval(() => {
+                this.scanProgress += 1;
+                this.updateScanUI();
 
-    ctx.strokeStyle = BRAND_PURPLE;
-    ctx.lineWidth = 2;
-    ctx.shadowBlur = 0; // Fără blur pt aspect rigid
-    ctx.stroke();
+                if (this.scanProgress >= 100) {
+                    this.finishScan(currentUser);
+                }
+            }, 40);
+        },
 
-    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, 'rgba(176, 106, 179, 0.2)');
-    grad.addColorStop(1, 'rgba(176, 106, 179, 0)');
-    ctx.fillStyle = grad;
-    ctx.fill();
-}
+        updateScanUI: function() {
+            const bar = document.getElementById('scan-progress-bar'); 
+            const pct = document.getElementById('scan-percentage');
+            const txt = document.getElementById('scan-status-text');
+            const btn = document.getElementById('btn-start-complex-scan');
+            const labelText = document.querySelector('.percentage .label');
 
-// ==========================================
-// 5. SCANARE (DIAGNOSTIC)
-// ==========================================
-function runSystemDiagnostic() {
-    if (isScanning) return;
-    isScanning = true;
+            if (!bar) return;
 
-    const btn = document.getElementById('btn-start-complex-scan');
-    const bar = document.getElementById('scan-progress-bar');
-    const txt = document.getElementById('scan-status-text');
-    const pct = document.getElementById('scan-percentage');
-    const labelMain = document.querySelector('.percentage .label');
+            bar.style.width = this.scanProgress + '%';
+            pct.innerText = this.scanProgress + '%';
 
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> RULARE...';
-    
-    if(labelMain) {
-        labelMain.innerText = "ANALIZĂ...";
-        labelMain.style.color = BRAND_BLUE;
-    }
-
-    let progress = 0;
-    const interval = setInterval(() => {
-        progress += 1;
-        bar.style.width = progress + '%';
-        pct.innerText = progress + '%';
-
-        if (progress < 30) txt.innerText = "VERIFICARE INTEGRITATE...";
-        else if (progress < 60) txt.innerText = "ANALIZĂ TRAFIC...";
-        else if (progress < 90) txt.innerText = "AUDIT CREDENȚIALE...";
-        else txt.innerText = "FINALIZARE...";
-
-        drawCircularProgress(progress);
-        document.getElementById('security-score-display').innerText = progress + '%';
-
-        if (progress >= 100) {
-            clearInterval(interval);
-            isScanning = false;
-            btn.disabled = false;
-            btn.innerHTML = 'REPETĂ DIAGNOSTIC';
-            txt.innerText = "DIAGNOSTIC COMPLET";
+            if (this.scanProgress < 30) txt.innerText = t("sec_state_verify", "VERIFICARE INTEGRITATE...");
+            else if (this.scanProgress < 60) txt.innerText = t("sec_state_traffic", "ANALIZĂ TRAFIC...");
+            else if (this.scanProgress < 90) txt.innerText = t("sec_state_audit", "AUDIT CREDENȚIALE...");
+            else txt.innerText = t("sec_state_final", "FINALIZARE...");
             
-            // Calcul Scor
-            let finalScore = 50;
-            if (currentUser && currentUser.emailVerified) finalScore += 40;
-            if (currentUser && currentUser.photoURL) finalScore += 10;
+            if(labelText) {
+                labelText.innerText = t("sec_label_eval", "ANALIZĂ...");
+                labelText.style.color = "var(--nav-icon-active)";
+            }
 
-            if(currentUser) {
-                const docRef = doc(db, "user_security", currentUser.uid);
-                setDoc(docRef, { 
-                    last_scan_score: finalScore,
-                    last_scan_date: new Date().toISOString()
-                }, { merge: true });
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${t("sec_state_run", "RULARE...")}`;
             }
             
-            updateScoreUI(finalScore);
+            if(window.drawCircularExternal) {
+                window.drawCircularExternal(this.scanProgress);
+                const scoreDisplay = document.getElementById('security-score-display');
+                if(scoreDisplay) scoreDisplay.innerText = this.scanProgress + '%';
+            }
+        },
+
+        finishScan: async function(currentUser) {
+            clearInterval(this.scanInterval);
+            
+            const ip = await getPublicIP();
+            const os = getOS();
+            const isHttps = window.location.protocol === 'https:';
+            const authProvider = currentUser.providerData[0]?.providerId || 'password';
+            const isVerified = currentUser.emailVerified;
+            const hasPhoto = !!currentUser.photoURL;
+            const browserType = navigator.userAgent.includes("Chrome") ? "Chrome" : "Safari/Other";
+
+            // --- CALCUL SCOR TRANSPARENT ---
+            let finalScore = 0;
+            if (isVerified) finalScore += 40;
+            if (isHttps) finalScore += 20; 
+            
+            // Google/FB e mai sigur (20p), Parola simplă (10p)
+            if (authProvider.includes('google') || authProvider.includes('facebook') || authProvider.includes('apple')) {
+                finalScore += 20;
+            } else {
+                finalScore += 10; 
+            }
+
+            if (hasPhoto) finalScore += 10;
+            if (ip !== "Unknown") finalScore += 10;
+
+            if (finalScore > 100) finalScore = 100;
+
+            // --- SALVARE FIREBASE ---
+            if(currentUser) {
+                const docRef = doc(db, "user_security", currentUser.uid);
+                const securityData = {
+                    last_scan_score: finalScore,
+                    last_scan_date: new Date().toISOString(),
+                    real_ip: ip,
+                    real_os: os,
+                    real_browser: browserType,
+                    connection_secure: isHttps,
+                    auth_method: authProvider,
+                    email_verified: isVerified,
+                    photo_complete: hasPhoto,
+                    anti_malware: true,
+                    file_encryption: true
+                };
+                setDoc(docRef, securityData, { merge: true });
+                
+                // Salvăm și local ca să nu mai pâlpâie data viitoare
+                localStorage.setItem('cachedSecurityScore', finalScore);
+            }
+
+            // Refresh la Recomandări pentru a explica scorul
+            populateRecommendations(currentUser, authProvider);
+
+            const txt = document.getElementById('scan-status-text');
+            const btn = document.getElementById('btn-start-complex-scan');
+            
+            if (txt) txt.innerText = t("sec_state_complete", "DIAGNOSTIC COMPLET");
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = t("sec_btn_repeat", "REPETĂ DIAGNOSTIC");
+            }
+
+            setTimeout(() => {
+                this.isScanning = false;
+                this.scanProgress = 0;
+                
+                const barReset = document.getElementById('scan-progress-bar');
+                const pctReset = document.getElementById('scan-percentage');
+                const txtReset = document.getElementById('scan-status-text');
+                const btnReset = document.getElementById('btn-start-complex-scan');
+
+                if(barReset) {
+                    barReset.style.width = '0%';
+                    pctReset.innerText = '0%';
+                    txtReset.innerText = t("sec_state_standby", "STANDBY");
+                    btnReset.innerHTML = t("sec_btn_start", "INIȚIERE DIAGNOSTIC");
+                }
+                
+                if(window.updateScoreExternal) window.updateScoreExternal(finalScore);
+            }, 3000);
         }
-    }, 40);
+    };
+    window.SecurityService.startBackgroundMonitoring();
 }
 
-// Helpers UI
+// ==========================================
+// 2. INIT & FIX PÂLPÂIRE
+// ==========================================
+window.initAccountSecurity = function() {
+    const backBtn = document.getElementById('btn-back-security');
+    if (backBtn) backBtn.onclick = () => window.loadSettingsModule('edit-profile');
+
+    const scanBtn = document.getElementById('btn-start-complex-scan');
+    if (scanBtn) {
+        scanBtn.innerHTML = t("sec_btn_start", "INIȚIERE DIAGNOSTIC");
+        if (window.SecurityService.isScanning) {
+            scanBtn.disabled = true;
+            scanBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${t("sec_state_run", "RULARE...")}`;
+        }
+        scanBtn.onclick = () => {
+            onAuthStateChanged(auth, (user) => {
+                if(user) window.SecurityService.startScan(user);
+            });
+        };
+    }
+
+    const lblScore = document.getElementById('lbl-score-title');
+    if(lblScore) lblScore.innerText = t('sec_score_title', 'SCOR SECURITATE');
+
+    detectSystemFingerprint();
+    
+    // --- FIX PÂLPÂIRE: Încărcăm imediat din Cache ---
+    const cachedScore = localStorage.getItem('cachedSecurityScore');
+    if (cachedScore && !window.SecurityService.isScanning) {
+        updateScoreUI(cachedScore);
+    } else if (!window.SecurityService.isScanning) {
+        // Doar dacă nu avem cache, afișăm 0
+        drawCircularProgress(0);
+    }
+
+    // Apoi pornim datele reale (care vor suprascrie cache-ul dacă e nevoie)
+    initUserData();
+    
+    setTimeout(() => {
+        if (window.SecurityService.isScanning) {
+            drawCircularProgress(window.SecurityService.scanProgress);
+            window.SecurityService.updateScanUI(); 
+        }
+        const canvas = document.getElementById('realTimeChart');
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            drawGraph(ctx, canvas.width, canvas.height, window.SecurityService.pingHistory);
+        }
+    }, 50);
+};
+
+// ==========================================
+// 3. LOGICĂ UI
+// ==========================================
+function getThemeColor() {
+    return window.SecurityService.getThemeColor();
+}
+
+window.drawGraphExternal = drawGraph;
+window.drawCircularExternal = drawCircularProgress;
+window.updateScoreExternal = updateScoreUI;
+
+function initUserData() {
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            const providerId = user.providerData[0]?.providerId || 'password';
+            
+            populateActivityList(user);
+            populateRecommendations(user, providerId);
+            
+            const docRef = doc(db, "user_security", user.uid);
+            getDoc(docRef).then(snap => {
+                if(!window.SecurityService.isScanning) {
+                    if(snap.exists()) {
+                        const data = snap.data();
+                        if(data.last_scan_score) {
+                            updateScoreUI(data.last_scan_score);
+                            // Actualizăm cache-ul local pentru data viitoare
+                            localStorage.setItem('cachedSecurityScore', data.last_scan_score);
+                        }
+                    }
+                }
+            });
+        }
+    });
+}
+
 function updateScoreUI(score, forceLabel = null) {
     drawCircularProgress(score);
     const scoreText = document.getElementById('security-score-display');
@@ -292,23 +297,136 @@ function updateScoreUI(score, forceLabel = null) {
     
     if(scoreText) scoreText.innerText = `${score}%`;
     
-    if (labelText) {
+    if(labelText) {
         if (forceLabel) {
             labelText.innerText = forceLabel;
-            labelText.style.color = "#888";
+            labelText.style.color = "var(--text-color-subtitle)";
         } else {
             if (score >= 90) {
-                labelText.innerText = "EXCELENT";
-                labelText.style.color = "#2ecc71";
-            } else if (score >= 70) {
-                labelText.innerText = "BUN";
-                labelText.style.color = "#f1c40f";
+                labelText.innerText = t("sec_qual_excel", "EXCELENT");
+                labelText.style.color = "var(--status-safe)";
+            } else if (score >= 50) {
+                labelText.innerText = t("sec_qual_good", "BUN");
+                labelText.style.color = "var(--status-warn)";
             } else {
-                labelText.innerText = "VULNERABIL";
-                labelText.style.color = "#e74c3c";
+                labelText.innerText = t("sec_qual_vuln", "VULNERABIL");
+                labelText.style.color = "var(--status-danger)";
             }
         }
     }
+}
+
+function populateActivityList(user) {
+    const list = document.getElementById('real-activity-list');
+    if (!list) return;
+
+    const time = new Date().toLocaleTimeString('ro-RO', {hour: '2-digit', minute:'2-digit'});
+    const created = new Date(user.metadata.creationTime).toLocaleDateString('ro-RO');
+
+    list.innerHTML = `
+        <li>
+            <span class="status-dot"></span> 
+            <span class="log-label">${t("sec_log_monitor", "MONITORIZARE")}</span> 
+            <div class="log-right">
+                <span class="log-status green">${t("sec_net_active", "ACTIVĂ")}</span>
+            </div>
+        </li>
+        <li>
+            <span class="status-dot"></span> 
+            <span class="log-label">${t("sec_log_auth", "AUTENTIFICARE")}</span> 
+            <div class="log-right">
+                <span class="log-status green">${t("sec_log_success", "SUCCES")}</span>
+                <span class="time">${time}</span>
+            </div>
+        </li>
+        <li>
+            <span class="status-dot warning"></span> 
+            <span class="log-label">${t("cat_account", "CONT").toUpperCase()}</span> 
+            <div class="log-right">
+                <span class="log-status orange" style="text-transform:lowercase; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">${user.email}</span>
+            </div>
+        </li>
+        <li>
+            <span class="status-dot"></span> 
+            <span class="log-label">${t("sec_log_create", "CONT CREAT")}</span> 
+            <div class="log-right">
+                <span class="time" style="font-size:10px; font-weight:700; color: var(--status-safe)">${created}</span>
+            </div>
+        </li>
+    `;
+}
+
+// --- AICI EXPLICĂM DE CE AI 80% ---
+function populateRecommendations(user, authProvider) {
+    const list = document.getElementById('recommendations-list');
+    if(!list) return;
+    list.innerHTML = '';
+    const issues = [];
+    
+    // 1. Email (+40p)
+    if(!user.emailVerified) issues.push({
+        text: t("sec_rec_email", "Verifică adresa de email"),
+        bonus: "+40%"
+    });
+
+    // 2. Poza (+10p)
+    if(!user.photoURL) issues.push({
+        text: t("sec_rec_photo", "Adaugă o poză de profil"),
+        bonus: "+10%"
+    });
+
+    // 3. Provider (+10p diferență)
+    // Dacă e logat cu parolă (providerId 'password'), îi sugerăm Google pentru punctaj maxim
+    if(authProvider === 'password') {
+        issues.push({
+            text: "Folosește Google/Apple login",
+            bonus: "+10%"
+        });
+    }
+
+    if(issues.length === 0) {
+        list.innerHTML = `<li class="alert-item"><div class="alert-head"><i class="fa-solid fa-check-circle" style="color:#2ecc71"></i> ${t("sec_rec_ok_title", "SISTEM OPTIM")}</div><div class="alert-sub" style="color:#2ecc71">Scor maxim atins (100%).</div></li>`;
+    } else {
+        issues.forEach(issue => {
+            list.innerHTML += `
+            <li class="alert-item">
+                <div class="alert-head" style="display:flex; justify-content:space-between;">
+                    <span><i class="fa-solid fa-circle-exclamation" style="color:#f1c40f"></i> ${issue.text}</span>
+                    <span style="color:#2ecc71; font-weight:800; font-size:10px;">${issue.bonus}</span>
+                </div>
+            </li>`;
+        });
+    }
+}
+
+async function detectSystemFingerprint() {
+    const list = document.getElementById('system-info-list');
+    if (!list) return;
+    let os = getOS(); 
+    const browser = navigator.userAgent.includes("Chrome") ? "Chrome" : "Safari";
+    const ip = await getPublicIP();
+
+    list.innerHTML = `
+        <li><span><i class="fa-solid fa-desktop"></i> ${t("sec_sys_os", "SISTEM")}</span><span class="badge ok">${os}</span></li>
+        <li><span><i class="fa-brands fa-chrome"></i> ${t("sec_sys_browser", "BROWSER")}</span><span class="badge ok">${browser.toUpperCase()}</span></li>
+        <li><span><i class="fa-solid fa-network-wired"></i> ${t("sec_sys_ip", "IP PUBLIC")}</span><span class="badge warning">${ip}</span></li>
+        <li><span><i class="fa-solid fa-lock"></i> ${t("sec_net_conn", "CONEXIUNE")}</span><span class="badge ok">TLS 1.3</span></li>
+    `;
+}
+
+function drawGraph(ctx, w, h, data) {
+    ctx.clearRect(0, 0, w, h);
+    const maxVal = 200; const step = w / (data.length - 1);
+    const lineColor = getThemeColor();
+
+    ctx.beginPath();
+    ctx.moveTo(0, h - (data[0] / maxVal * h));
+    for (let i = 1; i < data.length; i++) { const val = data[i] > maxVal ? maxVal : data[i]; ctx.lineTo(i * step, h - (val / maxVal * h)); }
+    ctx.strokeStyle = lineColor; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h); 
+    ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = lineColor; ctx.fill(); ctx.restore();
 }
 
 function drawCircularProgress(percent) {
@@ -316,15 +434,23 @@ function drawCircularProgress(percent) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const w = canvas.width; const h = canvas.height;
+    const activeColor = getThemeColor();
+    const trackColor = getComputedStyle(document.documentElement).getPropertyValue('--border-color').trim() || 'rgba(255,255,255,0.1)';
+    
     ctx.clearRect(0, 0, w, h);
-    ctx.beginPath(); ctx.arc(w/2, h/2, 70, 0, 2*Math.PI);
-    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 10; ctx.stroke();
-
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, BRAND_BLUE); grad.addColorStop(1, BRAND_PURPLE);
+    ctx.beginPath(); ctx.arc(w/2, h/2, 60, 0, 2*Math.PI); ctx.strokeStyle = trackColor; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
 
     const end = -0.5 * Math.PI + (2 * Math.PI * (percent / 100));
-    ctx.beginPath(); ctx.arc(w/2, h/2, 70, -0.5*Math.PI, end);
-    ctx.strokeStyle = grad; ctx.lineWidth = 10; ctx.lineCap = 'butt'; 
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(w/2, h/2, 60, -0.5*Math.PI, end); ctx.strokeStyle = activeColor; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    ctx.shadowColor = activeColor; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
 }
+
+const observer = new MutationObserver(() => {
+    drawCircularProgress(document.getElementById('security-score-display')?.innerText.replace('%','') || 0);
+    const canvas = document.getElementById('realTimeChart');
+    if(canvas && window.SecurityService) {
+         const ctx = canvas.getContext('2d');
+         drawGraph(ctx, canvas.width, canvas.height, window.SecurityService.pingHistory); 
+    }
+});
+observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

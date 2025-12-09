@@ -104,8 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
             target.style.display = 'block'; // Forțăm afișarea
             target.classList.remove('hidden');
             
-            // Încărcăm conținutul dinamic (dacă nu e deja Home încărcat)
-            // Notă: Am scos condiția "if pageId !== home" ca să se asigure că Home se încarcă corect prima dată
+            // Încărcăm conținutul dinamic
             loadModule(pageId, target);
         } else {
             console.error(`Nu am găsit view-ul cu ID: ${pageId}-view`);
@@ -148,12 +147,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Import Dinamic
     function loadModule(name, container) {
-        // Verificăm dacă e deja încărcat DOAR ca să nu descărcăm iar HTML-ul,
-        // dar tot verificăm init-ul pentru Home
+        // Verificăm dacă e deja încărcat DOAR ca să nu descărcăm iar HTML-ul
         if (container.getAttribute('data-loaded') === name) {
-            // == FIX AICI: DACĂ E HOME ȘI E DEJA ÎNCĂRCAT, PORNEȘTE FUNCȚIA ==
+            // == MODIFICARE: Verificăm și HOME și PROFILE ==
             if (name === 'home' && typeof window.initHome === 'function') {
                 window.initHome();
+            }
+            if (name === 'profile' && typeof window.initProfileView === 'function') {
+                console.log("🔄 Re-inițializare Profil (Cached)");
+                window.initProfileView();
             }
             return;
         }
@@ -188,22 +190,30 @@ document.addEventListener('DOMContentLoaded', () => {
                     const script = document.createElement('script');
                     script.src = `${pathBase}.script.js`;
                     script.async = true;
+                    // Am adăugat type="module" ca să meargă importurile Firebase
+                    script.type = "module"; 
                     
-                    // == FIX AICI: PORNIREA INIT PENTRU HOME ==
+                    // == MODIFICARE: PORNIREA INIT PENTRU HOME ȘI PROFIL ==
                     script.onload = () => {
                         if (name === 'home' && typeof window.initHome === 'function') {
-                            console.log("🚀 Pornire Init Home");
                             window.initHome();
                         }
+                        if (name === 'profile' && typeof window.initProfileView === 'function') {
+                            console.log("🚀 Inițializare Profil (Fresh Load)");
+                            window.initProfileView();
+                        }
                     };
-                    // ==========================================
-
+                    
                     document.body.appendChild(script);
                 } else {
                     // Dacă scriptul există deja, rulăm init-ul
                    if (name === 'home' && typeof window.initHome === 'function') {
-                        window.initHome();
-                    }
+                       window.initHome();
+                   }
+                   if (name === 'profile' && typeof window.initProfileView === 'function') {
+                       console.log("🚀 Inițializare Profil (Script Existent)");
+                       window.initProfileView();
+                   }
                 }
             })
             .catch(err => {
