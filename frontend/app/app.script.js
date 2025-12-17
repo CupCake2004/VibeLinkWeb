@@ -1,6 +1,101 @@
 /* frontend/app/app.script.js */
 console.log("App Logic Loaded & Ready 🚀");
 
+// ============================================================
+// 1. SOLUȚIA NUCLEARĂ: FUNCȚII GLOBALE DE NAVIGARE ÎN SETĂRI
+// ============================================================
+// Acestea sunt definite pe 'window' ca să fie accesibile din ORICE buton HTML (onclick)
+
+window.settingsPaths = {
+    'time_management': { 
+        html: '../time_management/time_management.html', 
+        script: '../time_management/time_management.script.js', 
+        style: '../time_management/time_management.style.css'
+    },
+    'daily_limit': { 
+        html: '../daily_limit/daily_limit.html', 
+        script: '../daily_limit/daily_limit.script.js', 
+        style: '../daily_limit/daily_limit.style.css'
+    }
+    // ... aici poți adăuga alte sub-module
+};
+
+window.switchTab = function(event, tabId) {
+    console.log(`🔘 GLOBAL switchTab: Încerc să deschid '${tabId}'`);
+
+    // 1. Ascundem toate tab-urile din setări
+    const allTabs = document.querySelectorAll('.tab-content');
+    if (allTabs.length === 0) return; // Poate nu suntem în setări
+    
+    allTabs.forEach(tab => tab.style.display = 'none');
+
+    // 2. Gestionăm clasa 'active' pe meniu
+    const navItems = document.querySelectorAll('.settings-nav-item');
+    navItems.forEach(item => item.classList.remove('active'));
+    
+    if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+    }
+
+    // 3. Afișăm tab-ul dorit
+    const targetTab = document.getElementById(tabId);
+    if (targetTab) {
+        targetTab.style.display = 'block';
+        console.log(`✅ Tab-ul '${tabId}' afișat.`);
+        
+        // Încercăm să încărcăm și conținutul modulului (dacă e definit în settingsPaths)
+        if (window.loadSettingsModule) {
+            window.loadSettingsModule(tabId);
+        }
+    } else {
+        console.error(`❌ EROARE CRITICĂ: Nu există <div id="${tabId}"> în HTML!`);
+    }
+};
+
+window.loadSettingsModule = function(moduleName) {
+    const config = window.settingsPaths[moduleName];
+    if (!config) return; // Nu e modul extern, e doar un tab simplu
+
+    const container = document.getElementById(moduleName);
+    if (!container) return;
+
+    // Încărcăm doar dacă e gol
+    if (container.innerHTML.trim() === "") {
+        console.log(`📥 Descarc modulul: ${moduleName}`);
+        
+        fetch(config.html)
+            .then(res => {
+                if(!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.text();
+            })
+            .then(html => {
+                container.innerHTML = html;
+                
+                // CSS
+                if(config.style && !document.querySelector(`link[href="${config.style}"]`)) {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = config.style;
+                    document.head.appendChild(link);
+                }
+                
+                // JS
+                if(config.script && !document.querySelector(`script[src="${config.script}"]`)) {
+                     const script = document.createElement('script');
+                     script.src = config.script;
+                     // script.type = "module"; // Decomentează dacă folosești importuri în sub-module
+                     document.body.appendChild(script);
+                }
+            })
+            .catch(err => console.error(`🚨 Eroare încărcare ${moduleName}:`, err));
+    }
+};
+
+
+// ============================================================
+// 2. LOGICA PRINCIPALĂ A APLICAȚIEI (DOM READY)
+// ============================================================
+
 document.addEventListener('DOMContentLoaded', () => {
 
     // 1. SELECTORI GLOBALI

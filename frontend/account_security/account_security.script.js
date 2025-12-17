@@ -1,8 +1,8 @@
 import { auth, db } from '../login/firebase-config.js';
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js"; // Am adaugat signOut
 import { doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Security Dashboard: NO FLASH & EXPLAINED SCORE 🟢");
+console.log("Security Dashboard: ORIGINAL CODE + PROFILE LOGIC ✅");
 
 // --- 0. HELPER TRADUCERI ---
 const t = (key, defaultText) => {
@@ -146,8 +146,8 @@ if (!window.SecurityService) {
 
             if (finalScore > 100) finalScore = 100;
 
-            // --- SALVARE FIREBASE ---
-            if(currentUser) {
+            // --- SALVARE FIREBASE (MODIFICAT: Pe UID specific) ---
+            if(currentUser && !currentUser.isAnonymous) {
                 const docRef = doc(db, "user_security", currentUser.uid);
                 const securityData = {
                     last_scan_score: finalScore,
@@ -164,8 +164,8 @@ if (!window.SecurityService) {
                 };
                 setDoc(docRef, securityData, { merge: true });
                 
-                // Salvăm și local ca să nu mai pâlpâie data viitoare
-                localStorage.setItem('cachedSecurityScore', finalScore);
+                // MODIFICAT: Salvăm cache specific UID-ului ca să nu se amestece datele
+                localStorage.setItem(`cachedSecurityScore_${currentUser.uid}`, finalScore);
             }
 
             // Refresh la Recomandări pentru a explica scorul
@@ -204,12 +204,44 @@ if (!window.SecurityService) {
 }
 
 // ==========================================
-// 2. INIT & FIX PÂLPÂIRE
+// 2. INIT & FIX PÂLPÂIRE (MODIFICAT PENTRU PROFIL)
 // ==========================================
 window.initAccountSecurity = function() {
     const backBtn = document.getElementById('btn-back-security');
     if (backBtn) backBtn.onclick = () => window.loadSettingsModule('edit-profile');
 
+    // --- LOGICA DE RUTARE (GUEST vs AUTH) ---
+    onAuthStateChanged(auth, (user) => {
+        const guestView = document.getElementById('guest-view');
+        const authView = document.getElementById('auth-view');
+
+        if (!user || user.isAnonymous) {
+            // CAZ: GUEST
+            if(guestView) guestView.style.display = 'block'; // Sau flex, depinde de CSS-ul tău pt centrare
+            if(authView) authView.style.display = 'none';
+
+            // Dacă există buton de login în Guest view, îl activăm
+            const loginGuestBtn = document.getElementById('btn-guest-redirect');
+            if(loginGuestBtn) {
+                loginGuestBtn.onclick = async () => {
+                    await signOut(auth);
+                    window.location.href = '../login/login.html';
+                };
+            }
+            // STOP: Nu încărcăm date pentru Guest
+            return;
+        }
+
+        // CAZ: AUTHENTICATED
+        if(guestView) guestView.style.display = 'none';
+        if(authView) authView.style.display = 'block'; // Sau flex
+
+        // Continuăm cu inițializarea dashboard-ului original
+        setupAuthDashboard(user);
+    });
+};
+
+function setupAuthDashboard(user) {
     const scanBtn = document.getElementById('btn-start-complex-scan');
     if (scanBtn) {
         scanBtn.innerHTML = t("sec_btn_start", "INIȚIERE DIAGNOSTIC");
@@ -218,9 +250,7 @@ window.initAccountSecurity = function() {
             scanBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${t("sec_state_run", "RULARE...")}`;
         }
         scanBtn.onclick = () => {
-            onAuthStateChanged(auth, (user) => {
-                if(user) window.SecurityService.startScan(user);
-            });
+            window.SecurityService.startScan(user);
         };
     }
 
@@ -229,8 +259,8 @@ window.initAccountSecurity = function() {
 
     detectSystemFingerprint();
     
-    // --- FIX PÂLPÂIRE: Încărcăm imediat din Cache ---
-    const cachedScore = localStorage.getItem('cachedSecurityScore');
+    // --- FIX PÂLPÂIRE: Încărcăm imediat din Cache SPECIFIC USERULUI ---
+    const cachedScore = localStorage.getItem(`cachedSecurityScore_${user.uid}`);
     if (cachedScore && !window.SecurityService.isScanning) {
         updateScoreUI(cachedScore);
     } else if (!window.SecurityService.isScanning) {
@@ -239,7 +269,7 @@ window.initAccountSecurity = function() {
     }
 
     // Apoi pornim datele reale (care vor suprascrie cache-ul dacă e nevoie)
-    initUserData();
+    initUserData(user);
     
     setTimeout(() => {
         if (window.SecurityService.isScanning) {
@@ -252,10 +282,10 @@ window.initAccountSecurity = function() {
             drawGraph(ctx, canvas.width, canvas.height, window.SecurityService.pingHistory);
         }
     }, 50);
-};
+}
 
 // ==========================================
-// 3. LOGICĂ UI
+// 3. LOGICĂ UI (NESTINSĂ)
 // ==========================================
 function getThemeColor() {
     return window.SecurityService.getThemeColor();
@@ -265,27 +295,24 @@ window.drawGraphExternal = drawGraph;
 window.drawCircularExternal = drawCircularProgress;
 window.updateScoreExternal = updateScoreUI;
 
-function initUserData() {
-    onAuthStateChanged(auth, (user) => {
-        if (user) {
-            const providerId = user.providerData[0]?.providerId || 'password';
-            
-            populateActivityList(user);
-            populateRecommendations(user, providerId);
-            
-            const docRef = doc(db, "user_security", user.uid);
-            getDoc(docRef).then(snap => {
-                if(!window.SecurityService.isScanning) {
-                    if(snap.exists()) {
-                        const data = snap.data();
-                        if(data.last_scan_score) {
-                            updateScoreUI(data.last_scan_score);
-                            // Actualizăm cache-ul local pentru data viitoare
-                            localStorage.setItem('cachedSecurityScore', data.last_scan_score);
-                        }
-                    }
+function initUserData(user) {
+    // Aici user este garantat autentificat (datorită logicii din initAccountSecurity)
+    const providerId = user.providerData[0]?.providerId || 'password';
+    
+    populateActivityList(user);
+    populateRecommendations(user, providerId);
+    
+    const docRef = doc(db, "user_security", user.uid);
+    getDoc(docRef).then(snap => {
+        if(!window.SecurityService.isScanning) {
+            if(snap.exists()) {
+                const data = snap.data();
+                if(data.last_scan_score) {
+                    updateScoreUI(data.last_scan_score);
+                    // Actualizăm cache-ul local specific userului
+                    localStorage.setItem(`cachedSecurityScore_${user.uid}`, data.last_scan_score);
                 }
-            });
+            }
         }
     });
 }
@@ -343,7 +370,7 @@ function populateActivityList(user) {
             <span class="status-dot warning"></span> 
             <span class="log-label">${t("cat_account", "CONT").toUpperCase()}</span> 
             <div class="log-right">
-                <span class="log-status orange" style="text-transform:lowercase; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">${user.email}</span>
+                <span class="log-status orange" style="text-transform:lowercase; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">${user.email || 'N/A'}</span>
             </div>
         </li>
         <li>

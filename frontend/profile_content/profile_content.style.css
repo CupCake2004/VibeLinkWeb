@@ -1,0 +1,203 @@
+/* ============================================================ */
+/* STILURI PROFIL - CURRENCY STYLE + SOLID BUTTON */
+/* ============================================================ */
+
+/* 1. Container Principal (Izolare) */
+.edit-profile-wrapper {
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 20px 10px;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+    color: var(--text-color-card);
+}
+
+/* 2. Header */
+.edit-profile-wrapper .profile-header-nav {
+    margin-bottom: 20px;
+    text-align: center;
+    padding: 0 10px;
+    border: none;
+}
+
+.edit-profile-wrapper .header-text h2 { 
+    font-size: 15px; font-weight: 700; 
+    color: var(--text-color-subtitle);
+    text-transform: uppercase; margin: 0;
+}
+.edit-profile-wrapper .header-text .subtitle { 
+    font-size: 13px; color: var(--text-color-subtitle); 
+    margin-top: 5px; opacity: 0.8; 
+}
+
+/* --- COVER SECTION --- */
+.edit-profile-wrapper .profile-cover-section {
+    position: relative;
+    margin-bottom: 60px;
+    text-align: center;
+}
+
+.edit-profile-wrapper .cover-photo {
+    height: 120px; width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    position: relative; overflow: hidden;
+}
+/* Gradient subtil peste cover */
+.edit-profile-wrapper .cover-photo::after {
+    content: ''; position: absolute; top:0; left:0; right:0; bottom:0;
+    background: linear-gradient(135deg, var(--nav-icon-active), transparent);
+    opacity: 0.15;
+}
+
+.edit-profile-wrapper .avatar-centered-wrapper {
+    position: absolute; bottom: -50px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center;
+    z-index: 2;
+}
+
+.edit-profile-wrapper .avatar-ring {
+    position: relative; width: 110px; height: 110px;
+    background: var(--card-bg);
+    border-radius: 50%; padding: 5px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.edit-profile-wrapper .avatar-ring img {
+    width: 100%; height: 100%;
+    border-radius: 50%; object-fit: cover; display: block;
+}
+
+.edit-profile-wrapper .avatar-edit-overlay {
+    position: absolute; top: 5px; left: 5px; right: 5px; bottom: 5px;
+    background: rgba(0,0,0,0.5);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 20px;
+    opacity: 0; cursor: pointer; transition: 0.3s;
+}
+.edit-profile-wrapper .avatar-ring:hover .avatar-edit-overlay { opacity: 1; }
+
+.edit-profile-wrapper .btn-change-photo-text {
+    background: transparent; border: none;
+    color: var(--nav-icon-active);
+    font-size: 12px; font-weight: 700;
+    margin-top: 10px; cursor: pointer; text-transform: uppercase;
+}
+
+/* --- FORMULAR (Fără Card în spate, Input-uri stil Card) --- */
+.edit-profile-wrapper .profile-form-compact {
+    background: transparent; border: none; padding: 10px 0;
+}
+
+.edit-profile-wrapper .form-group { margin-bottom: 15px; }
+
+.edit-profile-wrapper .form-group label {
+    display: block; margin-bottom: 8px;
+    font-size: 12px; font-weight: 700;
+    color: var(--text-color-subtitle);
+    text-transform: uppercase; margin-left: 5px;
+}
+
+.edit-profile-wrapper .input-container, 
+.edit-profile-wrapper .textarea-container, 
+.edit-profile-wrapper .select-container {
+    position: relative; display: flex; align-items: center;
+}
+
+.edit-profile-wrapper .input-icon {
+    position: absolute; left: 15px;
+    color: var(--text-color-subtitle); z-index: 1;
+}
+
+/* --- INPUT-URI --- */
+.edit-profile-wrapper input[type="text"], 
+.edit-profile-wrapper input[type="url"], 
+.edit-profile-wrapper textarea, 
+.edit-profile-wrapper select {
+    width: 100%;
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px;
+    padding: 12px 15px 12px 40px;
+    color: var(--text-color-card) !important;
+    font-family: inherit; font-size: 14px;
+    outline: none; transition: 0.2s;
+    backdrop-filter: blur(5px);
+}
+.edit-profile-wrapper textarea { padding-left: 15px; resize: vertical; }
+
+.edit-profile-wrapper input:focus, 
+.edit-profile-wrapper textarea:focus, 
+.edit-profile-wrapper select:focus {
+    border-color: var(--nav-icon-active) !important;
+    transform: scale(1.01);
+}
+
+.edit-profile-wrapper .char-counter { 
+    position: absolute; bottom: 10px; right: 10px; 
+    font-size: 11px; color: var(--text-color-subtitle); 
+}
+.edit-profile-wrapper .select-container select { appearance: none; cursor: pointer; }
+.edit-profile-wrapper .arrow-icon { 
+    position: absolute; right: 15px; pointer-events: none; 
+    color: var(--text-color-subtitle); font-size: 12px; 
+}
+
+/* --- TOGGLE SWITCH --- */
+.edit-profile-wrapper .toggle-group {
+    display: flex; justify-content: space-between; align-items: center;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    padding: 12px 15px; border-radius: 12px;
+    margin-top: 10px;
+}
+.edit-profile-wrapper .input-hint { font-size: 11px; color: var(--text-color-subtitle); margin: 0; font-weight: normal; text-transform: none; }
+
+.edit-profile-wrapper .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+.edit-profile-wrapper .switch input { opacity: 0; width: 0; height: 0; }
+.edit-profile-wrapper .slider {
+    position: absolute; cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: var(--border-color);
+    transition: .4s; border-radius: 34px;
+}
+.edit-profile-wrapper .slider:before {
+    position: absolute; content: "";
+    height: 16px; width: 16px;
+    left: 3px; bottom: 3px;
+    background-color: #fff; transition: .4s; border-radius: 50%;
+}
+.edit-profile-wrapper input:checked + .slider { background-color: var(--nav-icon-active); }
+.edit-profile-wrapper input:checked + .slider:before { transform: translateX(18px); }
+
+/* --- BUTON SALVARE (MODIFICAT: Full Color) --- */
+.edit-profile-wrapper .form-actions-centered { margin-top: 30px; display: flex; justify-content: center; }
+
+.edit-profile-wrapper .save-btn-wide {
+    width: 100%; max-width: 500px;
+    /* CULOARE PLINĂ (Roz/Theme) */
+    background-color: var(--nav-icon-active); 
+    color: #fff; /* Text Alb */
+    border: none;
+    padding: 14px 0; border-radius: 12px;
+    font-weight: 700; font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+.edit-profile-wrapper .save-btn-wide:hover { 
+    filter: brightness(1.1); /* Puțin mai luminos la hover */
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .edit-profile-wrapper .profile-main-container { padding: 0 10px; }
+}

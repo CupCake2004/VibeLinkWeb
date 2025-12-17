@@ -18,7 +18,9 @@
 
     <div class="time-options-list">
         
-        <div class="time-item" id="btn-open-limit" onclick="if(window.loadSettingsModule) window.loadSettingsModule('daily_limit');" style="cursor: pointer;">
+        <div class="time-item" id="btn-open-limit" 
+             onclick="if(window.switchTab) window.switchTab(event, 'daily_limit'); if(window.loadSettingsModule) window.loadSettingsModule('daily_limit');" 
+             style="cursor: pointer;">
             <div class="time-text-group">
                 <span class="time-title" data-i18n="limit_title">Limită zilnică</span>
                 <span class="time-status" data-i18n="status_off">Oprit</span>

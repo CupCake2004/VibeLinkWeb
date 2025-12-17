@@ -1,3 +1,7 @@
+/* ============================================================ */
+/* 1. ORIGINAL CSS (STILURILE TALE DE BAZĂ) */
+/* ============================================================ */
+
 :root {
     /* --- DARK MODE (Implicit) --- */
     --nav-icon-active: #B06AB3; 
@@ -47,29 +51,28 @@ html[data-theme="contrast"] .back-button:hover { color: #000; background: #FFFF0
 .header-text h2 { margin: 0; font-size: 18px; font-weight: 700; text-transform: uppercase; color: var(--text-color-card); }
 .header-text .subtitle { margin: 0; font-size: 12px; opacity: 0.8; color: var(--text-color-subtitle); }
 
-/* Panel - Am revenit la padding normal ca să nu fie înghesuit */
+/* Panel */
 .panel { 
     background-color: var(--card-bg); 
     border-radius: 16px; 
     border: 1px solid var(--border-color); 
-    padding: 20px; /* Revenit la 20px */
+    padding: 20px; 
     backdrop-filter: blur(5px); 
     display: flex; flex-direction: column; 
     box-shadow: 0 4px 20px rgba(0,0,0,0.05); 
 }
 .panel h3 { margin: 0 0 15px 0; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-color-subtitle); letter-spacing: 1px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
 
-/* Grid - MODIFICAT AICI: 1fr cu 2fr pentru a lărgi cardul din dreapta */
+/* Grid */
 .top-section { 
     display: grid; 
-    grid-template-columns: 1fr 2fr; /* Dreapta e de 2x mai mare decât stânga */
+    grid-template-columns: 1fr 2fr; 
     gap: 15px; 
 }
 .bottom-section { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 
 /* --- CERCUL DE SCOR --- */
 .status-panel { align-items: center; justify-content: center; position: relative; }
-/* Cercul rămâne mai mic (130px) ca să arate bine în spațiul nou */
 .circular-progress-container { position: relative; width: 130px; height: 130px; display: flex; align-items: center; justify-content: center; }
 .percentage { position: absolute; text-align: center; }
 .percentage .number { font-size: 2.5rem; font-weight: 800; display: block; color: var(--text-color-card); line-height: 1; }
@@ -81,7 +84,7 @@ html[data-theme="contrast"] .back-button:hover { color: #000; background: #FFFF0
 .event-list li { 
     margin-bottom: 5px; 
     display: flex; align-items: center; 
-    padding: 10px; /* Padding relaxat */
+    padding: 10px; 
     border-bottom: 1px solid var(--border-color); 
     color: var(--text-color-card); 
 }
@@ -107,17 +110,16 @@ html[data-theme="contrast"] .back-button:hover { color: #000; background: #FFFF0
     align-items: flex-end;
     gap: 2px;
     text-align: right;
-    max-width: 60%; /* Asigură că nu împinge textul din stânga */
+    max-width: 60%; 
 }
 
 .log-status { font-weight: 800; font-size: 11px; text-transform: uppercase; }
 .log-status.green { color: var(--status-safe); }
 
-/* Email-ul nu va mai ieși din card */
 .log-status.orange { 
     color: var(--status-warn); 
     text-transform: lowercase;
-    max-width: 100%; /* Se adaptează la container */
+    max-width: 100%;
     white-space: nowrap; 
     overflow: hidden; 
     text-overflow: ellipsis; 
@@ -161,3 +163,107 @@ html[data-theme="contrast"] .scan-controls button { color: #000; box-shadow: non
 .alert-sub { color: var(--text-color-subtitle); font-size: 11px; }
 
 @media (max-width: 600px) { .top-section, .bottom-section { grid-template-columns: 1fr; } }
+
+
+/* ============================================================ */
+/* 2. STILURI NOI PENTRU GUEST VIEW (Modificat conform cerinței) */
+/* ============================================================ */
+
+/* Containerul principal Guest - Centrat și limitat ca lățime */
+#guest-view {
+    max-width: 550px;
+    margin: 40px auto;
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    /* Păstrează background-ul definit în clasa .panel de mai sus */
+}
+
+/* Containerul iconiței - Fără lacăt mic */
+.lock-icon-container {
+    margin-bottom: 25px;
+    position: relative;
+}
+
+/* Iconița scut */
+.lock-icon-container .shield-bg {
+    width: 90px; 
+    height: 90px; 
+    background: rgba(231, 76, 60, 0.1); /* Roșu transparent */
+    border-radius: 50%; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    margin: 0 auto;
+}
+
+/* Titlul "Identitate Neconfirmată" */
+#guest-view h3 {
+    font-size: 20px;
+    margin-bottom: 15px;
+    border-bottom: none; /* Scoatem linia de sub titlu */
+    color: var(--text-color-card);
+}
+
+/* Paragraful de text */
+#guest-view p {
+    color: var(--text-color-subtitle);
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 90%;
+    margin-bottom: 35px;
+}
+
+/* Butonul de Redirect - Roșu specific */
+#btn-guest-redirect {
+    background: linear-gradient(135deg, var(--status-danger), #c0392b);
+    border: none;
+    box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+    color: #fff;
+    padding: 12px 40px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto; /* Să nu fie cât tot ecranul */
+}
+
+#btn-guest-redirect:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+/* Footer Text - Protocolul */
+/* ============================================================ */
+/* FIX PENTRU PROTOCOL FOOTER (Guest Screen) */
+/* ============================================================ */
+
+.protocol-footer {
+    width: 100%;                /* Ocupă toată lățimea disponibilă */
+    margin-top: 30px;           /* Spațiu deasupra */
+    font-size: 11px;
+    color: var(--text-color-subtitle); /* Folosește variabila ta de culoare */
+    opacity: 0.5;
+    
+    display: flex;              /* Activează Flexbox */
+    justify-content: center;    /* CENTREAZĂ pe orizontală */
+    align-items: center;        /* Centrează pe verticală */
+    gap: 8px;                   /* Spațiu mic între iconiță și text */
+    
+    text-align: center;         /* Siguranță suplimentară */
+}
+
+/* Dacă vrei ca iconița scutului mic să aibă o culoare specifică */
+.protocol-footer i {
+    font-size: 12px;
+    opacity: 0.8;
+}

@@ -1,0 +1,86 @@
+<div class="edit-profile-wrapper">
+    
+    <div class="profile-header-nav">
+        <div class="header-text">
+            <h2 data-i18n="link_edit_profile">Editare Profil</h2>
+            <p class="subtitle">Personalizează-ți identitatea publică.</p>
+        </div>
+    </div>
+
+    <div class="profile-main-container">
+        
+        <div class="profile-cover-section">
+            <div class="cover-photo"></div>
+            
+            <div class="avatar-centered-wrapper">
+                <div class="avatar-ring">
+                    <img src="https://placehold.co/150x150/B06AB3/FFFFFF?text=VL" id="preview-avatar" alt="Avatar">
+                    <div class="avatar-edit-overlay" onclick="triggerUpload()">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                </div>
+                <button class="btn-change-photo-text" onclick="triggerUpload()">Schimbă Poza</button>
+                <input type="file" id="file-upload-input" hidden accept="image/*">
+            </div>
+        </div>
+
+        <div class="profile-form-compact panel">
+            
+            <div class="form-group">
+                <label>Nume Afișat</label>
+                <div class="input-container">
+                    <i class="fa-regular fa-id-badge input-icon"></i>
+                    <input type="text" id="inp-name" placeholder="Numele tău">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Website</label>
+                <div class="input-container">
+                    <i class="fa-solid fa-link input-icon"></i>
+                    <input type="url" id="inp-website" placeholder="https://website-ul-tau.com">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Bio</label>
+                <div class="textarea-container">
+                    <textarea id="inp-bio" maxlength="150" rows="3" placeholder="Scrie ceva despre tine..."></textarea>
+                    <div class="char-counter"><span id="char-count">0</span> / 150</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Gen</label>
+                <div class="select-container">
+                    <i class="fa-solid fa-venus-mars input-icon"></i>
+                    <select id="inp-gender">
+                        <option value="unspectified">Prefer să nu spun</option>
+                        <option value="male">Masculin</option>
+                        <option value="female">Feminin</option>
+                        <option value="other">Altul</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down arrow-icon"></i>
+                </div>
+            </div>
+
+            <div class="form-group toggle-group">
+                <div class="toggle-text">
+                    <label style="margin:0;">Sugestii Conturi</label>
+                    <p class="input-hint">Permite sugerarea contului tău altor persoane.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="inp-suggestions">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+
+            <div class="form-actions-centered">
+                <button id="btn-save-profile" class="save-btn-wide" onclick="saveProfileChanges()">
+                    Salvare Modificări
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>

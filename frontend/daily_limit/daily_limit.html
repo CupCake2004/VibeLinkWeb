@@ -1,6 +1,9 @@
 <div class="compact-view">
     <div class="compact-header">
-        <i class="fa-solid fa-arrow-left back-button" id="btn-back-time"></i>
+        <i class="fa-solid fa-arrow-left back-button" id="btn-back-time" 
+           onclick="if(window.switchTab) window.switchTab(event, 'time_management');" 
+           style="cursor: pointer;"></i>
+           
         <div class="header-text">
             <h2 class="compact-title" data-i18n="limit_title">Limită zilnică</h2>
             <p class="compact-subtitle" data-i18n="limit_desc">Setează un timp maxim pe zi.</p>
@@ -8,5 +11,11 @@
     </div>
 
     <div id="daily-limit-list" class="compact-list">
-        </div>
+        <div class="limit-option" onclick="setDailyLimit(15)">15 minute</div>
+        <div class="limit-option" onclick="setDailyLimit(30)">30 minute</div>
+        <div class="limit-option" onclick="setDailyLimit(45)">45 minute</div>
+        <div class="limit-option" onclick="setDailyLimit(60)">1 oră</div>
+        <div class="limit-option" onclick="setDailyLimit(120)">2 ore</div>
+        <div class="limit-option" onclick="setDailyLimit(0)" style="color: #ff4444;">Dezactivat</div>
+    </div>
 </div>

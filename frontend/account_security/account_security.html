@@ -8,80 +8,100 @@
         </div>
     </div>
 
-    <section class="top-section">
-        <div class="panel status-panel">
-            <h3 data-i18n="sec_score_title">SCOR SECURITATE</h3>
-            <div class="circular-progress-container">
-                <canvas id="circularProgress" width="160" height="160"></canvas>
-                <div class="percentage">
-                    <span class="number" id="security-score-display">--%</span>
-                    <span class="label" data-i18n="sec_label_none">NEVALUAT</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="panel events-panel">
-            <h3 data-i18n="sec_log_title">JURNAL ACTIVITATE</h3>
-            <ul class="event-list" id="real-activity-list">
-                <li style="justify-content:center; color:#777; padding: 20px;">
-                    <i class="fa-solid fa-spinner fa-spin"></i> Sync...
-                </li>
-            </ul>
-        </div>
-    </section>
-
-    <section class="bottom-section">
+    <div id="guest-view" class="panel" style="display: none; flex-direction: column; align-items: center; justify-content: center; margin: 40px auto; max-width: 550px; min-height: 420px; text-align: center; border: 1px solid var(--border-color); background: var(--card-bg);">
         
-        <div class="panel active-scan">
-            <h3 data-i18n="sec_diag_title">DIAGNOSTIC SISTEM</h3>
-            <div class="scan-ui">
-                <div class="progress-label">
-                    <span id="scan-status-text" data-i18n="sec_state_standby">STANDBY</span>
-                    <span id="scan-percentage">0%</span>
-                </div>
-                <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" id="scan-progress-bar" style="width: 0%;"></div>
-                </div>
-                
-                <div class="scan-controls">
-                    <button id="btn-start-complex-scan">
-                        <i class="fa-solid fa-microchip"></i> <span data-i18n="sec_btn_start">INIȚIERE DIAGNOSTIC</span>
-                    </button>
-                </div>
-
-                <div class="scan-info-grid">
-                    <div class="info-item"><i class="fa-solid fa-wifi"></i> PING: <span class="val" id="ping-val">...</span></div>
-                    <div class="info-item"><i class="fa-solid fa-database"></i> DB: <span class="val" style="color:#2ecc71">ONLINE</span></div>
-                </div>
+        <div class="lock-icon-container" style="position: relative; margin-bottom: 30px;">
+            <div style="width: 90px; height: 90px; background: rgba(231, 76, 60, 0.1); border-radius: 50%; display:flex; align-items:center; justify-content:center; margin: 0 auto;">
+                <i class="fa-solid fa-shield-halved" style="font-size: 40px; color: var(--status-danger);"></i>
             </div>
         </div>
 
-        <div class="panel vulnerabilities">
-            <h3 data-i18n="sec_finger_title">AMPRENTĂ DIGITALĂ</h3>
-            <ul class="vuln-list" id="system-info-list">
-                <li>Loading...</li>
-            </ul>
-        </div>
+        <h3 style="border: none; font-size: 20px; color: var(--text-color-card); margin-bottom: 15px; letter-spacing: 1px; text-transform: uppercase;">IDENTITATE NECONFIRMATĂ</h3>
+        
+        <p style="color: var(--text-color-subtitle); font-size: 14px; margin-bottom: 35px; line-height: 1.6; max-width: 90%;">
+            Accesul la <b>Jurnalul de Activitate</b>, <b>Diagnosticul de Sistem</b> și <b>Criptarea Datelor</b> este restricționat pentru sesiunile anonime. 
+            <br><br>
+            Pentru a activa protocoalele de securitate și a vizualiza scorul de protecție, este necesară autentificarea unui cont valid.
+        </p>
 
-        <div class="panel real-time">
-            <h3 data-i18n="sec_net_title">LATENȚĂ REȚEA (ms)</h3>
-            <div class="chart-wrapper">
-                <canvas id="realTimeChart" width="250" height="100"></canvas>
+        <div class="scan-controls" style="width: 100%; display: flex; justify-content: center;">
+            <button id="btn-guest-redirect" style="background: linear-gradient(135deg, var(--status-danger), #c0392b); border: none; box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3); width: auto; padding: 14px 40px;">
+                <i class="fa-solid fa-fingerprint"></i> &nbsp; AUTENTIFICARE SECURIZATĂ
+            </button>
+        </div>
+        
+        <div class="protocol-footer">
+            <i class="fa-solid fa-shield-cat"></i> VibeLink Security Protocol v3.0
+        </div>
+    </div>
+
+    <div id="auth-view" style="display: none; width: 100%; flex-direction: column; gap: 15px;">
+        
+        <section class="top-section">
+            <div class="panel status-panel">
+                <h3 data-i18n="sec_score_title">SCOR SECURITATE</h3>
+                <div class="circular-progress-container">
+                    <canvas id="circularProgress" width="160" height="160"></canvas>
+                    <div class="percentage">
+                        <span class="number" id="security-score-display">--%</span>
+                        <span class="label" id="security-score-label" data-i18n="sec_label_none">NEVALUAT</span>
+                    </div>
+                </div>
             </div>
-            <div class="mini-stats">
-                <span><span data-i18n="sec_net_conn">CONEXIUNE:</span> <b id="net-status" style="color:#2ecc71" data-i18n="sec_net_active">ACTIVĂ</b></span>
-                <span><span data-i18n="sec_net_proto">PROTOCOL:</span> <b>HTTPS</b></span>
+
+            <div class="panel events-panel">
+                <h3 data-i18n="sec_log_title">JURNAL ACTIVITATE</h3>
+                <ul class="event-list" id="real-activity-list">
+                    <li style="justify-content:center; color: var(--text-color-subtitle); padding: 20px;">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Sincronizare date...
+                    </li>
+                </ul>
             </div>
-        </div>
+        </section>
 
-        <div class="panel alerts">
-            <h3 data-i18n="sec_mods_title">STARE MODULE</h3>
-            <ul class="alert-list" id="recommendations-list">
-                <li class="alert-item">
-                    <div class="alert-head"><i class="fa-solid fa-circle-notch fa-spin"></i> ...</div>
-                </li>
-            </ul>
-        </div>
+        <section class="bottom-section">
+            <div class="panel active-scan">
+                <h3 data-i18n="sec_diag_title">DIAGNOSTIC SISTEM</h3>
+                <div class="scan-ui">
+                    <div class="progress-label">
+                        <span id="scan-status-text" data-i18n="sec_state_standby">STANDBY</span>
+                        <span id="scan-percentage">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="scan-progress-bar" style="width: 0%;"></div>
+                    </div>
+                    <div class="scan-controls">
+                        <button id="btn-start-complex-scan">
+                            <span data-i18n="sec_btn_start">INIȚIERE DIAGNOSTIC</span>
+                        </button>
+                    </div>
+                    <div class="scan-info-grid">
+                        <div class="info-item"><i class="fa-solid fa-wifi"></i> PING: <span class="val" id="ping-val">...</span></div>
+                        <div class="info-item"><i class="fa-solid fa-database"></i> DB: <span class="val" style="color:var(--status-safe)">ONLINE</span></div>
+                    </div>
+                </div>
+            </div>
 
-    </section>
+            <div class="panel vulnerabilities">
+                <h3 data-i18n="sec_finger_title">AMPRENTĂ DIGITALĂ</h3>
+                <ul class="vuln-list" id="system-info-list"></ul>
+            </div>
+
+            <div class="panel real-time">
+                <h3 data-i18n="sec_net_title">LATENȚĂ REȚEA (ms)</h3>
+                <div class="chart-wrapper">
+                    <canvas id="realTimeChart" width="250" height="100"></canvas>
+                </div>
+                <div class="mini-stats">
+                    <span><span data-i18n="sec_net_conn">CONEXIUNE:</span> <b id="net-status" style="color:var(--status-safe)" data-i18n="sec_net_active">ACTIVĂ</b></span>
+                    <span><span data-i18n="sec_net_proto">PROTOCOL:</span> <b>HTTPS</b></span>
+                </div>
+            </div>
+
+            <div class="panel alerts">
+                <h3 data-i18n="sec_mods_title">STARE MODULE</h3>
+                <ul class="alert-list" id="recommendations-list"></ul>
+            </div>
+        </section>
+    </div>
 </div>

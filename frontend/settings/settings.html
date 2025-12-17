@@ -19,7 +19,11 @@
 
         <nav class="settings-nav">
             <div class="nav-group-title" data-i18n="cat_account">Account</div>
-            <a href="#" class="settings-nav-item active" onclick="switchTab(event, 'edit-profile')"><i class="fa-solid fa-user-pen"></i> <span data-i18n="link_edit_profile">Edit Profile</span></a>
+            
+            <a href="#" class="settings-nav-item active" onclick="switchTab(event, 'edit-profile'); loadContent('edit-profile');">
+                <i class="fa-solid fa-user-pen"></i> <span data-i18n="link_edit_profile">Edit Profile</span>
+            </a>
+            
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'visibility')"><i class="fa-solid fa-eye"></i> <span data-i18n="link_visibility">Profile Visibility</span></a>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'active_status'); loadContent('active_status');"><i class="fa-solid fa-circle-dot"></i> <span data-i18n="link_active_status">Active Status</span></a>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'avatar'); loadContent('avatar');"><i class="fa-regular fa-id-badge"></i> <span data-i18n="link_avatar">Avatar</span></a>
@@ -78,34 +82,16 @@
 
     <div class="settings-content">
         
-        <div id="edit-profile" class="tab-content active">
-            <h2 class="content-title" data-i18n="link_edit_profile">Edit profile</h2>
-            <div class="edit-photo-section">
-                <div class="photo-wrapper">
-                    <img src="https://placehold.co/60x60/B06AB3/FFFFFF?text=VL" class="edit-avatar">
-                    <div class="user-info">
-                        <span class="username-bold">nume.utilizator</span>
-                        <span class="fullname-light">Nume Complet</span>
-                    </div>
-                </div>
-                <button class="change-photo-btn">Change photo</button>
-            </div>
-            <div class="edit-form">
-                <div class="form-group">
-                    <label>Website</label>
-                    <div class="input-wrapper disabled">
-                        <input type="text" placeholder="Website" disabled value="Editing your links is only available on mobile">
-                    </div>
-                </div>
-                <button class="submit-btn">Submit</button>
-            </div>
-        </div>
+        <div id="edit-profile" class="tab-content active"></div>
 
+        <div id="visibility" class="tab-content" style="display:none;"></div>
         <div id="language" class="tab-content" style="display:none;"></div>
         <div id="currency" class="tab-content" style="display:none;"></div>
         <div id="time_management" class="tab-content" style="display:none;"></div>
         <div id="accessibility" class="tab-content" style="display:none;"></div>
+        
         <div id="daily_limit" class="tab-content" style="display:none;"></div>
+        
         <div id="notifications" class="tab-content" style="display:none;"></div>
         <div id="advanced_settings" class="tab-content" style="display:none;"></div>
         <div id="active_status" class="tab-content" style="display:none;"></div>
