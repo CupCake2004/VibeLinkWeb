@@ -1,29 +1,69 @@
 import { auth, db } from '../login/firebase-config.js';
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("Profile Script: CONNECTED 🔗");
+console.log("⚡ Profile Script: HYBRID SYNC (Fast Img + Data)");
 
 const DEFAULT_AVATAR = '../assets/default_avatar.png';
+let unsubscribeListener = null;
 
-window.initProfileView = function() {
-    console.log("🔄 Inițializare Date Profil...");
-    
-    // Fallback avatar
-    const avatarImg = document.getElementById('display-avatar');
-    if (avatarImg) {
-        avatarImg.onerror = function() {
-            if (this.src.indexOf('default_avatar.png') === -1) {
-                this.src = DEFAULT_AVATAR;
-                this.classList.add('is-anonymous');
+// --- PASUL 0: EXECUTARE IMEDIATĂ (CACHE) ---
+// Aici încărcăm instantaneu tot ce avem în memorie (Poză + Nume)
+(function applyCacheImmediately() {
+    try {
+        // 1. POZA
+        const cachedAvatar = localStorage.getItem('app_user_avatar');
+        const imgEl = document.getElementById('display-avatar');
+        
+        if (imgEl && cachedAvatar && !cachedAvatar.includes('default')) {
+            if (imgEl.src !== cachedAvatar) {
+                imgEl.src = cachedAvatar;
             }
+            imgEl.classList.add('loaded'); 
+            imgEl.style.display = 'block';
+        }
+
+        // 2. NUMELE (Adăugat nou ca să apară și el instant)
+        const cachedName = localStorage.getItem('app_user_name');
+        if (cachedName) {
+            const nameEl = document.getElementById('display-name');
+            if (nameEl) nameEl.innerText = cachedName;
+        }
+
+    } catch (e) {
+        console.log("Eroare la citirea cache-ului (minor).");
+    }
+})();
+
+// --- PASUL 1: PORNIRE ---
+window.initProfileView = function() {
+    console.log("🔄 Pornire Logică...");
+
+    // Fallback pentru erori de imagine
+    const realAvatarImg = document.getElementById('display-avatar');
+    if (realAvatarImg) {
+        realAvatarImg.onerror = function() {
+            this.src = DEFAULT_AVATAR;
+            this.classList.add('loaded');
+            this.style.display = 'block';
         };
     }
 
-    onAuthStateChanged(auth, async (user) => {
+    onAuthStateChanged(auth, (user) => {
         if (user) {
-            prefillDataFromAuth(user);
-            await loadProfileFromDB(user);
+            // Dacă nu avem cache deloc, punem datele din Google Auth temporar
+            if (!localStorage.getItem('app_user_avatar')) {
+                prefillDataFromAuth(user);
+            }
+            
+            // Pornim conexiunea la baza de date
+            startRealTimeListener(user);
+        } else {
+            // Nu e logat -> Default
+            if(realAvatarImg) {
+                realAvatarImg.src = DEFAULT_AVATAR;
+                realAvatarImg.style.display = 'block';
+            }
         }
     });
 
@@ -31,71 +71,98 @@ window.initProfileView = function() {
 };
 
 function prefillDataFromAuth(user) {
-    const avatarImg = document.getElementById('display-avatar');
     const nameText = document.getElementById('display-name'); 
-    const handleText = document.getElementById('display-username');
-
-    if (avatarImg) {
-        avatarImg.classList.remove('is-anonymous');
-        avatarImg.src = (user.photoURL && user.photoURL.length > 5) ? user.photoURL : DEFAULT_AVATAR;
+    // Punem numele doar dacă e gol sau "Încărcare..."
+    if (nameText && (nameText.innerText === '' || nameText.innerText.includes('Încărcare'))) {
+        nameText.innerText = user.displayName || "Utilizator";
     }
-    if (nameText) nameText.innerText = user.isAnonymous ? "Cont Anonim" : (user.displayName || "Utilizator");
-    if (handleText) handleText.innerText = user.isAnonymous ? "@anon" : ("@" + (user.displayName || "user").replace(/\s/g, '').toLowerCase());
+    
+    if (user.photoURL) {
+        updateAvatarVisuals(user.photoURL);
+    }
 }
 
-async function loadProfileFromDB(user) {
-    try {
-        const docRef = doc(db, "users", user.uid);
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-            const data = snap.data();
-            if (data.name) document.getElementById('display-name').innerText = data.name;
-            if (data.username) document.getElementById('display-username').innerText = data.username.startsWith('@') ? data.username : `@${data.username}`;
-            if (data.bio) document.getElementById('display-bio').innerText = data.bio; 
-            if (data.photoUrl) document.getElementById('display-avatar').src = data.photoUrl;
+// --- PASUL 2: BAZA DE DATE (DATELE REALE) ---
+function startRealTimeListener(user) {
+    if (unsubscribeListener) unsubscribeListener();
+
+    const docRef = doc(db, "users_profile", user.uid);
+
+    unsubscribeListener = onSnapshot(docRef, (docSnap) => {
+        if (docSnap.exists()) {
+            const data = docSnap.data();
             
-            // Stats
-            if(document.getElementById('val-connections')) document.getElementById('val-connections').innerText = data.connections_count || 0;
-            if(document.getElementById('val-friends')) document.getElementById('val-friends').innerText = data.friends_count || 0;
-            if(document.getElementById('val-vibes')) document.getElementById('val-vibes').innerText = data.vibes_count || 0;
+            // Aici actualizăm textul și poza separat
+            updateUI(data); 
+
+            // Actualizăm memoria pentru data viitoare
+            if(data.photoUrl) localStorage.setItem('app_user_avatar', data.photoUrl);
+            if(data.name) localStorage.setItem('app_user_name', data.name);
         }
-    } catch (error) { console.error("Eroare DB:", error); }
+    });
 }
 
-// --- LEGĂTURA CU SETĂRILE ---
+function updateUI(data) {
+    // --- ACTUALIZARE DATE (TEXT) ---
+    if (data.name) document.getElementById('display-name').innerText = data.name;
+    
+    const handleText = document.getElementById('display-username');
+    if (handleText) {
+        const username = data.username || ("@" + (data.name || "user").replace(/\s/g, '').toLowerCase());
+        handleText.innerText = username.startsWith('@') ? username : `@${username}`;
+    }
+
+    if (data.bio) document.getElementById('display-bio').innerText = data.bio; 
+    
+    // Statistici
+    if(document.getElementById('val-connections')) document.getElementById('val-connections').innerText = data.connections_count || 0;
+    if(document.getElementById('val-friends')) document.getElementById('val-friends').innerText = data.friends_count || 0;
+    if(document.getElementById('val-vibes')) document.getElementById('val-vibes').innerText = data.vibes_count || 0;
+
+    // --- ACTUALIZARE POZĂ ---
+    if (data.photoUrl) {
+        updateAvatarVisuals(data.photoUrl);
+    }
+}
+
+// Funcție inteligentă pentru poză (NU strică ce e deja încărcat)
+function updateAvatarVisuals(url) {
+    const imgEl = document.getElementById('display-avatar');
+    if (!imgEl) return;
+
+    let finalSrc = url;
+    // Validare
+    if (!finalSrc || finalSrc.includes('default_avatar') || finalSrc.includes('default_profile_pic')) {
+        finalSrc = DEFAULT_AVATAR;
+    }
+
+    // VERIFICARE CRITICĂ: 
+    // Dacă browserul afișează deja poza corectă (din cache sau auth), NU o reîncărcăm.
+    // Asta previne dispariția sau clipirea imaginii când se încarcă datele text.
+    if (imgEl.src !== finalSrc && !imgEl.src.includes(finalSrc)) {
+        imgEl.src = finalSrc;
+    }
+
+    // Asigurăm vizibilitatea
+    if (!imgEl.classList.contains('loaded')) {
+        imgEl.classList.add('loaded');
+    }
+    imgEl.style.display = 'block';
+}
+
 function setupButtons() {
     const editBtn = document.getElementById('btn-edit-profile');
-    
     if (editBtn) {
         editBtn.onclick = (e) => {
             e.stopPropagation();
-            console.log("🔔 Click Edit Profile -> Declanșare Setări...");
-
-            // 1. Spunem sistemului ce tab să deschidă
             sessionStorage.setItem('settings_initial_tab', 'edit-profile');
-
-            // 2. Căutăm butonul de Settings din aplicație pentru a deschide Overlay-ul
-            // Încercăm să găsim butonul din meniul More sau un buton direct
             let settingsTrigger = document.querySelector('.dropdown-item[data-page="settings"]');
-            
-            // Fallback: Dacă nu e în dropdown, poate e vizibil direct
-            if (!settingsTrigger) {
-                settingsTrigger = document.querySelector('[data-page="settings"]');
-            }
-
-            if(settingsTrigger) {
-                settingsTrigger.click(); // Asta deschide overlay-ul folosind app.script.js
-            } else {
-                console.error("Nu găsesc butonul de setări în meniu pentru a declanșa deschiderea.");
-                // Ultimul resort: dacă funcția globală există
-                if (typeof window.openSettingsOverlay === 'function') {
-                    window.openSettingsOverlay('settings');
-                }
-            }
+            if (!settingsTrigger) settingsTrigger = document.querySelector('[data-page="settings"]');
+            if(settingsTrigger) settingsTrigger.click(); 
+            else if (typeof window.openSettingsOverlay === 'function') window.openSettingsOverlay('settings');
         };
     }
 }
 
-// Inițializare
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.initProfileView);
 else window.initProfileView();

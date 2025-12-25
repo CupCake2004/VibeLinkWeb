@@ -1,3 +1,19 @@
+<script>
+    (function() {
+        const theme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode') || 'light';
+        const color = theme === 'dark' ? '#1a1a1a' : '#ffffff'; // Pune aici codurile tale exacte de culoare (var(--card-bg))
+        
+        // Creăm un stil temporar care forțează culoarea pe wrapper
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .full-page-wrapper {
+                background-color: ${color} !important;
+            }
+        `;
+        document.head.appendChild(style);
+    })();
+</script>
+
 <div id="reloader-overlay" style="display: none;">
     <div class="spinner"></div>
     <p class="reloader-text">Se actualizează...</p>

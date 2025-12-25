@@ -1,3 +1,20 @@
+<script>
+    (function() {
+        const theme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode') || 'light';
+        const bgColor = theme === 'dark' ? '#1a1a1a' : '#ffffff'; 
+        const txtColor = theme === 'dark' ? '#ffffff' : '#000000';
+        
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .edit-profile-wrapper {
+                background-color: ${bgColor} !important;
+                color: ${txtColor} !important;
+            }
+        `;
+        document.head.appendChild(style);
+    })();
+</script>
+
 <div class="edit-profile-wrapper">
     
     <div class="profile-header-nav">
@@ -14,11 +31,15 @@
             
             <div class="avatar-centered-wrapper">
                 <div class="avatar-ring">
-                    <img src="https://placehold.co/150x150/B06AB3/FFFFFF?text=VL" id="preview-avatar" alt="Avatar">
+                    <img src="../assets/default_avatar.png" class="img-static-default" alt="Default">
+
+                    <img src="" id="preview-avatar" class="img-user-real" alt="Avatar" style="display: none;">
+                    
                     <div class="avatar-edit-overlay" onclick="triggerUpload()">
                         <i class="fa-solid fa-camera"></i>
                     </div>
                 </div>
+                
                 <button class="btn-change-photo-text" onclick="triggerUpload()">Schimbă Poza</button>
                 <input type="file" id="file-upload-input" hidden accept="image/*">
             </div>
@@ -83,4 +104,7 @@
 
         </div>
     </div>
+    
+    <div id="toast-notification" class="toast">Mesaj notificări</div>
+
 </div>

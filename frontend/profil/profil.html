@@ -4,7 +4,9 @@
         
         <div class="profile-avatar-column">
             <div class="avatar-gradient-border">
-                <img id="display-avatar" src="../assets/default_avatar.png" alt="Avatar">
+                <img src="../assets/default_avatar.png" alt="Default" class="img-static-default">
+                
+                <img id="display-avatar" class="img-user-real" alt="Avatar" style="display: none;">
             </div>
         </div>
 
@@ -15,7 +17,7 @@
                 <i class="fa-solid fa-gear settings-icon"></i>
             </div>
 
-            <h3 id="display-username" class="username-subtitle">@loading...</h3>
+            <h3 id="display-username" class="username-subtitle">@...</h3>
 
             <ul class="stats-row desktop-stats">
                 <li>
@@ -34,7 +36,6 @@
 
             <div class="profile-bio-section">
                 <p id="display-bio" class="bio-text"></p> 
-                <a href="#" id="display-website" class="website-link" style="display:none"></a>
             </div>
 
         </div>

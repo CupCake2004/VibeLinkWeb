@@ -15,7 +15,7 @@
     align-items: flex-start;
 }
 
-/* Avatar */
+/* Avatar Column */
 .profile-avatar-column {
     flex: 0 0 auto;
     margin-right: 50px;
@@ -24,33 +24,61 @@
     padding-left: 0; 
 }
 
+/* Gradient Border & Wrapper */
 .avatar-gradient-border {
     width: 160px;
     height: 160px;
     border-radius: 50%;
     background: linear-gradient(45deg, var(--nav-icon-active), #4568DC);
-    display: flex; justify-content: center; align-items: center;
     position: relative;
     box-shadow: 0 6px 15px rgba(0,0,0,0.4);
     overflow: hidden;
     padding: 3px;
+    display: flex; justify-content: center; align-items: center;
+    
+    /* Culoare de siguranță în spate de tot */
+    background-color: var(--card-bg); 
 }
 
-.avatar-gradient-border img {
+/* --- LOGICA DE IMAGINI --- */
+
+/* 1. Imaginea Default (Fundal) - ZOOM */
+.img-static-default {
+    position: absolute;
+    top: 0; left: 0;
     width: 100%; height: 100%;
-    border-radius: 50%;
-    box-sizing: border-box;
     object-fit: cover;
-    border: none !important;
+    border-radius: 50%;
+    transform: scale(1.5);
+    z-index: 1; 
+    pointer-events: none;
+}
+
+/* 2. Imaginea User (Reală) */
+#display-avatar {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    z-index: 2; /* Stă în față */
     background-color: var(--card-bg);
     display: block;
-    transition: transform 0.3s ease;
+    
+    /* Tranziție fină opțională */
+    opacity: 0;
+    transition: opacity 0.1s ease-in; 
 }
 
-.avatar-gradient-border img.is-anonymous {
-    transform: scale(1.5);
-    object-position: center center;
+/* Clasa pe care o pune scriptul când e gata */
+#display-avatar.loaded {
+    opacity: 1;
 }
+.img-user-real { /* Alias pentru compatibilitate */
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    object-fit: cover; border-radius: 50%; z-index: 2;
+}
+
 
 /* Info Column */
 .profile-info-column {
@@ -61,57 +89,79 @@
     max-width: 500px;
 }
 
-/* 1. NUME REAL (Sus, Mare, Alb) */
+/* 1. NUME REAL */
 .info-header-row {
     display: flex;
     align-items: center;
-    margin-bottom: 2px; /* Spațiu foarte mic până la username */
+    margin-bottom: 2px; 
 }
 
 .real-name-title {
     font-size: 24px; 
     font-weight: 700; 
-    color: var(--text-color-card); /* Alb */
+    color: var(--text-color-card);
     margin: 0 10px 0 0;
 }
 
 .settings-icon { font-size: 20px; cursor: pointer; }
 
-/* 2. USERNAME (Dedesubt, Mic, Gri) */
+/* 2. USERNAME */
 .username-subtitle {
     font-size: 16px;
     font-weight: 500;
-    color: var(--text-color-subtitle); /* Gri */
-    margin: 0 0 15px 0; /* Spațiu până la statistici */
+    color: var(--text-color-subtitle);
+    margin: 0 0 10px 0; 
 }
 
-/* 3. Statistici */
+/* 3. STATISTICI (Redus spațiul de jos) */
 .stats-row.desktop-stats {
-    display: flex; list-style: none; padding: 0; margin: 0 0 15px 0; gap: 30px;
+    display: flex; 
+    list-style: none; 
+    padding: 0; 
+    margin: 0 0 5px 0; /* Spațiu mic (5px) sub statistici */
+    gap: 30px;
 }
 .stats-row li {
     display: flex; flex-direction: row; gap: 5px; font-size: 15px;
 }
 .stat-num { font-weight: 700; }
 
-/* 4. Bio */
+/* 4. BIO SECTION (Aici e reparația "FANTOMEI") */
 .profile-bio-section {
     font-size: 14px;
-    line-height: 8px; 
-    margin-bottom: 10px; 
+    line-height: 1.4;
+    margin-top: 0;    /* Fără spațiu sus */
+    padding-top: 0;
+    margin-bottom: 15px; 
     white-space: pre-wrap;
+    display: flex;
+    flex-direction: column;
+}
+
+/* --- REPARAȚIA CRITICĂ PENTRU ELEMENTUL INVIZIBIL --- */
+/* Dacă există vreun link sau paragraf gol în Bio, îl ascundem complet */
+.profile-bio-section *:empty {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.bio-text {
+    margin: 0 !important; /* Asigură că textul stă lipit sus */
 }
 
 .website-link {
     display: block; color: #e0f1ff; font-weight: 600; text-decoration: none; margin-top: 5px;
 }
 
-/* BUTOANELE (Poziția Sub Header) */
+
+/* BUTOANELE */
 .action-buttons-bottom {
     display: flex;
     gap: 10px;
     width: 100%;
-    max-width: 500px; /* Lungimea pe care o voiai */
+    max-width: 500px;
     margin-bottom: 40px; 
     margin-top: 10px;
 }
@@ -121,7 +171,7 @@
     background-color: rgba(255, 255, 255, 0.1);
     border: none;
     border-radius: 12px;
-    padding: 12px 0; /* Grosuțe */
+    padding: 12px 0; 
     color: var(--text-color-card);
     font-weight: 600;
     font-size: 14px;
