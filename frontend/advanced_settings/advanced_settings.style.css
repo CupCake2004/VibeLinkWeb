@@ -1,132 +1,122 @@
-/* --- STILURI PENTRU SETĂRI AVANSATE (advanced_settings.style.css) --- */
-/* Folosim prefixul #advanced pentru a fi siguri că stilurile se aplică DOAR aici */
+/* DESIGN: IDENTIC CU CURRENCY / LANGUAGE */
 
-/* Containerul principal al tab-ului */
-#advanced {
+.advanced-content-wrapper {
+    max-width: 500px; /* Fix-ul de lățime */
+    margin: 0 auto;
+    padding: 20px 10px;
     width: 100%;
-    padding-top: 10px;
 }
 
-/* Titlul și descrierea din partea de sus */
-#advanced .advanced-desc {
-    font-size: 15px;
-    color: #65676b; /* Gri Facebook */
+/* Header Section */
+.advanced-header-section {
     margin-bottom: 25px;
-    line-height: 1.5;
     text-align: center;
-    max-width: 500px;
-    margin-left: auto;
-    margin-right: auto;
+    padding: 0 10px;
 }
 
-/* Secțiunea care ține cardul */
-#advanced .adv-section {
-    width: 100%;
-    max-width: 600px; /* Nu lăsăm să fie prea lat pe ecrane mari */
-    margin: 0 auto;   /* Centrare pe mijloc */
-    animation: slideUpFade 0.4s ease-out; /* Mică animație de intrare */
+/* Titlul principal (h2) este stilizat global, dar ne asigurăm */
+.advanced-content-wrapper .content-title {
+    margin-bottom: 10px;
+    color: var(--text-main); /* Important pentru ThemeManager */
 }
 
-/* Cardul propriu-zis (Cutia albă) */
-#advanced .adv-card {
-    background-color: #fff;
-    border: 1px solid #dbdbdb;
-    border-radius: 12px;
-    overflow: hidden; /* Ca să nu iasă colțurile la hover */
-    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+.advanced-desc {
+    font-size: 13px; 
+    color: var(--text-color-subtitle, #888); /* Fallback */
+    margin-bottom: 20px;
+    line-height: 1.4;
+    opacity: 0.8;
 }
 
-/* Rândul (Fiecare opțiune: Date, Email, Parolă...) */
-#advanced .adv-row {
+/* LISTA */
+.advanced-list-wrapper {
     display: flex;
-    align-items: center; /* Centrează vertical */
+    flex-direction: column;
+    gap: 12px; /* Spațiu între carduri */
+    padding-bottom: 40px;
+}
+
+/* CARD INDIVIDUAL (Style Card, identic cu Currency) */
+.adv-item {
+    background-color: var(--card-bg); /* Fundal dinamic */
+    border-radius: 16px;
+    border: 1px solid var(--border-color, rgba(0,0,0,0.1));
     padding: 16px 20px;
+    
+    display: flex;
+    align-items: center;
+    justify-content: space-between; /* Aruncă săgeata în dreapta */
+    
     cursor: pointer;
-    text-decoration: none;
-    background-color: #fff;
-    transition: background-color 0.2s ease;
-    border-bottom: 1px solid #f0f0f0;
+    backdrop-filter: blur(5px);
+    transition: transform 0.2s ease, filter 0.2s ease;
 }
 
-/* Scoatem linia de la ultimul element ca să arate curat */
-#advanced .adv-row:last-child {
-    border-bottom: none;
+/* Hover Effect */
+.adv-item:hover {
+    filter: brightness(0.96);
+    transform: scale(1.01);
+}
+.adv-item:active {
+    transform: scale(0.98);
 }
 
-/* Efect când pui mouse-ul pe rând */
-#advanced .adv-row:hover {
-    background-color: #f5f6f7;
+/* Grupul Stânga (Icon + Text) */
+.adv-left-group {
+    display: flex;
+    align-items: center;
+    gap: 15px;
 }
 
-/* Când dai click */
-#advanced .adv-row:active {
-    background-color: #ebeced;
-}
-
-/* Containerul rotund pentru iconiță */
-/* (Culorile specifice sunt puse direct în HTML, aici facem doar forma) */
-#advanced .adv-icon-container {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%; /* Cerc perfect */
+/* Icon Container (Cercul Colorat) */
+.adv-icon-container {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 15px;
-    flex-shrink: 0; /* Nu lăsa cercul să se turtească */
+    flex-shrink: 0;
+    /* Background-ul și culoarea sunt definite inline în HTML pentru specificitate */
 }
 
-#advanced .adv-icon-container i {
+.adv-icon-container i {
     font-size: 18px;
+    /* Culoarea vine din stilul inline, nu o suprascriem global */
 }
 
-/* Zona de text (Titlu + Subtitlu) */
-#advanced .adv-info {
-    flex: 1; /* Ocupă tot spațiul liber până la săgeată */
+/* Texte */
+.adv-text-group {
     display: flex;
     flex-direction: column;
-    justify-content: center;
 }
 
-#advanced .adv-main-text {
+.adv-main-text {
     font-size: 16px;
-    font-weight: 500;
-    color: #050505;
+    font-weight: 600;
+    color: var(--text-main); /* CRUCIAL: Se schimbă alb/negru */
     margin-bottom: 2px;
 }
 
-#advanced .adv-sub-text {
+.adv-sub-text {
     font-size: 13px;
-    color: #65676b;
+    color: var(--text-main);
+    opacity: 0.6; /* Facem subtitlul puțin mai transparent, dar păstrăm nuanța */
 }
 
-/* Săgeata din dreapta (Chevron) */
-#advanced .fa-chevron-right {
+/* Săgeata din dreapta */
+.arrow-icon {
     font-size: 14px;
-    color: #bcc0c4;
+    color: var(--text-main);
+    opacity: 0.4;
 }
 
-/* --- Animație de intrare --- */
-@keyframes slideUpFade {
-    from {
-        opacity: 0;
-        transform: translateY(15px);
+/* Responsive */
+@media (max-width: 600px) {
+    .advanced-content-wrapper {
+        padding: 15px 10px;
     }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* --- Adaptare pentru mobil (Responsive) --- */
-@media (max-width: 768px) {
-    #advanced .adv-section {
-        max-width: 100%; /* Pe telefon ocupă tot */
-    }
-    
-    #advanced .adv-card {
-        border-radius: 0; /* Pe mobil, uneori e mai bine fără colțuri dacă e full width */
-        border-left: none;
-        border-right: none;
+    .adv-item {
+        padding: 14px 15px;
     }
 }

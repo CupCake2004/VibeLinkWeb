@@ -1,5 +1,5 @@
 /* ============================================================ */
-/* STILURI EDIT PROFIL - VIZUAL COMPLET (FIX GAP + VITEZĂ) */
+/* STILURI EDIT PROFIL - ACTUALIZAT PENTRU CONSISTENȚĂ */
 /* ============================================================ */
 
 /* 1. Container Principal */
@@ -58,55 +58,48 @@
     z-index: 2;
 }
 
-/* --- AVATAR RING (REPARAT: FĂRĂ SPAȚIU/GAP) --- */
+/* --- AVATAR RING --- */
 .edit-profile-wrapper .avatar-ring {
     position: relative; 
     width: 120px; height: 120px;
-    
-    /* Fundal gri pentru a evita "clipirea neagră" */
     background: #cccccc; 
-    
     border-radius: 50%; 
     border: 2px solid rgba(255, 255, 255, 0.1); 
     box-shadow: 0 4px 15px rgba(0,0,0,0.3);
     overflow: hidden; 
-    
-    /* ELIMINĂM ORICE PADDING */
     padding: 0 !important; 
 }
 
-/* Imaginea trebuie să umple TOT cercul */
 .edit-profile-wrapper .avatar-ring img {
     border-radius: 50%; 
-    object-fit: cover !important; /* Umple tot spațiul */
+    object-fit: cover !important; 
     display: block;
     position: absolute;
     top: 0; left: 0;
-    
-    /* AICI ERA PROBLEMA: Am scos 'inset' și am pus 100% */
     width: 100% !important; 
     height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
-/* 1. Default (Spate) */
+/* 1. Default (Spate) - ACTUALIZAT CU ZOOM PENTRU SIMETRIE */
 .edit-profile-wrapper .img-static-default {
     z-index: 1;
     pointer-events: none;
     background: #cccccc;
+    transform: scale(1.5); /* Același zoom ca pe pagina Profil */
 }
 
 /* 2. Real User (Față) */
 .edit-profile-wrapper .img-user-real {
     z-index: 10;
-    background-color: #cccccc; /* Anti-black flash */
+    background-color: #cccccc; 
 }
 
 /* Iconița de cameră foto */
 .edit-profile-wrapper .avatar-edit-overlay {
     position: absolute; 
-    top: 0; left: 0; width: 100%; height: 100%; /* Full size */
+    top: 0; left: 0; width: 100%; height: 100%;
     background: rgba(0,0,0,0.6);
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;

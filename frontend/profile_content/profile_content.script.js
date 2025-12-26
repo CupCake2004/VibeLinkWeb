@@ -3,14 +3,13 @@ import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-storage.js";
 
-console.log("✏️ Edit Profile: SYNC WITH PROFILE PAGE ✅");
+console.log("✏️ Edit Profile: INSTANT SYNC & AUTH FALLBACK 🚀");
 
 const DEFAULT_AVATAR_LOCAL = '../assets/default_avatar.png'; 
 let currentUser = null;
 let selectedFile = null;
 
 // --- 0. PRE-ÎNCĂRCARE DIN CACHE (INSTANT) ---
-// Asta face ca poza să apară imediat, exact ca pe Profil
 (function loadCacheInstant() {
     try {
         const imgEl = document.getElementById('preview-avatar');
@@ -18,23 +17,19 @@ let selectedFile = null;
         
         const cachedAvatar = localStorage.getItem('app_user_avatar');
         
-        // Dacă avem poză în memorie, o punem pe ecran direct
         if (cachedAvatar && !cachedAvatar.includes('default')) {
             imgEl.src = cachedAvatar;
             imgEl.style.display = 'block';
         } else {
-            // Dacă nu, o ascundem ca să se vadă cea default (Anonim)
+            // Dacă e default în cache, ascundem img tag (se vede background-ul)
             imgEl.style.display = 'none';
         }
         
-        // Pre-încărcare nume
         const cachedName = localStorage.getItem('app_user_name');
         const inpName = document.getElementById('inp-name');
         if(cachedName && inpName) inpName.value = cachedName;
 
-    } catch (e) {
-        console.log("Cache error edit:", e);
-    }
+    } catch (e) { console.log("Cache error edit:", e); }
 })();
 
 // --- 1. INITIALIZARE ---
@@ -46,26 +41,47 @@ window.initProfileEdit = function() {
     onAuthStateChanged(auth, async (user) => {
         if (user) {
             currentUser = user;
+
+            // FIX PERFORMANȚĂ: Dacă nu avem cache, luăm datele din Google INSTANT
+            if (!localStorage.getItem('app_user_avatar')) {
+                applyAuthDataImmediately(user);
+            }
+
+            // Apoi cerem datele complete din baza de date
             await loadProfileData(user);
         } else {
-            console.log("⚠️ Nu e nimeni logat.");
             loadDataToForm(null);
         }
     });
 };
 
+// --- FUNCȚIE NOUĂ: Elimină delay-ul de 2 secunde la primul login ---
+function applyAuthDataImmediately(user) {
+    const inpName = document.getElementById('inp-name');
+    if (inpName && !inpName.value) {
+        inpName.value = user.displayName || "";
+    }
+
+    const imgEl = document.getElementById('preview-avatar');
+    if (imgEl && user.photoURL) {
+        imgEl.src = user.photoURL;
+        imgEl.style.display = 'block';
+        // Salvăm în cache ca să fie pregătit pentru celălalt ecran
+        localStorage.setItem('app_user_avatar', user.photoURL);
+    }
+}
+
 // --- 2. NOTIFICARE TOAST ---
 function showToast(message, isError = false) {
     const toast = document.getElementById("toast-notification");
     if (!toast) return;
-
     toast.innerText = message;
     toast.className = "toast show"; 
     if (isError) toast.classList.add("error");
     setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 4000);
 }
 
-// --- 3. SELECTARE + PREVIEW FIȘIER ---
+// --- 3. UPLOAD LISTENERS ---
 window.triggerUpload = function() {
     document.getElementById('file-upload-input')?.click(); 
 };
@@ -78,7 +94,6 @@ function setupUploadListeners() {
         fileInput.onchange = function(event) {
             const file = event.target.files[0];
             if (file) {
-                console.log("📸 Fișier selectat:", file.name);
                 selectedFile = file;
                 const reader = new FileReader();
                 reader.onload = function(e) {
@@ -94,7 +109,7 @@ function setupUploadListeners() {
     }
 }
 
-// --- 4. ÎNCĂRCARE DATE (DOAR DACĂ SUNT NOI) ---
+// --- 4. ÎNCĂRCARE DATE FIRESTORE ---
 async function loadProfileData(user) {
     try {
         const profileRef = doc(db, "users_profile", user.uid);
@@ -103,6 +118,7 @@ async function loadProfileData(user) {
         if (snap.exists()) {
             loadDataToForm(snap.data());
         } else {
+            // Dacă nu există profil în DB, folosim Auth data ca fallback
             loadDataToForm(null);
         }
     } catch (e) { console.error("Eroare load:", e); }
@@ -111,7 +127,6 @@ async function loadProfileData(user) {
 function loadDataToForm(data) {
     const setVal = (id, val) => { const el = document.getElementById(id); if(el && !el.value) el.value = val || ''; };
 
-    // Punem datele doar daca inputurile sunt goale (ca sa nu suprascriem cache-ul)
     if (!data) {
         setVal('inp-name', currentUser.displayName || '');
     } else {
@@ -125,39 +140,32 @@ function loadDataToForm(data) {
         if(count && data.bio) count.innerText = data.bio.length;
     }
 
-    // Logică Imagine - Verificăm dacă linkul din DB e mai nou sau diferit
+    // Logică Imagine
     const imgEl = document.getElementById('preview-avatar');
     if (imgEl) {
-        if (selectedFile) return; // Dacă userul a ales deja o poză nouă, nu o schimbăm
+        if (selectedFile) return; // Nu suprascriem dacă userul a ales un fișier local
 
         let photoUrl = (data && data.photoUrl) ? data.photoUrl : (currentUser ? currentUser.photoURL : null);
         const isDefault = !photoUrl || photoUrl.includes('default_avatar') || photoUrl.includes('default_profile_pic');
 
         if (!isDefault) {
-            // Dacă imaginea e diferită de ce avem pe ecran (din cache), o actualizăm
             if (imgEl.src !== photoUrl && !imgEl.src.includes(photoUrl)) {
                 imgEl.src = photoUrl;
-                imgEl.style.display = 'block';
-                // Actualizăm și cache-ul ca să fim siguri
-                localStorage.setItem('app_user_avatar', photoUrl);
-            } else {
-                imgEl.style.display = 'block';
             }
+            imgEl.style.display = 'block';
+            // Sync Cache
+            localStorage.setItem('app_user_avatar', photoUrl);
         } else {
-            // Doar dacă nu avem nimic în cache, o ascundem
-            if(!localStorage.getItem('app_user_avatar')) {
-                imgEl.style.display = 'none';
-            }
+            // Dacă e default, ascundem img tag (pentru a vedea background-ul zoomed)
+            imgEl.style.display = 'none';
         }
     }
 }
 
-// --- 5. SALVARE COMPLETĂ (CHEIA SINCRONIZĂRII) ---
+// --- 5. SALVARE ---
 window.saveProfileChanges = async function() {
-    console.log("💾 Start Salvare...");
-    
-    if(!currentUser) { showToast("Eroare: Trebuie să fii autentificat!", true); return; }
-    if (!storage) { showToast("Eroare Config: Storage lipsă!", true); return; }
+    if(!currentUser) { showToast("Eroare: Autentificare necesară!", true); return; }
+    if (!storage) { showToast("Eroare Config!", true); return; }
 
     const btn = document.getElementById('btn-save-profile');
     btn.disabled = true;
@@ -168,27 +176,22 @@ window.saveProfileChanges = async function() {
 
         // A. UPLOAD POZĂ
         if (selectedFile) {
-            console.log("🚀 Urcăm poza...");
             const fileName = `profile_pic_${Date.now()}`; 
             const storageRef = ref(storage, `user_avatars/${currentUser.uid}/${fileName}`);
             await uploadBytes(storageRef, selectedFile);
             photoDownloadUrl = await getDownloadURL(storageRef);
-            console.log("✅ Link poză:", photoDownloadUrl);
             
-            // --- CRITIC: ACTUALIZĂM CACHE-UL INSTANT ---
-            // Asta face ca pagina de Profil să vadă poza nouă IMEDIAT
+            // UPDATE INSTANT CACHE (pentru pagina Profil)
             localStorage.setItem('app_user_avatar', photoDownloadUrl);
             
         } else {
-            // Dacă nu am schimbat poza, păstrăm ce era (sau din cache)
             photoDownloadUrl = localStorage.getItem('app_user_avatar') || currentUser.photoURL;
         }
 
         const newName = document.getElementById('inp-name').value;
-        // Actualizăm și numele în cache
         localStorage.setItem('app_user_name', newName);
 
-        // B. DATE FIRESTORE
+        // B. SAVE DB
         const dataToSave = {
             name: newName,
             website: document.getElementById('inp-website').value,
@@ -198,30 +201,16 @@ window.saveProfileChanges = async function() {
             lastUpdated: new Date().toISOString()
         };
 
-        if (photoDownloadUrl) {
-            dataToSave.photoUrl = photoDownloadUrl;
-        }
+        if (photoDownloadUrl) dataToSave.photoUrl = photoDownloadUrl;
 
-        // C. FIREBASE AUTH UPDATE
-        await updateProfile(currentUser, {
-            displayName: newName,
-            photoURL: photoDownloadUrl
-        });
+        await updateProfile(currentUser, { displayName: newName, photoURL: photoDownloadUrl });
+        await setDoc(doc(db, "users_profile", currentUser.uid), dataToSave, { merge: true });
 
-        // D. FIRESTORE UPDATE
-        const profileRef = doc(db, "users_profile", currentUser.uid);
-        await setDoc(profileRef, dataToSave, { merge: true });
-
-        // E. FINALIZARE
         selectedFile = null; 
-        console.log("✅ SALVAT DEFINITIV!");
-        showToast("Profil actualizat cu succes!");
-        
-        // Reset buton
+        showToast("Salvat cu succes!");
         setTimeout(() => { btn.innerText = "Salvare Modificări"; }, 1000);
         
     } catch (error) {
-        console.error("❌ EROARE:", error);
         showToast("Eroare: " + error.message, true);
         btn.innerText = "Reîncearcă";
     } finally {

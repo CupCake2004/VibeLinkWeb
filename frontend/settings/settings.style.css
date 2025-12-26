@@ -1,3 +1,5 @@
+/* frontend/settings/settings.style.css */
+
 /* ============================================================ */
 /* 1. VARIABILE & IMPORTURI */
 /* ============================================================ */
@@ -31,41 +33,14 @@
 }
 
 /* ============================================================ */
-/* 2. SCROLLBAR MODERN (STIL "COUNTRY & REGION") */
+/* 2. SCROLLBAR MODERN */
 /* ============================================================ */
-
-/* Pentru Firefox */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
-}
-
-/* Pentru Chrome, Edge, Safari */
-::-webkit-scrollbar { 
-    width: 6px; /* Mult mai subțire */
-    background: transparent; 
-}
-
-::-webkit-scrollbar-track { 
-    background: transparent; 
-    border: none; 
-}
-
-::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.3); /* Alb semi-transparent */
-    border-radius: 10px; /* Rotunjit complet */
-    border: 2px solid transparent; 
-    background-clip: content-box;
-}
-
-::-webkit-scrollbar-thumb:hover { 
-    background-color: rgba(255, 255, 255, 0.6); /* Mai vizibil la hover */
-}
-
-/* Ascundem săgețile pentru un look modern și curat */
-::-webkit-scrollbar-button { 
-    display: none; 
-}
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
+::-webkit-scrollbar { width: 6px; background: transparent; }
+::-webkit-scrollbar-track { background: transparent; border: none; }
+::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.3); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.6); }
+::-webkit-scrollbar-button { display: none; }
 
 
 /* ============================================================ */
@@ -81,16 +56,12 @@
     bottom: 0 !important;
     right: 0 !important;
     z-index: 9000 !important; 
-    
-    /* Gradientul de fundal */
     background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end)) fixed !important;
-    
     display: flex !important; 
     margin: 0 !important; padding: 0 !important;
     overflow: hidden !important; 
 }
 
-/* Linia verticală internă */
 .full-page-wrapper::before {
     content: ''; position: absolute; top: 0; bottom: 0; left: 340px; 
     width: 1px; background-color: rgba(255,255,255,0.3); z-index: 10; pointer-events: none; 
@@ -107,18 +78,26 @@
     background-color: transparent !important; 
     border: none !important; 
     display: flex; flex-direction: column; padding-bottom: 50px; 
-    
-    /* Padding dreapta pentru a nu se suprapune scrollbar-ul peste text */
     padding-right: 5px; 
 }
 
+/* === MODIFICARE MAJORĂ PENTRU ALINIERE === */
 .settings-title { 
-    font-size: 24px; font-weight: 700; color: #FFFFFF; 
+    /* 1. MĂRIME MAI MICĂ (era 28px, acum 24px ca să fie finuț) */
+    font-size: 24px; 
+    font-weight: 700; 
+    line-height: 1.2;
+    color: #FFFFFF; 
+    
     text-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    margin: 0; padding: 25px 20px 10px 20px; 
+    margin: 0; 
+    
+    /* 2. SPAȚIERE AJUSTATĂ */
+    /* Am pus 32px sus (în loc de 30) ca să compensăm acel "1 pixel" diferență față de logo */
+    padding: 32px 20px 20px 20px; 
 }
 
-/* Card Setări Avansate */
+/* --- Card Setări Avansate --- */
 .meta-box { 
     background-color: var(--card-bg) !important; 
     backdrop-filter: blur(10px); 
@@ -127,19 +106,41 @@
     border-radius: 12px; display: flex; align-items: center; cursor: pointer; 
     border: 1px solid var(--border-color); 
     flex-shrink: 0; 
-    color: #FFFFFF !important; 
-    transition: transform 0.2s, background-color 0.2s;
+    color: var(--text-main) !important; 
+    transition: transform 0.2s, background-color 0.2s, color 0.3s;
 }
+
 .meta-box:hover {
     background-color: var(--nav-hover-bg) !important;
     transform: translateY(-2px);
 }
 
-.meta-box i { color: var(--nav-icon-active); font-size: 20px; }
+.meta-icon-wrapper {
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px; height: 40px;
+}
+
+.meta-box i { color: var(--nav-icon-active); font-size: 24px; }
 .meta-text { margin-left: 15px; flex: 1; }
-.meta-text strong { display: block; font-size: 14px; color: #FFFFFF !important; }
-.meta-text p { font-size: 11px; color: var(--text-color-subtitle); margin: 0; }
-.meta-box .arrow { color: #FFFFFF; opacity: 0.5; margin-left: auto; }
+
+.meta-title { 
+    display: block; font-size: 15px; font-weight: 700; 
+    color: var(--text-main) !important; 
+}
+
+.meta-desc { 
+    font-size: 11px; color: var(--text-main) !important; 
+    opacity: 0.7; margin: 0; 
+}
+
+.meta-box .arrow-icon { 
+    color: var(--nav-icon-active) !important; 
+    opacity: 1 !important; 
+    margin-left: auto; font-size: 14px; 
+}
 
 
 /* ============================================================ */
@@ -153,31 +154,19 @@
 }
 
 .settings-nav-item {
-    display: flex; 
-    align-items: center; 
-    padding: 12px 20px; 
-    text-decoration: none; 
-    
-    /* 1. TEXTUL ESTE ÎNTOTDEAUNA ALB */
+    display: flex; align-items: center; padding: 12px 20px; text-decoration: none; 
     color: #FFFFFF !important; 
-    
-    font-weight: 600;
-    font-size: 15px; 
-    
-    /* 2. BACKGROUND STICLĂ DEFAULT */
+    font-weight: 600; font-size: 15px; 
     background-color: var(--card-bg) !important; 
     backdrop-filter: blur(5px);
     border: 1px solid var(--border-color) !important; 
     margin: 0 20px 8px 20px; 
     border-radius: 12px; 
-    
-    cursor: pointer; 
-    position: relative;
+    cursor: pointer; position: relative;
     transition: all 0.2s ease;
     box-shadow: 0 2px 5px rgba(0,0,0,0.05);
 }
 
-/* 3. ICONIȚELE ÎȘI PĂSTREAZĂ ÎNTOTDEAUNA CULOAREA BRANDULUI */
 .settings-nav-item i { 
     width: 24px; text-align: center; margin-right: 12px; 
     color: var(--nav-icon-active) !important; 
@@ -186,25 +175,22 @@
 
 .settings-nav-item::after {
     content: '\f054'; font-family: "Font Awesome 6 Free"; font-weight: 900;
-    position: absolute; right: 15px; font-size: 12px; opacity: 0.5; color: #FFFFFF;
+    position: absolute; right: 15px; font-size: 12px; opacity: 1; 
+    color: var(--nav-icon-active) !important; 
 }
 
-/* 4. HOVER DISCRET */
 .settings-nav-item:hover { 
     background-color: rgba(255, 255, 255, 0.2) !important; 
     transform: translateX(3px); 
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
-/* 5. STAREA ACTIVĂ */
 .settings-nav-item.active { 
     background-color: rgba(255, 255, 255, 0.25) !important; 
     border: 1px solid rgba(255, 255, 255, 0.5) !important;
     color: #FFFFFF !important;
 }
-.settings-nav-item.active i {
-    color: var(--nav-icon-active) !important;
-}
+.settings-nav-item.active i { color: var(--nav-icon-active) !important; }
 
 
 /* ============================================================ */
@@ -216,12 +202,9 @@
     padding: 25px 60px 100px 60px; 
     background-color: transparent !important; 
     color: #FFFFFF; 
-    
-    /* Padding pentru scrollbar */
     padding-right: 10px; 
 }
 
-/* Carduri Conținut */
 .edit-photo-section, .adv-card, .acc-card, .setting-card {
     background-color: var(--card-bg) !important; 
     border-radius: 16px; 
@@ -234,49 +217,36 @@
 }
 
 .acc-title, .username-bold, label, h3, h4, .content-title { 
-    color: #ffffff !important; 
-    font-weight: 700; 
+    color: #ffffff !important; font-weight: 700; 
 }
 
 .content-title {
-    color: #fff !important; 
-    margin-bottom: 20px;
+    color: #fff !important; margin-bottom: 20px;
     text-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
 .input-wrapper { 
     background-color: var(--input-bg) !important; 
-    border-radius: 10px; 
-    padding: 12px 15px; display: flex; align-items: center; 
+    border-radius: 10px; padding: 12px 15px; display: flex; align-items: center; 
     border: 1px solid rgba(255, 255, 255, 0.2); 
 }
 .input-wrapper input { 
     width: 100%; border: none; background: transparent !important; 
     font-size: 15px; color: #FFFFFF !important; outline: none; 
 }
-.input-wrapper.disabled input {
-    color: rgba(255,255,255,0.6) !important;
-}
+.input-wrapper.disabled input { color: rgba(255,255,255,0.6) !important; }
 
 .submit-btn, .change-photo-btn { 
     background-color: var(--nav-icon-active); color: #FFF; border: none; 
     padding: 10px 24px; border-radius: 25px; font-weight: 700; cursor: pointer; 
     transition: background 0.2s;
 }
-.submit-btn:hover, .change-photo-btn:hover {
-    background-color: #3b5ac4;
-}
+.submit-btn:hover, .change-photo-btn:hover { background-color: #3b5ac4; }
+.container, .container-fluid, .row, .col, .card, .list-group { background: transparent !important; }
 
-/* Resetare Bootstrap */
-.container, .container-fluid, .row, .col, .card, .list-group {
-    background: transparent !important;
-}
-
-/* ASIGURARE CĂ DARK MODE-UL SISTEMULUI NU STRICTĂ NIMIC */
 @media (prefers-color-scheme: dark) {
-    .settings-nav-item, 
-    .edit-photo-section, .adv-card, .acc-card, .setting-card,
-    h1, h2, h3, h4, h5, h6, p, span, strong, label, input {
+    .settings-nav-item, .edit-photo-section, .adv-card, .acc-card, .setting-card,
+    h1, h2, h3, h4, h5, h6, p, span, strong, label, input, .meta-title, .meta-desc {
         color: #FFFFFF !important;
     }
 }

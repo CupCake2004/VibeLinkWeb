@@ -1,38 +1,50 @@
-// advanced_settings.script.js
+console.log("--- Advanced Settings Script Loaded (Module Mode) ---");
 
-console.log("--- Advanced Settings Script Loaded ---");
-
-// Funcție care adaugă funcționalitate butoanelor
-// Aceasta se auto-execută când fișierul este încărcat
-(function initAdvancedSettings() {
+// Definim funcția globală pe care o va apela settings.script.js
+window.initAdvancedSettings = function() {
     
-    // Căutăm toate rândurile cu clasa .adv-row din interiorul containerului #advanced
-    const rows = document.querySelectorAll('#advanced .adv-row');
+    console.log("🚀 Inițializare Advanced Settings...");
 
-    console.log("Am găsit " + rows.length + " butoane în setări avansate.");
+    const items = document.querySelectorAll('.advanced-list-wrapper .adv-item');
 
-    rows.forEach(row => {
-        row.addEventListener('click', function() {
-            // Aici luăm textul din buton ca să știm pe ce am apăsat (ex: "Schimbă parolă")
-            const actionName = this.querySelector('.adv-main-text').innerText;
+    if (items.length === 0) {
+        console.warn("⚠️ Nu am găsit elementele .adv-item! HTML-ul poate nu e încărcat.");
+        return;
+    }
+
+    console.log(`Am găsit ${items.length} carduri în setări avansate.`);
+
+    items.forEach(item => {
+        // Scoatem vechile listenere (preventiv, deși la reload HTML se pierd oricum)
+        const newClone = item.cloneNode(true);
+        item.parentNode.replaceChild(newClone, item);
+
+        newClone.addEventListener('click', function() {
+            // Verificăm ID-ul acțiunii (data-action)
+            const action = this.getAttribute('data-action');
             
-            console.log("Ai apăsat pe: " + actionName);
+            console.log("Acțiune detectată: " + action);
 
-            // LOGICA PENTRU FIECARE BUTON
-            if (actionName.includes("Date și publicitate")) {
-                alert("Deschid setările de Date și Publicitate...");
-                // Aici vei putea pune codul să deschidă altă pagină sau modal
-            } 
-            else if (actionName.includes("Schimbă email")) {
-                alert("Aici vom schimba adresa de email.");
-            }
-            else if (actionName.includes("Schimbă parolă")) {
-                alert("Formular schimbare parolă...");
-            }
-            else if (actionName.includes("Verificare în doi pași")) {
-                alert("Configurare 2FA");
+            switch (action) {
+                case 'data_ads':
+                    if(typeof window.showToast === 'function') window.showToast("Se deschide Date și publicitate...");
+                    break;
+                
+                case 'change_email':
+                    if(typeof window.showToast === 'function') window.showToast("Funcție schimbare email...");
+                    break;
+
+                case 'change_password':
+                    console.log("Navigare către schimbare parolă");
+                    break;
+
+                case 'two_factor':
+                    console.log("Navigare către 2FA");
+                    break;
+
+                default:
+                    console.warn("Acțiune necunoscută:", action);
             }
         });
     });
-
-})();
+};

@@ -1,4 +1,4 @@
-// 1. IMPORTURI (Actualizate la v10.11.1 pentru consistență)
+// 1. IMPORTURI
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
@@ -15,11 +15,22 @@ const ThemeProvider = {
         SCREEN_READER: 'screenReader' 
     },
 
+    // Lista containerelor (Module Importate)
+    MODULE_CONTAINERS: [
+        'country_region', 'edit-profile', 'account_security', 'explicit_content', 
+        'daily_limit', 'language', 'currency', 'preferred_emotions',
+        'time_management', 'notifications', 'accessibility', 'active_status',
+        'avatar', 'saved_content', 'advanced_settings', 'privacy_policy',
+        'terms_conditions', 'app_permissions', 'safety_center', 'blocked_users',
+        'download_data', 'about_app', 'share_app', 'app_updates',
+        'report_issue', 'help', 'faq', 'activity_log', 'add_account',
+        'sign_out', 'delete_account'
+    ],
+
     currentUser: null,
-    // Datele se salvează în colecția 'user_accessibility' -> documentul {uid}
     COLLECTION: 'user_accessibility',
 
-    // Culori pentru Contrast Dinamic
+    // --- CULORILE TALE ORIGINALE ---
     colorsLightStart: { start: [69, 104, 220], end: [176, 106, 179], cardAlpha: 0.4, icon: [69, 104, 220] },
     colorsLightTarget: { start: [25, 118, 210], end: [123, 31, 162], cardAlpha: 0.95, icon: [148, 0, 211] },
     colorsDarkStart:  { start: [26, 26, 46], end: [44, 62, 80], card: [44, 62, 80], icon: [224, 195, 252] },
@@ -27,72 +38,136 @@ const ThemeProvider = {
 
     init: function() {
         try {
-            // 1. Încărcăm imediat din Local Storage (pentru viteză)
+            this.injectSmartStyles(); // Aici reparăm vizual cardurile și săgețile
             this.loadAllLocal();
-
-            // 2. Ascultăm Login-ul pentru a descărca setările din Cloud
+            
             if (auth) {
                 onAuthStateChanged(auth, async (user) => {
                     if (user) {
                         this.currentUser = user;
-                        console.log(`♿ ThemeManager: User ${user.uid} logat. Syncing...`);
                         await this.syncFromCloud();
                     } else {
                         this.currentUser = null;
-                        console.log("♿ ThemeManager: Niciun user logat (folosim setările locale sau default).");
                     }
                 });
             }
-
             console.log("Theme Manager Initialized ✅");
         } catch (e) {
             console.error("Theme Manager Init Error:", e);
         }
     },
 
-    // --- LOGICĂ FIREBASE ---
-    
-    saveSettingToCloud: async function(key, value) {
-        // Nu salvăm dacă nu e nimeni logat
-        if (!this.currentUser || !db) return;
+    // --- FUNCȚIE CRITICĂ: Injectează stilurile lipsă ---
+    injectSmartStyles: function() {
+        if (document.getElementById('accessibility-smart-style')) return;
 
+        // 1. SELECTORI TEXT (Alb/Negru)
+        const textSelectors = `
+            body, p, h1, h2, h3, h4, h5, h6, 
+            span, div, li, label, td, strong, b, em, small,
+            input, textarea, select, button, a,
+            .meta-title, .meta-desc, .settings-title,
+            .modal-content, .popup-text
+        `;
+
+        // 2. SELECTORI ICONIȚE & SĂGEȚI (Culoare Brand)
+        const iconSelectors = `
+            i, .fas, .far, .fab, .fa, svg, .icon, 
+            .arrow-icon, .fa-chevron-right, 
+            .meta-icon-wrapper i,
+            .settings-nav-item i,
+            .check-icon
+        `;
+
+        const style = document.createElement('style');
+        style.id = 'accessibility-smart-style';
+        style.innerHTML = `
+            /* ========================================= */
+            /* 1. REPARAT CARDURI MENIU (Să arate a carduri) */
+            /* ========================================= */
+            .settings-nav-item {
+                background-color: rgba(255, 255, 255, 0.15) !important; /* Fundal vizibil */
+                border: 1px solid rgba(255, 255, 255, 0.3) !important;  /* Bordură vizibilă */
+                border-radius: 12px !important;
+                backdrop-filter: blur(10px) !important;
+                margin-bottom: 8px !important;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.05) !important;
+            }
+
+            /* ========================================= */
+            /* 2. REPARAT SĂGEȚILE (Culoare Brand) */
+            /* ========================================= */
+            .settings-nav-item::after {
+                /* Forțăm culoarea variabilei de iconițe */
+                color: var(--nav-icon-active) !important; 
+                opacity: 1 !important; /* Să fie complet vizibile */
+            }
+            .meta-box .arrow-icon {
+                color: var(--nav-icon-active) !important;
+                opacity: 1 !important;
+            }
+
+            /* ========================================= */
+            /* 3. LOGICA TEXT vs ICONIȚE */
+            /* ========================================= */
+            
+            /* TEXT -> Alb/Negru */
+            ${textSelectors} {
+                color: var(--text-main);
+                transition: color 0.3s ease;
+            }
+
+            /* MODULE -> Text Forțat Alb/Negru */
+            ${this.MODULE_CONTAINERS.map(id => `#${id} :not(i):not(.icon)`).join(',\n')} {
+                color: var(--text-main) !important;
+            }
+
+            /* ICONIȚE -> Culoare Brand (Mov/Albastru) */
+            ${iconSelectors} {
+                color: var(--nav-icon-active) !important;
+                fill: var(--nav-icon-active) !important;
+            }
+
+            /* PLACEHOLDERS */
+            ::placeholder, input::placeholder {
+                color: var(--text-main) !important;
+                opacity: 0.6;
+            }
+            
+            /* Input Focus */
+            input:focus, textarea:focus, select:focus {
+                border-color: var(--nav-icon-active) !important;
+                color: var(--text-main) !important;
+            }
+        `;
+        document.head.appendChild(style);
+        console.log("🎨 Smart Styles Injected: Cards Fixed & Arrows Colored");
+    },
+
+    // --- LOGICĂ FIREBASE ---
+    saveSettingToCloud: async function(key, value) {
+        if (!this.currentUser || !db) return;
         try {
             const docRef = doc(db, this.COLLECTION, this.currentUser.uid);
-            await setDoc(docRef, {
-                [key]: value,
-                last_updated: new Date()
-            }, { merge: true });
-            console.log(`☁️ Salvat în ${this.COLLECTION}: ${key} = ${value}`);
-        } catch (e) {
-            console.error("Eroare salvare accesibilitate:", e);
-        }
+            await setDoc(docRef, { [key]: value, last_updated: new Date() }, { merge: true });
+        } catch (e) { console.error("Eroare salvare:", e); }
     },
 
     syncFromCloud: async function() {
         if (!this.currentUser || !db) return;
-
         try {
             const docRef = doc(db, this.COLLECTION, this.currentUser.uid);
             const docSnap = await getDoc(docRef);
-
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                console.log("📥 Accesibilitate descărcată:", data);
-
-                // Aplicăm setările, dar punem 'false' la saveToCloud ca să nu intrăm în buclă infinită
                 if (data.themeMode) this.setThemeMode(data.themeMode, false);
                 if (data.contrastLevel) this.setContrast(data.contrastLevel, false);
                 if (data.fontSizeLevel) this.setFontSize(data.fontSizeLevel, false);
                 if (data.reduceMotion !== undefined) this.setReduceMotion(data.reduceMotion, false);
                 if (data.highlightActions !== undefined) this.setHighlightActions(data.highlightActions, false);
                 if (data.screenReader !== undefined) this.setScreenReader(data.screenReader, false);
-            } else {
-                console.log("ℹ️ User nou (fără setări salvate). Păstrăm setările curente.");
-                // Opțional: Putem salva setările curente în Cloud pentru prima dată
             }
-        } catch (e) {
-            console.error("Eroare sync accesibilitate:", e);
-        }
+        } catch (e) { console.error("Eroare sync:", e); }
     },
 
     // --- HELPER LOCAL ---
@@ -106,14 +181,13 @@ const ThemeProvider = {
 
     lerp: function(start, end, t) { return start + (end - start) * t; },
 
-    // --- SETĂRI (GETTERS & SETTERS) ---
+    // --- SETĂRI ---
 
     // 1. THEME
     loadTheme: function() {
         const savedTheme = localStorage.getItem(this.KEYS.THEME);
         if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
         else document.documentElement.removeAttribute('data-theme');
-        // Re-calculăm contrastul când se schimbă tema
         this.loadContrast(); 
     },
     setThemeMode: function(mode, saveToCloud = true) {
@@ -125,13 +199,12 @@ const ThemeProvider = {
             localStorage.setItem(this.KEYS.THEME, 'light');
         }
         
-        // Actualizăm iconița dacă suntem pe o pagină cu toggle button
         const themeIcon = document.getElementById('theme-toggle-icon');
         if (themeIcon) {
             themeIcon.className = mode === 'dark' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
         }
 
-        this.loadContrast();
+        this.loadContrast(); 
         if (saveToCloud) this.saveSettingToCloud('themeMode', mode);
     },
     toggleTheme: function(forceDark) {
@@ -145,7 +218,7 @@ const ThemeProvider = {
         this.setThemeMode(isDark ? 'dark' : 'light');
     },
 
-    // 2. CONTRAST
+    // 2. CONTRAST (Definește --text-main și --nav-icon-active)
     loadContrast: function() {
         const val = localStorage.getItem(this.KEYS.CONTRAST) || '0';
         this.applyContrast(val);
@@ -167,7 +240,6 @@ const ThemeProvider = {
         const r1 = this.lerp(startSet.start[0], targetSet.start[0], t);
         const g1 = this.lerp(startSet.start[1], targetSet.start[1], t);
         const b1 = this.lerp(startSet.start[2], targetSet.start[2], t);
-
         const r2 = this.lerp(startSet.end[0], targetSet.end[0], t);
         const g2 = this.lerp(startSet.end[1], targetSet.end[1], t);
         const b2 = this.lerp(startSet.end[2], targetSet.end[2], t);
@@ -183,6 +255,7 @@ const ThemeProvider = {
             cardColorString = `rgba(255, 255, 255, ${alpha})`;
         }
 
+        // CALCUL CULOARE ICONIȚE
         const ri = this.lerp(startSet.icon[0], targetSet.icon[0], t);
         const gi = this.lerp(startSet.icon[1], targetSet.icon[1], t);
         const bi = this.lerp(startSet.icon[2], targetSet.icon[2], t);
@@ -191,75 +264,34 @@ const ThemeProvider = {
         root.setProperty('--bg-gradient-start', `rgb(${r1}, ${g1}, ${b1})`);
         root.setProperty('--bg-gradient-end', `rgb(${r2}, ${g2}, ${b2})`);
         root.setProperty('--card-bg', cardColorString);
+        
+        // Variabila pentru ICONIȚE
         root.setProperty('--nav-icon-active', `rgb(${ri}, ${gi}, ${bi})`); 
+        
+        // Variabila pentru TEXT
+        root.setProperty('--text-main', isDark ? '#ffffff' : '#000000');
     },
 
-    // 3. FONT SIZE
-    loadFontSize: function() { 
-        const val = localStorage.getItem(this.KEYS.FONT_SIZE) || '0'; 
-        this.applyFontSize(val); 
-    },
-    setFontSize: function(value, saveToCloud = true) { 
-        localStorage.setItem(this.KEYS.FONT_SIZE, value); 
-        this.applyFontSize(value); 
-        if (saveToCloud) this.saveSettingToCloud('fontSizeLevel', value);
-    },
+    // 3. FONT SIZE, MOTION, HIGHLIGHT, READER
+    loadFontSize: function() { const val = localStorage.getItem(this.KEYS.FONT_SIZE) || '0'; this.applyFontSize(val); },
+    setFontSize: function(value, saveToCloud = true) { localStorage.setItem(this.KEYS.FONT_SIZE, value); this.applyFontSize(value); if (saveToCloud) this.saveSettingToCloud('fontSizeLevel', value); },
     applyFontSize: function(value) {
-        let intVal = parseInt(value);
-        if (isNaN(intVal)) intVal = 0;
+        let intVal = parseInt(value); if (isNaN(intVal)) intVal = 0;
         const zoomFactor = 1 + (intVal * 0.0015);
-        let padding = 22 - (intVal * 0.1);
-        if (padding < 10) padding = 10;
-
+        let padding = 22 - (intVal * 0.1); if (padding < 10) padding = 10;
         const root = document.documentElement.style;
         root.setProperty('--app-zoom', zoomFactor);
         root.setProperty('--dynamic-card-padding', `${padding}px`);
-        // Nota: zoom pe body poate afecta layout-ul fix, dar e ok pentru accesibilitate simplă
         document.body.style.zoom = zoomFactor;
     },
-
-    // 4. MOTION
-    loadMotion: function() { 
-        const isReduce = localStorage.getItem(this.KEYS.REDUCE_MOTION) === 'true'; 
-        this.applyMotion(isReduce); 
-    },
-    setReduceMotion: function(isReduce, saveToCloud = true) { 
-        localStorage.setItem(this.KEYS.REDUCE_MOTION, isReduce); 
-        this.applyMotion(isReduce); 
-        if (saveToCloud) this.saveSettingToCloud('reduceMotion', isReduce);
-    },
-    applyMotion: function(disable) {
-        if (disable) document.body.classList.add('reduce-motion');
-        else document.body.classList.remove('reduce-motion');
-    },
-
-    // 5. HIGHLIGHT
-    loadHighlight: function() { 
-        const isHighlight = localStorage.getItem(this.KEYS.HIGHLIGHT) === 'true'; 
-        this.applyHighlight(isHighlight); 
-    },
-    setHighlightActions: function(isActive, saveToCloud = true) { 
-        localStorage.setItem(this.KEYS.HIGHLIGHT, isActive); 
-        this.applyHighlight(isActive); 
-        if (saveToCloud) this.saveSettingToCloud('highlightActions', isActive);
-    },
-    applyHighlight: function(active) {
-        if (active) document.body.classList.add('highlight-mode');
-        else document.body.classList.remove('highlight-mode');
-    },
-
-    // 6. SCREEN READER
-    setScreenReader: function(isActive, saveToCloud = true) {
-        localStorage.setItem(this.KEYS.SCREEN_READER, isActive);
-        if (saveToCloud) this.saveSettingToCloud('screenReader', isActive);
-    }
+    loadMotion: function() { const isReduce = localStorage.getItem(this.KEYS.REDUCE_MOTION) === 'true'; this.applyMotion(isReduce); },
+    setReduceMotion: function(isReduce, saveToCloud = true) { localStorage.setItem(this.KEYS.REDUCE_MOTION, isReduce); this.applyMotion(isReduce); if (saveToCloud) this.saveSettingToCloud('reduceMotion', isReduce); },
+    applyMotion: function(disable) { if (disable) document.body.classList.add('reduce-motion'); else document.body.classList.remove('reduce-motion'); },
+    loadHighlight: function() { const isHighlight = localStorage.getItem(this.KEYS.HIGHLIGHT) === 'true'; this.applyHighlight(isHighlight); },
+    setHighlightActions: function(isActive, saveToCloud = true) { localStorage.setItem(this.KEYS.HIGHLIGHT, isActive); this.applyHighlight(isActive); if (saveToCloud) this.saveSettingToCloud('highlightActions', isActive); },
+    applyHighlight: function(active) { if (active) document.body.classList.add('highlight-mode'); else document.body.classList.remove('highlight-mode'); },
+    setScreenReader: function(isActive, saveToCloud = true) { localStorage.setItem(this.KEYS.SCREEN_READER, isActive); if (saveToCloud) this.saveSettingToCloud('screenReader', isActive); }
 };
 
-// Pornire automată
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => ThemeProvider.init());
-} else {
-    ThemeProvider.init();
-}
-
+if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => ThemeProvider.init()); } else { ThemeProvider.init(); }
 window.ThemeProvider = ThemeProvider;

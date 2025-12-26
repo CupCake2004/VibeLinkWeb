@@ -35,21 +35,19 @@
     overflow: hidden;
     padding: 3px;
     display: flex; justify-content: center; align-items: center;
-    
-    /* Culoare de siguranță în spate de tot */
     background-color: var(--card-bg); 
 }
 
 /* --- LOGICA DE IMAGINI --- */
 
-/* 1. Imaginea Default (Fundal) - ZOOM */
+/* 1. Imaginea Default (Fundal) */
 .img-static-default {
     position: absolute;
     top: 0; left: 0;
     width: 100%; height: 100%;
     object-fit: cover;
     border-radius: 50%;
-    transform: scale(1.5);
+    transform: scale(1.5); /* Zoom pe fundal */
     z-index: 1; 
     pointer-events: none;
 }
@@ -61,20 +59,25 @@
     width: 100%; height: 100%;
     object-fit: cover;
     border-radius: 50%;
-    z-index: 2; /* Stă în față */
+    z-index: 2; 
     background-color: var(--card-bg);
     display: block;
-    
-    /* Tranziție fină opțională */
     opacity: 0;
     transition: opacity 0.1s ease-in; 
 }
 
-/* Clasa pe care o pune scriptul când e gata */
+/* Când imaginea e încărcată */
 #display-avatar.loaded {
     opacity: 1;
 }
-.img-user-real { /* Alias pentru compatibilitate */
+
+/* === REPARAȚIE NOUĂ: Zoom pentru poza default === */
+/* Când JS detectează că e poza default, adaugă această clasă */
+#display-avatar.default-zoom {
+    transform: scale(1.5);
+}
+
+.img-user-real { /* Alias */
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     object-fit: cover; border-radius: 50%; z-index: 2;
 }
@@ -89,102 +92,46 @@
     max-width: 500px;
 }
 
-/* 1. NUME REAL */
 .info-header-row {
-    display: flex;
-    align-items: center;
-    margin-bottom: 2px; 
+    display: flex; align-items: center; margin-bottom: 2px; 
 }
 
 .real-name-title {
-    font-size: 24px; 
-    font-weight: 700; 
-    color: var(--text-color-card);
-    margin: 0 10px 0 0;
+    font-size: 24px; font-weight: 700; color: var(--text-color-card); margin: 0 10px 0 0;
 }
 
 .settings-icon { font-size: 20px; cursor: pointer; }
 
-/* 2. USERNAME */
 .username-subtitle {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--text-color-subtitle);
-    margin: 0 0 10px 0; 
+    font-size: 16px; font-weight: 500; color: var(--text-color-subtitle); margin: 0 0 10px 0; 
 }
 
-/* 3. STATISTICI (Redus spațiul de jos) */
 .stats-row.desktop-stats {
-    display: flex; 
-    list-style: none; 
-    padding: 0; 
-    margin: 0 0 5px 0; /* Spațiu mic (5px) sub statistici */
-    gap: 30px;
+    display: flex; list-style: none; padding: 0; margin: 0 0 5px 0; gap: 30px;
 }
-.stats-row li {
-    display: flex; flex-direction: row; gap: 5px; font-size: 15px;
-}
+.stats-row li { display: flex; flex-direction: row; gap: 5px; font-size: 15px; }
 .stat-num { font-weight: 700; }
 
-/* 4. BIO SECTION (Aici e reparația "FANTOMEI") */
 .profile-bio-section {
-    font-size: 14px;
-    line-height: 1.4;
-    margin-top: 0;    /* Fără spațiu sus */
-    padding-top: 0;
-    margin-bottom: 15px; 
-    white-space: pre-wrap;
-    display: flex;
-    flex-direction: column;
+    font-size: 14px; line-height: 1.4; margin-top: 0; padding-top: 0; margin-bottom: 15px; 
+    white-space: pre-wrap; display: flex; flex-direction: column;
 }
+.profile-bio-section *:empty { display: none !important; height: 0 !important; margin: 0 !important; padding: 0 !important; }
+.bio-text { margin: 0 !important; }
+.website-link { display: block; color: #e0f1ff; font-weight: 600; text-decoration: none; margin-top: 5px; }
 
-/* --- REPARAȚIA CRITICĂ PENTRU ELEMENTUL INVIZIBIL --- */
-/* Dacă există vreun link sau paragraf gol în Bio, îl ascundem complet */
-.profile-bio-section *:empty {
-    display: none !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.bio-text {
-    margin: 0 !important; /* Asigură că textul stă lipit sus */
-}
-
-.website-link {
-    display: block; color: #e0f1ff; font-weight: 600; text-decoration: none; margin-top: 5px;
-}
-
-
-/* BUTOANELE */
 .action-buttons-bottom {
-    display: flex;
-    gap: 10px;
-    width: 100%;
-    max-width: 500px;
-    margin-bottom: 40px; 
-    margin-top: 10px;
+    display: flex; gap: 10px; width: 100%; max-width: 500px; margin-bottom: 40px; margin-top: 10px;
 }
 
 .action-btn {
-    flex: 1; 
-    background-color: rgba(255, 255, 255, 0.1);
-    border: none;
-    border-radius: 12px;
-    padding: 12px 0; 
-    color: var(--text-color-card);
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    text-align: center;
-    transition: 0.2s;
+    flex: 1; background-color: rgba(255, 255, 255, 0.1); border: none; border-radius: 12px; padding: 12px 0; 
+    color: var(--text-color-card); font-weight: 600; font-size: 14px; cursor: pointer; text-align: center; transition: 0.2s;
 }
 .action-btn:hover { background-color: rgba(255, 255, 255, 0.2); }
 
-/* Highlights, Tabs, Grid - Neschimbate */
-.highlights-section {
-    display: flex; gap: 40px; margin-bottom: 40px; padding-left: 20px; overflow-x: auto;
-}
+/* Highlights, Tabs, Grid */
+.highlights-section { display: flex; gap: 40px; margin-bottom: 40px; padding-left: 20px; overflow-x: auto; }
 .highlight-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 .highlight-circle {
     width: 70px; height: 70px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
@@ -192,9 +139,7 @@
     margin-bottom: 10px; font-size: 24px; color: var(--text-color-card);
 }
 .highlight-item p { font-size: 12px; font-weight: 600; margin: 0; }
-.profile-tabs {
-    display: flex; justify-content: center; border-top: 1px solid rgba(255,255,255,0.2); gap: 60px; margin-bottom: 20px;
-}
+.profile-tabs { display: flex; justify-content: center; border-top: 1px solid rgba(255,255,255,0.2); gap: 60px; margin-bottom: 20px; }
 .tab-item {
     padding: 15px 0; font-size: 12px; font-weight: 600; letter-spacing: 1px; cursor: pointer; color: var(--text-color-subtitle); display: flex; align-items: center; gap: 6px; border-top: 1px solid transparent; margin-top: -1px;
 }

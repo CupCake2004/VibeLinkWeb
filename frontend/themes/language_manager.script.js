@@ -13,9 +13,35 @@ const LanguageProvider = {
             "search_curr_placeholder": "Search currency...",
             "search_country_placeholder": "Search country...",
 
+            "saved_title": "Saved Items",
+            "tab_media": "Media",
+            "tab_links": "Links",
+            "tab_stickers": "Stickers",
+            "loading_text": "Loading...",
+            "empty_saved_list": "Nothing saved here yet.",
+            "error_auth_required": "You must be logged in to view saved items.",
+            "error_load_data": "Error loading data.",
+            "confirm_delete": "Are you sure you want to delete this item?",
+            "toast_delete_success": "Item deleted successfully!",
+            "empty_media": "No photos or videos saved yet.",
+            "empty_links": "No links saved yet.",
+            "empty_stickers": "No stickers saved yet.",
+
             // --- SECURITATE CONT (Module Noi) ---
             "security_title": "Security Center",
             "sec_subtitle": "Active Monitoring & Protection",
+
+            "saved_page_title": "Saved Items",
+            "saved_tab_media": "Media",
+            "saved_tab_links": "Links",
+            "saved_tab_stickers": "Stickers",
+            "saved_status_loading": "Initializing...",
+            "saved_btn_dev_generate": "Generate Test Data (Dev)",
+    
+            "saved_empty_media": "No Media items saved.",
+            "saved_empty_links": "No Links saved.",
+            "saved_empty_stickers": "No Stickers saved.",
+            "saved_auth_required": "Authentication required.",
             
             // Titluri Panouri
             "sec_score_title": "SECURITY SCORE",
@@ -110,6 +136,22 @@ const LanguageProvider = {
             // Zile scurte
             "day_mo": "M", "day_tu": "T", "day_we": "W", "day_th": "T", "day_fr": "F", "day_sa": "S", "day_su": "S",
 
+            // --- ADVANCED SETTINGS (NEW) ---
+            "adv_page_title": "Advanced Settings",
+            "adv_page_desc": "Manage your VibeLink account security, data, and connections.",
+            
+            "adv_data_title": "Data & Advertising",
+            "adv_data_desc": "Manage shared data",
+            
+            "adv_email_title": "Change Email",
+            "adv_email_desc": "Update contact address",
+            
+            "adv_pass_title": "Change Password",
+            "adv_pass_desc": "Secure your account",
+            
+            "adv_2fa_title": "Two-Factor Authentication",
+            "adv_2fa_desc": "Enhanced security",
+
             // Țară & Regiune
             "country_title": "Country & Region", "country_desc": "Select your preferred region for localized content.", "country_search_hint": "Search country...",
 
@@ -155,6 +197,20 @@ const LanguageProvider = {
             "search_lang_placeholder": "Caută limbă...",
             "search_curr_placeholder": "Caută monedă...",
             "search_country_placeholder": "Caută țară...",
+            "saved_title": "Elemente Salvate",
+
+            "tab_media": "Media",
+            "tab_links": "Link-uri",
+            "tab_stickers": "Stickere",
+            "loading_text": "Se încarcă...",
+            "empty_saved_list": "Nu ai nimic salvat aici momentan.",
+            "error_auth_required": "Trebuie să fii logat pentru a vedea elementele salvate.",
+            "error_load_data": "Eroare la încărcarea datelor.",
+            "confirm_delete": "Sigur vrei să ștergi acest element?",
+            "toast_delete_success": "Elementul a fost șters!",
+            "empty_media": "Nu ai nicio fotografie sau video salvat.",
+            "empty_links": "Nu ai niciun link salvat.",
+            "empty_stickers": "Nu ai niciun sticker salvat.",
 
             "settings_title": "Setări",
             "btn_logout": "Deconectare",
@@ -165,6 +221,19 @@ const LanguageProvider = {
             // --- SECURITATE CONT (COMPLET) ---
             "security_title": "Centru de Securitate",
             "sec_subtitle": "Monitorizare Activă & Protecție",
+            
+            "saved_page_title": "Elemente Salvate",
+            "saved_tab_media": "Media",
+            "saved_tab_links": "Link-uri",
+            "saved_tab_stickers": "Stickere",
+            "saved_status_loading": "Se inițializează...",
+            "saved_btn_dev_generate": "Generare Date Test (Dev)",
+    
+            "saved_empty_media": "Nu ai niciun element Media salvat.",
+            "saved_empty_links": "Nu ai niciun Link salvat.",
+            "saved_empty_stickers": "Nu ai niciun Sticker salvat.",
+            "saved_auth_required": "Trebuie să fii autentificat.",
+
             
             // Titluri Panouri
             "sec_score_title": "SCOR SECURITATE",
@@ -258,6 +327,22 @@ const LanguageProvider = {
             
             // Zile scurte
             "day_mo": "L", "day_tu": "M", "day_we": "M", "day_th": "J", "day_fr": "V", "day_sa": "S", "day_su": "D",
+
+            // --- SETĂRI AVANSATE (NOU) ---
+            "adv_page_title": "Setări avansate",
+            "adv_page_desc": "Gestionează securitatea, datele și conexiunile contului tău VibeLink.",
+            
+            "adv_data_title": "Date și publicitate",
+            "adv_data_desc": "Gestionează datele partajate",
+            
+            "adv_email_title": "Schimbă email",
+            "adv_email_desc": "Actualizează adresa de contact",
+            
+            "adv_pass_title": "Schimbă parolă",
+            "adv_pass_desc": "Protejează-ți contul",
+            
+            "adv_2fa_title": "Verificare în doi pași",
+            "adv_2fa_desc": "Securitate sporită",
             
             // Țară & Regiune
             "country_title": "Țară și Regiune", "country_desc": "Selectează regiunea preferată pentru conținut localizat.", "country_search_hint": "Caută țara...",

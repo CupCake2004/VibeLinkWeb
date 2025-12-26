@@ -95,9 +95,25 @@ const settingsPaths = {
         init: 'initAccessibility'
     },
 
+    'advanced_settings': { 
+        html: `${BASE_PATH}/advanced_settings/advanced_settings.html`, 
+        script: `${BASE_PATH}/advanced_settings/advanced_settings.script.js`, 
+        style: `${BASE_PATH}/advanced_settings/advanced_settings.style.css`,
+        init: 'initAdvancedSettings', 
+        isModule: true 
+    },
+
+    'saved_content': { 
+        // HTML
+        html: `${BASE_PATH}/saved_content/saved_content.html`, 
+        script: `${BASE_PATH}/saved_content/saved_content.script.js`, 
+        style: `${BASE_PATH}/saved_content/saved_content.style.css`,
+        init: 'initSavedItems', 
+        isModule: true 
+    },
+
     'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
     'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
-    'saved_content': { html: `${BASE_PATH}/saved_content/saved_content.html`, script: `${BASE_PATH}/saved_content/saved_content.script.js`, style: `${BASE_PATH}/saved_content/saved_content.style.css` },
     'advanced_settings': { html: `${BASE_PATH}/advanced_settings/advanced_settings.html`, script: `${BASE_PATH}/advanced_settings/advanced_settings.script.js`, style: `${BASE_PATH}/advanced_settings/advanced_settings.style.css` },
     'privacy_policy': { html: `${BASE_PATH}/privacy_policy/privacy_policy.html`, script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`, style: `${BASE_PATH}/privacy_policy/privacy_policy.style.css` },
     'terms_conditions': { html: `${BASE_PATH}/terms_conditions/terms_conditions.html`, script: `${BASE_PATH}/terms_conditions/terms_conditions.script.js`, style: `${BASE_PATH}/terms_conditions/terms_conditions.style.css` },

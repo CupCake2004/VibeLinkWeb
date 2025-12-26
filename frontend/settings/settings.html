@@ -1,9 +1,10 @@
 <script>
     (function() {
         const theme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode') || 'light';
-        const color = theme === 'dark' ? '#1a1a1a' : '#ffffff'; // Pune aici codurile tale exacte de culoare (var(--card-bg))
+        // Folosim o culoare neutră dacă nu e setat
+        const color = theme === 'dark' ? '#1a1a1a' : '#ffffff'; 
         
-        // Creăm un stil temporar care forțează culoarea pe wrapper
+        // Creăm un stil temporar care forțează culoarea pe wrapper pentru a evita flash-ul alb
         const style = document.createElement('style');
         style.innerHTML = `
             .full-page-wrapper {
@@ -25,12 +26,14 @@
         <h2 class="settings-title" data-i18n="settings_title">Setări</h2>
 
         <div class="meta-box" onclick="switchTab(event, 'advanced_settings'); loadContent('advanced_settings');">
-            <i class="fa-solid fa-sliders" style="font-size: 24px;"></i>
-            <div class="meta-text">
-                <strong data-i18n="adv_settings_title">Setări Avansate</strong>
-                <p data-i18n="adv_settings_desc">Gestionează configurațiile complexe.</p>
+            <div class="meta-icon-wrapper" style="color: #9c27b0;">
+                <i class="fa-solid fa-sliders"></i>
             </div>
-            <i class="fa-solid fa-chevron-right"></i>
+            <div class="meta-text">
+                <span class="meta-title" data-i18n="adv_page_title">Setări Avansate</span>
+                <p class="meta-desc" data-i18n="adv_page_desc">Gestionează configurațiile complexe.</p>
+            </div>
+            <i class="fa-solid fa-chevron-right arrow-icon"></i>
         </div>
 
         <nav class="settings-nav">
