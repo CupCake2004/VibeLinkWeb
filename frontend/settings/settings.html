@@ -1,10 +1,8 @@
 <script>
     (function() {
         const theme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode') || 'light';
-        // Folosim o culoare neutră dacă nu e setat
         const color = theme === 'dark' ? '#1a1a1a' : '#ffffff'; 
         
-        // Creăm un stil temporar care forțează culoarea pe wrapper pentru a evita flash-ul alb
         const style = document.createElement('style');
         style.innerHTML = `
             .full-page-wrapper {
@@ -20,7 +18,7 @@
     <p class="reloader-text">Se actualizează...</p>
 </div>
 
-<div class="full-page-wrapper">
+<div class="full-page-wrapper" id="main-settings-wrapper">
     
     <div class="settings-sidebar">
         <h2 class="settings-title" data-i18n="settings_title">Setări</h2>
@@ -71,10 +69,20 @@
                 <i class="fa-solid fa-universal-access"></i> <span data-i18n="link_access">Accessibility</span>
             </a>
 
-            <div class="nav-group-title" data-i18n="cat_security">Security</div>
+            <div class="nav-group-title" data-i18n="cat_security">Security & Legal</div>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'account_security'); loadContent('account_security');"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="link_account_sec">Account Security</span></a>
-            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'privacy_policy'); loadContent('privacy_policy');"><i class="fa-solid fa-file-shield"></i> <span data-i18n="link_privacy">Privacy Policy</span></a>
-            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'terms_conditions'); loadContent('terms_conditions');"><i class="fa-solid fa-file-contract"></i> <span data-i18n="link_terms">Terms & Conditions</span></a>
+            
+            <a href="#" class="settings-nav-item" onclick="loadOverlay('terms_conditions')">
+                <i class="fa-solid fa-file-contract"></i> <span>Termeni de utilizare</span>
+            </a>
+
+            <a href="#" class="settings-nav-item" onclick="loadOverlay('privacy_policy')">
+                <i class="fa-solid fa-user-shield"></i> <span>Politică de confidențialitate</span>
+            </a>
+
+            <a href="#" class="settings-nav-item" onclick="loadOverlay('cookies_policy')">
+                <i class="fa-solid fa-cookie-bite"></i> <span>Politică module cookie</span>
+            </a>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_permissions'); loadContent('app_permissions');"><i class="fa-solid fa-mobile-screen-button"></i> <span data-i18n="link_perms">App Permissions</span></a>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'safety_center'); loadContent('safety_center');"><i class="fa-solid fa-user-shield"></i> <span data-i18n="link_safety">Safety Center</span></a>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'blocked_users'); loadContent('blocked_users');"><i class="fa-solid fa-user-slash"></i> <span data-i18n="link_blocked">Blocked Users</span></a>
@@ -100,17 +108,13 @@
     </div>
 
     <div class="settings-content">
-        
         <div id="edit-profile" class="tab-content active"></div>
-
         <div id="visibility" class="tab-content" style="display:none;"></div>
         <div id="language" class="tab-content" style="display:none;"></div>
         <div id="currency" class="tab-content" style="display:none;"></div>
         <div id="time_management" class="tab-content" style="display:none;"></div>
         <div id="accessibility" class="tab-content" style="display:none;"></div>
-        
         <div id="daily_limit" class="tab-content" style="display:none;"></div>
-        
         <div id="notifications" class="tab-content" style="display:none;"></div>
         <div id="advanced_settings" class="tab-content" style="display:none;"></div>
         <div id="active_status" class="tab-content" style="display:none;"></div>
@@ -122,8 +126,7 @@
         <div id="help" class="tab-content" style="display:none;"></div>
         <div id="sign_out" class="tab-content" style="display:none;"></div>
         <div id="account_security" class="tab-content" style="display:none;"></div>
-        <div id="privacy_policy" class="tab-content" style="display:none;"></div>
-        <div id="terms_conditions" class="tab-content" style="display:none;"></div>
+        
         <div id="app_permissions" class="tab-content" style="display:none;"></div>
         <div id="safety_center" class="tab-content" style="display:none;"></div>
         <div id="blocked_users" class="tab-content" style="display:none;"></div>
@@ -136,6 +139,41 @@
         <div id="activity_log" class="tab-content" style="display:none;"></div>
         <div id="add_account" class="tab-content" style="display:none;"></div>
         <div id="delete_account" class="tab-content" style="display:none;"></div>
-
     </div>
 </div>
+
+<div id="settings-overlay-container">
+    </div>
+
+<style>
+    #settings-overlay-container {
+        display: none; 
+        position: fixed !important; 
+        top: 0 !important; 
+        left: 0 !important; 
+        width: 100vw !important;  /* Forțăm lățimea întregului Viewport */
+        height: 100vh !important; /* Forțăm înălțimea întregului Viewport */
+        margin: 0 !important;
+        padding: 0 !important;
+        z-index: 2147483647 !important; /* Cel mai mare z-index posibil */
+        overflow-y: auto;
+        animation: slideInRight 0.3s ease;
+        background-color: #1a1a1a; /* Fallback */
+    }
+
+    /* Reguli stricte pentru teme */
+    body.light-mode #settings-overlay-container,
+    html[data-theme="light"] #settings-overlay-container { 
+        background-color: #ffffff !important; 
+    }
+
+    body.dark-mode #settings-overlay-container,
+    html[data-theme="dark"] #settings-overlay-container { 
+        background-color: #1a1a1a !important; 
+    }
+
+    @keyframes slideInRight {
+        from { transform: translateX(100%); }
+        to { transform: translateX(0); }
+    }
+</style>

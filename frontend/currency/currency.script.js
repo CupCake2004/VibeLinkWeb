@@ -1,9 +1,8 @@
-/* frontend/currency/currency.script.js */
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("Currency Manager: Root Sync & Visuals ✅");
+console.log("Currency Manager: Loaded via Module System ✅");
 
 const CurrencyPage = {
     currentUser: null,
@@ -19,17 +18,27 @@ const CurrencyPage = {
         { code: 'AUD', name: 'Australian Dollar', symbol: '$' }
     ],
 
+    // Funcția care pornește totul
     init: function() {
+        console.log("CurrencyPage: STARTING initialization...");
+        
+        // 1. Activăm căutarea (cu protecție să nu dublăm listenerele)
         const searchInput = document.getElementById('currency-search-input');
         if (searchInput) {
-            searchInput.addEventListener('keyup', (e) => this.filterList(e.target.value));
+            const newInput = searchInput.cloneNode(true);
+            searchInput.parentNode.replaceChild(newInput, searchInput);
+            newInput.addEventListener('keyup', (e) => this.filterList(e.target.value));
+            this.searchInput = newInput;
         }
 
+        // 2. Randăm lista imediat
         const currentCurr = localStorage.getItem('appCurrency') || 'USD';
         this.renderList(currentCurr);
 
+        // 3. Traduceri
         if(window.LanguageProvider) window.LanguageProvider.translatePage();
 
+        // 4. Conectare la Firebase
         if (auth) {
             onAuthStateChanged(auth, async (user) => {
                 if (user) {
@@ -41,6 +50,7 @@ const CurrencyPage = {
     },
 
     filterList: function(term) {
+        if(!term) return; // Protecție
         const lower = term.toLowerCase();
         const filtered = this.currencies.filter(c => 
             c.code.toLowerCase().includes(lower) || 
@@ -52,7 +62,11 @@ const CurrencyPage = {
 
     renderList: function(selectedCode, listToRender = null) {
         const container = document.getElementById('currency-list-wrapper') || document.getElementById('currency-list');
-        if (!container) return;
+        
+        if (!container) {
+            console.error("CurrencyPage: NU găsesc containerul html (#currency-list-wrapper)!");
+            return;
+        }
 
         container.innerHTML = '';
         const targetList = listToRender || this.currencies;
@@ -61,10 +75,10 @@ const CurrencyPage = {
             const isSelected = (curr.code === selectedCode);
             const item = document.createElement('div');
             
-            // Folosim clasa .currency-item (Verifică să ai clasa asta în CSS, dacă nu, pune .country-item)
+            // Folosim clasele tale
             item.className = `currency-item ${isSelected ? 'selected' : ''}`;
             
-            // Fallback styles în caz că lipsește clasa din CSS
+            // Fallback styles
             if (!item.classList.contains('currency-item')) {
                  item.style.display = 'flex';
                  item.style.justifyContent = 'space-between';
@@ -110,13 +124,11 @@ const CurrencyPage = {
 
         if (this.currentUser && db) {
             try {
-                // MODIFICARE: Direct în user_settings/{uid}
                 const docRef = doc(db, "user_settings", this.currentUser.uid);
                 await setDoc(docRef, {
                     currency: code,
                     last_updated: new Date()
                 }, { merge: true });
-                console.log("✅ Monedă salvată în Cloud!");
             } catch (e) {
                 console.error("Eroare salvare monedă:", e);
             }
@@ -126,17 +138,14 @@ const CurrencyPage = {
     syncFromCloud: async function() {
         if (!this.currentUser || !db) return;
         try {
-            // MODIFICARE: Direct în user_settings/{uid}
             const docRef = doc(db, "user_settings", this.currentUser.uid);
             const snap = await getDoc(docRef);
 
             if (snap.exists()) {
                 const data = snap.data();
-                if (data.currency) {
-                    if (data.currency !== localStorage.getItem('appCurrency')) {
-                        localStorage.setItem('appCurrency', data.currency);
-                        this.renderList(data.currency);
-                    }
+                if (data.currency && data.currency !== localStorage.getItem('appCurrency')) {
+                    localStorage.setItem('appCurrency', data.currency);
+                    this.renderList(data.currency);
                 }
             }
         } catch (e) {
@@ -145,12 +154,13 @@ const CurrencyPage = {
     }
 };
 
+// === ASTA E PARTEA CRITICĂ PENTRU NOUL CONTROLLER ===
+// Expunem o funcție clară de INIT, nu doar filtrul
+window.initCurrencyPage = function() {
+    CurrencyPage.init();
+};
+
+// Păstrăm și filtrul global în caz că HTML-ul îl cere
 window.filterCurrencies = function(term) {
     if (CurrencyPage) CurrencyPage.filterList(term);
 };
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => CurrencyPage.init());
-} else {
-    CurrencyPage.init();
-}

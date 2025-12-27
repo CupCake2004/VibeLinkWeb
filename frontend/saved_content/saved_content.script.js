@@ -4,76 +4,134 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/f
 
 let currentUser = null;
 
+// === 1. HTML-ul integrat direct aici (pentru viteză și siguranță) ===
+const savedContentHTML = `
+<div class="sc-container">
+    <h3 class="sc-title" data-i18n="saved_title">Elemente Salvate</h3>
+    
+    <div class="sc-tabs">
+        <button class="sc-tab-btn active" id="sc-btn-media">
+            <i class="fa-solid fa-photo-film"></i> 
+            <span data-i18n="tab_media">Media</span>
+        </button>
+        <button class="sc-tab-btn" id="sc-btn-link">
+            <i class="fa-solid fa-link"></i> 
+            <span data-i18n="tab_links">Link-uri</span>
+        </button>
+        <button class="sc-tab-btn" id="sc-btn-sticker">
+            <i class="fa-solid fa-face-smile-wink"></i> 
+            <span data-i18n="tab_stickers">Stickere</span>
+        </button>
+    </div>
+
+    <div class="sc-content-area">
+        
+        <div id="sc-wrapper-media" class="sc-tab-wrapper" style="display: flex;">
+            <div id="sc-empty-media" class="sc-empty-view">
+                <i class="fa-solid fa-photo-film"></i>
+                <p data-i18n="empty_media">Nu ai nicio fotografie sau video salvat.</p>
+            </div>
+            <div id="sc-grid-media" class="sc-data-grid" style="display: none;"></div>
+        </div>
+
+        <div id="sc-wrapper-link" class="sc-tab-wrapper" style="display: none;">
+            <div id="sc-empty-link" class="sc-empty-view">
+                <i class="fa-solid fa-link"></i>
+                <p data-i18n="empty_links">Nu ai niciun link salvat.</p>
+            </div>
+            <div id="sc-grid-link" class="sc-data-grid list-mode" style="display: none;"></div>
+        </div>
+
+        <div id="sc-wrapper-sticker" class="sc-tab-wrapper" style="display: none;">
+            <div id="sc-empty-sticker" class="sc-empty-view">
+                <i class="fa-solid fa-face-smile-wink"></i>
+                <p data-i18n="empty_stickers">Nu ai niciun sticker salvat.</p>
+            </div>
+            <div id="sc-grid-sticker" class="sc-data-grid" style="display: none;"></div>
+        </div>
+
+    </div>
+</div>
+`;
+
+// === 2. Inițializarea ===
 export async function initSavedItems(containerId) {
     const container = document.getElementById(containerId);
-    if (!container) return;
+    if (!container) {
+        console.error("Nu s-a găsit containerul cu ID:", containerId);
+        return;
+    }
 
-    // 1. Încărcăm HTML-ul
-    const response = await fetch('../saved_content/saved_content.html');
-    const htmlText = await response.text();
-    container.innerHTML = htmlText;
+    // Injectăm HTML-ul direct (fără fetch)
+    container.innerHTML = savedContentHTML;
 
+    // Actualizăm traducerile dacă există funcția globală
     if (window.updateContent) window.updateContent();
 
-    // 2. === CONECTĂM BUTOANELE AICI (Siguranță 100%) ===
-    // Nu mai depindem de onclick din HTML
+    // Activăm butoanele
     attachTabListeners(container);
 
-    // 3. Auth Listener
+    // Verificăm userul
     onAuthStateChanged(auth, (user) => {
         if (user) {
             currentUser = user;
-            loadDataForTab('media'); // Încărcăm default
+            loadDataForTab('media'); // Încărcăm tab-ul implicit
+        } else {
+            currentUser = null;
         }
     });
 }
 
 // Această funcție leagă butoanele la logică
 function attachTabListeners(container) {
+    // Folosim container.querySelector pentru a fi siguri că luăm butoanele create acum
     const btnMedia = container.querySelector('#sc-btn-media');
     const btnLink = container.querySelector('#sc-btn-link');
     const btnSticker = container.querySelector('#sc-btn-sticker');
 
-    // Le spunem ce să facă la click
     if (btnMedia) btnMedia.onclick = () => scSwitchTab('media');
     if (btnLink) btnLink.onclick = () => scSwitchTab('link');
     if (btnSticker) btnSticker.onclick = () => scSwitchTab('sticker');
 }
 
-// === LOGICA DE SCHIMBARE TAB ===
+// === 3. Logica de schimbare TAB ===
 async function scSwitchTab(type) {
-    console.log("Switching tab to:", type); // Debug in consola
-
-    // 1. Butoane (Vizual)
+    // 1. Vizual - Butoane
     document.querySelectorAll('.sc-tab-btn').forEach(btn => btn.classList.remove('active'));
+    
     const activeBtn = document.getElementById(`sc-btn-${type}`);
     if(activeBtn) activeBtn.classList.add('active');
 
-    // 2. Wrappere (Ascundem tot)
-    document.getElementById('sc-wrapper-media').style.display = 'none';
-    document.getElementById('sc-wrapper-link').style.display = 'none';
-    document.getElementById('sc-wrapper-sticker').style.display = 'none';
+    // 2. Ascundem toate wrapperele
+    const wrappers = ['media', 'link', 'sticker'];
+    wrappers.forEach(w => {
+        const el = document.getElementById(`sc-wrapper-${w}`);
+        if(el) el.style.display = 'none';
+    });
 
-    // 3. Afișăm cel selectat
+    // 3. Afișăm doar cel selectat
     const targetWrapper = document.getElementById(`sc-wrapper-${type}`);
     if (targetWrapper) {
         targetWrapper.style.display = 'flex';
         
-        // Resetăm starea
+        // Resetăm starea internă (Grid vs Empty) înainte de încărcare
         const emptyDiv = document.getElementById(`sc-empty-${type}`);
         const gridDiv = document.getElementById(`sc-grid-${type}`);
         
-        if(emptyDiv) emptyDiv.style.display = 'flex';
-        if(gridDiv) gridDiv.style.display = 'none';
+        // Ascundem grid-ul temporar până se încarcă datele
+        if(gridDiv) gridDiv.innerHTML = ''; 
         
-        // 4. Încărcăm datele
+        // 4. Încărcăm datele reale din Firebase
         await loadDataForTab(type);
     }
 }
 
+// === 4. Încărcare Date Firebase ===
 async function loadDataForTab(type) {
     if(!currentUser) return;
 
+    // Afișăm un loader sau ceva (opțional), momentan lăsăm gol
+    
     const q = query(
         collection(db, "saved_items"),
         where("uid", "==", currentUser.uid),
@@ -86,10 +144,14 @@ async function loadDataForTab(type) {
         const emptyDiv = document.getElementById(`sc-empty-${type}`);
         const gridDiv = document.getElementById(`sc-grid-${type}`);
 
+        if (!gridDiv || !emptyDiv) return;
+
         if (!snapshot.empty) {
             emptyDiv.style.display = 'none';
+            // Pentru link-uri folosim flex (listă), pentru restul grid
             gridDiv.style.display = (type === 'link') ? 'flex' : 'grid';
-            gridDiv.innerHTML = ''; 
+            
+            gridDiv.innerHTML = ''; // Curățăm înainte de a adăuga
 
             snapshot.forEach(doc => {
                 gridDiv.appendChild(createCard(doc.data(), doc.id, type));
@@ -99,68 +161,72 @@ async function loadDataForTab(type) {
             emptyDiv.style.display = 'flex';
         }
     } catch (e) {
-        console.error("Eroare incarcare:", e);
+        console.error("Eroare incarcare date:", e);
     }
 }
 
+// === 5. Creare Carduri ===
 function createCard(item, id, type) {
     const div = document.createElement('div');
     div.className = 'sc-item-card';
     
     // CLICK PE ELEMENT -> Deschide Mini-Pagina
     div.onclick = () => {
-        console.log("Click pe item:", item.content);
         handleItemClick(item.content, type);
     };
 
-    let content = '';
+    let contentHTML = '';
     if(type === 'link') {
-         content = `
+         contentHTML = `
             <div class="sc-link-row">
                 <i class="fa-solid fa-link"></i>
                 <span>${item.content}</span>
             </div>`;
     } else {
         const imgClass = (type === 'sticker') ? 'sc-sticker-img' : 'sc-media-img';
-        content = `<img src="${item.content}" class="${imgClass}">`;
+        contentHTML = `<img src="${item.content}" class="${imgClass}" loading="lazy">`;
     }
 
     div.innerHTML = `
-        ${content}
+        ${contentHTML}
         <button class="sc-del-btn">
             <i class="fa-solid fa-trash"></i>
         </button>
     `;
 
-    // Atașăm evenimentul de ștergere manual (ca să evităm onclick string)
+    // Ștergere element
     const delBtn = div.querySelector('.sc-del-btn');
     delBtn.onclick = (e) => {
-        e.stopPropagation(); // Să nu se deschidă linkul când ștergi
+        e.stopPropagation(); // Oprim propagarea click-ului ca să nu se deschidă și elementul
         scDeleteItem(id, type);
     };
 
     return div;
 }
 
-// Logica Mini-Paginii
 function handleItemClick(content, type) {
-    // Verificăm dacă există funcțiile în window (global)
+    console.log("Deschidere:", content);
     if (typeof window.openMiniPage === 'function') {
         window.openMiniPage(content);
     } else if (typeof window.openWebPage === 'function') {
         window.openWebPage(content);
     } else {
-        // Fallback dacă nu găsește funcția de mini-pagină
-        console.warn("Nu s-a găsit openMiniPage, deschid în tab nou.");
         window.open(content, '_blank');
     }
 }
 
 async function scDeleteItem(id, type) {
-    if(confirm("Ștergi acest element?")) {
-        await deleteDoc(doc(db, "saved_items", id));
-        loadDataForTab(type); 
+    if(confirm("Ești sigur că vrei să ștergi acest element salvat?")) {
+        try {
+            await deleteDoc(doc(db, "saved_items", id));
+            // Reîncărcăm doar tab-ul curent
+            loadDataForTab(type); 
+        } catch(e) {
+            console.error("Eroare la ștergere:", e);
+            alert("Eroare la ștergere.");
+        }
     }
 }
 
+// Exportăm funcția global pentru a putea fi apelată din HTML dacă e nevoie
 window.initSavedItems = initSavedItems;
