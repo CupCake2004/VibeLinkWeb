@@ -1,73 +1,199 @@
-<div class="legal-split-container">
+<div class="complex-legal-layout">
     
-    <div class="legal-sidebar">
-        <div class="ls-header">
-            <button class="ls-back-btn" onclick="window.goBackToSettingsMenu()">
-                <i class="fa-solid fa-arrow-left"></i>
-            </button>
-            <h2 class="ls-title">Cookie Policy</h2>
+    <div class="complex-sidebar">
+        <div class="sidebar-header-box">
+            <div class="shield-icon">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div>
+                <h3 class="sidebar-app-name">VibeLink</h3>
+                <span class="sidebar-badge">Legal Hub v2.0</span>
+            </div>
         </div>
 
-        <nav class="ls-nav" id="cookies-nav">
-            <a href="#intro" class="ls-link active" onclick="scrollToSection(event, 'intro')">Introducere</a>
-            <a href="#what-are" class="ls-link" onclick="scrollToSection(event, 'what-are')">1. Ce sunt cookie-urile?</a>
-            <a href="#why-use" class="ls-link" onclick="scrollToSection(event, 'why-use')">2. De ce le folosim?</a>
-            <a href="#third-party" class="ls-link" onclick="scrollToSection(event, 'third-party')">3. Cookie-uri terțe</a>
-            <a href="#control" class="ls-link" onclick="scrollToSection(event, 'control')">4. Controlul Dvs.</a>
-        </nav>
+        <div class="sidebar-scroll-area">
+            <p class="nav-label">NAVIGARE RAPIDĂ</p>
+            <nav class="complex-nav">
+                <a href="#dashboard" class="c-link active" onclick="scrollToSection(event, 'dashboard')">
+                    <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
+                </a>
+                <a href="#categories" class="c-link" onclick="scrollToSection(event, 'categories')">
+                    <i class="fa-solid fa-layer-group"></i> <span>Categorii Cookies</span>
+                </a>
+                <a href="#partners" class="c-link" onclick="scrollToSection(event, 'partners')">
+                    <i class="fa-solid fa-handshake"></i> <span>Parteneri & Terți</span>
+                </a>
+                <a href="#data-retention" class="c-link" onclick="scrollToSection(event, 'data-retention')">
+                    <i class="fa-solid fa-hourglass-half"></i> <span>Retenție Date</span>
+                </a>
+                <a href="#user-control" class="c-link" onclick="scrollToSection(event, 'user-control')">
+                    <i class="fa-solid fa-sliders"></i> <span>Control Avansat</span>
+                </a>
+            </nav>
+
+            <div class="support-card-complex">
+                <div class="sc-icon"><i class="fa-solid fa-headset"></i></div>
+                <div class="sc-text">
+                    <h4>DPO Contact</h4>
+                    <p>dpo@vibelink.app</p>
+                </div>
+                <button class="sc-btn">Deschide Tichet</button>
+            </div>
+            
+            <div class="download-box">
+                <button class="dl-btn"><i class="fa-solid fa-file-pdf"></i> Descarcă PDF</button>
+            </div>
+        </div>
     </div>
 
-    <div class="legal-content" id="legal-content-area">
+    <div class="complex-content" id="complex-scroll-area">
         
-        <button class="close-overlay-btn" onclick="window.closeOverlay()">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-
-        <div class="lc-document-wrapper">
-            <div class="meta-box-header" style="background: rgba(45, 136, 255, 0.1); padding: 25px; border-radius: 16px; margin-bottom: 40px;">
-                <h1 class="doc-main-title" style="margin-top:0;">Politica de Cookie-uri</h1>
-                <p class="doc-meta">Ultima actualizare: 27 Mai 2025</p>
-                <p style="font-size: 15px; opacity: 0.8; margin-bottom: 0; line-height: 1.6;">
-                    Această politică explică modul în care VibeLink utilizează modulele cookie pentru a vă oferi o experiență fluidă și sigură.
-                </p>
+        <div class="content-wrapper">
+            
+            <div class="hero-header">
+                <div class="hero-text">
+                    <h1>Politica Module Cookie</h1>
+                    <p>Gestionează preferințele de confidențialitate și transparența datelor.</p>
+                </div>
+                <div class="hero-status">
+                    <span class="status-dot pulse"></span>
+                    Sistem Activ
+                </div>
             </div>
 
-            <div id="intro" class="doc-section observer-section">
-                <h3>Introducere</h3>
-                <p>Credem că este important să protejăm confidențialitatea datelor dvs. și să fim transparenți. Această pagină descrie detaliat tehnologiile de urmărire pe care le utilizăm.</p>
+            <div id="dashboard" class="stats-grid observer-section">
+                <div class="stat-card">
+                    <div class="stat-icon i-blue"><i class="fa-solid fa-cookie"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">12</span>
+                        <span class="stat-label">Cookie-uri Active</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon i-green"><i class="fa-solid fa-check-double"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">GDPR</span>
+                        <span class="stat-label">Compliant</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon i-purple"><i class="fa-solid fa-calendar-check"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value">27 Mai</span>
+                        <span class="stat-label">Ultima Scanare</span>
+                    </div>
+                </div>
             </div>
 
-            <hr class="doc-divider">
+            <div id="categories" class="complex-section observer-section">
+                <h3 class="section-title"><i class="fa-solid fa-list-check"></i> Configurare Categorii</h3>
+                <p class="section-desc">Mai jos găsești detalierea tehnică a modulelor utilizate.</p>
 
-            <div id="what-are" class="doc-section observer-section">
-                <h3>1. Ce sunt cookie-urile?</h3>
-                <p>Cookie-urile sunt mici fișiere text stocate pe dispozitivul dvs. Ele ne ajută să ne amintim preferințele dvs. (cum ar fi limba sau tema) pentru o anumită perioadă de timp.</p>
+                <div class="cookie-type-card locked">
+                    <div class="ct-header">
+                        <div class="ct-info">
+                            <h4>Esențiale (Strict Necesare)</h4>
+                            <p>Obligatorii pentru funcționarea aplicației (login, securitate).</p>
+                        </div>
+                        <div class="ct-toggle">
+                            <i class="fa-solid fa-lock"></i> Activat
+                        </div>
+                    </div>
+                    <div class="ct-tech-details">
+                        <span><i class="fa-solid fa-code"></i> session_id</span>
+                        <span><i class="fa-solid fa-shield"></i> csrf_token</span>
+                    </div>
+                </div>
+
+                <div class="cookie-type-card">
+                    <div class="ct-header">
+                        <div class="ct-info">
+                            <h4>Performanță & Analiză</h4>
+                            <p>Ne ajută să măsurăm traficul și să detectăm erori.</p>
+                        </div>
+                        <div class="ct-toggle active-fake">
+                            <div class="toggle-track"><div class="toggle-thumb"></div></div>
+                        </div>
+                    </div>
+                    <div class="ct-tech-details">
+                        <span><i class="fa-brands fa-google"></i> _ga_analytics</span>
+                        <span><i class="fa-solid fa-bolt"></i> speed_insight</span>
+                    </div>
+                </div>
+
+                <div class="cookie-type-card">
+                    <div class="ct-header">
+                        <div class="ct-info">
+                            <h4>Marketing & Targetare</h4>
+                            <p>Folosite pentru a afișa reclame relevante profilului tău.</p>
+                        </div>
+                        <div class="ct-toggle inactive-fake">
+                            <div class="toggle-track"><div class="toggle-thumb"></div></div>
+                        </div>
+                    </div>
+                    <div class="ct-tech-details">
+                        <span><i class="fa-solid fa-bullhorn"></i> ads_pref</span>
+                    </div>
+                </div>
             </div>
 
-            <hr class="doc-divider">
-
-            <div id="why-use" class="doc-section observer-section">
-                <h3>2. De ce folosim cookie-uri?</h3>
-                <p>Folosim cookie-uri pentru:</p>
-                <ul>
-                    <li><strong>Esențiale:</strong> Necesar pentru autentificare și securitate.</li>
-                    <li><strong>Performanță:</strong> Pentru a încărca paginile mai repede.</li>
-                    <li><strong>Funcționalitate:</strong> Pentru a ține minte tema (Dark/Light).</li>
-                </ul>
+            <div id="partners" class="complex-section observer-section">
+                <h3 class="section-title"><i class="fa-solid fa-network-wired"></i> Ecosistem Parteneri</h3>
+                <div class="partners-grid">
+                    <div class="partner-box">
+                        <i class="fa-brands fa-google"></i>
+                        <span>Google Analytics</span>
+                    </div>
+                    <div class="partner-box">
+                        <i class="fa-solid fa-fire"></i>
+                        <span>Firebase Auth</span>
+                    </div>
+                    <div class="partner-box">
+                        <i class="fa-brands fa-aws"></i>
+                        <span>AWS Cloud</span>
+                    </div>
+                    <div class="partner-box">
+                        <i class="fa-brands fa-stripe"></i>
+                        <span>Stripe Payments</span>
+                    </div>
+                </div>
             </div>
 
-            <hr class="doc-divider">
-
-            <div id="third-party" class="doc-section observer-section">
-                <h3>3. Cookie-uri terță parte</h3>
-                <p>Folosim servicii de încredere (precum Google Analytics sau Firebase) care pot plasa propriile cookie-uri pentru a ne ajuta să analizăm traficul și să îmbunătățim aplicația.</p>
+            <div id="data-retention" class="complex-section observer-section">
+                <h3 class="section-title"><i class="fa-solid fa-database"></i> Ciclul de Viață al Datelor</h3>
+                <div class="timeline-box">
+                    <div class="timeline-item">
+                        <div class="tl-dot"></div>
+                        <div class="tl-content">
+                            <h5>Colectare</h5>
+                            <p>La accesarea aplicației</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="tl-dot"></div>
+                        <div class="tl-content">
+                            <h5>Stocare Activă</h5>
+                            <p>30 - 90 Zile (în funcție de tip)</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="tl-dot"></div>
+                        <div class="tl-content">
+                            <h5>Ștergere Automată</h5>
+                            <p>După expirarea sesiunii sau la logout</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <hr class="doc-divider">
-
-            <div id="control" class="doc-section observer-section">
-                <h3>4. Cum puteți controla cookie-urile</h3>
-                <p>Puteți șterge toate cookie-urile din setările browserului dvs. De asemenea, puteți seta browserul să blocheze plasarea cookie-urilor, însă anumite funcționalități ale aplicației ar putea fi afectate.</p>
+            <div id="user-control" class="complex-section observer-section">
+                <div class="alert-box-complex">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <div>
+                        <h4>Control Total</h4>
+                        <p>Poți șterge manual cookie-urile oricând din setările browserului tău (Chrome, Safari, Edge).</p>
+                    </div>
+                </div>
             </div>
 
             <div style="height: 150px;"></div>

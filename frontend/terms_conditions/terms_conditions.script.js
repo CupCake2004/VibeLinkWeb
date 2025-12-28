@@ -1,11 +1,56 @@
-console.log("✅ Terms Script Loaded");
+console.log("✅ Terms Dashboard Loaded");
 
-// ATENȚIE: Numele trebuie să fie exact 'initTermsConditions'
 window.initTermsConditions = function(containerId) {
-    console.log(`🚀 Terms Initialized`);
+    console.log(`🚀 Init Terms Dashboard în: ${containerId}`);
     
     const container = document.getElementById(containerId);
-    if (container) {
-        container.scrollTop = 0;
+    if(container) {
+        container.style.display = "block";
+        const scrollArea = container.querySelector('#terms-scroll-area');
+        if(scrollArea) scrollArea.scrollTop = 0;
+    }
+
+    setTimeout(() => {
+        setupTermsScrollSpy();
+    }, 300);
+};
+
+window.scrollToSection = function(event, sectionId) {
+    event.preventDefault();
+    const section = document.getElementById(sectionId);
+    const scrollContainer = document.getElementById('terms-scroll-area');
+    
+    if (section && scrollContainer) {
+        const topPos = section.offsetTop - 30;
+        scrollContainer.scrollTo({ top: topPos, behavior: 'smooth' });
+        
+        const navLinks = scrollContainer.parentElement.querySelectorAll('.c-link');
+        navLinks.forEach(l => l.classList.remove('active'));
+        if(event.currentTarget) event.currentTarget.classList.add('active');
     }
 };
+
+function setupTermsScrollSpy() {
+    const container = document.getElementById('terms-scroll-area');
+    const sections = container.querySelectorAll('.observer-section');
+    const navLinks = container.parentElement.querySelectorAll('.c-link');
+
+    if (!container || sections.length === 0) return;
+
+    container.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            if (container.scrollTop >= (sectionTop - 250)) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href').includes(current)) {
+                link.classList.add('active');
+            }
+        });
+    });
+}

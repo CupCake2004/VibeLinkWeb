@@ -1,0 +1,89 @@
+:root {
+    --card-bg: rgba(255, 255, 255, 0.08); 
+    --border-color: rgba(255, 255, 255, 0.15); 
+    --text-main: #FFFFFF;
+    --text-sub: rgba(255, 255, 255, 0.6);
+    --accent: #4568DC;
+    --success: #00e676;
+    --danger: #ff1744;
+}
+
+.permissions-dashboard-wrapper {
+    padding: 20px 40px;
+    color: var(--text-main);
+}
+
+/* --- HERO HEADER --- */
+.perm-hero {
+    display: flex;
+    align-items: center;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 20px;
+}
+
+.hero-title { font-size: 26px; font-weight: 700; margin: 0 0 5px 0; }
+.hero-subtitle { font-size: 14px; color: var(--text-sub); margin: 0; }
+
+/* --- GRID PERMISIUNI (DOAR 3 ELEMENTE MARI) --- */
+.permissions-grid {
+    display: flex;
+    flex-direction: column; /* Le punem unul sub altul să fie clare, sau Grid */
+    gap: 20px;
+    max-width: 800px; /* Limităm lățimea să nu fie prea lungi */
+}
+
+.perm-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: all 0.3s ease;
+}
+
+/* Stări Card */
+.perm-card.granted { border-left: 4px solid var(--success); background: linear-gradient(90deg, rgba(0,230,118,0.05), transparent); }
+.perm-card.denied { border-left: 4px solid var(--danger); opacity: 0.8; }
+.perm-card.prompt { border-left: 4px solid #ff9100; }
+
+.card-icon {
+    width: 50px; height: 50px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: #fff;
+    flex-shrink: 0;
+}
+
+.card-content { flex: 1; }
+.card-content h4 { margin: 0 0 5px 0; font-size: 16px; font-weight: 700; color: #fff; }
+.card-content p { margin: 0; font-size: 13px; color: var(--text-sub); }
+
+.card-action {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+
+.status-badge {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+.toggle-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%; border: none;
+    background: var(--accent); color: #fff;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+.toggle-btn:hover { transform: scale(1.1); box-shadow: 0 0 15px var(--accent); }
+
+/* MOBILE */
+@media (max-width: 768px) {
+    .permissions-dashboard-wrapper { padding: 20px; }
+    .perm-card { flex-direction: column; text-align: center; align-items: center; }
+    .card-action { align-items: center; width: 100%; margin-top: 15px; }
+}

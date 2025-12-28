@@ -1,0 +1,57 @@
+<div class="permissions-dashboard-wrapper">
+    
+    <div class="perm-hero">
+        <div class="hero-content">
+            <h2 class="hero-title">Permisiuni</h2>
+            <p class="hero-subtitle">Gestionează accesul la resursele fizice ale dispozitivului.</p>
+        </div>
+    </div>
+
+    <div class="permissions-grid">
+        
+        <div class="perm-card" id="card-camera">
+            <div class="card-icon"><i class="fa-solid fa-camera"></i></div>
+            <div class="card-content">
+                <h4>Cameră Video</h4>
+                <p>Necesar pentru apeluri video.</p>
+            </div>
+            <div class="card-action">
+                <span class="status-badge" id="status-camera">Verifică...</span>
+                <button class="toggle-btn" onclick="requestPermission('camera')">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="perm-card" id="card-mic">
+            <div class="card-icon"><i class="fa-solid fa-microphone"></i></div>
+            <div class="card-content">
+                <h4>Microfon</h4>
+                <p>Pentru mesaje vocale.</p>
+            </div>
+            <div class="card-action">
+                <span class="status-badge" id="status-mic">Verifică...</span>
+                <button class="toggle-btn" onclick="requestPermission('microphone')">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="perm-card" id="card-geo">
+            <div class="card-icon"><i class="fa-solid fa-location-dot"></i></div>
+            <div class="card-content">
+                <h4>Geolocalizare</h4>
+                <p>Hărți și check-ins.</p>
+            </div>
+            <div class="card-action">
+                <span class="status-badge" id="status-geo">Verifică...</span>
+                <button class="toggle-btn" onclick="requestPermission('geolocation')">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div style="height: 100px;"></div>
+</div>

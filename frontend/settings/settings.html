@@ -70,19 +70,23 @@
             </a>
 
             <div class="nav-group-title" data-i18n="cat_security">Security & Legal</div>
-            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'account_security'); loadContent('account_security');"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="link_account_sec">Account Security</span></a>
             
-            <a href="#" class="settings-nav-item" onclick="loadOverlay('terms_conditions')">
-                <i class="fa-solid fa-file-contract"></i> <span>Termeni de utilizare</span>
+            <a href="#" class="settings-nav-item" onclick="switchTab(event, 'account_security'); loadContent('account_security');">
+                <i class="fa-solid fa-shield-halved"></i> <span data-i18n="link_account_sec">Account Security</span>
+            </a>
+            
+            <a href="#" class="settings-nav-item" onclick="loadOverlay(event, 'terms_conditions')">
+                <i class="fa-solid fa-file-contract"></i> <span data-i18n="link_terms">Termeni și Condiții</span>
             </a>
 
-            <a href="#" class="settings-nav-item" onclick="loadOverlay('privacy_policy')">
-                <i class="fa-solid fa-user-shield"></i> <span>Politică de confidențialitate</span>
+            <a href="#" class="settings-nav-item" onclick="loadOverlay(event, 'privacy_policy')">
+                <i class="fa-solid fa-user-shield"></i> <span data-i18n="link_privacy">Politică de Confidențialitate</span>
             </a>
 
-            <a href="#" class="settings-nav-item" onclick="loadOverlay('cookies_policy')">
-                <i class="fa-solid fa-cookie-bite"></i> <span>Politică module cookie</span>
+            <a href="#" class="settings-nav-item" onclick="loadOverlay(event, 'cookies_policy')">
+                <i class="fa-solid fa-cookie-bite"></i> <span data-i18n="link_cookies">Politică module cookie</span>
             </a>
+
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'app_permissions'); loadContent('app_permissions');"><i class="fa-solid fa-mobile-screen-button"></i> <span data-i18n="link_perms">App Permissions</span></a>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'safety_center'); loadContent('safety_center');"><i class="fa-solid fa-user-shield"></i> <span data-i18n="link_safety">Safety Center</span></a>
             <a href="#" class="settings-nav-item" onclick="switchTab(event, 'blocked_users'); loadContent('blocked_users');"><i class="fa-solid fa-user-slash"></i> <span data-i18n="link_blocked">Blocked Users</span></a>

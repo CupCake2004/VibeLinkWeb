@@ -13,6 +13,12 @@ const LanguageProvider = {
             "search_curr_placeholder": "Search currency...",
             "search_country_placeholder": "Search country...",
 
+
+            "link_terms": "Terms & Conditions",
+            "link_privacy": "Privacy Policy",
+            "link_cookies": "Cookies Policy",
+            "link_legal_center": "Legal Center",
+
             "saved_title": "Saved Items",
             "tab_media": "Media",
             "tab_links": "Links",
@@ -198,6 +204,11 @@ const LanguageProvider = {
             "search_curr_placeholder": "Caută monedă...",
             "search_country_placeholder": "Caută țară...",
             "saved_title": "Elemente Salvate",
+
+            "link_terms": "Termeni și Condiții",
+            "link_privacy": "Politică de Confidențialitate",
+            "link_cookies": "Politică Module Cookie",
+            "link_legal_center": "Centrul Legal",
 
             "tab_media": "Media",
             "tab_links": "Link-uri",

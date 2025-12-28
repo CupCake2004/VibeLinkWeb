@@ -1,0 +1,175 @@
+/* =========================================
+   STYLES PENTRU COOKIES POLICY (OVERLAY)
+   ========================================= */
+
+/* 1. Containerul Principal care ocupă tot ecranul */
+.legal-split-container {
+    display: flex;
+    width: 100%;
+    height: 100vh; /* Ocupă toată înălțimea */
+    background-color: #ffffff; /* Fortam fundal alb pe light mode */
+    color: #333;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    position: relative;
+    z-index: 2147483648; /* Z-index mai mare decat containerul parinte */
+}
+
+/* Mod Întunecat (Dark Mode) */
+body.dark-mode .legal-split-container {
+    background-color: #1a1a1a;
+    color: #f0f0f0;
+}
+
+/* 2. Sidebar (Stânga) - Meniul fix */
+.legal-sidebar {
+    width: 300px;
+    height: 100%;
+    overflow-y: auto;
+    padding: 20px;
+    box-sizing: border-box;
+    border-right: 1px solid rgba(0, 0, 0, 0.1);
+    background-color: #f9f9f9; /* Fundal usor gri pt delimitare */
+    display: flex;
+    flex-direction: column;
+}
+
+body.dark-mode .legal-sidebar { 
+    border-right: 1px solid rgba(255, 255, 255, 0.1); 
+    background-color: #252525;
+}
+
+/* Header Sidebar */
+.ls-header {
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.ls-back-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 50%;
+    transition: background 0.2s;
+}
+.ls-back-btn:hover { background-color: rgba(0,0,0,0.1); }
+body.dark-mode .ls-back-btn:hover { background-color: rgba(255,255,255,0.1); }
+
+.ls-title { 
+    font-size: 20px; 
+    font-weight: 700; 
+    margin: 0; 
+    line-height: 1.2; 
+}
+
+/* Navigatie Sidebar */
+.ls-nav { display: flex; flex-direction: column; gap: 4px; }
+
+.ls-link {
+    text-decoration: none;
+    color: inherit;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0.7;
+    transition: all 0.2s;
+    display: block;
+}
+
+.ls-link:hover { 
+    background-color: rgba(0,0,0,0.05); 
+    opacity: 1; 
+}
+body.dark-mode .ls-link:hover { background-color: rgba(255,255,255,0.1); }
+
+.ls-link.active {
+    background-color: rgba(45, 136, 255, 0.15);
+    color: #4599ff;
+    font-weight: 600;
+    opacity: 1;
+}
+
+/* 3. Content Area (Dreapta) - Scrollabil */
+.legal-content {
+    flex: 1;
+    height: 100%;
+    overflow-y: auto;
+    position: relative;
+    scroll-behavior: smooth;
+    background-color: inherit; /* Ia culoarea din container */
+    padding: 0;
+}
+
+/* Wrapper pentru text ca să nu fie lat cât ecranul */
+.lc-document-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 60px 40px;
+}
+
+/* Butonul X de închidere (Mobile/Desktop) */
+.close-overlay-btn {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    background: rgba(100,100,100,0.1);
+    border: none;
+    color: inherit;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    z-index: 100;
+    transition: background 0.2s;
+}
+.close-overlay-btn:hover { background: rgba(100,100,100,0.2); }
+
+/* Tipografie Document */
+.doc-main-title { font-size: 28px; font-weight: 800; margin-bottom: 5px; }
+.doc-meta { font-size: 13px; opacity: 0.6; margin-bottom: 0; }
+
+.doc-section { padding: 30px 0; }
+.doc-section h3 { font-size: 22px; margin-bottom: 15px; font-weight: 600; }
+.doc-section p, .doc-section li { 
+    font-size: 16px; 
+    line-height: 1.7; 
+    opacity: 0.9; 
+    margin-bottom: 15px; 
+    color: inherit;
+}
+
+.doc-divider {
+    border: 0;
+    height: 1px;
+    background: rgba(0,0,0,0.1);
+    margin: 10px 0;
+}
+body.dark-mode .doc-divider { background: rgba(255,255,255,0.1); }
+
+/* 4. Responsive (Mobil) */
+@media (max-width: 768px) {
+    .legal-split-container { flex-direction: column; }
+    
+    .legal-sidebar { 
+        display: none; /* Ascundem sidebar-ul pe mobil, lăsăm doar conținutul */
+    }
+    
+    .legal-content { width: 100%; }
+    .lc-document-wrapper { padding: 80px 20px 40px 20px; }
+    
+    .close-overlay-btn {
+        top: 15px;
+        right: 15px;
+        background: rgba(0,0,0,0.05);
+    }
+    body.dark-mode .close-overlay-btn { background: rgba(255,255,255,0.1); }
+}

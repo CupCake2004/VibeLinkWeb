@@ -1,4 +1,4 @@
-console.log("Settings Controller - NUCLEAR FULL SCREEN SUPPORT ✅");
+console.log("Settings Controller - FINAL INTEGRATION ✅");
 
 const BASE_PATH = '/frontend'; 
 
@@ -7,7 +7,7 @@ const settingsPaths = {
     'theme_manager': { script: `${BASE_PATH}/themes/theme_manager.script.js` },
     'language_manager': { script: `${BASE_PATH}/themes/language_manager.script.js` },
 
-    // --- MODULELE FIREBASE (TAB-URI NORMALE) ---
+    // --- MODULELE FIREBASE ---
     'country_region': { html: `${BASE_PATH}/country_region/country_region.html`, script: `${BASE_PATH}/country_region/country_region.script.js`, style: `${BASE_PATH}/country_region/country_region.style.css`, init: 'initCountryRegion', isModule: true },
     'edit-profile': { script: `${BASE_PATH}/profile_content/profile_content.script.js`, html: `${BASE_PATH}/profile_content/profile_content.html`, style: `${BASE_PATH}/profile_content/profile_content.style.css`, init: 'initProfileEdit', isModule: true },
     'account_security': { html: `${BASE_PATH}/account_security/account_security.html`, script: `${BASE_PATH}/account_security/account_security.script.js`, style: `${BASE_PATH}/account_security/account_security.style.css`, init: 'initAccountSecurity', isModule: true },
@@ -24,17 +24,15 @@ const settingsPaths = {
     'notifications': { html: `${BASE_PATH}/notifications/notifications.html`, script: `${BASE_PATH}/notifications/notifications.script.js`, style: `${BASE_PATH}/notifications/notifications.style.css`, init: 'initNotifications' },
     'accessibility': { html: `${BASE_PATH}/accessibility/accessibility.html`, script: `${BASE_PATH}/accessibility/accessibility.script.js`, style: `${BASE_PATH}/accessibility/accessibility.style.css`, init: 'initAccessibility' },
 
-    // --- MODULE FULL SCREEN (OVERLAY) - ZONA LEGALĂ ---
-    // AICI AM ACTUALIZAT NUMELE și CALEA
+    // --- MODULE FULL SCREEN (OVERLAY - LEGAL) ---
     'cookies_policy': { 
         html: `${BASE_PATH}/cookies_policy/cookies_policy.html`, 
         script: `${BASE_PATH}/cookies_policy/cookies_policy.script.js`, 
         style: `${BASE_PATH}/cookies_policy/cookies_policy.style.css`,
-        init: 'initCookiesPolicy',  // Funcția nouă
+        init: 'initCookiesPolicy', 
         isModule: false,
         type: 'overlay'
     },
-
     'privacy_policy': { 
         html: `${BASE_PATH}/privacy_policy/privacy_policy.html`, 
         script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`, 
@@ -43,7 +41,6 @@ const settingsPaths = {
         isModule: false,
         type: 'overlay'
     },
-    
     'terms_conditions': { 
         html: `${BASE_PATH}/terms_conditions/terms_conditions.html`, 
         script: `${BASE_PATH}/terms_conditions/terms_conditions.script.js`, 
@@ -54,9 +51,18 @@ const settingsPaths = {
     },
 
     // --- ALTE MODULE ---
+    
+    // ✅ AICI AM ACTUALIZAT PERMISIUNILE
+    // Acum are 'init: initAppPermissions' pentru a porni scanarea hardware
+    'app_permissions': { 
+        html: `${BASE_PATH}/app_permissions/app_permissions.html`, 
+        script: `${BASE_PATH}/app_permissions/app_permissions.script.js`, 
+        style: `${BASE_PATH}/app_permissions/app_permissions.style.css`,
+        init: 'initAppPermissions' 
+    },
+
     'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
     'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
-    'app_permissions': { html: `${BASE_PATH}/app_permissions/app_permissions.html`, script: `${BASE_PATH}/app_permissions/app_permissions.script.js`, style: `${BASE_PATH}/app_permissions/app_permissions.style.css` },
     'safety_center': { html: `${BASE_PATH}/safety_center/safety_center.html`, script: `${BASE_PATH}/safety_center/safety_center.script.js`, style: `${BASE_PATH}/safety_center/safety_center.style.css` },
     'blocked_users': { html: `${BASE_PATH}/blocked_users/blocked_users.html`, script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, style: `${BASE_PATH}/blocked_users/blocked_users.style.css` },
     'download_data': { html: `${BASE_PATH}/download_data/download_data.html`, script: `${BASE_PATH}/download_data/download_data.script.js`, style: `${BASE_PATH}/download_data/download_data.style.css` },
@@ -72,31 +78,44 @@ const settingsPaths = {
     'delete_account': { html: `${BASE_PATH}/delete_account/delete_account.html`, script: `${BASE_PATH}/delete_account/delete_account.script.js`, style: `${BASE_PATH}/delete_account/delete_account.style.css` }
 };
 
-// 2. NAVIGARE TAB-URI (STANDARD)
+// ==========================================
+// 2. NAVIGARE NATIVĂ (BACK BUTTON)
+// ==========================================
+window.addEventListener('popstate', function(event) {
+    const overlay = document.getElementById('settings-overlay-container');
+    if (overlay && overlay.style.display === 'block') {
+        closeOverlayVisualOnly();
+    }
+});
+
+function closeOverlayVisualOnly() {
+    const container = document.getElementById('settings-overlay-container');
+    if (container) {
+        container.style.display = 'none';
+        container.innerHTML = '';
+    }
+}
+
+// ==========================================
+// 3. NAVIGARE TAB-URI (STANDARD)
+// ==========================================
 window.switchTab = function(event, tabId) {
-    console.log(`🔄 SwitchTab solicitat pentru: ${tabId}`);
+    closeOverlayVisualOnly();
 
-    // Închidem orice overlay dacă e deschis
-    window.closeOverlay();
-
-    // A. Ascunde toate tab-urile normale
     const tabs = document.querySelectorAll('.tab-content');
     tabs.forEach(tab => tab.style.display = 'none');
 
-    // B. Dezactivează vizual toate butoanele din meniu
     const navItems = document.querySelectorAll('.settings-nav-item, .meta-box');
     navItems.forEach(item => item.classList.remove('active'));
 
-    // C. Verifică dacă elementul țintă există și îl afișează
     const selectedTab = document.getElementById(tabId);
     if (selectedTab) {
         selectedTab.style.display = 'block';
-        window.loadSettingsModule(tabId, 'tab'); // Mod: Specificăm 'tab'
+        window.loadSettingsModule(tabId, 'tab');
     } else {
         window.loadSettingsModule(tabId, 'tab');
     }
 
-    // D. Activează butonul vizual
     if (event && event.currentTarget) {
         event.currentTarget.classList.add('active');
     } else {
@@ -110,67 +129,46 @@ window.loadContent = function(pageName) {
 };
 
 // ==========================================
-// 3. NAVIGARE FULL SCREEN (OVERLAY) - NOU!
+// 4. DESCHIDERE OVERLAY
 // ==========================================
-window.loadOverlay = function(moduleName) {
-    console.log(`🚀 Opening NUCLEAR Full Screen Overlay: ${moduleName}`);
+window.loadOverlay = function(event, moduleName) {
+    console.log(`🚀 Opening Native Overlay: ${moduleName}`);
     
     let container = document.getElementById('settings-overlay-container');
-    
-    if(!container) {
-        console.error("Overlay container missing inside Settings HTML!");
-        return;
-    }
+    if(!container) return;
 
-    // --- MAGIA: MUTĂM CONTAINERUL ÎN BODY ---
-    // Asta îl scoate din orice limitare a paginii de setări
     if (container.parentElement !== document.body) {
         document.body.appendChild(container);
     }
-    // ----------------------------------------
 
-    // A. Afișăm containerul full screen
+    // Resetăm active de pe toate
+    const navItems = document.querySelectorAll('.settings-nav-item, .meta-box');
+    navItems.forEach(item => item.classList.remove('active'));
+
+    // Activăm butonul curent
+    if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+    } else {
+        const autoLink = document.querySelector(`.settings-nav-item[onclick*="'${moduleName}'"]`);
+        if (autoLink) autoLink.classList.add('active');
+    }
+
     container.style.display = 'block';
-    
-    // B. Nu mai e critic să ascundem spatele pentru că Z-INDEX e imens,
-    // dar putem face asta pentru performanță dacă dorim. Momentan lăsăm așa.
-
-    // C. Încărcăm modulul în containerul overlay
+    history.pushState({ overlay: moduleName }, '', `#${moduleName}`);
     window.loadSettingsModule(moduleName, 'overlay');
-
-    // D. Gestionăm butonul "Back" din Browser/Telefon
-    history.pushState({ overlay: moduleName }, null, `#${moduleName}`);
-    
-    window.onpopstate = function(event) {
-        if (!event.state || !event.state.overlay) {
-            window.closeOverlay();
-        }
-    };
 };
 
 window.closeOverlay = function() {
-    const container = document.getElementById('settings-overlay-container');
-    
-    if(container) {
-        container.style.display = 'none';
-        container.innerHTML = ''; // Curățăm memoria
-        // Îl lăsăm în body, nu contează, atâta timp cât e display:none
-    }
-    
-    // Curățăm URL-ul
-    if (location.hash) {
-        history.replaceState(null, null, ' '); 
-    }
+    history.back();
 };
 
 // ==========================================
-// 4. ÎNCĂRCAREA MODULELOR (MODIFICATĂ)
+// 5. ÎNCĂRCAREA MODULELOR
 // ==========================================
 window.loadSettingsModule = function(moduleName, mode = 'tab') {
     const config = settingsPaths[moduleName];
     if (!config) return;
 
-    // Alegem containerul în funcție de mod (Tab sau Overlay)
     let container;
     if (mode === 'overlay' || config.type === 'overlay') {
         container = document.getElementById('settings-overlay-container');
@@ -180,11 +178,9 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
 
     const runLogic = () => {
         window.injectAsset('css', config.style);
-        
         window.injectAsset('js', config.script, () => {
             if (config.extraScript) {
                 window.injectAsset('js', config.extraScript, () => {
-                    // Calculăm ID-ul corect al containerului țintă
                     const targetId = (mode === 'overlay' || config.type === 'overlay') ? 'settings-overlay-container' : moduleName;
                     runInitFunction(config.init, targetId);
                 });
@@ -192,40 +188,33 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
                 const targetId = (mode === 'overlay' || config.type === 'overlay') ? 'settings-overlay-container' : moduleName;
                 runInitFunction(config.init, targetId);
             }
-            
             if (typeof LanguageProvider !== 'undefined') {
                 LanguageProvider.translatePage();
             }
         }, config.isModule); 
     };
 
-    // La overlay descărcăm mereu HTML-ul (că îl curățăm la închidere)
-    // La tab-uri îl descărcăm doar dacă lipsește
     const shouldFetchHtml = config.html && (
         (mode === 'overlay' || config.type === 'overlay') || 
         (container && container.innerHTML.trim() === "")
     );
 
     if (shouldFetchHtml) {
-        console.log(`📥 Descarc HTML pentru: ${moduleName} (Mode: ${mode})`);
         fetch(config.html)
             .then(res => res.text())
             .then(html => {
                 if(container) container.innerHTML = html;
                 runLogic();
             })
-            .catch(err => console.error(`🚨 Eroare HTML la încărcarea ${moduleName}:`, err));
+            .catch(err => console.error(`🚨 Eroare HTML:`, err));
     } else {
         runLogic();
     }
 };
 
-// 5. INJECTOR UNIVERSAL
+// 6. INJECTOR UNIVERSAL
 window.injectAsset = function(type, path, callback, isModule = false) {
-    if (!path) {
-        if (callback) callback();
-        return;
-    }
+    if (!path) { if (callback) callback(); return; }
     if (type === 'css') {
         if (!document.querySelector(`link[href="${path}"]`)) {
             const link = document.createElement('link');
@@ -239,63 +228,38 @@ window.injectAsset = function(type, path, callback, isModule = false) {
             const script = document.createElement('script');
             script.src = path;
             if (isModule) script.type = 'module';
-
-            script.onload = () => { 
-                console.log(`✅ Script nou: ${path}`);
-                if (callback) callback(); 
-            };
-            script.onerror = () => console.error(`🚨 EROARE JS: ${path}`);
+            script.onload = () => { if (callback) callback(); };
             document.body.appendChild(script);
         } else {
-            console.log(`♻️ Script existent: ${path}`);
             if (callback) callback();
         }
     }
 };
 
-// 6. FUNCȚIE INIT
+// 7. FUNCȚIE INIT
 function runInitFunction(funcName, elementId) {
     if (!funcName) return;
     const maxChecks = 50; 
     let attempts = 0;
     
     if (typeof window[funcName] === 'function') {
-        console.log(`🚀 (Instant) Start: ${funcName}('${elementId}')`);
         window[funcName](elementId);
         return;
     }
-
     const poller = setInterval(() => {
         if (typeof window[funcName] === 'function') {
             clearInterval(poller);
-            console.log(`🚀 (Delayed) Start: ${funcName}('${elementId}')`);
             window[funcName](elementId);
         } else if (attempts++ >= maxChecks) {
             clearInterval(poller);
-            console.error(`🚨 EROARE CRITICĂ: Funcția "${funcName}" lipsă.`);
+            console.error(`🚨 Funcția "${funcName}" lipsă.`);
         }
     }, 100); 
 }
 
-/* --- NAVIGARE GLOBALĂ BACK --- */
-// Acum această funcție știe să închidă și Overlay-ul
-window.goBackToSettingsMenu = function() {
-    // Verificăm dacă suntem în overlay
-    const overlay = document.getElementById('settings-overlay-container');
-    if (overlay && overlay.style.display === 'block') {
-        console.log("🔙 Închidere Overlay");
-        // Simulăm back din browser care va declanșa onpopstate
-        history.back(); 
-    } else {
-        console.log("🔙 Navigare Tab Principal");
-        window.switchTab(null, 'edit-profile'); 
-    }
-};
-
-// 7. START 
+// 8. START 
 function initSettingsStartup() {
     console.log("Settings Module: START");
-
     if (settingsPaths.theme_manager) window.injectAsset('js', settingsPaths.theme_manager.script);
     if (settingsPaths.language_manager) window.injectAsset('js', settingsPaths.language_manager.script);
 
@@ -303,14 +267,11 @@ function initSettingsStartup() {
         const profileContainer = document.getElementById('edit-profile');
         if (profileContainer) {
             clearInterval(startCheck);
-            
             const requestedTab = sessionStorage.getItem('settings_initial_tab');
             if (requestedTab) {
-                console.log(`🚀 Tab solicitat: ${requestedTab}`);
                 window.switchTab(null, requestedTab);
                 sessionStorage.removeItem('settings_initial_tab');
             } else {
-                console.log("🚀 Tab implicit: edit-profile");
                 window.switchTab(null, 'edit-profile');
             }
         }
