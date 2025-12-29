@@ -1,0 +1,29 @@
+<div class="blocked-wrapper">
+    
+    <div class="header-area">
+        <button class="back-btn" onclick="window.switchTab(null, 'edit-profile')">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h2 data-i18n="blocked_mgmt_title">Administrare Restricții</h2>
+        <div style="width: 24px;"></div> 
+    </div>
+
+    <div class="content-area">
+        <div class="vis-hero">
+            <div class="vis-icon-box">
+                <i class="fa-solid fa-user-slash"></i>
+            </div>
+            <div class="vis-hero-text">
+                <h3 data-i18n="blocked_list_title">Registrul de Blocări</h3>
+                <p data-i18n="blocked_list_desc">Persoanele de aici nu te mai pot vedea.</p>
+            </div>
+        </div>
+
+        <div id="blocked-users-list" class="blocked-list-container" style="display: none;"></div>
+
+        <div id="blocked-empty-view" class="empty-state-view" style="display: none;">
+            <i class="fa-solid fa-shield-cat"></i>
+            <p data-i18n="blocked_empty_state">Nu ai niciun utilizator blocat.</p>
+        </div>
+    </div>
+</div>

@@ -7,27 +7,13 @@ import {
     signInWithEmailAndPassword, 
     createUserWithEmailAndPassword, 
     signInAnonymously, 
-    signOut,
-    onAuthStateChanged
+    signOut
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Login Script: USERS & USERS_PROFILE SEPARATION 🚀");
+console.log("Login Script: VISIBILITY INIT INCLUDED 🚀");
 
-// URL-ul OFICIAL din Firebase (Folosit pentru Sync cu Android și Anti-Flicker Web)
 const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
-
-// ============================================================
-// 0. FIX PENTRU "FLASH"
-// ============================================================
-(function applyThemeImmediately() {
-    const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
-    if (savedTheme === 'dark') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-        document.documentElement.removeAttribute('data-theme');
-    }
-})();
 
 // --- Helper pentru IP ---
 async function getPublicIP() {
@@ -51,29 +37,32 @@ function getOS() {
 
 document.addEventListener('DOMContentLoaded', async () => {
 
-    // A. CURĂȚARE DATE + LOGOUT PREVENTIV
-    if (window.ThemeProvider) {
-        const currentT = document.documentElement.getAttribute('data-theme');
-        window.ThemeProvider.currentTheme = currentT === 'dark' ? 'dark' : 'light';
-    }
-
-    if(auth) await signOut(auth);
+    // LOGOUT PREVENTIV (Curățăm sesiunea veche dacă există)
+    if(auth.currentUser) await signOut(auth);
 
     const keysToRemove = [
         'appLang', 'appCurrency', 'appCountryCode', 'dailyLimit',
         'explicitContentSettings', 'notificationSettings', 'accountSecurityState' 
     ];
     keysToRemove.forEach(key => localStorage.removeItem(key));
-    console.log("🧹 Datele locale curățate.");
 
-    // B. ELEMENTE UI
+    // ELEMENTE UI
     const socialLoginView = document.getElementById('social-login-view');
     const emailFormView = document.getElementById('email-form-view');
     const loader = document.getElementById('loader');
     const errorMessage = document.getElementById('error-message');
 
-    function showLoader(show) { if(loader) show ? loader.classList.remove('hidden') : loader.classList.add('hidden'); }
-    function showError(msg) { if(errorMessage) { errorMessage.innerText = msg; errorMessage.style.display = 'block'; } else alert(msg); }
+    function showLoader(show) { 
+        if(loader) show ? loader.classList.remove('hidden') : loader.classList.add('hidden');
+    }
+    
+    function showError(msg) { 
+        if(errorMessage) { 
+            errorMessage.innerText = msg; 
+            errorMessage.style.display = 'block'; 
+            setTimeout(() => { errorMessage.style.display = 'none'; }, 5000);
+        } else alert(msg); 
+    }
 
     // --- DETECTARE LOCAȚIE ---
     async function detectLocationAndDefaults() {
@@ -91,110 +80,84 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // --- GENERATOR NUME (Android Style) ---
     function generateRandomNameAndroidStyle() {
-        const adjectives = ['Swift', 'Bright', 'Clever', 'Wild', 'Silent', 'Golden', 'Mystic'];
-        const nouns = ['Panda', 'Eagle', 'Ghost', 'Phoenix', 'Comet', 'Viking', 'Shadow'];
+        const adjectives = ['Swift', 'Bright', 'Clever', 'Wild', 'Silent', 'Golden'];
+        const nouns = ['Panda', 'Eagle', 'Ghost', 'Phoenix', 'Comet', 'Viking'];
         const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
         const noun = nouns[Math.floor(Math.random() * nouns.length)];
-        const number = Math.floor(Math.random() * 1000) + 1;
-        return `${adj}${noun}${number}`;
+        return `${adj}${noun}${Math.floor(Math.random() * 1000) + 1}`;
     }
 
-    // --- LOGICA CENTRALĂ DE CREARE PROFIL (DUAL COLLECTION) ---
+    // --- LOGICA PRINCIPALĂ DE CREARE/VERIFICARE PROFIL ---
     async function createOrUpdateUserProfile(user) {
-        console.log("Processing user:", user.uid);
+        console.log("Processing user init:", user.uid);
         
-        // Definim referințele la cele două colecții principale
-        const userRef = doc(db, "users", user.uid);              // Date Tehnice
-        const profileRef = doc(db, "users_profile", user.uid);   // Date Vizuale (NOU)
-        
+        // REFERINȚE CĂTRE TOATE COLECȚIILE IMPORTANTE
+        const userRef = doc(db, "users", user.uid);
+        const profileRef = doc(db, "users_profile", user.uid);
         const settingsRef = doc(db, "user_settings", user.uid);
         const securityRef = doc(db, "user_security", user.uid); 
+        const visibilityRef = doc(db, "user_visibility", user.uid); // <--- AICI E NOUA COLECȚIE
 
         try {
-            // 1. Verificăm existența documentelor
             const userSnap = await getDoc(userRef);
             const profileSnap = await getDoc(profileRef);
 
-            // Dacă userul are poză nouă de la Google, o actualizăm în profil
-            if (user.photoURL) {
-                await setDoc(profileRef, { photoUrl: user.photoURL }, { merge: true });
-            }
-
-            // CREARE PROFIL NOU (Dacă nu există date tehnice SAU nu există profil)
+            // 1. PROFIL DE BAZĂ (users + users_profile)
             if (!userSnap.exists() || !profileSnap.exists()) {
-                console.log("🆕 Utilizator nou. Inițializare date în 'users' și 'users_profile'...");
-                
                 let name = "Utilizator";
-                let photoUrl = DEFAULT_ANDROID_AVATAR; // Salvăm URL-ul Cloud
+                let photoUrl = DEFAULT_ANDROID_AVATAR;
 
                 if (user.isAnonymous) {
                     name = generateRandomNameAndroidStyle();
-                    photoUrl = DEFAULT_ANDROID_AVATAR;
-                } 
-                else if (user.providerData.some(p => p.providerId === 'password')) {
-                    name = user.email ? user.email.split('@')[0] : 'Utilizator Nou';
-                    photoUrl = DEFAULT_ANDROID_AVATAR;
-                } 
-                else if (user.photoURL) {
-                    name = user.displayName || "Google User";
+                } else if (user.photoURL) {
+                    name = user.displayName || "User";
                     photoUrl = user.photoURL;
+                } else if (user.email) {
+                    name = user.email.split('@')[0];
                 }
 
-                // A. Scriem în 'users' (Doar tehnic)
-                const coreData = {
+                // Date Tehnice
+                await setDoc(userRef, {
                     uid: user.uid,
                     email: user.email || null,
                     createdAt: serverTimestamp(),
                     is2FAEnabled: false,
                     accountType: user.isAnonymous ? 'anonymous' : 'registered'
-                };
+                }, { merge: true });
 
-                // B. Scriem în 'users_profile' (Vizual + Setări Profil)
-                const profileData = {
+                // Date Vizuale
+                await setDoc(profileRef, {
                     name: name,
                     photoUrl: photoUrl,
-                    bio: "",
+                    bio: "Hey there! I am using VibeLink.",
                     website: "",
                     gender: "unspecified",
-                    showSuggestions: true, // Setare implicită
+                    showSuggestions: true, 
                     lastUpdated: serverTimestamp()
-                };
-
-                // Executăm ambele scrieri simultan
-                await Promise.all([
-                    setDoc(userRef, coreData, { merge: true }),
-                    setDoc(profileRef, profileData, { merge: true })
-                ]);
+                }, { merge: true });
             }
 
-            // 2. Setări Generale (Rămân în user_settings pentru App-Wide stuff)
+            // 2. SETĂRI GENERALE (user_settings)
             const settingsSnap = await getDoc(settingsRef);
             if (!settingsSnap.exists()) {
                 const defaults = await detectLocationAndDefaults();
-                const currentTheme = localStorage.getItem('appTheme') || 'light';
-                const defaultNotifications = { master: true, vib_general: true, vib_app: true, vib_messages: true };
-
                 await setDoc(settingsRef, {
                     language: defaults.language,
                     currency: defaults.currency,
                     country: defaults.country,
                     country_code: defaults.country_code,
-                    theme: currentTheme, 
+                    theme: 'light', 
                     explicit_content: { isEnabled: false, filterLevel: null },
-                    notifications: defaultNotifications,
+                    notifications: { master: true, vib_general: true, vib_app: true, vib_messages: true },
                     daily_limit: 0,
-                    auto_detected: true,
-                    repaired_at: serverTimestamp()
+                    auto_detected: true
                 });
-                
-                // Cache local
                 localStorage.setItem('appLang', defaults.language);
                 localStorage.setItem('appCurrency', defaults.currency);
             }
 
-            // 3. Securitate
+            // 3. SECURITATE (user_security)
             const securitySnap = await getDoc(securityRef);
             if (!securitySnap.exists()) {
                 const realIP = await getPublicIP();
@@ -205,29 +168,48 @@ document.addEventListener('DOMContentLoaded', async () => {
                     connection_secure: window.location.protocol === 'https:',
                     auth_method: user.providerData[0]?.providerId || 'password',
                     email_verified: user.emailVerified,
-                    anti_malware: true
+                    anti_malware: true,
+                    first_login: serverTimestamp()
+                });
+            }
+            
+            // 4. VIZIBILITATE (user_visibility) - AICI ESTE PARTEA IMPORTANTĂ!
+            // Verificăm dacă există setarea. Dacă nu, o creăm ca "Public" (false).
+            const visibilitySnap = await getDoc(visibilityRef);
+            if (!visibilitySnap.exists()) {
+                console.log("Creating default visibility settings...");
+                await setDoc(visibilityRef, {
+                    isPrivate: false, // Implicit Public
+                    updatedAt: serverTimestamp()
                 });
             }
 
         } catch (error) {
-            console.error("❌ Eroare DB:", error);
-            showError("DB Error: " + error.message);
+            console.error("❌ DB Init Error:", error);
         }
     }
 
-    // --- HANDLERS ---
+    // --- HANDLERS LOGARE ---
     const handleLogin = async (method) => {
         showLoader(true);
         try {
             let result;
-            if (method === 'anon') result = await signInAnonymously(auth);
-            else if (method === 'google') {
+            if (method === 'anon') {
+                result = await signInAnonymously(auth);
+            } else if (method === 'google') {
                 googleProvider.setCustomParameters({ prompt: 'select_account' });
                 result = await signInWithPopup(auth, googleProvider);
             }
-            await createOrUpdateUserProfile(result.user);
-            window.location.href = '../app/app.html';
-        } catch(e) { showError(e.message); showLoader(false); }
+            
+            if (result && result.user) {
+                await createOrUpdateUserProfile(result.user);
+                window.location.href = '../app/app.html';
+            }
+        } catch(e) { 
+            console.error("Login error:", e);
+            showError(e.message); 
+            showLoader(false); 
+        }
     };
 
     const handleEmailAuth = async (e) => {
@@ -236,27 +218,63 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pass = document.getElementById('password').value;
         showLoader(true);
         try {
-            const isLogin = document.getElementById('form-submit-btn').innerText.includes('Log');
-            let result = isLogin ? await signInWithEmailAndPassword(auth, email, pass) : await createUserWithEmailAndPassword(auth, email, pass);
-            await createOrUpdateUserProfile(result.user);
-            window.location.href = '../app/app.html';
-        } catch(e) { showError(e.message); showLoader(false); }
+            const btn = document.getElementById('form-submit-btn');
+            const isLogin = btn.innerText.includes('Log') || btn.innerText.includes('Autentificare');
+            
+            let result;
+            if (isLogin) {
+                result = await signInWithEmailAndPassword(auth, email, pass);
+            } else {
+                result = await createUserWithEmailAndPassword(auth, email, pass);
+            }
+            
+            if (result && result.user) {
+                await createOrUpdateUserProfile(result.user);
+                window.location.href = '../app/app.html';
+            }
+        } catch(e) { 
+            console.error("Email auth error:", e);
+            let msg = e.message;
+            if (e.code === 'auth/email-already-in-use') msg = "Email already in use.";
+            if (e.code === 'auth/weak-password') msg = "Password too weak.";
+            if (e.code === 'auth/invalid-email') msg = "Invalid email.";
+            if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') msg = "Invalid email or password.";
+            showError(msg); 
+            showLoader(false); 
+        }
     };
 
     // --- LISTENERS ---
-    document.getElementById('anonymous-signin-btn')?.addEventListener('click', () => handleLogin('anon'));
-    document.getElementById('google-signin-btn')?.addEventListener('click', () => handleLogin('google'));
-    document.getElementById('email-form')?.addEventListener('submit', handleEmailAuth);
+    const anonBtn = document.getElementById('anonymous-signin-btn');
+    if (anonBtn) anonBtn.addEventListener('click', () => handleLogin('anon'));
     
-    document.getElementById('email-signin-btn')?.addEventListener('click', () => { socialLoginView.classList.add('hidden'); emailFormView.classList.remove('hidden'); });
-    document.getElementById('back-to-social-btn')?.addEventListener('click', () => { emailFormView.classList.add('hidden'); socialLoginView.classList.remove('hidden'); });
+    const googleBtn = document.getElementById('google-signin-btn');
+    if (googleBtn) googleBtn.addEventListener('click', () => handleLogin('google'));
     
-    document.getElementById('toggle-mode-btn')?.addEventListener('click', (e) => {
+    const emailForm = document.getElementById('email-form');
+    if (emailForm) emailForm.addEventListener('submit', handleEmailAuth);
+    
+    const emailSignInBtn = document.getElementById('email-signin-btn');
+    if (emailSignInBtn) emailSignInBtn.addEventListener('click', () => { 
+        document.getElementById('social-login-view').classList.add('hidden'); 
+        document.getElementById('email-form-view').classList.remove('hidden'); 
+    });
+
+    const backBtn = document.getElementById('back-to-social-btn');
+    if (backBtn) backBtn.addEventListener('click', () => { 
+        document.getElementById('email-form-view').classList.add('hidden'); 
+        document.getElementById('social-login-view').classList.remove('hidden'); 
+    });
+    
+    const toggleModeBtn = document.getElementById('toggle-mode-btn');
+    if (toggleModeBtn) toggleModeBtn.addEventListener('click', (e) => {
         e.preventDefault();
         const btn = document.getElementById('form-submit-btn');
-        const isLogin = btn.innerText.includes('Log');
-        document.getElementById('subtitle').innerText = isLogin ? 'Register with Email' : 'Log in with Email';
-        document.getElementById('form-submit-btn').innerText = isLogin ? 'Register' : 'Log In';
-        e.target.innerText = isLogin ? 'Already have an account? Log In' : "Don't have an account? Register";
+        const subtitle = document.getElementById('subtitle');
+        const isLoginMode = btn.innerText === 'Log In' || btn.innerText === 'Autentificare';
+        
+        if (subtitle) subtitle.innerText = isLoginMode ? 'Register with Email' : 'Log in with Email';
+        btn.innerText = isLoginMode ? 'Register' : 'Log In';
+        e.target.innerText = isLoginMode ? 'Already have an account? Log In' : "Don't have an account? Register";
     });
 });

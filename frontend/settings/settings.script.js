@@ -50,15 +50,20 @@ const settingsPaths = {
         type: 'overlay'
     },
 
-    // --- ALTE MODULE ---
-    
-    // ✅ AICI AM ACTUALIZAT PERMISIUNILE
-    // Acum are 'init: initAppPermissions' pentru a porni scanarea hardware
-    'app_permissions': { 
-        html: `${BASE_PATH}/app_permissions/app_permissions.html`, 
-        script: `${BASE_PATH}/app_permissions/app_permissions.script.js`, 
-        style: `${BASE_PATH}/app_permissions/app_permissions.style.css`,
-        init: 'initAppPermissions' 
+    'visibility': { 
+        html: `${BASE_PATH}/visibility/visibility.html`, 
+        script: `${BASE_PATH}/visibility/visibility.script.js`, 
+        style: `${BASE_PATH}/visibility/visibility.style.css`,
+        isModule: true,
+        init: 'initVisibility' // <--- IMPORTANT
+    },
+
+    'blocked_users': { 
+        html: `${BASE_PATH}/blocked_users/blocked_users.html`,
+        script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, 
+        style: `${BASE_PATH}/blocked_users/blocked_users.style.css`, 
+        init: 'loadBlockedUsers', // Aceasta va apela funcția care încarcă lista din Firebase
+        isModule: true,
     },
 
     'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },

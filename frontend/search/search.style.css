@@ -1,130 +1,201 @@
-/* search/search.style.css */
+/* frontend/search/search.style.css */
 
-/* Stiluri generale preluate din variabilele globale (dacă există) */
-body { 
-    font-family: 'Roboto', sans-serif; 
-    padding: 0; /* Scoatem padding-ul default de pe body */
-    margin: 0;
-    background-color: var(--content-bg, #f0f2f5); 
-    color: var(--text-color, #000); 
-    min-height: 100vh; 
-    box-sizing: border-box;
-} 
+/* ============================================================ */
+/* 1. CONTAINERUL (SERTARUL) */
+/* ============================================================ */
 
-.search-page-container {
-    max-width: 800px;
-    margin: 0 auto; /* Centram containerul principal */
-    padding: 0 20px 20px 20px; /* Adăugăm padding doar lateral și jos */
+/* Overlay-ul din spate */
+.search-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.5); z-index: 998; 
+    opacity: 0; visibility: hidden; transition: opacity 0.3s;
+}
+.search-overlay.active { opacity: 1; visibility: visible; }
+
+/* SERTARUL PROPRIU-ZIS */
+.search-drawer {
+    position: fixed; top: 0; bottom: 0; left: 70px;
+    width: 500px;
+    
+    /* --- FOLOSIM VARIABILELE DIN THEME MANAGER --- */
+    /* Aceleași variabile ca în Settings */
+    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end)) !important;
+    background-attachment: fixed !important;
+    background-size: cover !important;
+    
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 10px 0 40px rgba(0, 0, 0, 0.3);
+    
+    /* Textul principal moștenit din manager */
+    color: var(--text-main) !important;
+    
+    z-index: 999;
+    display: flex; flex-direction: column;
+    transform: translateX(-110%); 
+    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+.search-drawer.active { transform: translateX(0); }
+
+/* Header */
 .search-header {
-    background-color: var(--sidebar-bg, #FFF); /* Fundal alb (sau de sidebar) */
-    padding: 20px;
-    margin: 0 -20px 20px -20px; /* Lipim header-ul de margini */
-    border-bottom: 1px solid #ddd;
-    box-shadow: var(--shadow-color, rgba(0,0,0,0.1)) 0px 2px 4px;
+    padding: 30px 0 0 0; 
+    display: flex; flex-direction: column; width: 100%;
 }
 
-.search-header h1 { 
-    color: var(--text-color, #000); /* Folosește culoarea accent */
-    margin-top: 0;
-    margin-bottom: 20px;
-    font-size: 24px;
-    text-align: center;
-} 
-
-.search-input-container {
-    position: relative;
+/* Titlul "Căutare" */
+.search-main-title {
+    padding: 0 24px 25px 24px; margin: 0;
+    font-size: 26px; font-weight: 700; 
+    /* Folosim variabila de text a aplicației */
+    color: var(--text-main) !important; 
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-.search-icon {
-    position: absolute;
-    left: 15px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-color-light, #65676B);
+/* ============================================================ */
+/* 2. CARDUL DE CĂUTARE (INPUT) */
+/* ============================================================ */
+.search-input-wrapper {
+    margin: 0 24px 10px 24px; position: relative; z-index: 2;
 }
 
-.search-input {
-    width: 100%;
-    padding: 12px 15px 12px 40px; /* Spațiu pentru iconiță */
-    font-size: 16px;
-    border-radius: 20px;
-    border: 1px solid #ccc;
-    box-sizing: border-box;
-    background-color: var(--nav-hover-bg, #f0f2f5); /* Un gri deschis */
-}
-.search-input:focus {
-    outline: none;
-    border-color: var(--nav-icon-active, #B06AB3);
-    box-shadow: 0 0 5px rgba(176, 106, 179, 0.5);
-    background-color: var(--sidebar-bg, #FFF); /* Devine alb la focus */
+/* Iconița Lupa */
+.search-icon-inside {
+    position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+    
+    /* --- FOLOSIM VARIABILA DE CULOARE A ICONIȚELOR --- */
+    /* Se va schimba automat când schimbi contrastul/tema */
+    color: var(--nav-icon-active) !important; 
+    
+    font-size: 18px; z-index: 3; pointer-events: none; 
 }
 
-.search-results-container {
-    margin-top: 30px;
+/* INPUTUL (Cardul) */
+#search-drawer .search-input {
+    width: 100%; 
+    padding: 16px 40px 16px 55px;
+    
+    /* --- FOLOSIM FUNDALUL DE CARD DIN MANAGER --- */
+    /* Va fi sticlă pe Light și solid/închis pe Dark (exact ca în setări) */
+    background-color: var(--card-bg) !important;
+    
+    /* Textul */
+    color: var(--text-main) !important;
+    
+    /* Border subtil */
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px); 
+    -webkit-backdrop-filter: blur(10px);
+    
+    border-radius: 20px; 
+    font-size: 16px; font-weight: 600; outline: none;
+    transition: all 0.2s ease;
 }
 
-.placeholder-text {
-    text-align: center;
-    color: var(--text-color-light, #65676B);
-    font-size: 16px;
+/* Placeholder */
+#search-drawer .search-input::placeholder {
+    color: var(--text-main) !important;
+    opacity: 0.6;
 }
 
-/* Stiluri pentru rezultate (decomentează când vei avea date) */
-/*
+/* Focus */
+#search-drawer .search-input:focus {
+    transform: translateY(-2px);
+    border-color: var(--nav-icon-active) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Butonul X */
+.search-clear-btn {
+    position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: none;
+    
+    /* Folosim culoarea de text pentru X */
+    color: var(--text-main) !important;
+    
+    opacity: 0.6;
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; visibility: hidden; z-index: 3;
+}
+.search-clear-btn:hover { opacity: 1; }
+.search-clear-btn.visible { visibility: visible; }
+
+/* ============================================================ */
+/* 3. TABURILE */
+/* ============================================================ */
+.search-filter-tabs {
+    display: flex; width: 100%; margin-top: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.filter-tab {
+    flex: 1; background: transparent !important; border: none !important;
+    border-bottom: 3px solid transparent !important; padding: 14px 0;
+    text-align: center; font-size: 15px; font-weight: 600;
+    
+    /* Text inactiv (folosim text-main cu transparență) */
+    color: var(--text-main) !important;
+    opacity: 0.6;
+    
+    cursor: pointer; transition: all 0.2s ease;
+}
+
+.filter-tab:hover {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+.filter-tab.active {
+    opacity: 1;
+    /* Linia de sub tab ia culoarea de accent */
+    border-bottom: 3px solid var(--nav-icon-active) !important;
+    font-weight: 700;
+}
+
+/* ============================================================ */
+/* 4. REZULTATE */
+/* ============================================================ */
+.search-results-container { 
+    flex: 1; overflow-y: auto; padding: 10px 0; 
+    color: var(--text-main) !important; 
+}
+
+/* Scrollbar */
+.search-results-container::-webkit-scrollbar { width: 5px; }
+.search-results-container::-webkit-scrollbar-thumb { 
+    background: var(--nav-icon-active); /* Scrollbar în culoarea temei */
+    border-radius: 10px; 
+    opacity: 0.5;
+}
+
 .search-result-item {
-    display: flex;
-    align-items: center;
-    padding: 10px;
-    margin-bottom: 10px;
-    background-color: var(--sidebar-bg, #FFF);
-    border-radius: 8px;
-    box-shadow: 0 1px 3px var(--shadow-color, rgba(0,0,0,0.1));
+    display: flex; align-items: center; padding: 12px 24px; cursor: pointer;
+    transition: background 0.2s;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
 }
 
-.result-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    margin-right: 15px;
+.search-result-item:hover { 
+    background-color: var(--card-bg) !important; /* Hover folosește culoarea de card */
 }
 
-.result-info {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
+.result-avatar { 
+    width: 44px; height: 44px; border-radius: 50%; margin-right: 15px; 
+    object-fit: cover; border: 1px solid rgba(255,255,255,0.3); 
 }
 
-.result-name {
-    font-weight: 500;
-    color: var(--text-color, #000);
-}
+.result-info { display: flex; flex-direction: column; justify-content: center; }
+.result-name { font-weight: 600; font-size: 14px; color: var(--text-main) !important; }
+.result-email { font-size: 13px; color: var(--text-main) !important; opacity: 0.7; margin-top: 2px;}
 
-.result-email {
-    font-size: 14px;
-    color: var(--text-color-light, #65676B);
+.search-group-title {
+    padding: 20px 24px 10px; font-size: 12px; font-weight: 700; 
+    color: var(--text-main) !important; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px;
 }
-
-.result-action-btn {
-    padding: 8px 15px;
-    background-color: var(--nav-icon-active, #B06AB3);
-    color: white;
-    border: none;
-    border-radius: 20px;
-    cursor: pointer;
-    font-weight: 500;
+.placeholder-text { 
+    padding: 80px 20px; text-align: center; 
+    color: var(--text-main) !important; opacity: 0.5; 
+    font-size: 15px;
 }
-.result-action-btn:hover {
-    filter: brightness(1.1);
-}
-*/
-
-.back-link { 
-    display: inline-block;
-    margin-top: 30px;
-    color: var(--nav-icon-active, #B06AB3); 
-    text-decoration: none;
-    font-weight: bold;
-} 
-.back-link:hover { text-decoration: underline; }

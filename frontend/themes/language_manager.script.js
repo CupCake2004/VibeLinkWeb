@@ -8,11 +8,17 @@ const LanguageProvider = {
     // Dicționarul COMPLET de traduceri
     translations: {
         en: {
+            "blocked_mgmt_title": "Blocked Accounts",
+            "blocked_list_title": "Blocking Registry",
+            "blocked_list_desc": "People listed here cannot see your profile or message you.",
+            "blocked_empty_state": "You haven't blocked anyone yet.",
+            "btn_unblock": "Unblock",
+            "unblock_confirm": "Are you sure you want to unblock this user?",
+
             // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Search language...",
             "search_curr_placeholder": "Search currency...",
             "search_country_placeholder": "Search country...",
-
 
             "link_terms": "Terms & Conditions",
             "link_privacy": "Privacy Policy",
@@ -180,6 +186,19 @@ const LanguageProvider = {
             "explicit_toggle_title": "Enable Filtering", "explicit_toggle_desc": "Automatically hide sensitive images.",
             "explicit_examples_title": "How it works", "explicit_hidden_label": "Hidden", "explicit_caption_on": "When filter is ON", "explicit_caption_off": "Safe Content", "explicit_options_title": "Protection Level",
 
+            // --- VISIBILITY / PRIVACY (PROFESSIONAL MODE) ---
+            "privacy_mgmt_title": "Privacy Administration",
+            "privacy_mgmt_desc": "Configure visibility parameters and external interaction protocols.",
+            "private_mode_title": "Restricted Profile Mode",
+            "private_mode_desc": "Activating this protocol restricts access to biographical data and multimedia content exclusively to validated connections. Unauthorized entities will view only limited public identity information.",
+            "system_mechanics_title": "Operational Mechanisms",
+            "connection_req_title": "Connection Requests",
+            "connection_req_desc": "Establishing connections requires prior explicit approval. You maintain absolute control over personal network expansion.",
+            "public_indexing_title": "Indexing & Visibility",
+            "public_indexing_desc": "The profile remains indexable in search results; however, detailed content remains visually encrypted until the friendship relation is validated.",
+            "msg_filtering_title": "Correspondence Filtering",
+            "msg_filtering_desc": "Communications initiated by unaffiliated users are automatically redirected to the secondary request register, without generating intrusive notifications.",
+
             // --- SECURITATE CONT (NOU) ---
             "security_title": "Security Center",
             "sec_group_threats": "Threat Scanning",
@@ -199,6 +218,14 @@ const LanguageProvider = {
             "emo_Neutral": "Neutral", "emo_Indifferent": "Indifferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Bold", "emo_Proud": "Proud", "emo_Brave": "Brave", "emo_Admiring": "Admiring", "emo_Respect": "Respect", "emo_Compassion": "Compassion", "emo_Peace": "Peace", "emo_Trust": "Trust", "emo_Depressed": "Depressed"
         },
         ro: {
+            
+            "blocked_mgmt_title": "Conturi Blocate",
+            "blocked_list_title": "Registrul de Blocări",
+            "blocked_list_desc": "Persoanele de aici nu îți pot vedea profilul și nu îți pot scrie.",
+            "blocked_empty_state": "Nu ai blocat niciun utilizator momentan.",
+            "btn_unblock": "Deblochează",
+            "unblock_confirm": "Sigur vrei să deblochezi acest utilizator?",
+            
             // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Caută limbă...",
             "search_curr_placeholder": "Caută monedă...",
@@ -376,6 +403,19 @@ const LanguageProvider = {
             "explicit_title": "Filtru Conținut Explicit", "explicit_desc": "Protejează-te de conținut sensibil.",
             "explicit_toggle_title": "Activează Filtrarea", "explicit_toggle_desc": "Ascunde automat imaginile sensibile.",
             "explicit_examples_title": "Cum funcționează", "explicit_hidden_label": "Ascuns", "explicit_caption_on": "Când filtrul este PORNIT", "explicit_caption_off": "Conținut sigur", "explicit_options_title": "Nivel de protecție",
+
+            // --- VIZIBILITATE / CONFIDENȚIALITATE (MOD PROFESIONAL) ---
+            "privacy_mgmt_title": "Administrare Confidențialitate",
+            "privacy_mgmt_desc": "Configurează parametrii de vizibilitate și protocoalele de interacțiune externă.",
+            "private_mode_title": "Mod Profil Restricționat",
+            "private_mode_desc": "Activarea acestui protocol restricționează accesul la datele biografice și conținutul multimedia exclusiv pentru conexiunile validate. Entitățile neautorizate vor vizualiza doar identitatea publică limitată.",
+            "system_mechanics_title": "Mecanisme de Funcționare",
+            "connection_req_title": "Solicitări de Conexiune",
+            "connection_req_desc": "Stabilirea conexiunilor necesită aprobare explicită prealabilă. Dețineți controlul absolut asupra extinderii rețelei personale.",
+            "public_indexing_title": "Indexare și Vizibilitate",
+            "public_indexing_desc": "Profilul rămâne indexabil în rezultatele căutării, însă conținutul detaliat este criptat vizual până la validarea relației de prietenie.",
+            "msg_filtering_title": "Filtrarea Corespondenței",
+            "msg_filtering_desc": "Comunicările inițiate de utilizatori neafiliați sunt redirecționate automat către registrul de solicitări secundare, fără a genera notificări invazive.",
 
             // --- SECURITATE CONT (NOU) ---
             "security_title": "Centru de Securitate",

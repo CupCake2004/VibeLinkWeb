@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <link rel="stylesheet" href="app.style.css">
+    <link rel="stylesheet" href="../search/search.style.css">
 </head>
 <body>
 
@@ -68,10 +69,12 @@
                     <i class="fa-solid fa-house"></i>
                     <span data-i18n="nav_home">Acasă</span>
                 </button>
-                <button class="nav-item nav-action" data-page="search">
+                
+                <button class="nav-item" onclick="openSearchDrawer()">
                     <i class="fa-solid fa-search"></i>
                     <span data-i18n="nav_search">Caută</span>
                 </button>
+
                 <button class="nav-item nav-action" data-page="analytics">
                     <i class="fa-solid fa-chart-line"></i>
                     <span data-i18n="nav_analytics">Analiză</span>
@@ -124,6 +127,7 @@
             <div id="home-view" class="view-section"></div>
 
             <div id="search-view" class="view-section hidden"></div>
+            
             <div id="analytics-view" class="view-section hidden"></div>
             <div id="premium-view" class="view-section hidden"></div>
             <div id="profil-view" class="view-section hidden"></div>
@@ -139,6 +143,29 @@
         </main>
     </div>
 
+    <div id="search-overlay" class="search-overlay"></div>
+
+    <div id="search-drawer" class="search-drawer">
+        <div class="search-header">
+            <h2 class="search-main-title" data-i18n="nav_search">Căutare</h2>
+            
+            <div class="search-input-wrapper">
+                <i class="fa-solid fa-magnifying-glass search-icon-inside"></i>
+                
+                <input type="text" id="user-search-input" class="search-input" placeholder="Caută..." autocomplete="off">
+                
+                <button class="search-clear-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="search-filter-tabs">
+                <div class="filter-tab active" data-filter="users">Conturi</div>
+                <div class="filter-tab" data-filter="app">Aplicație</div>
+            </div>
+        </div>
+
+        <div class="search-results-container">
+            </div>
+    </div>
     <div id="logout-modal" class="modal-overlay" style="display: none;">
         <div class="modal-card">
             <div class="icon-circle-large">
@@ -159,6 +186,8 @@
     <script src="../themes/language_manager.script.js"></script>
     
     <script src="app.script.js"></script>
+    
+    <script type="module" src="../search/search.script.js"></script>
 
     <script type="module" src="../time_management/time_tracker.script.js"></script>
     <script type="module" src="../sign_out/sign_out.script.js"></script>
