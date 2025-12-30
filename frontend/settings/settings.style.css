@@ -56,7 +56,12 @@
     bottom: 0 !important;
     right: 0 !important;
     z-index: 9000 !important; 
-    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end)) fixed !important;
+    
+    /* === FIX PENTRU GRADIENT === */
+    /* Îl facem transparent pentru că părintele lui (overlay-container)
+       are deja gradientul universal corect. Astfel nu se mai suprapun. */
+    background: transparent !important;
+    
     display: flex !important; 
     margin: 0 !important; padding: 0 !important;
     overflow: hidden !important; 

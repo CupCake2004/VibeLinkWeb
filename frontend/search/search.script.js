@@ -1,47 +1,36 @@
 /* frontend/search/search.script.js */
-console.log("🚀 Search: Logică Strictă (Fără Desenare HTML)");
+console.log("🚀 Search: Connected to Smart Profile");
 
+// IMPORTURI NECESARE
 import { getFirestore, collection, getDocs, query, limit } 
     from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import Fuse from "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.mjs";
 
 const db = getFirestore();
 
-// =========================================================
-// 1. SELECTARE ELEMENTE (NU LE MAI CREĂM, LE LUĂM DIN PAGINĂ)
-// =========================================================
+// --- ELEMENTE UI ---
 const searchDrawer = document.getElementById('search-drawer');
 const searchOverlay = document.getElementById('search-overlay');
 const resultsContainer = document.querySelector('.search-results-container');
 const inputField = document.getElementById('user-search-input');
 const clearBtn = document.querySelector('.search-clear-btn');
 const tabs = document.querySelectorAll('.filter-tab');
-
-// Elemente externe (Sidebar, Layout)
 const sidebar = document.querySelector('.sidebar-area');
 const layoutContainer = document.querySelector('.layout-container');
 const navButtons = document.querySelectorAll('.nav-item:not([onclick*="openSearchDrawer"])');
 
-// STARE
 let currentFilter = 'users'; 
 let usersCache = []; 
+let contentCache = []; 
 let userFuse = null;
+let contentFuse = null;
+const DEFAULT_AVATAR = "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media";
 
-// =========================================================
-// 2. LOGICĂ UI (EVENTS)
-// =========================================================
-
-// A. Ascultă ce scrii în Input
+// --- LISTENERS ---
 if (inputField) {
     inputField.addEventListener('input', (e) => {
-        // Arată/Ascunde butonul X
-        if(e.target.value.length > 0) {
-            if(clearBtn) clearBtn.classList.add('visible');
-        } else {
-            if(clearBtn) clearBtn.classList.remove('visible');
-        }
-        
-        // Căutare cu întârziere (Debounce)
+        if(e.target.value.length > 0) { if(clearBtn) clearBtn.classList.add('visible'); } 
+        else { if(clearBtn) clearBtn.classList.remove('visible'); }
         clearTimeout(window.searchDebounce);
         window.searchDebounce = setTimeout(() => {
              const term = e.target.value.trim();
@@ -51,40 +40,42 @@ if (inputField) {
     });
 }
 
-// B. Click pe Butonul X (Clear)
 if (clearBtn) {
     clearBtn.addEventListener('click', () => {
-        if(inputField) {
-            inputField.value = '';
-            inputField.focus();
-        }
+        if(inputField) { inputField.value = ''; inputField.focus(); }
         clearBtn.classList.remove('visible');
         if(resultsContainer) resultsContainer.innerHTML = '';
     });
 }
 
-// C. Click pe Tab-uri (Conturi / Aplicație)
 tabs.forEach(tab => {
     tab.addEventListener('click', (e) => {
-        // UI: Schimbă clasa active
         tabs.forEach(t => t.classList.remove('active'));
         e.target.classList.add('active');
-        
-        // Logică: Schimbă filtrul
         currentFilter = e.target.getAttribute('data-filter');
-        
-        // Reface căutarea dacă există text
         const term = inputField ? inputField.value.trim() : '';
         if (term.length > 0) performSearch(term);
         else if(resultsContainer) resultsContainer.innerHTML = '';
     });
 });
 
-// =========================================================
-// 3. CACHE DATE (Căutare)
-// =========================================================
+// --- SEARCH ENGINE ---
+function indexPageContent() {
+    contentCache = [];
+    const elements = document.querySelectorAll('.layout-container h1, .layout-container h2, .layout-container h3, .layout-container p, .layout-container button span, .layout-container label, .nav-item span');
+    elements.forEach(el => {
+        const text = el.innerText.trim();
+        if (text.length > 2) {
+            let parentSection = el.closest('.view-section');
+            let locationName = "Aplicație";
+            if (parentSection) locationName = parentSection.id.replace('-view', '').toUpperCase();
+            else if (el.closest('.sidebar-area')) locationName = "Meniu";
+            contentCache.push({ text: text, location: locationName, element: el });
+        }
+    });
+    contentFuse = new Fuse(contentCache, { includeScore: true, threshold: 0.4, ignoreLocation: true, keys: ['text'] });
+}
 
-// Încărcare Useri din Firebase
 async function initUserSearchEngine() {
     if (usersCache.length > 0) return; 
     try {
@@ -93,74 +84,37 @@ async function initUserSearchEngine() {
         usersCache = [];
         snapshot.forEach(doc => {
             const d = doc.data();
-            usersCache.push({
-                id: doc.id,
-                name: d.name || "Anonim",
-                username: d.username || "user",
-                photoUrl: d.photoUrl,
-                searchString: `${d.name} ${d.username}` 
-            });
+            const correctPhoto = d.photoUrl || d.photoURL || null;
+            usersCache.push({ id: doc.id, name: d.name || "Anonim", username: d.username || "user", photoUrl: correctPhoto });
         });
         userFuse = new Fuse(usersCache, { includeScore: true, threshold: 0.4, keys: ['name', 'username'] });
     } catch (e) { console.error(e); }
 }
 
-// Indexare Navigație Aplicație
-function getAppNavData() {
-    const data = [];
-    document.querySelectorAll('.nav-action').forEach(btn => {
-        const span = btn.querySelector('span');
-        const page = btn.getAttribute('data-page');
-        if(span && page) {
-            data.push({ 
-                title: span.innerText, 
-                type: 'nav', 
-                target: page, 
-                icon: btn.querySelector('i')?.className || 'fa-solid fa-circle'
-            });
-        }
-    });
-    // Adăugăm manual acțiuni de sistem
-    data.push({ title: 'Deconectare', type: 'action', target: 'logout', icon: 'fa-solid fa-power-off' });
-    data.push({ title: 'Setări', type: 'action', target: 'settings', icon: 'fa-solid fa-gear' });
-    return data;
-}
-const appFuse = new Fuse(getAppNavData(), { includeScore: true, threshold: 0.4, keys: ['title'] });
-
-// =========================================================
-// 4. EFECTUAREA CĂUTĂRII & RANDARE REZULTATE
-// =========================================================
 const performSearch = async (term) => {
     if (!resultsContainer) return;
     resultsContainer.innerHTML = ''; 
     let hasResults = false;
 
-    // A. CĂUTARE APP (Navigație)
     if (currentFilter === 'app') {
-        const res = appFuse.search(term);
-        if(res.length > 0) {
-            renderGroupTitle('Rezultate Aplicație');
-            res.forEach(r => renderAppItem(r.item));
+        if(!contentFuse || contentCache.length === 0) indexPageContent();
+        const res = contentFuse.search(term);
+        const limitedRes = res.slice(0, 20);
+        if(limitedRes.length > 0) {
+            renderGroupTitle('Rezultate din Aplicație');
+            limitedRes.forEach(r => renderContentItem(r.item));
             hasResults = true;
         }
-    } 
-    // B. CĂUTARE UTILIZATORI
-    else {
+    } else {
         if(!userFuse) await initUserSearchEngine();
         const res = userFuse.search(term);
         if(res.length > 0) {
-            // Putem să nu punem titlu la useri, e implicit
             res.forEach(r => renderUserItem(r.item));
             hasResults = true;
         }
     }
-
-    if (!hasResults) {
-        resultsContainer.innerHTML = `<div class="placeholder-text">Nu am găsit rezultate pentru "${term}"</div>`;
-    }
+    if (!hasResults) resultsContainer.innerHTML = `<div class="placeholder-text">Nu am găsit "${term}"</div>`;
 };
-
-// --- Helperi Randare ---
 
 function renderGroupTitle(txt) {
     const d = document.createElement('div');
@@ -168,82 +122,61 @@ function renderGroupTitle(txt) {
     resultsContainer.appendChild(d);
 }
 
-function renderUserItem(u) {
-    const el = document.createElement('div');
-    el.className = 'search-result-item';
-    el.onclick = () => { 
-        closeSearch(); 
-        if(window.loadUserProfile) window.loadUserProfile(u.id);
-        
-        // Navigare Logică
-        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-        const pv = document.getElementById('profil-view');
-        if(pv) pv.classList.remove('hidden');
-    };
-
-    const img = u.photoUrl || 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
-    
-    el.innerHTML = `
-        <img src="${img}" class="result-avatar">
-        <div class="result-info">
-            <span class="result-name">${u.name}</span>
-            <span class="result-email">@${u.username}</span>
-        </div>
-    `;
-    resultsContainer.appendChild(el);
-}
-
-function renderAppItem(item) {
+function renderContentItem(item) {
     const el = document.createElement('div');
     el.className = 'search-result-item';
     el.onclick = () => { 
         closeSearch(); 
         setTimeout(() => {
-            if(item.type === 'nav') {
-                const btn = document.querySelector(`.nav-action[data-page="${item.target}"]`);
-                if(btn) btn.click();
+            const parentSection = item.element.closest('.view-section');
+            if(parentSection) {
+                document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+                parentSection.classList.remove('hidden');
+                parentSection.style.display = 'block';
             }
-            if(item.target === 'logout') {
-                const m = document.getElementById('logout-modal');
-                if(m) { m.style.display='flex'; setTimeout(()=>m.classList.add('show'),10); }
-            }
-            if(item.target === 'settings') {
-                const s = document.querySelector('.dropdown-item[data-page="settings"]');
-                if(s) s.click();
+            if(item.element.tagName === 'BUTTON' || item.element.closest('button')) {
+                item.element.click();
+            } else {
+                item.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                item.element.style.transition = "background 0.5s";
+                item.element.style.backgroundColor = "rgba(255, 255, 0, 0.3)";
+                setTimeout(() => { item.element.style.backgroundColor = ""; }, 1500);
             }
         }, 300);
     };
-
-    el.innerHTML = `
-        <div style="width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; margin-right:15px; border:1px solid rgba(255,255,255,0.2);">
-            <i class="${item.icon}" style="color:#fff; font-size:18px;"></i>
-        </div>
-        <div class="result-info">
-            <span class="result-name">${item.title}</span>
-            <span class="result-email">${item.type === 'nav' ? 'Pagină' : 'Acțiune'}</span>
-        </div>
-    `;
+    let iconClass = 'fa-solid fa-paragraph';
+    if(item.element.tagName === 'BUTTON') iconClass = 'fa-solid fa-hand-pointer';
+    if(item.element.tagName.startsWith('H')) iconClass = 'fa-solid fa-heading';
+    el.innerHTML = `<div style="width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; margin-right:15px; border:1px solid rgba(255,255,255,0.2);"><i class="${iconClass}" style="color:#fff; font-size:16px;"></i></div><div class="result-info"><span class="result-name" style="font-size: 13px;">${item.text}</span><span class="result-email">Găsit în: ${item.location}</span></div>`;
     resultsContainer.appendChild(el);
 }
 
-// =========================================================
-// 5. OPEN / CLOSE DRAWER (GLOBAL)
-// =========================================================
+function renderUserItem(u) {
+    const el = document.createElement('div');
+    el.className = 'search-result-item';
+    
+    // CLICK PE USER
+    el.onclick = () => { 
+        closeSearch(); 
+        // Delegăm către funcția de legătură
+        navigateToUserProfile(u.id);
+    };
 
+    const imgSrc = (u.photoUrl && u.photoUrl.trim() !== "") ? u.photoUrl : DEFAULT_AVATAR;
+    el.innerHTML = `<img src="${imgSrc}" class="result-avatar" onerror="this.onerror=null; this.src='${DEFAULT_AVATAR}';"><div class="result-info"><span class="result-name">${u.name}</span><span class="result-email">@${u.username}</span></div>`;
+    resultsContainer.appendChild(el);
+}
+
+// --- DRAWER ---
 window.openSearchDrawer = () => {
     if(searchDrawer && searchOverlay) {
         if(sidebar) sidebar.classList.add('narrow');
         if(layoutContainer) layoutContainer.classList.add('sidebar-shrunk');
-        
-        // Doar inițiem motorul, nu redesenăm HTML-ul!
+        indexPageContent();
         initUserSearchEngine();
-
         searchDrawer.classList.add('active');
         searchOverlay.classList.add('active');
-        
-        setTimeout(() => { 
-            if(inputField) inputField.focus(); 
-        }, 300);
+        setTimeout(() => { if(inputField) inputField.focus(); }, 300);
     }
 };
 
@@ -253,29 +186,39 @@ function closeSearch() {
     if(searchDrawer && searchOverlay) {
         searchDrawer.classList.remove('active');
         searchOverlay.classList.remove('active');
-        
+        if(sidebar) sidebar.classList.remove('narrow');
+        if(layoutContainer) layoutContainer.classList.remove('sidebar-shrunk');
         setTimeout(() => {
-            if(sidebar) sidebar.classList.remove('narrow');
-            if(layoutContainer) layoutContainer.classList.remove('sidebar-shrunk');
-            
-            // Reset Input
-            if(inputField) {
-                inputField.value = '';
-                if(clearBtn) clearBtn.classList.remove('visible');
-            }
+            if(inputField) { inputField.value = ''; if(clearBtn) clearBtn.classList.remove('visible'); }
             if(resultsContainer) resultsContainer.innerHTML = ''; 
-            
         }, 300);
     }
 }
 
-// Închidere la click pe overlay sau ESC
 if (searchOverlay) searchOverlay.addEventListener('click', closeSearch);
 navButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-        if (searchDrawer && searchDrawer.classList.contains('active')) closeSearch();
-    });
+    btn.addEventListener('click', () => { if (searchDrawer && searchDrawer.classList.contains('active')) closeSearch(); });
 });
-document.addEventListener('keydown', (e) => {
-    if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains('active')) closeSearch();
-});
+document.addEventListener('keydown', (e) => { if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains('active')) closeSearch(); });
+
+// ============================================================
+// === LEGĂTURA CRITICĂ CU PROFILUL ===
+// ============================================================
+function navigateToUserProfile(targetUserId) {
+    console.log("🚀 Navigare către profil vizitator:", targetUserId);
+
+    // 1. Schimbăm pagina folosind App Script
+    if (window.switchPage) {
+        window.switchPage('profil');
+    }
+
+    // 2. Apelăm scriptul deștept din Profile Script
+    // Folosim un mic timeout ca să fim siguri că scriptul s-a încărcat
+    setTimeout(() => {
+        if (window.initProfileView) {
+            window.initProfileView(targetUserId);
+        } else {
+            console.error("❌ initProfileView nu a fost găsit!");
+        }
+    }, 100);
+}

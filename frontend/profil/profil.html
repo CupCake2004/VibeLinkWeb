@@ -4,8 +4,9 @@
         
         <div class="profile-avatar-column">
             <div class="avatar-gradient-border">
-                <img src="../assets/default_avatar.png" alt="Default" class="img-static-default">
-                
+                <img src="https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media" 
+                     alt="Default" 
+                     class="img-static-default">
                 <img id="display-avatar" class="img-user-real" alt="Avatar" style="display: none;">
             </div>
         </div>
@@ -13,54 +14,39 @@
         <div class="profile-info-column">
             
             <div class="info-header-row">
-                <h2 id="display-name" class="real-name-title">Încărcare...</h2>
-                <i class="fa-solid fa-gear settings-icon"></i>
+                <h2 id="display-username" class="username-title">@username</h2>
+                <div class="header-actions">
+                    <button id="btn-action-primary" class="action-btn">Editare profil</button>
+                    <button id="btn-action-secondary" class="action-btn">Arhivă</button>
+                </div>
+                <i id="btn-profile-settings" class="fa-solid fa-gear settings-icon"></i>
             </div>
 
-            <h3 id="display-username" class="username-subtitle">@...</h3>
-
             <ul class="stats-row desktop-stats">
-                <li>
-                    <span class="stat-num" id="val-connections">0</span>
-                    <span class="stat-label">conexiuni</span>
-                </li>
-                <li>
-                    <span class="stat-num" id="val-vibes">0</span>
-                    <span class="stat-label">vibe-uri</span>
-                </li>
-                <li>
-                    <span class="stat-num" id="val-friends">0</span>
-                    <span class="stat-label">prieteni</span>
-                </li>
+                <li><span class="stat-num" id="val-vibes">0</span> vibes</li>
+                <li><span class="stat-num" id="val-friends">0</span> prieteni</li>
             </ul>
 
+            <div class="real-name-section">
+                <span id="display-name" class="real-name-text">Andrei Bogatu</span>
+            </div>
+
             <div class="profile-bio-section">
-                <p id="display-bio" class="bio-text"></p> 
+                <p id="display-bio" class="bio-text">Bio-ul tău aici...</p> 
             </div>
 
         </div>
     </header>
 
-    <div class="action-buttons-bottom">
-        <button id="btn-edit-profile" class="action-btn">Edit profile</button>
-        <button id="btn-view-archive" class="action-btn">View archive</button>
-    </div>
-
-    <div class="highlights-section">
-        <div class="highlight-item"><div class="highlight-circle"><i class="fa-solid fa-bolt"></i></div><p>FACIEE</p></div>
-        <div class="highlight-item"><div class="highlight-circle"><i class="fa-solid fa-star"></i></div><p>Personal bests</p></div>
-        <div class="highlight-item"><div class="highlight-circle new-highlight"><i class="fa-solid fa-plus"></i></div><p>New</p></div>
-    </div>
-
     <div class="profile-tabs">
-        <div class="tab-item active"><i class="fa-solid fa-table-cells"></i></div>
-        <div class="tab-item"><i class="fa-regular fa-bookmark"></i></div>
+        <div class="tab-item active"><i class="fa-solid fa-table-cells"></i> POSTĂRI</div>
+        <div class="tab-item"><i class="fa-regular fa-bookmark"></i> SALVATE</div>
     </div>
 
     <div class="profile-grid">
         <div class="empty-state">
             <div class="icon-circle"><i class="fa-solid fa-camera"></i></div>
-            <h1>No Posts Yet</h1>
+            <h1>Niciun Vibe încă</h1>
         </div>
     </div>
 

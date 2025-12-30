@@ -1,159 +1,133 @@
-/* Container General */
+/* 1. CONTAINER GENERAL */
 .profile-container-web-style {
     max-width: 935px;
     margin: 0 auto;
     padding: 30px 20px;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color: var(--text-color-card);
+    color: #fff;
 }
 
-/* Header */
+/* 2. HEADER - GRID LAYOUT */
 .profile-header {
     display: flex;
-    flex-direction: row;
-    margin-bottom: 20px; 
-    align-items: flex-start;
+    margin-bottom: 44px;
 }
 
-/* Avatar Column */
 .profile-avatar-column {
-    flex: 0 0 auto;
-    margin-right: 50px;
+    flex: 0 0 290px; 
     display: flex;
     justify-content: center;
-    padding-left: 0; 
 }
 
-/* Gradient Border & Wrapper */
 .avatar-gradient-border {
-    width: 160px;
-    height: 160px;
+    width: 150px;
+    height: 150px;
     border-radius: 50%;
-    background: linear-gradient(45deg, var(--nav-icon-active), #4568DC);
-    position: relative;
-    box-shadow: 0 6px 15px rgba(0,0,0,0.4);
-    overflow: hidden;
     padding: 3px;
-    display: flex; justify-content: center; align-items: center;
-    background-color: var(--card-bg); 
+    background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); /* Gradient Instagram Style */
 }
 
-/* --- LOGICA DE IMAGINI --- */
-
-/* 1. Imaginea Default (Fundal) */
-.img-static-default {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-    transform: scale(1.5); /* Zoom pe fundal */
-    z-index: 1; 
-    pointer-events: none;
+.img-user-real, .img-static-default {
+    width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+    border: 4px solid #000; /* Fundalul paginii tale pentru a separa de gradient */
 }
 
-/* 2. Imaginea User (Reală) */
-#display-avatar {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-    z-index: 2; 
-    background-color: var(--card-bg);
-    display: block;
-    opacity: 0;
-    transition: opacity 0.1s ease-in; 
-}
-
-/* Când imaginea e încărcată */
-#display-avatar.loaded {
-    opacity: 1;
-}
-
-/* === REPARAȚIE NOUĂ: Zoom pentru poza default === */
-/* Când JS detectează că e poza default, adaugă această clasă */
-#display-avatar.default-zoom {
-    transform: scale(1.5);
-}
-
-.img-user-real { /* Alias */
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    object-fit: cover; border-radius: 50%; z-index: 2;
-}
-
-
-/* Info Column */
+/* --- COLOANA DREAPTA --- */
 .profile-info-column {
-    flex-grow: 1;
+    flex: 1;
     display: flex;
     flex-direction: column;
-    padding-top: 10px;
-    max-width: 500px;
 }
 
+/* Rândul 1: Username & Buttons */
 .info-header-row {
-    display: flex; align-items: center; margin-bottom: 2px; 
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+    gap: 20px;
 }
 
-.real-name-title {
-    font-size: 24px; font-weight: 700; color: var(--text-color-card); margin: 0 10px 0 0;
+.username-title {
+    font-size: 20px;
+    font-weight: 300;
+    margin: 0;
 }
 
-.settings-icon { font-size: 20px; cursor: pointer; }
-
-.username-subtitle {
-    font-size: 16px; font-weight: 500; color: var(--text-color-subtitle); margin: 0 0 10px 0; 
-}
-
-.stats-row.desktop-stats {
-    display: flex; list-style: none; padding: 0; margin: 0 0 5px 0; gap: 30px;
-}
-.stats-row li { display: flex; flex-direction: row; gap: 5px; font-size: 15px; }
-.stat-num { font-weight: 700; }
-
-.profile-bio-section {
-    font-size: 14px; line-height: 1.4; margin-top: 0; padding-top: 0; margin-bottom: 15px; 
-    white-space: pre-wrap; display: flex; flex-direction: column;
-}
-.profile-bio-section *:empty { display: none !important; height: 0 !important; margin: 0 !important; padding: 0 !important; }
-.bio-text { margin: 0 !important; }
-.website-link { display: block; color: #e0f1ff; font-weight: 600; text-decoration: none; margin-top: 5px; }
-
-.action-buttons-bottom {
-    display: flex; gap: 10px; width: 100%; max-width: 500px; margin-bottom: 40px; margin-top: 10px;
+.header-actions {
+    display: flex;
+    gap: 8px;
 }
 
 .action-btn {
-    flex: 1; background-color: rgba(255, 255, 255, 0.1); border: none; border-radius: 12px; padding: 12px 0; 
-    color: var(--text-color-card); font-weight: 600; font-size: 14px; cursor: pointer; text-align: center; transition: 0.2s;
+    background-color: #363636;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 16px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
 }
-.action-btn:hover { background-color: rgba(255, 255, 255, 0.2); }
 
-/* Highlights, Tabs, Grid */
-.highlights-section { display: flex; gap: 40px; margin-bottom: 40px; padding-left: 20px; overflow-x: auto; }
-.highlight-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-.highlight-circle {
-    width: 70px; height: 70px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
-    background-color: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center;
-    margin-bottom: 10px; font-size: 24px; color: var(--text-color-card);
+.settings-icon {
+    font-size: 20px;
+    cursor: pointer;
 }
-.highlight-item p { font-size: 12px; font-weight: 600; margin: 0; }
-.profile-tabs { display: flex; justify-content: center; border-top: 1px solid rgba(255,255,255,0.2); gap: 60px; margin-bottom: 20px; }
+
+/* Rândul 2: Statistici */
+.stats-row {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px 0;
+    gap: 40px;
+}
+
+.stats-row li { font-size: 16px; }
+.stat-num { font-weight: 600; }
+
+/* Rândul 3: Nume Real */
+.real-name-text {
+    font-weight: 600;
+    font-size: 16px;
+    display: block;
+    margin-bottom: 2px;
+}
+
+/* Rândul 4: Bio */
+.profile-bio-section {
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+/* 3. TABS */
+.profile-tabs { 
+    border-top: 1px solid #262626; 
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+}
+
 .tab-item {
-    padding: 15px 0; font-size: 12px; font-weight: 600; letter-spacing: 1px; cursor: pointer; color: var(--text-color-subtitle); display: flex; align-items: center; gap: 6px; border-top: 1px solid transparent; margin-top: -1px;
-}
-.tab-item.active { color: var(--text-color-card); border-top: 1px solid var(--text-color-card); }
-.profile-grid { display: flex; justify-content: center; padding: 20px 0; }
-.empty-state { text-align: center; color: var(--text-color-subtitle); }
-.icon-circle {
-    width: 60px; height: 60px; border: 2px solid var(--text-color-card); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 15px auto;
+    padding: 15px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #8e8e8e;
+    cursor: pointer;
+    border-top: 1px solid transparent;
+    margin-top: -1px;
+    letter-spacing: 1px;
 }
 
-@media (max-width: 768px) {
-    .profile-header { flex-direction: column; padding: 0 15px; }
-    .profile-avatar-column { margin-right: 0; margin-bottom: 20px; width: 100%; }
-    .profile-info-column { width: 100%; max-width: none; }
-    .info-header-row { margin-top: 0; }
-    .highlights-section { justify-content: flex-start; padding-left: 0; }
+.tab-item.active {
+    color: #fff;
+    border-top: 1px solid #fff;
+}
+
+/* MOBILE FIX */
+@media (max-width: 735px) {
+    .profile-header { align-items: center; }
+    .profile-avatar-column { flex: 0 0 100px; }
+    .avatar-gradient-border { width: 77px; height: 77px; }
+    .info-header-row { flex-direction: column; align-items: flex-start; gap: 10px; }
 }

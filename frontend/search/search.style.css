@@ -4,7 +4,6 @@
 /* 1. CONTAINERUL (SERTARUL) */
 /* ============================================================ */
 
-/* Overlay-ul din spate */
 .search-overlay {
     position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
     background: rgba(0, 0, 0, 0.5); z-index: 998; 
@@ -17,37 +16,39 @@
     position: fixed; top: 0; bottom: 0; left: 70px;
     width: 500px;
     
-    /* --- FOLOSIM VARIABILELE DIN THEME MANAGER --- */
-    /* Aceleași variabile ca în Settings */
-    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end)) !important;
-    background-attachment: fixed !important;
-    background-size: cover !important;
+    /* === FIX: SOLID + GRADIENT ALINIAT === */
+    /* Folosim variabilele din app.style.css? 
+       Nu putem direct variabila --viewport-gradient dacă nu e definită global în HTML,
+       așa că scriem regula completă EXPLICIT pentru siguranță. */
+    background: linear-gradient(to bottom right, var(--bg-gradient-start), var(--bg-gradient-end)) fixed 0 0 / 100vw 100vh no-repeat !important;
+    
+    /* Eliminăm orice urmă de transparență sau blur */
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     
     border-right: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 10px 0 40px rgba(0, 0, 0, 0.3);
     
-    /* Textul principal moștenit din manager */
     color: var(--text-main) !important;
-    
     z-index: 999;
     display: flex; flex-direction: column;
+    padding-top: 70px;
+    
     transform: translateX(-110%); 
     transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .search-drawer.active { transform: translateX(0); }
 
-/* Header */
+/* Header Intern Căutare */
 .search-header {
-    padding: 30px 0 0 0; 
+    padding: 20px 0 0 0; 
     display: flex; flex-direction: column; width: 100%;
 }
 
-/* Titlul "Căutare" */
 .search-main-title {
     padding: 0 24px 25px 24px; margin: 0;
     font-size: 26px; font-weight: 700; 
-    /* Folosim variabila de text a aplicației */
     color: var(--text-main) !important; 
     text-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
@@ -59,62 +60,40 @@
     margin: 0 24px 10px 24px; position: relative; z-index: 2;
 }
 
-/* Iconița Lupa */
 .search-icon-inside {
     position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
-    
-    /* --- FOLOSIM VARIABILA DE CULOARE A ICONIȚELOR --- */
-    /* Se va schimba automat când schimbi contrastul/tema */
     color: var(--nav-icon-active) !important; 
-    
     font-size: 18px; z-index: 3; pointer-events: none; 
 }
 
-/* INPUTUL (Cardul) */
 #search-drawer .search-input {
     width: 100%; 
     padding: 16px 40px 16px 55px;
-    
-    /* --- FOLOSIM FUNDALUL DE CARD DIN MANAGER --- */
-    /* Va fi sticlă pe Light și solid/închis pe Dark (exact ca în setări) */
     background-color: var(--card-bg) !important;
-    
-    /* Textul */
     color: var(--text-main) !important;
-    
-    /* Border subtil */
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
     backdrop-filter: blur(10px); 
     -webkit-backdrop-filter: blur(10px);
-    
     border-radius: 20px; 
     font-size: 16px; font-weight: 600; outline: none;
     transition: all 0.2s ease;
 }
 
-/* Placeholder */
 #search-drawer .search-input::placeholder {
-    color: var(--text-main) !important;
-    opacity: 0.6;
+    color: var(--text-main) !important; opacity: 0.6;
 }
 
-/* Focus */
 #search-drawer .search-input:focus {
     transform: translateY(-2px);
     border-color: var(--nav-icon-active) !important;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 }
 
-/* Butonul X */
 .search-clear-btn {
     position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
     background: transparent; border: none;
-    
-    /* Folosim culoarea de text pentru X */
     color: var(--text-main) !important;
-    
     opacity: 0.6;
     width: 24px; height: 24px;
     display: flex; align-items: center; justify-content: center;
@@ -135,11 +114,8 @@
     flex: 1; background: transparent !important; border: none !important;
     border-bottom: 3px solid transparent !important; padding: 14px 0;
     text-align: center; font-size: 15px; font-weight: 600;
-    
-    /* Text inactiv (folosim text-main cu transparență) */
     color: var(--text-main) !important;
     opacity: 0.6;
-    
     cursor: pointer; transition: all 0.2s ease;
 }
 
@@ -150,7 +126,6 @@
 
 .filter-tab.active {
     opacity: 1;
-    /* Linia de sub tab ia culoarea de accent */
     border-bottom: 3px solid var(--nav-icon-active) !important;
     font-weight: 700;
 }
@@ -163,10 +138,9 @@
     color: var(--text-main) !important; 
 }
 
-/* Scrollbar */
 .search-results-container::-webkit-scrollbar { width: 5px; }
 .search-results-container::-webkit-scrollbar-thumb { 
-    background: var(--nav-icon-active); /* Scrollbar în culoarea temei */
+    background: var(--nav-icon-active); 
     border-radius: 10px; 
     opacity: 0.5;
 }
@@ -178,7 +152,7 @@
 }
 
 .search-result-item:hover { 
-    background-color: var(--card-bg) !important; /* Hover folosește culoarea de card */
+    background-color: var(--card-bg) !important; 
 }
 
 .result-avatar { 
