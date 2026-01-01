@@ -1,109 +1,161 @@
-/* IMPORT VARIABILE */
-:root {
-    --card-bg: rgba(255, 255, 255, 0.1); 
-    --text-color: #FFFFFF; 
-    --text-sub: rgba(255, 255, 255, 0.6);
-    --border-color: rgba(255, 255, 255, 0.2);
-    
-    /* MODIFICARE: Roz Acid pentru Dark Mode */
-    --accent-color: #B06AB3; 
-    
-    --toggle-off: rgba(255, 255, 255, 0.2);
-}
-
+/* ============================================================ */
+/* 0. CONFIGURARE GENERALĂ & CULORI */
+/* ============================================================ */
 .visibility-wrapper {
-    padding: 10px 20px;
-    color: var(--text-color);
-    max-width: 800px;
+    padding: 10px 5px;
+    max-width: 850px;
     margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* Moștenire generală */
+    color: var(--text-main) !important;
 }
 
-/* --- HERO --- */
-.vis-hero {
-    display: flex; align-items: center; gap: 20px;
-    margin-bottom: 40px; border-bottom: 1px solid var(--border-color);
-    padding-bottom: 20px;
+/* --- FIX CRITIC PENTRU CULOAREA TEXTULUI --- */
+/* Asta forțează toate textele să asculte de Theme Manager */
+.visibility-wrapper h2,
+.visibility-wrapper h4,
+.visibility-wrapper strong,
+.visibility-wrapper p,
+.visibility-wrapper span,
+.vis-hero-card h4, 
+.vis-hero-card p,
+.detail-content strong,
+.detail-content p {
+    color: var(--text-main) !important;
+    transition: color 0.3s ease;
 }
 
-.vis-icon-box {
-    width: 50px; height: 50px;
-    background: rgba(255,255,255,0.1); border-radius: 14px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px; color: #fff;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+/* Opacitate pentru descrieri (ca să nu fie stridente) */
+.visibility-wrapper p, 
+.header-titles .subtitle {
+    opacity: 0.8 !important; 
 }
 
-.vis-hero-text h2 { margin: 0 0 5px 0; font-size: 24px; font-weight: 700; }
-.vis-hero-text p { margin: 0; font-size: 14px; color: var(--text-sub); }
-
-/* --- CARD PRINCIPAL --- */
-.vis-card {
-    background: var(--card-bg);
-    backdrop-filter: blur(10px);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 25px;
+/* ============================================================ */
+/* 1. HEADER NAVIGARE (Cu Săgeată) */
+/* ============================================================ */
+.vis-header-nav {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 20px;
+    margin-bottom: 25px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.back-arrow-btn {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    color: var(--nav-icon-active) !important; /* Săgeata colorată */
+    cursor: pointer;
+    padding: 10px;
+    margin-right: 15px;
+    border-radius: 50%;
+    transition: background 0.2s;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.back-arrow-btn:hover {
+    background: rgba(128, 128, 128, 0.1);
+}
+
+.header-titles h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.header-titles .subtitle { font-size: 13px; display: block; margin-top: 2px; }
+
+/* ============================================================ */
+/* 2. HERO CARD (Modul Restricționat) */
+/* ============================================================ */
+.vis-hero-card {
+    background: var(--card-bg) !important; /* Fundal dinamic */
+    border: 1px solid rgba(128, 128, 128, 0.2); 
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
     margin-bottom: 30px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
 }
 
-.vis-card-content h4 { margin: 0 0 8px 0; font-size: 18px; }
-.vis-card-content p { margin: 0; font-size: 13px; color: var(--text-sub); line-height: 1.5; max-width: 500px; }
+.hero-content {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
 
-/* --- SWITCH (TOGGLE) --- */
+.hero-icon {
+    width: 44px; height: 44px;
+    background: rgba(128, 128, 128, 0.1);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    color: var(--nav-icon-active) !important; /* Iconiță colorată */
+}
+
+.hero-text h4 { margin: 0 0 5px 0; font-size: 16px; font-weight: 600; }
+.hero-text p { margin: 0; font-size: 12px; max-width: 450px; line-height: 1.4; }
+
+/* Switch Slider */
 .switch-container {
-    position: relative; display: inline-block; width: 50px; height: 28px;
-    flex-shrink: 0;
+    position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0;
 }
-
 .switch-container input { opacity: 0; width: 0; height: 0; }
-
 .slider {
-    position: absolute; cursor: pointer;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-color: var(--toggle-off);
-    transition: .4s; border-radius: 34px;
-    border: 1px solid var(--border-color);
+    position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+    background-color: rgba(120, 120, 120, 0.3); transition: .4s; border-radius: 34px;
 }
-
 .slider:before {
-    position: absolute; content: "";
-    height: 20px; width: 20px;
-    left: 4px; bottom: 3px;
-    background-color: white;
-    transition: .4s; border-radius: 50%;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+    background-color: #fff; transition: .4s; border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
-
-input:checked + .slider { background-color: var(--accent-color); border-color: var(--accent-color); }
+input:checked + .slider { background-color: var(--nav-icon-active) !important; }
 input:checked + .slider:before { transform: translateX(20px); }
 
-/* --- DIVIDER --- */
-.vis-divider { height: 1px; background: var(--border-color); margin: 30px 0; opacity: 0.5; }
-
-/* --- LISTA EXPLICATIVĂ --- */
-.vis-info-list h3 { font-size: 16px; margin-bottom: 20px; color: #fff; }
-.vis-info-list ul { list-style: none; padding: 0; }
-
-.vis-info-list li {
-    display: flex; gap: 15px; margin-bottom: 25px;
+/* ============================================================ */
+/* 3. LISTA DETALII */
+/* ============================================================ */
+.vis-divider-text {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    opacity: 0.6;
+    margin-bottom: 10px;
+    margin-left: 10px;
+    text-transform: uppercase;
+    color: var(--text-main) !important;
 }
 
-.vis-info-list li i {
-    width: 24px; text-align: center; margin-top: 3px;
-    color: var(--accent-color); /* Iconițele sunt și ele roz acum */
+.vis-details-list {
+    background: var(--card-bg) !important;
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.detail-item {
+    display: flex;
+    gap: 15px;
+    padding: 18px 20px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+    align-items: flex-start;
+}
+
+.detail-item.no-border { border-bottom: none; }
+
+.detail-icon {
     font-size: 18px;
+    color: var(--nav-icon-active) !important;
+    margin-top: 2px;
+    width: 24px; text-align: center;
 }
 
-.vis-info-list strong { display: block; font-size: 14px; margin-bottom: 4px; color: #fff; }
-.vis-info-list p { margin: 0; font-size: 13px; color: var(--text-sub); line-height: 1.4; }
+.detail-content strong { display: block; font-size: 15px; margin-bottom: 4px; }
+.detail-content p { margin: 0; font-size: 13px; line-height: 1.4; }
 
 /* MOBILE */
 @media (max-width: 600px) {
-    .vis-card { flex-direction: column; align-items: flex-start; }
+    .vis-hero-card { flex-direction: column; align-items: flex-start; }
     .switch-container { align-self: flex-end; margin-top: -30px; }
 }

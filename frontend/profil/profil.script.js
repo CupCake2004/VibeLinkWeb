@@ -1,56 +1,43 @@
-/* frontend/profil/profil.script.js */
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("⚡ Profile Script: Friends System Ready 🚀");
+console.log("⚡ Profile Script: Butoane Uniforme (Fără Albastru) 🚀");
 
 const DEFAULT_AVATAR = '../assets/default_avatar.png';
 let unsubscribeListener = null;
 
-// --- PASUL 0: EXECUTARE IMEDIATĂ (CACHE) ---
+// --- PASUL 0: CACHE VIZUAL (Ca să nu apară gol la refresh) ---
 (function applyCacheImmediately() {
     if (window.visitingProfileId) return;
-
     try {
         const cachedAvatar = localStorage.getItem('app_user_avatar');
         const imgEl = document.getElementById('display-avatar');
-        
         if (imgEl && cachedAvatar && !cachedAvatar.includes('default')) {
             if (imgEl.src !== cachedAvatar) imgEl.src = cachedAvatar;
             imgEl.classList.add('loaded'); 
             imgEl.classList.remove('default-zoom'); 
             imgEl.style.display = 'block';
-        } else if (imgEl) {
-             imgEl.classList.add('default-zoom');
-        }
-
+        } 
         const cachedName = localStorage.getItem('app_user_name');
-        if (cachedName) {
-            const nameEl = document.getElementById('display-name');
-            if (nameEl) nameEl.innerText = cachedName;
+        if (cachedName && document.getElementById('display-name')) {
+            document.getElementById('display-name').innerText = cachedName;
         }
     } catch (e) { console.log("Cache error", e); }
 })();
 
-// --- PASUL 1: PORNIRE ---
+// --- PASUL 1: FUNCȚIA PRINCIPALĂ DE PORNIRE ---
 window.initProfileView = async function(targetUserId = null) {
-    console.log("🔄 Pornire Profil...", targetUserId ? `(Vizitator: ${targetUserId})` : "(Eu)");
+    console.log("🔄 Inițializare Profil pentru:", targetUserId ? targetUserId : "Mine (Owner)");
 
-    // Resetăm listener-ul vechi
+    // Oprim orice ascultare veche de Firebase
     if (unsubscribeListener) {
         unsubscribeListener();
         unsubscribeListener = null;
     }
 
-    const realAvatarImg = document.getElementById('display-avatar');
-    if (realAvatarImg) {
-        realAvatarImg.onerror = function() {
-            this.src = DEFAULT_AVATAR;
-            this.classList.add('loaded', 'default-zoom'); 
-            this.style.display = 'block';
-        };
-    }
+    // Gestionare închidere modal (Meniu)
+    setupModalLogic();
 
     // === CAZUL 1: VIZITĂM PE ALTCINEVA ===
     if (targetUserId) {
@@ -61,130 +48,104 @@ window.initProfileView = async function(targetUserId = null) {
 
     // === CAZUL 2: PROFILUL MEU ===
     window.visitingProfileId = null;
-    setupMyProfileButtons();
+    
+    // AICI E CHEIA: Setăm butoanele pentru "EU" (Edit Profile)
+    setupMyProfileButtons(); 
 
     onAuthStateChanged(auth, (user) => {
         if (user) {
             prefillDataFromAuth(user);
             startRealTimeListener(user);
-        } else {
-            // Anonim
-            if(realAvatarImg) {
-                realAvatarImg.src = DEFAULT_AVATAR;
-                realAvatarImg.classList.add('loaded', 'default-zoom'); 
-                realAvatarImg.style.display = 'block';
-            }
         }
     });
 };
 
-// --- LOGICĂ VIZITATOR ---
+// --- LOGICĂ PENTRU VIZITATOR (ALTCINEVA) ---
 async function loadVisitorProfile(targetId) {
     const docRef = doc(db, "users_profile", targetId);
     
-    // Ascundem setările (nu e contul nostru)
+    // 1. Schimbăm iconița de setări în "3 Puncte"
     const settingsBtn = document.getElementById('btn-profile-settings');
-    if(settingsBtn) settingsBtn.style.display = 'none';
+    if(settingsBtn) {
+        settingsBtn.style.display = 'block';
+        settingsBtn.className = "fa-solid fa-ellipsis settings-icon"; 
+        settingsBtn.onclick = () => openSettingsModal('visitor');
+    }
 
-    // Setăm butoanele pe "Adaugă Prieten"
+    // 2. Setăm butoanele pe "Adaugă Prieten" (DAR ÎN STIL STANDARD)
     setupVisitorButtons(targetId);
 
     try {
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            updateUI(data); 
-        }
-    } catch (e) {
-        console.error("Eroare încărcare vizitator:", e);
+        if (docSnap.exists()) updateUI(docSnap.data()); 
+    } catch (e) { console.error("Eroare încărcare vizitator:", e); }
+}
+
+// --- LOGICĂ PENTRU PROFILUL MEU (EU) ---
+function startRealTimeListener(user) {
+    // 1. Schimbăm iconița de setări în "Rotiță"
+    const settingsBtn = document.getElementById('btn-profile-settings');
+    if(settingsBtn) {
+        settingsBtn.style.display = 'block';
+        settingsBtn.className = "fa-solid fa-gear settings-icon"; 
+        settingsBtn.onclick = () => openSettingsModal('owner');
     }
+
+    const docRef = doc(db, "users_profile", user.uid);
+    unsubscribeListener = onSnapshot(docRef, (docSnap) => {
+        if (docSnap.exists()) updateUI(docSnap.data());
+    });
+}
+
+// --- FUNCȚII UI GENERALE ---
+function updateUI(data) {
+    if (data.name) document.getElementById('display-name').innerText = data.name;
+    const handleText = document.getElementById('display-username');
+    if (handleText) {
+        const username = data.username || ("@" + (data.name || "user").replace(/\s/g, '').toLowerCase());
+        handleText.innerText = username.startsWith('@') ? username : `@${username}`;
+    }
+    if (document.getElementById('display-bio')) document.getElementById('display-bio').innerText = data.bio || ""; 
+    
+    // Actualizare statistici (verificăm dacă elementele există)
+    if(document.getElementById('val-friends')) document.getElementById('val-friends').innerText = data.friends_count || 0;
+    if(document.getElementById('val-vibes')) document.getElementById('val-vibes').innerText = data.vibes_count || 0;
+    
+    if (data.photoUrl) updateAvatarVisuals(data.photoUrl);
+}
+
+function updateAvatarVisuals(url) {
+    const imgEl = document.getElementById('display-avatar');
+    if (!imgEl) return;
+    let finalSrc = (url && !url.includes('default')) ? url : DEFAULT_AVATAR;
+    if (imgEl.src !== finalSrc) imgEl.src = finalSrc;
+    imgEl.classList.add('loaded');
+    imgEl.classList.remove('default-zoom');
+    imgEl.style.display = 'block';
 }
 
 function prefillDataFromAuth(user) {
     const nameText = document.getElementById('display-name'); 
     if (nameText && (nameText.innerText === '' || nameText.innerText.includes('Încărcare'))) {
         nameText.innerText = user.displayName || "Utilizator";
-        localStorage.setItem('app_user_name', user.displayName || "Utilizator");
     }
-    
-    if (user.photoURL) {
-        updateAvatarVisuals(user.photoURL);
-        localStorage.setItem('app_user_avatar', user.photoURL);
-    }
+    if (user.photoURL) updateAvatarVisuals(user.photoURL);
 }
 
-// --- PASUL 2: BAZA DE DATE (DOAR PENTRU MINE) ---
-function startRealTimeListener(user) {
-    const settingsBtn = document.getElementById('btn-profile-settings');
-    if(settingsBtn) settingsBtn.style.display = 'block';
+// ============================================================
+// LOGICA DE BUTOANE (REPARATĂ: TOATE SUNT LA FEL - STANDARD)
+// ============================================================
 
-    const docRef = doc(db, "users_profile", user.uid);
-
-    unsubscribeListener = onSnapshot(docRef, (docSnap) => {
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            updateUI(data); 
-
-            if(data.photoUrl) localStorage.setItem('app_user_avatar', data.photoUrl);
-            if(data.name) localStorage.setItem('app_user_name', data.name);
-        }
-    });
-}
-
-function updateUI(data) {
-    if (data.name) document.getElementById('display-name').innerText = data.name;
-    
-    const handleText = document.getElementById('display-username');
-    if (handleText) {
-        const username = data.username || ("@" + (data.name || "user").replace(/\s/g, '').toLowerCase());
-        handleText.innerText = username.startsWith('@') ? username : `@${username}`;
-    }
-
-    const bioEl = document.getElementById('display-bio');
-    if (bioEl) bioEl.innerText = data.bio || ""; 
-    
-    // Actualizăm doar elementele care există în noul HTML (Vibes & Friends)
-    if(document.getElementById('val-friends')) document.getElementById('val-friends').innerText = data.friends_count || 0;
-    if(document.getElementById('val-vibes')) document.getElementById('val-vibes').innerText = data.vibes_count || 0;
-
-    if (data.photoUrl) updateAvatarVisuals(data.photoUrl);
-}
-
-// --- FUNCȚIE VIZUALĂ (Gestionează ZOOM-ul) ---
-function updateAvatarVisuals(url) {
-    const imgEl = document.getElementById('display-avatar');
-    if (!imgEl) return;
-
-    let finalSrc = url;
-    let isDefault = false;
-
-    if (!finalSrc || finalSrc.includes('default_avatar') || finalSrc.includes('default_profile_pic')) {
-        finalSrc = DEFAULT_AVATAR;
-        isDefault = true;
-    }
-
-    if (imgEl.src !== finalSrc && !imgEl.src.includes(finalSrc)) {
-        imgEl.src = finalSrc;
-    }
-
-    if (isDefault) {
-        imgEl.classList.add('default-zoom');
-    } else {
-        imgEl.classList.remove('default-zoom');
-    }
-
-    if (!imgEl.classList.contains('loaded')) imgEl.classList.add('loaded');
-    imgEl.style.display = 'block';
-}
-
-// === CONFIGURARE BUTOANE (EU) ===
+// CAZUL A: BUTOANE PENTRU MINE (Edit Profile)
 function setupMyProfileButtons() {
     const btn1 = document.getElementById('btn-action-primary');
     const btn2 = document.getElementById('btn-action-secondary');
 
     if (btn1) {
         btn1.innerText = "Editare profil";
-        btn1.className = "action-btn"; // Stil normal
+        // Doar clasa standard 'action-btn-wide'.
+        btn1.className = "action-btn-wide"; 
+        
         btn1.onclick = (e) => {
             e.stopPropagation();
             sessionStorage.setItem('settings_initial_tab', 'edit-profile');
@@ -192,42 +153,110 @@ function setupMyProfileButtons() {
             if(settingsTrigger) settingsTrigger.click(); 
         };
     }
-
+    
     if (btn2) {
         btn2.innerText = "Arhivă";
+        btn2.className = "action-btn-wide"; // Tot Standard
         btn2.style.display = "block";
         btn2.onclick = () => alert("Arhivă (În curând)");
     }
 }
 
-// === CONFIGURARE BUTOANE (VIZITATOR / PRIETENI) ===
+// CAZUL B: BUTOANE PENTRU VIZITATOR (Add Friend)
 function setupVisitorButtons(targetId) {
     const btn1 = document.getElementById('btn-action-primary');
     const btn2 = document.getElementById('btn-action-secondary');
 
     if (btn1) {
-        // Starea inițială: Nu suntem prieteni
         btn1.innerText = "Adaugă Prieten";
-        btn1.className = "action-btn friend-mode"; // Albastru
+        
+        // MODIFICARE CHEIE: AM SCOS 'friend-mode'.
+        // Acum e doar 'action-btn-wide', exact ca butonul de Mesaj.
+        btn1.className = "action-btn-wide"; 
         
         btn1.onclick = () => {
-            // Simulare trimitere cerere
             alert("Cerere de prietenie trimisă!");
             
-            // Schimbare vizuală buton
+            // Starea după click: Tot Standard, dar transparent (opțional)
             btn1.innerText = "Cerere Trimisă";
-            btn1.className = "action-btn request-sent-mode"; // Gri transparent
-            // Aici va veni logica de backend (update Firebase)
+            btn1.className = "action-btn-wide request-sent-mode"; 
         };
     }
-
+    
     if (btn2) {
         btn2.innerText = "Mesaj";
+        btn2.className = "action-btn-wide"; // Rămâne Standard
         btn2.style.display = "block";
         btn2.onclick = () => alert("Mesaje (În curând)");
     }
 }
 
-// Dacă scriptul e încărcat direct (nu prin modul), pornește pe profilul meu
+// === MENIURI MODALE ===
+function setupModalLogic() {
+    const modalOverlay = document.getElementById('modal-settings-overlay');
+    const closeBtn = document.getElementById('btn-close-modal');
+    if(modalOverlay && closeBtn) {
+        closeBtn.onclick = () => modalOverlay.style.display = 'none';
+        modalOverlay.onclick = (e) => {
+            if(e.target === modalOverlay) modalOverlay.style.display = 'none';
+        }
+    }
+}
+
+function openSettingsModal(type) {
+    const overlay = document.getElementById('modal-settings-overlay');
+    const list = document.getElementById('modal-options-list');
+    
+    if(!overlay || !list) return;
+
+    list.innerHTML = ''; 
+    let options = [];
+
+    if (type === 'owner') {
+        // Meniu Proprietar
+        options = [
+            { text: 'Apps and websites', action: () => alert('Apps clicked') },
+            { text: 'QR code', action: () => alert('QR clicked') },
+            { text: 'Notifications', action: () => alert('Notif clicked') },
+            { text: 'Settings and privacy', action: () => { 
+                overlay.style.display = 'none';
+                let settingsTrigger = document.querySelector('[data-page="settings"]');
+                if(settingsTrigger) settingsTrigger.click(); 
+            }},
+            { text: 'Log Out', isDanger: true, action: () => {
+                signOut(auth).then(() => {
+                    alert("Ai fost delogat!");
+                    location.reload();
+                });
+            }}
+        ];
+    } else {
+        // Meniu Vizitator
+        options = [
+            { text: 'Block', isDanger: true, action: () => alert('Blocare utilizator...') },
+            { text: 'Restrict', isDanger: true, action: () => alert('Restricționare...') },
+            { text: 'Report', isDanger: true, action: () => alert('Raportare...') },
+            { text: 'Share to...', action: () => alert('Share clicked') },
+            { text: 'About this account', action: () => alert('About clicked') }
+        ];
+    }
+
+    options.forEach(opt => {
+        const li = document.createElement('li');
+        li.innerText = opt.text;
+        li.className = 'modal-item';
+        if(opt.isDanger) li.classList.add('danger-text');
+        
+        li.onclick = () => {
+            opt.action();
+            overlay.style.display = 'none';
+        };
+        list.appendChild(li);
+    });
+
+    overlay.style.display = 'flex';
+}
+
+// Dacă scriptul e încărcat direct (pentru teste), pornește pe profilul meu
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => window.initProfileView());
 else if (!window.visitingProfileId) window.initProfileView();

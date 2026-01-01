@@ -1,19 +1,23 @@
 <div class="visibility-wrapper">
     
-    <div class="vis-hero">
-        <div class="vis-icon-box">
-            <i class="fa-solid fa-eye-slash"></i>
-        </div>
-        <div class="vis-hero-text">
-            <h2 data-i18n="privacy_mgmt_title">Administrare Confidențialitate</h2>
-            <p data-i18n="privacy_mgmt_desc">Configurează parametrii de vizibilitate și protocoalele de interacțiune externă.</p>
+    <div class="vis-header-nav">
+        <button class="back-arrow-btn" onclick="window.returnToEditProfile()">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <div class="header-titles">
+            <h2 data-i18n="privacy_mgmt_title">Confidențialitate</h2>
         </div>
     </div>
 
-    <div class="vis-card">
-        <div class="vis-card-content">
-            <h4 data-i18n="private_mode_title">Mod Profil Restricționat</h4>
-            <p data-i18n="private_mode_desc">Activarea acestui protocol restricționează accesul la datele biografice și conținutul multimedia exclusiv pentru conexiunile validate. Entitățile neautorizate vor vizualiza doar identitatea publică limitată.</p>
+    <div class="vis-hero-card">
+        <div class="hero-content">
+            <div class="hero-icon">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div class="hero-text">
+                <h4 data-i18n="private_mode_title">Mod Profil Restricționat</h4>
+                <p data-i18n="private_mode_desc">Doar conexiunile validate îți pot vedea conținutul. Restul văd doar numele.</p>
+            </div>
         </div>
         
         <label class="switch-container">
@@ -22,33 +26,29 @@
         </label>
     </div>
 
-    <div class="vis-divider"></div>
+    <div class="vis-divider-text" data-i18n="system_mechanics_title">MECANISME DE FUNCȚIONARE</div>
 
-    <div class="vis-info-list">
-        <h3 data-i18n="system_mechanics_title">Mecanisme de Funcționare</h3>
-        <ul>
-            <li>
-                <i class="fa-solid fa-user-group"></i>
-                <div>
-                    <strong data-i18n="connection_req_title">Solicitări de Conexiune</strong>
-                    <p data-i18n="connection_req_desc">Stabilirea conexiunilor necesită aprobare explicită prealabilă. Dețineți controlul absolut asupra extinderii rețelei personale.</p>
-                </div>
-            </li>
-            <li>
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <div>
-                    <strong data-i18n="public_indexing_title">Indexare și Vizibilitate</strong>
-                    <p data-i18n="public_indexing_desc">Profilul rămâne indexabil în rezultatele căutării, însă conținutul detaliat este criptat vizual (locked) până la validarea relației de prietenie.</p>
-                </div>
-            </li>
-            <li>
-                <i class="fa-regular fa-paper-plane"></i>
-                <div>
-                    <strong data-i18n="msg_filtering_title">Filtrarea Corespondenței</strong>
-                    <p data-i18n="msg_filtering_desc">Comunicările inițiate de utilizatori neafiliați sunt redirecționate automat către registrul de solicitări secundare, fără a genera notificări invazive.</p>
-                </div>
-            </li>
-        </ul>
+    <div class="vis-details-list">
+        <div class="detail-item">
+            <div class="detail-icon"><i class="fa-solid fa-user-check"></i></div>
+            <div class="detail-content">
+                <strong data-i18n="connection_req_title">Solicitări de Conexiune</strong>
+                <p data-i18n="connection_req_desc">Controlezi cine intră în rețeaua ta prin aprobare manuală.</p>
+            </div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-icon"><i class="fa-solid fa-lock"></i></div>
+            <div class="detail-content">
+                <strong data-i18n="public_indexing_title">Criptare Vizuală</strong>
+                <p data-i18n="public_indexing_desc">Pozele sunt blocate (blur) pentru străini până la accept.</p>
+            </div>
+        </div>
+        <div class="detail-item no-border">
+            <div class="detail-icon"><i class="fa-regular fa-envelope"></i></div>
+            <div class="detail-content">
+                <strong data-i18n="msg_filtering_title">Filtru Mesaje</strong>
+                <p data-i18n="msg_filtering_desc">Mesajele străine merg direct în Spam/Solicitări.</p>
+            </div>
+        </div>
     </div>
-
 </div>

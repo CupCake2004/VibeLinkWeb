@@ -1,52 +1,54 @@
 <div class="profile-container-web-style">
-    
-    <header class="profile-header">
+
+    <header class="profile-header-container">
         
-        <div class="profile-avatar-column">
-            <div class="avatar-gradient-border">
-                <img src="https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media" 
-                     alt="Default" 
-                     class="img-static-default">
-                
-                <img id="display-avatar" class="img-user-real" alt="Avatar" style="display: none;">
-            </div>
-        </div>
-
-        <div class="profile-info-column">
+        <div class="profile-top-section">
             
-            <div class="info-header-row">
-                <h2 id="display-name" class="real-name-title">Încărcare...</h2>
-                <i id="btn-profile-settings" class="fa-solid fa-gear settings-icon"></i>
+            <div class="profile-avatar-column">
+                <div class="avatar-gradient-border">
+                    <img src="https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media" 
+                         alt="Default" 
+                         class="img-static-default">
+                    
+                    <img id="display-avatar" class="img-user-real" alt="Avatar" style="display: none;">
+                </div>
             </div>
 
-            <h3 id="display-username" class="username-subtitle">@...</h3>
+            <div class="profile-info-column">
+                
+                <div class="info-header-row">
+                    <h2 id="display-username" class="username-handle">@incarcare...</h2>
+                    
+                    <i id="btn-profile-settings" class="fa-solid fa-gear settings-icon"></i>
+                </div>
 
-            <ul class="stats-row desktop-stats">
-                <li><span class="stat-num" id="val-vibes">0</span> vibes</li>
-                <li><span class="stat-num" id="val-friends">0</span> prieteni</li>
-            </ul>
+                <div id="display-name" class="real-name-bold">Nume Utilizator</div>
 
-            <div class="profile-bio-section">
-                <p id="display-bio" class="bio-text"></p> 
+                <ul class="stats-row">
+                    <li><span class="stat-num" id="val-vibes">0</span> posts</li>
+                    <li><span class="stat-num" id="val-friends">0</span> followers</li>
+                    <li><span class="stat-num">0</span> following</li>
+                </ul>
+
+                <div class="profile-bio-section">
+                    <p id="display-bio" class="bio-text"></p>
+                </div>
+
             </div>
-
-            <div class="action-buttons-bottom">
-                <button id="btn-action-primary" class="action-btn">...</button>
-                <button id="btn-action-secondary" class="action-btn">...</button>
-            </div>
-
         </div>
+
+        <div class="action-buttons-wide">
+            <button id="btn-action-primary" class="action-btn-wide">Edit profile</button>
+            <button id="btn-action-secondary" class="action-btn-wide">View archive</button>
+        </div>
+
     </header>
 
-    <div class="profile-tabs">
-        <div class="tab-item active"><i class="fa-solid fa-table-cells"></i> POSTĂRI</div>
-        <div class="tab-item"><i class="fa-regular fa-bookmark"></i> SALVATE</div>
-    </div>
-
-    <div class="profile-grid">
-        <div class="empty-state">
-            <div class="icon-circle"><i class="fa-solid fa-camera"></i></div>
-            <h1>Niciun Vibe încă</h1>
+    <div id="modal-settings-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal-content-box">
+            <ul id="modal-options-list" class="modal-list">
+                </ul>
+            <div class="modal-cancel-btn" id="btn-close-modal">Cancel</div>
         </div>
     </div>
 

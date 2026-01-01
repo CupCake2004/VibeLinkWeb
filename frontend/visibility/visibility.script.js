@@ -1,57 +1,87 @@
-console.log("✅ Visibility Module Loaded (Synced Version)");
+console.log("✅ Visibility Module Loaded (Full Logic & Edit Profile Fix)");
 
-// 1. IMPORTURI CORECTE (Versiunea 10.11.1 pentru a se potrivi cu logarea)
+// 1. IMPORTURI (Firebase v10.11.1)
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } 
-from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+    from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } 
-from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+    from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
 const db = getFirestore();
 const auth = getAuth();
 
-// Variabilă globală pentru a reține utilizatorul curent
+// Variabilă globală pentru utilizator
 let currentUser = null;
 
-// Funcția de start apelată de Settings Controller
+// =========================================================
+// 🆕 FIX NAVIGARE: ÎNAPOI LA "EDITARE PROFIL" (Nu la Profilul mare)
+// =========================================================
+// Această funcție trebuie apelată de butonul săgeată din HTML
+window.returnToEditProfile = function() {
+    console.log("🔙 Navigare: Setări -> Editare Profil");
+
+    // Încercăm metodele de navigare interne ale setărilor
+    if (typeof window.switchTab === 'function') {
+        // Varianta 1: Dacă folosești sistemul de tab-uri
+        window.switchTab(null, 'edit-profile');
+    } 
+    else if (typeof window.loadSettingsModule === 'function') {
+        // Varianta 2: Dacă folosești încărcarea de module
+        window.loadSettingsModule('edit-profile');
+    } 
+    else {
+        console.error("❌ Eroare Critică: Nu găsesc funcția de navigare în setări (switchTab sau loadSettingsModule)!");
+        // Fallback de urgență: reîncarcă pagina sau închide overlay-ul dacă nu merge altceva
+        const overlay = document.getElementById('overlay-container');
+        if(overlay) overlay.style.display = 'none';
+    }
+};
+
+// =========================================================
+// FUNCȚIA DE INIȚIALIZARE (Apelată când se deschide modulul)
+// =========================================================
 window.initVisibility = function(containerId) {
     console.log(`🚀 Init Visibility Logic in: ${containerId}`);
     
     const toggle = document.getElementById('private-account-toggle');
-    if(toggle) toggle.disabled = true; // Dezactivăm până la detectarea userului
+    if(toggle) toggle.disabled = true; // Dezactivăm butonul până la încărcare
 
-    // Așteptăm sincronizarea Auth înainte de a face orice
+    // Așteptăm Auth
     onAuthStateChanged(auth, (user) => {
         if (user) {
             currentUser = user;
-            console.log(`👤 Auth Detected for Visibility: ${user.uid}`);
+            console.log(`👤 Auth Detected: ${user.uid}`);
             
-            // 1. Încărcăm starea din baza de date
+            // Încărcăm datele
             loadPrivacySetting();
-
-            // 2. Activăm ascultătorul pentru buton (Event Listener)
+            // Activăm listenerii
             setupEventListeners();
         } else {
-            console.log("❌ No user logged in (Visibility Script)");
+            console.log("❌ No user logged in.");
             if(toggle) toggle.disabled = true;
         }
     });
 };
 
+// =========================================================
+// CONFIGURARE LISTENERS
+// =========================================================
 function setupEventListeners() {
     const toggle = document.getElementById('private-account-toggle');
     
     if (toggle) {
-        // Folosim o abordare care previne listeneri multipli (cloneNode e opțional, dar aici suprascriem onchange e mai safe rapid)
+        // Folosim onchange direct pentru a fi siguri
         toggle.onchange = function() {
             handlePrivacyToggle(this.checked);
         };
-        console.log("👂 Event Listener attached to toggle");
+        console.log("👂 Toggle Listener attached.");
     } else {
-        console.error("❌ Butonul #private-account-toggle nu a fost găsit!");
+        console.warn("⚠️ Butonul #private-account-toggle nu există în HTML!");
     }
 }
 
-// 1. Încărcăm setarea din colecția 'user_visibility'
+// =========================================================
+// 1. ÎNCĂRCARE STARE DIN BAZA DE DATE
+// =========================================================
 async function loadPrivacySetting() {
     if (!currentUser) return;
 
@@ -65,15 +95,15 @@ async function loadPrivacySetting() {
             const data = docSnap.data();
             const isPrivate = data.isPrivate === true; 
             
-            console.log(`📥 Loaded Privacy Status: ${isPrivate}`);
+            console.log(`📥 Status Privat: ${isPrivate}`);
 
             if(toggle) {
                 toggle.checked = isPrivate;
-                toggle.disabled = false; // Activăm butonul
+                toggle.disabled = false;
+                updateVisualState(isPrivate);
             }
         } else {
-            console.log("📥 No privacy doc found, creating default Public (false)");
-            // Dacă nu există documentul, îl creăm acum pentru a evita erori viitoare
+            console.log("📥 Nu există setare, creăm default (Public)");
             await setDoc(userRef, {
                 isPrivate: false,
                 updatedAt: serverTimestamp(),
@@ -86,21 +116,24 @@ async function loadPrivacySetting() {
             }
         }
     } catch (error) {
-        console.error("Error loading privacy settings:", error);
+        console.error("Eroare încărcare setări:", error);
         if(toggle) toggle.disabled = false;
     }
 }
 
-// 2. Salvăm setarea în colecția 'user_visibility'
+// =========================================================
+// 2. SALVARE STARE
+// =========================================================
 async function handlePrivacyToggle(isChecked) {
     if (!currentUser) {
-        alert("Eroare: Nu ești autentificat!");
+        alert("Trebuie să fii autentificat!");
+        // Reset switch visual
+        const toggle = document.getElementById('private-account-toggle');
+        if(toggle) toggle.checked = !isChecked;
         return;
     }
 
-    console.log(`🔄 Attempting to save: isPrivate = ${isChecked} for UID: ${currentUser.uid}`);
-
-    // Feedback vizual imediat (opțional, poți adăuga un spinner mic dacă vrei)
+    console.log(`🔄 Salvare status: ${isChecked}`);
     
     try {
         const userRef = doc(db, "user_visibility", currentUser.uid);
@@ -111,15 +144,23 @@ async function handlePrivacyToggle(isChecked) {
             uid: currentUser.uid
         }, { merge: true });
 
-        console.log(`✅ Privacy setting SAVED successfully in DB as: ${isChecked}`);
+        console.log("✅ Setare salvată cu succes.");
+        updateVisualState(isChecked);
 
     } catch (error) {
-        console.error("❌ Error updating privacy:", error);
-        
-        // Dacă eșuează, dăm switch-ul înapoi vizual
+        console.error("❌ Eroare la salvare:", error);
         const toggle = document.getElementById('private-account-toggle');
         if(toggle) toggle.checked = !isChecked;
-        
         alert("Eroare la salvare. Verifică conexiunea.");
+    }
+}
+
+// (Opțional) Schimbare iconiță în timp real pentru feedback vizual
+function updateVisualState(isPrivate) {
+    // Încercăm să găsim iconița din Hero Card
+    const icon = document.querySelector('.vis-hero-card .hero-icon i');
+    if (icon) {
+        if (isPrivate) icon.className = "fa-solid fa-lock";
+        else icon.className = "fa-solid fa-user-shield";
     }
 }

@@ -1,5 +1,5 @@
 /* frontend/search/search.script.js */
-console.log("🚀 Search: Connected to Smart Profile");
+console.log("🚀 Search: Global Navigation Fixed & Optimized");
 
 // IMPORTURI NECESARE
 import { getFirestore, collection, getDocs, query, limit } 
@@ -31,12 +31,13 @@ if (inputField) {
     inputField.addEventListener('input', (e) => {
         if(e.target.value.length > 0) { if(clearBtn) clearBtn.classList.add('visible'); } 
         else { if(clearBtn) clearBtn.classList.remove('visible'); }
+        
         clearTimeout(window.searchDebounce);
         window.searchDebounce = setTimeout(() => {
              const term = e.target.value.trim();
              if (term.length > 0) performSearch(term);
              else if(resultsContainer) resultsContainer.innerHTML = '';
-        }, 150);
+        }, 250);
     });
 }
 
@@ -53,6 +54,11 @@ tabs.forEach(tab => {
         tabs.forEach(t => t.classList.remove('active'));
         e.target.classList.add('active');
         currentFilter = e.target.getAttribute('data-filter');
+        
+        if(currentFilter === 'app' && contentCache.length === 0) {
+            indexPageContent();
+        }
+
         const term = inputField ? inputField.value.trim() : '';
         if (term.length > 0) performSearch(term);
         else if(resultsContainer) resultsContainer.innerHTML = '';
@@ -61,7 +67,9 @@ tabs.forEach(tab => {
 
 // --- SEARCH ENGINE ---
 function indexPageContent() {
-    contentCache = [];
+    if (contentCache.length > 0) return;
+
+    console.log("Indexare conținut pagină...");
     const elements = document.querySelectorAll('.layout-container h1, .layout-container h2, .layout-container h3, .layout-container p, .layout-container button span, .layout-container label, .nav-item span');
     elements.forEach(el => {
         const text = el.innerText.trim();
@@ -78,7 +86,9 @@ function indexPageContent() {
 
 async function initUserSearchEngine() {
     if (usersCache.length > 0) return; 
+    
     try {
+        console.log("Initializare motor căutare utilizatori...");
         const q = query(collection(db, "users_profile"), limit(100));
         const snapshot = await getDocs(q);
         usersCache = [];
@@ -87,8 +97,9 @@ async function initUserSearchEngine() {
             const correctPhoto = d.photoUrl || d.photoURL || null;
             usersCache.push({ id: doc.id, name: d.name || "Anonim", username: d.username || "user", photoUrl: correctPhoto });
         });
-        userFuse = new Fuse(usersCache, { includeScore: true, threshold: 0.4, keys: ['name', 'username'] });
-    } catch (e) { console.error(e); }
+        userFuse = new Fuse(usersCache, { includeScore: true, threshold: 0.3, keys: ['name', 'username'] });
+        console.log("Useri indexați:", usersCache.length);
+    } catch (e) { console.error("Eroare la indexare useri:", e); }
 }
 
 const performSearch = async (term) => {
@@ -97,22 +108,28 @@ const performSearch = async (term) => {
     let hasResults = false;
 
     if (currentFilter === 'app') {
-        if(!contentFuse || contentCache.length === 0) indexPageContent();
-        const res = contentFuse.search(term);
-        const limitedRes = res.slice(0, 20);
-        if(limitedRes.length > 0) {
-            renderGroupTitle('Rezultate din Aplicație');
-            limitedRes.forEach(r => renderContentItem(r.item));
-            hasResults = true;
+        if(!contentFuse) indexPageContent(); 
+        if(contentFuse) {
+            const res = contentFuse.search(term);
+            const limitedRes = res.slice(0, 20);
+            if(limitedRes.length > 0) {
+                renderGroupTitle('Rezultate din Aplicație');
+                limitedRes.forEach(r => renderContentItem(r.item));
+                hasResults = true;
+            }
         }
     } else {
         if(!userFuse) await initUserSearchEngine();
-        const res = userFuse.search(term);
-        if(res.length > 0) {
-            res.forEach(r => renderUserItem(r.item));
-            hasResults = true;
+        
+        if(userFuse) {
+            const res = userFuse.search(term);
+            if(res.length > 0) {
+                res.forEach(r => renderUserItem(r.item));
+                hasResults = true;
+            }
         }
     }
+    
     if (!hasResults) resultsContainer.innerHTML = `<div class="placeholder-text">Nu am găsit "${term}"</div>`;
 };
 
@@ -147,18 +164,15 @@ function renderContentItem(item) {
     let iconClass = 'fa-solid fa-paragraph';
     if(item.element.tagName === 'BUTTON') iconClass = 'fa-solid fa-hand-pointer';
     if(item.element.tagName.startsWith('H')) iconClass = 'fa-solid fa-heading';
-    el.innerHTML = `<div style="width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; margin-right:15px; border:1px solid rgba(255,255,255,0.2);"><i class="${iconClass}" style="color:#fff; font-size:16px;"></i></div><div class="result-info"><span class="result-name" style="font-size: 13px;">${item.text}</span><span class="result-email">Găsit în: ${item.location}</span></div>`;
+    el.innerHTML = `<div style="width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; margin-right:15px; border:1px solid rgba(255,255,255,0.2); flex-shrink:0;"><i class="${iconClass}" style="color:#fff; font-size:16px;"></i></div><div class="result-info"><span class="result-name" style="font-size: 13px;">${item.text}</span><span class="result-email">Găsit în: ${item.location}</span></div>`;
     resultsContainer.appendChild(el);
 }
 
 function renderUserItem(u) {
     const el = document.createElement('div');
     el.className = 'search-result-item';
-    
-    // CLICK PE USER
     el.onclick = () => { 
-        closeSearch(); 
-        // Delegăm către funcția de legătură
+        // AICI ESTE CHEIA: Apelăm funcția de navigare
         navigateToUserProfile(u.id);
     };
 
@@ -172,11 +186,10 @@ window.openSearchDrawer = () => {
     if(searchDrawer && searchOverlay) {
         if(sidebar) sidebar.classList.add('narrow');
         if(layoutContainer) layoutContainer.classList.add('sidebar-shrunk');
-        indexPageContent();
-        initUserSearchEngine();
         searchDrawer.classList.add('active');
         searchOverlay.classList.add('active');
         setTimeout(() => { if(inputField) inputField.focus(); }, 300);
+        initUserSearchEngine();
     }
 };
 
@@ -202,23 +215,54 @@ navButtons.forEach(btn => {
 document.addEventListener('keydown', (e) => { if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains('active')) closeSearch(); });
 
 // ============================================================
-// === LEGĂTURA CRITICĂ CU PROFILUL ===
+// === NAVIGARE GLOBALĂ (BULLDOZER FIX - REVIZUIT) ===
 // ============================================================
 function navigateToUserProfile(targetUserId) {
-    console.log("🚀 Navigare către profil vizitator:", targetUserId);
+    console.log("🚀 Navigare către profil (FORCE MODE):", targetUserId);
 
-    // 1. Schimbăm pagina folosind App Script
-    if (window.switchPage) {
-        window.switchPage('profil');
+    // 1. ÎNCHIDEM SEARCH-ul
+    closeSearch();
+
+    // 2. ÎNCHIDEM SETĂRILE (Corecție critică ID)
+    // ID-ul corect din App.script.js este 'overlay-container', nu 'modal-settings-overlay'
+    const settingsContainer = document.getElementById('overlay-container');
+    if (settingsContainer) {
+        settingsContainer.classList.remove('active');
+        settingsContainer.style.display = 'none';
+        console.log("✅ Overlay Setări închis forțat.");
     }
 
-    // 2. Apelăm scriptul deștept din Profile Script
-    // Folosim un mic timeout ca să fim siguri că scriptul s-a încărcat
+    // 3. NAVIGARE PAGINĂ (Afișăm ecranul de profil)
+    if (typeof window.switchPage === 'function') {
+        window.switchPage('profil'); 
+    } else {
+        // Fallback dacă switchPage nu e disponibil
+        document.querySelectorAll('.view-section').forEach(section => {
+            section.style.display = 'none';
+            section.classList.add('hidden');
+        });
+        const profilePage = document.getElementById('profil-view');
+        if (profilePage) {
+            profilePage.style.display = 'block';
+            profilePage.classList.remove('hidden');
+        }
+    }
+
+    // 4. ACTUALIZARE MENIU LATERAL (SIDEBAR)
+    document.querySelectorAll('.sidebar-area .nav-item').forEach(btn => btn.classList.remove('active'));
+    
+    // Căutăm butonul care duce la 'profil' pentru a-l face activ
+    const profileBtn = document.querySelector('.sidebar-area .nav-item[data-page="profil"]');
+    if (profileBtn) {
+        profileBtn.classList.add('active');
+    }
+
+    // 5. ÎNCĂRCĂM DATELE UTILIZATORULUI
     setTimeout(() => {
-        if (window.initProfileView) {
+        if (typeof window.initProfileView === 'function') {
             window.initProfileView(targetUserId);
         } else {
-            console.error("❌ initProfileView nu a fost găsit!");
+            console.error("❌ Eroare: initProfileView nu este definit!");
         }
     }, 100);
 }

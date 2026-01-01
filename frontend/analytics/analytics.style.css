@@ -1,101 +1,247 @@
-/* analytics/analytics.style.css */
-
-/* Stiluri generale preluate din variabilele globale */
-body { 
-    font-family: 'Roboto', sans-serif; 
-    padding: 0; 
-    margin: 0;
-    background-color: var(--content-bg, #f0f2f5); 
-    color: var(--text-color, #000); 
-    min-height: 100vh; 
-    box-sizing: border-box;
-} 
-
-.analytics-page-container {
-    max-width: 900px; /* Container mai lat pentru grafice */
-    margin: 0 auto; 
-    padding: 0 20px 20px 20px; 
+:root {
+    /* Paleta de culori adaptată la temă, dar cu transparență pentru efectul de sticlă */
+    --glass-bg: rgba(20, 20, 35, 0.4); /* Ușor întunecat pentru contrast cu particulele */
+    --glass-border: rgba(255, 255, 255, 0.15);
+    --neon-gold: #FFD700;
+    --neon-blue: #40C4FF;
+    --neon-purple: #7C4DFF;
+    --text-primary: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.6);
 }
 
-.analytics-header {
-    background-color: var(--sidebar-bg, #FFF); 
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* Body-ul e transparent ca să lase Tema din app.html să se vadă */
+body {
+    background: transparent; 
+    font-family: 'Rajdhani', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    color: var(--text-primary);
+}
+
+.analytics-full-center {
+    width: 100%;
+    height: 100%;
     padding: 20px;
-    margin: 0 -20px 20px -20px; 
-    border-bottom: 1px solid #ddd;
-    box-shadow: var(--shadow-color, rgba(0,0,0,0.1)) 0px 2px 4px;
+    position: relative;
+}
+
+/* Container generic pentru ambele view-uri cu animație de intrare */
+.view-container {
+    width: 100%;
+    height: 100%;
+    animation: fadeIn 0.8s cubic-bezier(0.22, 1, 0.36, 1); /* Intrare fluidă */
+}
+
+@keyframes fadeIn { 
+    from { opacity: 0; transform: scale(0.98); } 
+    to { opacity: 1; transform: scale(1); } 
+}
+
+/* --- STILURI ECRAN BLOCAT --- */
+#analysis-locked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
 }
 
-.analytics-header h1 { 
-    color: var(--text-color, #000); 
-    margin-top: 0;
-    margin-bottom: 10px;
-    font-size: 24px;
-} 
-
-.analytics-content {
-    margin-top: 30px;
+.aura-container { 
+    position: relative; 
+    width: 220px; 
+    height: 220px; 
+    margin-bottom: 40px; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
 }
 
-.placeholder-text {
-    text-align: center;
-    color: var(--text-color-light, #65676B);
+.orb { 
+    position: absolute; 
+    border-radius: 50%; 
+    filter: blur(50px); 
+    opacity: 0.6; 
+    animation: float 8s infinite ease-in-out; 
+}
+.orb-1 { width: 110px; height: 110px; background: #FF4081; top: 0; left: 10px; animation-delay: 0s; }
+.orb-2 { width: 130px; height: 130px; background: #40C4FF; bottom: 0; right: 10px; animation-delay: 2s; }
+.orb-3 { width: 90px; height: 90px; background: #FFFF00; top: 20px; right: 20px; animation-delay: 4s; }
+
+@keyframes float { 
+    0%, 100% { transform: translate(0, 0); } 
+    33% { transform: translate(15px, -20px); } 
+    66% { transform: translate(-15px, 10px); } 
+}
+
+.locked-content h3 { font-size: 28px; margin-bottom: 10px; text-shadow: 0 0 10px rgba(0,0,0,0.5); }
+.locked-content p { color: var(--text-muted); margin-bottom: 30px; font-size: 16px; letter-spacing: 0.5px; }
+
+.nav-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 14px 35px;
+    color: white;
+    cursor: pointer;
+    font-family: 'Rajdhani';
+    font-weight: 700;
     font-size: 16px;
-    margin-bottom: 30px;
+    letter-spacing: 2px;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 20px rgba(0,0,0,0.2);
+    text-transform: uppercase;
+}
+.nav-btn:hover { 
+    background: rgba(255,255,255,0.25); 
+    border-color: white;
+    box-shadow: 0 0 30px rgba(64, 196, 255, 0.4); 
+    transform: translateY(-2px);
 }
 
-.chart-placeholder {
-    background-color: var(--sidebar-bg, #FFF);
-    border: 1px solid #ddd;
-    padding: 20px;
-    margin-bottom: 30px;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px var(--shadow-color, rgba(0,0,0,0.1));
-    text-align: center;
-    color: var(--text-color-light, #999);
-}
 
-#myChart { /* Canvas-ul pentru grafic */
-    max-width: 100%;
-    height: auto;
-    margin-bottom: 10px;
-}
-
-.stats-grid {
+/* --- STILURI ECRAN DEBLOCAT (DASHBOARD) --- */
+.dashboard-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); /* Grid responsiv */
+    grid-template-columns: 1fr 380px; /* Sidebar mai lat pentru grafice detaliate */
     gap: 20px;
-    margin-top: 30px;
+    height: 100%;
+    width: 100%;
 }
 
-.stat-card {
-    background-color: var(--sidebar-bg, #FFF);
-    padding: 20px;
-    border-radius: 8px;
-    text-align: center;
-    box-shadow: 0 1px 3px var(--shadow-color, rgba(0,0,0,0.1));
+/* Panourile de sticlă (Glassmorphism High-End) */
+.glass-panel {
+    background: var(--glass-bg); 
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
 }
 
-.stat-card h3 {
-    margin-top: 0;
-    margin-bottom: 10px;
-    font-size: 16px;
-    color: var(--text-color-light, #65676B);
+.panel-header {
+    padding: 15px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--glass-border);
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
+    background: rgba(0,0,0,0.1);
 }
 
-.stat-value {
-    font-size: 28px;
-    font-weight: bold;
-    color: var(--nav-icon-active, #B06AB3);
-    margin: 0;
+/* HARTA 3D (NEBULOASA) */
+.map-section { position: relative; }
+#nebula-container { 
+    flex: 1; 
+    width: 100%; 
+    height: 100%; 
+    cursor: grab; /* Indică faptul că poți interacționa (opțional) */
+}
+#nebula-container:active { cursor: grabbing; }
+
+/* Etichete Plutitoare (Stil Sci-Fi) */
+.floating-label {
+    position: absolute; 
+    color: rgba(255,255,255,0.9); 
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase; 
+    letter-spacing: 1px; 
+    pointer-events: none;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    display: flex; 
+    align-items: center; 
+    gap: 8px;
+    transition: opacity 0.3s;
 }
 
+/* Punctul strălucitor din stânga textului */
+.floating-label::before { 
+    content: ''; 
+    display: block; 
+    width: 5px; 
+    height: 5px; 
+    background: var(--neon-gold); 
+    border-radius: 50%; 
+    box-shadow: 0 0 10px var(--neon-gold), 0 0 20px var(--neon-gold);
+}
 
-.back-link { 
-    display: inline-block;
-    margin-top: 30px;
-    color: var(--nav-icon-active, #B06AB3); 
-    text-decoration: none;
-    font-weight: bold;
-} 
-.back-link:hover { text-decoration: underline; }
+/* Poziționare Etichete */
+.l-1 { top: 25%; left: 15%; }
+.l-2 { bottom: 25%; right: 20%; }
+.l-3 { bottom: 15%; left: 35%; }
+
+/* Eticheta Centrală - Mai mare */
+.l-center { 
+    top: 50%; left: 50%; 
+    transform: translate(-50%, -50%); 
+    color: var(--neon-blue); 
+    font-weight: 700; 
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+.l-center::before { 
+    background: var(--neon-blue);
+    width: 8px; height: 8px;
+    box-shadow: 0 0 15px var(--neon-blue);
+}
+
+/* SIDEBAR METRICI */
+.metrics-panel { 
+    gap: 15px; 
+    padding: 20px; 
+    overflow-y: auto; 
+    /* Scrollbar personalizat subțire */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.2) transparent;
+}
+
+.metric-card { 
+    background: rgba(0, 0, 0, 0.2); 
+    border: 1px solid rgba(255, 255, 255, 0.05); 
+    border-radius: 12px; 
+    padding: 15px; 
+    transition: border-color 0.3s;
+}
+.metric-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.card-title { 
+    color: var(--text-muted); 
+    font-size: 11px; 
+    font-weight: 600;
+    margin-bottom: 12px; 
+    text-transform: uppercase; 
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.chart-box { 
+    position: relative; 
+    width: 100%; 
+    height: 220px; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center;
+}
+.small-chart { height: 120px; }
+
+/* Responsive */
+@media (max-width: 1000px) {
+    .dashboard-grid { 
+        grid-template-columns: 1fr; 
+        grid-template-rows: 400px auto; /* Harta are înălțime fixă pe mobil, apoi graficele */
+    }
+    .orb { filter: blur(30px); }
+    .nav-btn { padding: 12px 25px; font-size: 14px; }
+}
