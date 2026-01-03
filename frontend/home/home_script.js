@@ -3,7 +3,7 @@ console.log("Home Module Loaded 🏠 - Ready to Connect");
 
 window.initHome = function() {
     const connectBtn = document.getElementById('connect-now-btn');
-    const statusText = document.getElementById('connection-status'); // Asigură-te că ai <p id="connection-status"> în HTML
+    const statusText = document.getElementById('connection-status');
 
     if (!connectBtn) {
         console.error("Butonul Connect Now nu a fost găsit!");
@@ -14,7 +14,7 @@ window.initHome = function() {
     connectBtn.addEventListener('click', () => {
         console.log("🔌 Connect button clicked!");
 
-        // 1. CITIM SETĂRILE DE FILTRARE (Din LocalStorage - e cel mai rapid)
+        // 1. CITIM SETĂRILE DE FILTRARE (Din LocalStorage)
         const storedSettings = localStorage.getItem('explicitContentSettings');
         let filterSettings = { isEnabled: false, filterLevel: null };
 
@@ -26,9 +26,9 @@ window.initHome = function() {
             }
         }
 
-        // 2. MODIFICĂM INTERFAȚA (Feedback vizual)
-        connectBtn.classList.add('pulse-animation'); // Adaugă efectul de pulsare
-        connectBtn.disabled = true; // Previne click-uri duble
+        // 2. MODIFICĂM INTERFAȚA (Feedback vizual - Loading)
+        connectBtn.classList.add('pulse-animation'); 
+        connectBtn.disabled = true; 
         connectBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Connecting...`;
         
         // Afișăm statusul
@@ -37,40 +37,39 @@ window.initHome = function() {
             statusText.style.display = 'block';
             statusText.style.opacity = '1';
             
-            // 3. APLICĂM LOGICA DE FILTRARE
+            // 3. APLICĂM LOGICA DE FILTRARE (Vizual)
             if (filterSettings.isEnabled) {
-                // CAZUL: FILTRU ACTIVAT 🛡️
                 if (filterSettings.filterLevel === 'strict') {
-                    console.log("🛡️ FILTRU STRICT: Se caută doar conținut 'Family Friendly'.");
                     statusText.innerHTML = "Searching for matches... <br><span style='color: #4cd137; font-size: 0.9em;'><i class='fa-solid fa-shield'></i> Strict Filter Active</span>";
-                    
-                    // AICI va veni logica de backend: where('isExplicit', '==', false)
                 } else {
-                    // CAZUL: MEDIU (SAU NULL - Default Safe)
-                    console.log("🛡️ FILTRU MEDIU: Se caută, dar imaginile vor fi blurate.");
                     statusText.innerHTML = "Searching for matches... <br><span style='color: #fbc531; font-size: 0.9em;'><i class='fa-solid fa-eye-slash'></i> Blurring Sensitive Content</span>";
                 }
             } else {
-                // CAZUL: FILTRU DEZACTIVAT 💀
-                console.log("⚠️ FILTRU OPRIT: Se afișează tot conținutul.");
                 statusText.innerHTML = "Searching for matches... <br><span style='color: #ff5f56; font-size: 0.9em;'>Unfiltered Mode</span>";
             }
         }
 
-        // 4. SIMULARE CONEXIUNE (Doar ca să vezi că merge)
+        // 4. PREDAREA ȘTAFETEI CĂTRE CHAT
+        // Aici am făcut modificarea: Așteaptă 1.5s și pornește chat-ul
         setTimeout(() => {
-            connectBtn.classList.remove('pulse-animation');
-            connectBtn.disabled = false;
-            connectBtn.innerHTML = `<i class="fa-solid fa-brain"></i> Connect Now`;
             
-            if(statusText) statusText.innerHTML = "Connection timed out (Simulation).";
-            
-            // Aici, în viitor, vom deschide fereastra de chat (OpenChatWindow...)
-        }, 3000);
+            // Verificăm dacă funcția din chat.logic.js este încărcată
+            if (window.startChatSession) {
+                console.log("✅ Match found! Starting chat...");
+                window.startChatSession(); // <--- ASTA DESCHIDE CHATUL
+            } else {
+                // Doar pentru debugging, dacă ai uitat să pui scriptul de chat
+                console.error("❌ Eroare: chat.logic.js nu a fost găsit!");
+                connectBtn.classList.remove('pulse-animation');
+                connectBtn.disabled = false;
+                connectBtn.innerHTML = "Error: Chat Module Missing";
+            }
+
+        }, 1500); // 1.5 secunde de "căutare" falsă
     });
 };
 
-// Auto-start dacă modulul e încărcat independent (fallback)
+// Auto-start dacă modulul e încărcat independent
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         if(window.initHome) window.initHome();

@@ -8,9 +8,30 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
     
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <link rel="stylesheet" href="analytics.style.css">
+    
+    <script src="analytics.engine.js"></script>
+
+    <style>
+        /* CSS Critic pentru poziționare etichete 3D */
+        #nebula-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        .floating-label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            will-change: transform;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
 </head>
 <body>
 
@@ -25,11 +46,14 @@
                 <div class="orb orb-3"></div>
             </div>
             <div class="locked-content">
-                <h3>Deblochează-ți Analiza</h3>
-                <p>Momentan ești la începutul călătoriei.</p>
-                <button class="nav-btn" onclick="window.unlockDashboard()">
-                    DEBLOCHEAZĂ (DEMO DETALIAT)
-                </button>
+                <h3>Sistem de Analiză: STANDBY</h3>
+                <p>Se colectează date neuronale...</p>
+                <p style="font-size: 0.8rem; opacity: 0.6; margin-top: 5px;">(Necesită minim 5 interacțiuni pentru calibrare)</p>
+                
+                <div class="loading-bar-container" style="width: 200px; height: 4px; background: rgba(255,255,255,0.1); margin: 20px auto; border-radius: 2px;">
+                    <div id="progress-fill" style="width: 0%; height: 100%; background: #40C4FF; transition: width 0.5s;"></div>
+                </div>
+
             </div>
         </div>
 
@@ -41,12 +65,9 @@
                         <span>PSYCHE DYNAMIC MAP</span>
                         <i class="fa-solid fa-expand"></i>
                     </div>
-                    <div id="nebula-container"></div>
                     
-                    <div class="floating-label l-1">Subconscious Tension</div>
-                    <div class="floating-label l-center">Shared Epiphany Point</div>
-                    <div class="floating-label l-2">Spiritual Alignment</div>
-                    <div class="floating-label l-3">Cognitive Dissonance</div>
+                    <div id="nebula-container">
+                        </div>
                 </section>
 
                 <section class="glass-panel metrics-panel">
@@ -54,17 +75,26 @@
                         <span>DEEP DIVE METRICS</span>
                         <i class="fa-solid fa-sliders"></i>
                     </div>
+                    
                     <div class="metric-card">
                         <div class="card-title">Emotional Volatility</div>
-                        <div class="chart-box"><canvas id="radarChart"></canvas></div>
+                        <div class="chart-box">
+                            <canvas id="radarChart"></canvas>
+                        </div>
                     </div>
+                    
                     <div class="metric-card">
                         <div class="card-title">Subtextual Coherence</div>
-                        <div class="chart-box small-chart"><canvas id="waveChart1"></canvas></div>
+                        <div class="chart-box small-chart">
+                            <canvas id="waveChart1"></canvas>
+                        </div>
                     </div>
+                    
                     <div class="metric-card">
                         <div class="card-title">Spiritual Depth</div>
-                        <div class="chart-box small-chart"><canvas id="waveChart2"></canvas></div>
+                        <div class="chart-box small-chart">
+                            <canvas id="waveChart2"></canvas>
+                        </div>
                     </div>
                 </section>
             </div>

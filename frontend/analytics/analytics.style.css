@@ -1,6 +1,5 @@
 :root {
-    /* Paleta de culori adaptată la temă, dar cu transparență pentru efectul de sticlă */
-    --glass-bg: rgba(20, 20, 35, 0.4); /* Ușor întunecat pentru contrast cu particulele */
+    --glass-bg: rgba(20, 20, 35, 0.4); 
     --glass-border: rgba(255, 255, 255, 0.15);
     --neon-gold: #FFD700;
     --neon-blue: #40C4FF;
@@ -11,7 +10,6 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* Body-ul e transparent ca să lase Tema din app.html să se vadă */
 body {
     background: transparent; 
     font-family: 'Rajdhani', sans-serif;
@@ -27,11 +25,10 @@ body {
     position: relative;
 }
 
-/* Container generic pentru ambele view-uri cu animație de intrare */
 .view-container {
     width: 100%;
     height: 100%;
-    animation: fadeIn 0.8s cubic-bezier(0.22, 1, 0.36, 1); /* Intrare fluidă */
+    animation: fadeIn 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes fadeIn { 
@@ -39,7 +36,7 @@ body {
     to { opacity: 1; transform: scale(1); } 
 }
 
-/* --- STILURI ECRAN BLOCAT --- */
+/* --- ECRAN BLOCAT --- */
 #analysis-locked {
     display: flex;
     flex-direction: column;
@@ -100,17 +97,15 @@ body {
     transform: translateY(-2px);
 }
 
-
-/* --- STILURI ECRAN DEBLOCAT (DASHBOARD) --- */
+/* --- DASHBOARD --- */
 .dashboard-grid {
     display: grid;
-    grid-template-columns: 1fr 380px; /* Sidebar mai lat pentru grafice detaliate */
+    grid-template-columns: 1fr 380px; 
     gap: 20px;
     height: 100%;
     width: 100%;
 }
 
-/* Panourile de sticlă (Glassmorphism High-End) */
 .glass-panel {
     background: var(--glass-bg); 
     backdrop-filter: blur(16px);
@@ -135,35 +130,31 @@ body {
     justify-content: space-between; 
     align-items: center;
     background: rgba(0,0,0,0.1);
+    z-index: 20;
 }
 
-/* HARTA 3D (NEBULOASA) */
 .map-section { position: relative; }
 #nebula-container { 
     flex: 1; 
     width: 100%; 
     height: 100%; 
-    cursor: grab; /* Indică faptul că poți interacționa (opțional) */
+    cursor: grab; 
+    position: relative; 
+    overflow: hidden;
 }
 #nebula-container:active { cursor: grabbing; }
 
-/* Etichete Plutitoare (Stil Sci-Fi) */
+/* --- ETICHETE PLUTITOARE --- */
 .floating-label {
-    position: absolute; 
     color: rgba(255,255,255,0.9); 
     font-size: 11px;
     font-weight: 500;
     text-transform: uppercase; 
     letter-spacing: 1px; 
-    pointer-events: none;
     text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-    display: flex; 
-    align-items: center; 
-    gap: 8px;
-    transition: opacity 0.3s;
+    transition: opacity 0.2s ease; 
 }
 
-/* Punctul strălucitor din stânga textului */
 .floating-label::before { 
     content: ''; 
     display: block; 
@@ -174,15 +165,7 @@ body {
     box-shadow: 0 0 10px var(--neon-gold), 0 0 20px var(--neon-gold);
 }
 
-/* Poziționare Etichete */
-.l-1 { top: 25%; left: 15%; }
-.l-2 { bottom: 25%; right: 20%; }
-.l-3 { bottom: 15%; left: 35%; }
-
-/* Eticheta Centrală - Mai mare */
 .l-center { 
-    top: 50%; left: 50%; 
-    transform: translate(-50%, -50%); 
     color: var(--neon-blue); 
     font-weight: 700; 
     font-size: 14px;
@@ -194,12 +177,11 @@ body {
     box-shadow: 0 0 15px var(--neon-blue);
 }
 
-/* SIDEBAR METRICI */
+/* --- METRIC PANEL & GRAFICE (NOU) --- */
 .metrics-panel { 
     gap: 15px; 
     padding: 20px; 
     overflow-y: auto; 
-    /* Scrollbar personalizat subțire */
     scrollbar-width: thin;
     scrollbar-color: rgba(255,255,255,0.2) transparent;
 }
@@ -210,10 +192,10 @@ body {
     border-radius: 12px; 
     padding: 15px; 
     transition: border-color 0.3s;
+    display: flex;
+    flex-direction: column;
 }
-.metric-card:hover {
-    border-color: rgba(255, 255, 255, 0.2);
-}
+.metric-card:hover { border-color: rgba(255, 255, 255, 0.2); }
 
 .card-title { 
     color: var(--text-muted); 
@@ -226,21 +208,30 @@ body {
     justify-content: space-between;
 }
 
+/* FIX PENTRU GRAFICE: Lăsăm chart-box să dicteze înălțimea, dar canvas-ul să fie flexibil */
 .chart-box { 
     position: relative; 
     width: 100%; 
-    height: 220px; 
+    height: 200px; 
     display: flex; 
     justify-content: center; 
     align-items: center;
 }
-.small-chart { height: 120px; }
+.small-chart { 
+    height: 120px; 
+}
 
-/* Responsive */
+/* IMPORTANT: Nu mai folosim !important aici pentru a permite Chart.js să redimensioneze */
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
 @media (max-width: 1000px) {
     .dashboard-grid { 
         grid-template-columns: 1fr; 
-        grid-template-rows: 400px auto; /* Harta are înălțime fixă pe mobil, apoi graficele */
+        grid-template-rows: 400px auto; 
     }
     .orb { filter: blur(30px); }
     .nav-btn { padding: 12px 25px; font-size: 14px; }

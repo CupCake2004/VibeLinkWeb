@@ -1,15 +1,25 @@
-<div class="home-container fade-in">
-    <div class="resonance-center">
-        <p class="tagline" data-i18n="home_tagline">Find your resonance</p>
-        <h2 class="main-heading" data-i18n="home_title">Start an anonymous conversation</h2>
-        
-        <div class="action-area">
-            <button id="connect-now-btn" class="connect-btn">
-                <i class="fa-solid fa-brain"></i> 
-                <span data-i18n="btn_connect">Connect Now</span>
-            </button>
-            
-            <p id="connection-status" class="status-text hidden" style="margin-top: 15px; color: #aaa; min-height: 20px; transition: all 0.3s;"></p>
+<div id="chat-interface" class="chat-container" style="display: none;">
+    
+    <div class="chat-header">
+        <div class="partner-info">
+            <div class="status-dot online"></div>
+            <span>Anonymous User</span>
         </div>
+        <button id="disconnect-btn" class="icon-btn" title="Deconectare">
+            <i class="fa-solid fa-power-off"></i>
+        </button>
+    </div>
+
+    <div id="messages-area" class="messages-area">
+        <div class="system-message">
+            <p>Conexiune criptată stabilită.</p>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="message-input" placeholder="Scrie mesajul tău..." autocomplete="off">
+        <button id="send-btn" class="send-btn">
+            <i class="fa-solid fa-paper-plane"></i>
+        </button>
     </div>
 </div>

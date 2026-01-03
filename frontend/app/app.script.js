@@ -36,7 +36,6 @@ window.switchTab = function(event, tabId) {
     const targetTab = document.getElementById(tabId);
     if (targetTab) {
         targetTab.style.display = 'block';
-        console.log(`✅ Tab-ul '${tabId}' afișat.`);
         
         if (window.loadSettingsModule) {
             window.loadSettingsModule(tabId);
@@ -54,7 +53,7 @@ window.loadSettingsModule = function(moduleName) {
     if (!container) return;
 
     if (container.innerHTML.trim() === "") {
-        console.log(`📥 Descarc modulul: ${moduleName}`);
+        console.log(`📥 Descarc modulul setări: ${moduleName}`);
         
         fetch(config.html)
             .then(res => {
@@ -101,6 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof LanguageProvider !== 'undefined') LanguageProvider.init();
     else console.warn("LanguageProvider lipsă.");
 
+    // --- SETUP MENU & DROPDOWN ---
     if (moreBtn && dropdown) {
         moreBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -118,17 +118,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', () => {
             if(dropdown) dropdown.classList.remove('show');
-            
             const modal = document.getElementById('logout-modal');
             if(modal) {
                 modal.style.display = 'flex';
                 setTimeout(() => modal.classList.add('show'), 10);
-            } else {
-                console.error("Nu am găsit modalul de logout!");
             }
         });
     }
 
+    // --- NAVIGARE ---
     navButtons.forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -139,7 +137,6 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log(`Click pe: ${page} (Tip: ${type})`);
 
             if (!page) return;
-
             if(dropdown) dropdown.classList.remove('show');
 
             if (type === 'overlay') {
@@ -171,7 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error(`Nu am găsit view-ul cu ID: ${pageId}-view`);
         }
     }
-    // === SINGURA MODIFICARE AICI: EXPORTĂM FUNCȚIA CA SĂ O VADĂ SEARCH-UL ===
     window.switchPage = switchPage;
 
 
@@ -192,7 +188,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateActiveSidebar(clickedBtn) {
         document.querySelectorAll('.sidebar-area .nav-item').forEach(b => b.classList.remove('active'));
-
         if (!clickedBtn) return;
 
         if (clickedBtn.classList.contains('nav-item') && clickedBtn.closest('.sidebar-area')) {
@@ -204,15 +199,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // --- ENGINE-UL DE ÎNCĂRCARE MODULE (UPDATED) ---
     function loadModule(name, container) {
+        // Dacă modulul e deja marcat ca 'loaded', doar re-inițializăm funcțiile specifice
         if (container.getAttribute('data-loaded') === name) {
-            if (name === 'home' && typeof window.initHome === 'function') {
-                window.initHome();
-            }
-            if (name === 'profil' && typeof window.initProfileView === 'function') {
-                console.log("🔄 Re-inițializare Profil (Cached)");
-                window.initProfileView();
-            }
+            reInitializeModule(name);
             return;
         }
 
@@ -228,10 +219,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 container.innerHTML = html;
                 container.setAttribute('data-loaded', name);
 
+                // Traduceri
                 if (typeof LanguageProvider !== 'undefined') {
                     LanguageProvider.translatePage();
                 }
 
+                // CSS
                 if (!document.querySelector(`link[href="${pathBase}.style.css"]`)) {
                     const link = document.createElement('link');
                     link.rel = 'stylesheet';
@@ -239,6 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.head.appendChild(link);
                 }
 
+                // JS (Script Principal)
                 if (!document.querySelector(`script[src="${pathBase}.script.js"]`)) {
                     const script = document.createElement('script');
                     script.src = `${pathBase}.script.js`;
@@ -246,27 +240,47 @@ document.addEventListener('DOMContentLoaded', () => {
                     script.type = "module"; 
                     
                     script.onload = () => {
-                        if (name === 'home' && typeof window.initHome === 'function') {
-                            window.initHome();
-                        }
-                        if (name === 'profil' && typeof window.initProfileView === 'function') {
-                            console.log("🚀 Inițializare Profil (Fresh Load)");
-                            window.initProfileView();
-                        }
+                        console.log(`✅ Script încărcat pentru: ${name}`);
+                        reInitializeModule(name);
                     };
                     
                     document.body.appendChild(script);
                 } else {
-                   if (name === 'home' && typeof window.initHome === 'function') {
-                       window.initHome();
-                   }
-                   if (name === 'profil' && typeof window.initProfileView === 'function') {
-                       window.initProfileView();
-                   }
+                    // Dacă scriptul există deja, forțăm re-inițializarea
+                    reInitializeModule(name);
                 }
             })
             .catch(err => {
                 console.error(err);
             });
+    }
+
+    // --- FUNCȚIE HELPĂ PENTRU RE-INIȚIALIZARE LOGICĂ ---
+    function reInitializeModule(name) {
+        console.log(`🔄 Re-inițializare logică pentru: ${name}`);
+        
+        if (name === 'home' && typeof window.initHome === 'function') {
+            window.initHome();
+        }
+        
+        if (name === 'profil' && typeof window.initProfileView === 'function') {
+            window.initProfileView();
+        }
+
+        // AICI ESTE FIXUL PENTRU ANALYTICS
+        if (name === 'analytics') {
+            // Verificăm dacă există o funcție de inițializare globală sau dacă trebuie deblocat dashboard-ul
+            if (typeof window.unlockDashboard === 'function') {
+               // Putem lăsa utilizatorul să apese butonul, 
+               // sau dacă e deja deblocat, să re-desenăm graficele.
+               // Momentan lăsăm interfața să decidă (butonul "Deblochează").
+               console.log("Analytics module ready.");
+            }
+            // Dacă ai o funcție 'initCharts' expusă global în analytics.script.js, o poți apela aici:
+            if (typeof window.initCharts === 'function' && typeof window.unlockDashboard !== 'function') {
+                 // Dacă ai scos ecranul de "Lock", pornește direct graficele
+                 window.initCharts();
+            }
+        }
     }
 });
