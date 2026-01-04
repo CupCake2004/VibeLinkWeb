@@ -1,0 +1,256 @@
+/* Containerul principal: FIX, FĂRĂ SCROLL */
+.home-container {
+    height: 100%;
+    width: 100%;
+    padding: 20px; /* Padding mai mic ca să încapă tot */
+    box-sizing: border-box;
+    background: transparent;
+    overflow: hidden; /* BLOCĂM SCROLL-UL PAGINII */
+    display: flex;
+    justify-content: center;
+}
+
+/* Grila Fixă */
+.fixed-dashboard-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr; /* Stânga un pic mai mare */
+    gap: 20px;
+    width: 100%;
+    max-width: 1200px;
+    height: 100%; /* Umple tot containerul */
+}
+
+/* Coloanele sunt Flex Containers pe verticală */
+.left-panel, .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    height: 100%;
+}
+
+/* --- CARD GENERAL --- */
+.dash-card {
+    background: var(--card-bg, #fff);
+    border-radius: 24px;
+    padding: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    border: 1px solid rgba(0,0,0,0.04);
+}
+
+/* --- CARD PRINCIPAL (STÂNGA) --- */
+.main-action-card {
+    flex-grow: 1; /* Ocupă tot spațiul disponibil în stânga sus */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Distribuie elementele egal */
+    position: relative;
+}
+
+/* Header Intern (Salut + Season) */
+.card-internal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.welcome-title { font-size: 28px; font-weight: 800; margin: 0; color: var(--text-primary, #333); }
+.welcome-subtitle { font-size: 14px; color: var(--text-secondary, #666); margin: 4px 0 0 0; }
+
+.season-badge {
+    background: rgba(108, 99, 255, 0.1);
+    color: #6C63FF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Selector Vibe */
+.section-label { font-size: 14px; opacity: 0.6; margin-bottom: 15px; font-weight: 600; text-transform: uppercase;}
+.vibe-selector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; } /* 2 coloane pe desktop pt aerisire */
+/* Dacă ecranul e mare, putem pune 4 */
+@media (min-width: 1000px) { .vibe-selector { grid-template-columns: repeat(4, 1fr); } }
+
+.vibe-option {
+    background: rgba(0,0,0,0.03); padding: 15px; border-radius: 16px; cursor: pointer;
+    transition: all 0.2s; border: 2px solid transparent; display: flex; flex-direction: column;
+    align-items: center; gap: 8px; font-weight: 600; color: var(--text-secondary, #666);
+}
+.vibe-option:hover { background: rgba(0,0,0,0.06); }
+.vibe-option.active { border-color: #6C63FF; background: rgba(108, 99, 255, 0.08); color: #6C63FF; }
+
+/* Buton Mare */
+.action-area-large { margin-top: auto; /* Împinge butonul jos */ }
+.connect-btn-large {
+    width: 100%; padding: 18px; font-size: 18px; font-weight: 800; border-radius: 18px;
+    background: linear-gradient(135deg, #6C63FF, #5a52d5); color: white; border: none; cursor: pointer;
+    box-shadow: 0 8px 25px rgba(108, 99, 255, 0.4); display: flex; align-items: center; justify-content: center;
+    gap: 15px; transition: transform 0.2s;
+}
+.btn-icon-box { background: rgba(255,255,255,0.2); width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;}
+.connect-btn-large:active { transform: scale(0.98); }
+.disclaimer-text { font-size: 11px; opacity: 0.5; margin-top: 10px; text-align: center; }
+
+/* --- GAMIFICATION ROW --- */
+.gamification-row {
+    display: flex;
+    gap: 20px;
+    height: 110px; /* Înălțime fixă pentru zona de jos */
+    flex-shrink: 0; /* Nu se micșorează */
+}
+.mini-quest-card { flex: 1; padding: 0 20px; display: flex; align-items: center; gap: 15px; }
+
+/* Teme Mini Carduri */
+.streak-theme { background: linear-gradient(145deg, #fff0e6, #ffffff); border-left: 4px solid #ff7675; }
+.time-theme { background: linear-gradient(145deg, #e0fbfc, #ffffff); border-left: 4px solid #00cec9; }
+
+.mini-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.streak-theme .mini-icon { background: rgba(255, 118, 117, 0.15); color: #ff7675; }
+.time-theme .mini-icon { background: rgba(0, 206, 201, 0.15); color: #00cec9; }
+.mini-content { display: flex; flex-direction: column; }
+.mini-label { font-size: 11px; opacity: 0.6; font-weight: 700; text-transform: uppercase; }
+.mini-value { font-size: 18px; font-weight: 800; }
+.mini-action { margin-left: auto; width: 28px; height: 28px; background: rgba(0,0,0,0.05); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #666; }
+
+/* --- DREAPTA --- */
+.live-card { flex-shrink: 0; display: flex; align-items: center; gap: 15px; padding: 20px; }
+.card-icon { width: 45px; height: 45px; background: rgba(108, 99, 255, 0.1); color: #6C63FF; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.live-count { font-size: 24px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.status-dot.online { width: 10px; height: 10px; background: #2ecc71; border-radius: 50%; box-shadow: 0 0 8px #2ecc71; }
+
+.trend-card { flex-shrink: 0; padding: 20px; display: flex; align-items: center; gap: 15px; }
+
+/* Recente (FLEX GROW pentru a umple spațiul) */
+.recent-card-flex {
+    flex-grow: 1; /* Asta face magia! Se întinde cât e nevoie */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Important pentru scroll intern */
+    padding: 20px !important;
+}
+.card-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-shrink: 0; }
+.recent-list-scrollable {
+    overflow-y: auto; /* Doar lista asta are scroll */
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 5px; /* Spațiu pt scrollbar */
+}
+/* Scrollbar fin */
+.recent-list-scrollable::-webkit-scrollbar { width: 4px; }
+.recent-list-scrollable::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
+
+.recent-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.02); transition: background 0.2s; cursor: pointer; }
+.recent-item:hover { background: rgba(108, 99, 255, 0.05); }
+.avatar-small { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
+.avatar-small.chill { background: #e1b12c; } .avatar-small.deep { background: #8c7ae6; } .avatar-small.vent { background: #e84118; }
+.r-name { font-size: 13px; font-weight: 600; color: var(--text-primary, #333); }
+.r-time { font-size: 11px; color: var(--text-secondary, #888); }
+
+/* Overlays */
+#state-searching { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); backdrop-filter: blur(5px); border-radius: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+.loader-spinner { width: 40px; height: 40px; border: 4px solid rgba(108, 99, 255, 0.2); border-top: 4px solid #6C63FF; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.full-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-app, #f4f7fe); z-index: 100; padding: 20px; }
+.hidden { display: none !important; }
+.fade-in { animation: fadeIn 0.8s ease-in-out forwards; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Dark Mode */
+[data-theme="dark"] { --card-bg: #252540; --text-primary: #fff; --text-secondary: rgba(255,255,255,0.7); }
+[data-theme="dark"] .streak-theme { background: linear-gradient(145deg, #2a2a45, #3d2c2c); }
+[data-theme="dark"] .time-theme { background: linear-gradient(145deg, #2a2a45, #1e3b3b); }
+[data-theme="dark"] #state-searching { background: rgba(30,30,50,0.95); }
+/* ... (Restul codului CSS anterior rămâne neschimbat până la .section-label) ... */
+
+/* --- MODE SELECTOR (NOU) --- */
+.mode-area {
+    margin-bottom: 20px;
+}
+
+.mode-selector-container {
+    display: flex;
+    background: rgba(0,0,0,0.03);
+    border-radius: 16px;
+    padding: 5px;
+    gap: 5px;
+}
+
+.mode-btn {
+    flex: 1; /* Împarte spațiul egal */
+    background: transparent;
+    border: none;
+    padding: 10px 5px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary, #666);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+}
+
+.mode-btn i {
+    font-size: 16px;
+    opacity: 0.7;
+}
+
+.mode-btn:hover {
+    background: rgba(0,0,0,0.05);
+}
+
+/* Starea Activă a Modului */
+.mode-btn.active {
+    background: #fff;
+    color: #6C63FF;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+.mode-btn.active i { opacity: 1; }
+
+[data-theme="dark"] .mode-selector-container { background: rgba(0,0,0,0.2); }
+[data-theme="dark"] .mode-btn.active { background: #4a4a6a; color: #fff; }
+
+/* ... (Restul codului CSS anterior pentru carduri, etc. rămâne la fel) ... */
+
+/* Asigură-te că ai și astea din codul trecut: */
+.home-container { height: 100%; width: 100%; padding: 20px; box-sizing: border-box; background: transparent; overflow: hidden; display: flex; justify-content: center; }
+.fixed-dashboard-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; width: 100%; max-width: 1200px; height: 100%; }
+.left-panel, .right-panel { display: flex; flex-direction: column; gap: 20px; height: 100%; }
+.dash-card { background: var(--card-bg, #fff); border-radius: 24px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.04); }
+.main-action-card { flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+.card-internal-header { display: flex; justify-content: space-between; align-items: flex-start; }
+.welcome-title { font-size: 28px; font-weight: 800; margin: 0; color: var(--text-primary, #333); }
+.season-badge { background: rgba(108, 99, 255, 0.1); color: #6C63FF; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 12px; text-transform: uppercase; }
+.vibe-selector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+@media (min-width: 1000px) { .vibe-selector { grid-template-columns: repeat(4, 1fr); } }
+.vibe-option { background: rgba(0,0,0,0.03); padding: 15px; border-radius: 16px; cursor: pointer; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 600; color: var(--text-secondary, #666); }
+.vibe-option.active { border-color: #6C63FF; background: rgba(108, 99, 255, 0.08); color: #6C63FF; }
+.connect-btn-large { width: 100%; padding: 18px; font-size: 18px; font-weight: 800; border-radius: 18px; background: linear-gradient(135deg, #6C63FF, #5a52d5); color: white; border: none; cursor: pointer; box-shadow: 0 8px 25px rgba(108, 99, 255, 0.4); display: flex; align-items: center; justify-content: center; gap: 15px; }
+.gamification-row { display: flex; gap: 20px; height: 110px; flex-shrink: 0; }
+.mini-quest-card { flex: 1; padding: 0 20px; display: flex; align-items: center; gap: 15px; }
+.streak-theme { background: linear-gradient(145deg, #fff0e6, #ffffff); border-left: 4px solid #ff7675; }
+.time-theme { background: linear-gradient(145deg, #e0fbfc, #ffffff); border-left: 4px solid #00cec9; }
+.mini-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.streak-theme .mini-icon { background: rgba(255, 118, 117, 0.15); color: #ff7675; }
+.time-theme .mini-icon { background: rgba(0, 206, 201, 0.15); color: #00cec9; }
+.live-card, .trend-card { flex-shrink: 0; padding: 20px; display: flex; align-items: center; gap: 15px; }
+.card-icon { width: 45px; height: 45px; background: rgba(108, 99, 255, 0.1); color: #6C63FF; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.recent-card-flex { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; padding: 20px !important; }
+.recent-list-scrollable { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 5px; }
+.recent-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.02); cursor: pointer; }
+.avatar-small { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
+.avatar-small.chill { background: #e1b12c; } .avatar-small.deep { background: #8c7ae6; }
+#state-searching { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); backdrop-filter: blur(5px); border-radius: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+.full-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-app, #f4f7fe); z-index: 100; padding: 20px; }
+.hidden { display: none !important; }
+.fade-in { animation: fadeIn 0.8s ease-in-out forwards; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+[data-theme="dark"] { --card-bg: #252540; --text-primary: #fff; --text-secondary: rgba(255,255,255,0.7); }
+[data-theme="dark"] .streak-theme { background: linear-gradient(145deg, #2a2a45, #3d2c2c); }
+[data-theme="dark"] .time-theme { background: linear-gradient(145deg, #2a2a45, #1e3b3b); }
+[data-theme="dark"] #state-searching { background: rgba(30,30,50,0.95); }

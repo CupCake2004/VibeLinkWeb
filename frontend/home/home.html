@@ -1,25 +1,148 @@
-<div id="chat-interface" class="chat-container" style="display: none;">
+<div class="home-container fade-in">
     
-    <div class="chat-header">
-        <div class="partner-info">
-            <div class="status-dot online"></div>
-            <span>Anonymous User</span>
+    <div class="fixed-dashboard-grid">
+        
+        <div class="left-panel">
+            
+            <div class="dash-card main-action-card" id="state-idle">
+                
+                <div class="card-internal-header">
+                    <div class="header-text">
+                        <h1 class="welcome-title">Salut! 👋</h1>
+                        <p class="welcome-subtitle">Alege cum vrei să comunici.</p>
+                    </div>
+                    <div class="season-badge">Season 1</div>
+                </div>
+
+                <div class="vibe-area">
+                    <h2 class="section-label">Starea Ta</h2>
+                    <div class="vibe-selector">
+                        <div class="vibe-option active" data-vibe="random">
+                            <i class="fa-solid fa-shuffle"></i> <span>Oricum</span>
+                        </div>
+                        <div class="vibe-option" data-vibe="chill">
+                            <i class="fa-solid fa-mug-hot"></i> <span>Chill</span>
+                        </div>
+                        <div class="vibe-option" data-vibe="deep">
+                            <i class="fa-solid fa-user-astronaut"></i> <span>Deep</span>
+                        </div>
+                        <div class="vibe-option" data-vibe="vent">
+                            <i class="fa-solid fa-cloud-rain"></i> <span>Supărat</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mode-area">
+                    <h2 class="section-label">Mod Conexiune</h2>
+                    <div class="mode-selector-container">
+                        <button class="mode-btn active" data-mode="blind">
+                            <i class="fa-solid fa-mask"></i> Anonim
+                        </button>
+                        <button class="mode-btn" data-mode="open">
+                            <i class="fa-solid fa-id-card"></i> Public
+                        </button>
+                        <button class="mode-btn" data-mode="squad">
+                            <i class="fa-solid fa-users"></i> Grup
+                        </button>
+                        <button class="mode-btn" data-mode="blitz">
+                            <i class="fa-solid fa-stopwatch"></i> Blitz
+                        </button>
+                    </div>
+                </div>
+
+                <div class="action-area-large">
+                    <button id="connect-now-btn" class="connect-btn-large pulse-animation-btn">
+                        <div class="btn-icon-box"><i class="fa-solid fa-bolt"></i></div>
+                        <span id="connect-btn-text" data-i18n="btn_connect">ÎNCEPE CONVERSAȚIA</span>
+                    </button>
+                    <p id="mode-description" class="disclaimer-text">Mod Standard • 100% Anonim</p>
+                </div>
+
+                <div id="state-searching" class="hidden">
+                    <div class="loader-spinner"></div>
+                    <p id="searching-text" class="status-text">Căutăm partener...</p>
+                </div>
+            </div>
+
+            <div class="gamification-row">
+                <div class="dash-card mini-quest-card streak-theme">
+                    <div class="mini-icon"><i class="fa-solid fa-fire"></i></div>
+                    <div class="mini-content">
+                        <span class="mini-label">Streak</span>
+                        <span class="mini-value">3 Zile</span>
+                    </div>
+                </div>
+                <div class="dash-card mini-quest-card time-theme">
+                    <div class="mini-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                    <div class="mini-content">
+                        <span class="mini-label">Time Bank</span>
+                        <span class="mini-value">45 min</span>
+                    </div>
+                    <div class="mini-action"><i class="fa-solid fa-plus"></i></div>
+                </div>
+            </div>
+
         </div>
-        <button id="disconnect-btn" class="icon-btn" title="Deconectare">
-            <i class="fa-solid fa-power-off"></i>
-        </button>
+
+        <div class="right-panel">
+            <div class="dash-card live-card">
+                <div class="card-icon"><i class="fa-solid fa-tower-broadcast"></i></div>
+                <div class="card-content">
+                    <h3>Status</h3>
+                    <div class="live-count">
+                        <span class="status-dot online"></span>
+                        <span id="online-count">142</span> Online
+                    </div>
+                </div>
+            </div>
+
+            <div class="dash-card recent-card-flex">
+                <div class="card-header-row">
+                    <h3>Istoric</h3>
+                    <button class="icon-btn-small"><i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+                <div class="recent-list-scrollable">
+                    <div class="recent-item">
+                        <div class="avatar-small chill"><i class="fa-solid fa-mug-hot"></i></div>
+                        <div class="recent-info">
+                            <span class="r-name">Chill Vibe</span>
+                            <span class="r-time">Acum 10m • 12 min</span>
+                        </div>
+                    </div>
+                    <div class="recent-item">
+                        <div class="avatar-small deep"><i class="fa-solid fa-user-astronaut"></i></div>
+                        <div class="recent-info">
+                            <span class="r-name">Deep Talk</span>
+                            <span class="r-time">Ieri • 30 min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dash-card trend-card">
+                <div class="card-icon"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                <div class="card-content">
+                    <h3>Trending</h3>
+                    <p class="trend-info">Astăzi: <strong>"Chill"</strong></p>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div id="messages-area" class="messages-area">
-        <div class="system-message">
-            <p>Conexiune criptată stabilită.</p>
+    <div id="local-chat-view" class="chat-container hidden full-overlay">
+        <div class="chat-header">
+            <div class="partner-info">
+                <div class="partner-avatar"><i class="fa-solid fa-user-secret"></i></div>
+                <div class="partner-name">Partener Anonim</div>
+                <div class="partner-status">Online</div>
+            </div>
+            <button id="close-chat-btn" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="messages-area" id="messages-area"></div>
+        <div class="input-area">
+            <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
+            <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
         </div>
     </div>
 
-    <div class="input-area">
-        <input type="text" id="message-input" placeholder="Scrie mesajul tău..." autocomplete="off">
-        <button id="send-btn" class="send-btn">
-            <i class="fa-solid fa-paper-plane"></i>
-        </button>
-    </div>
 </div>
