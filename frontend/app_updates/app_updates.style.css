@@ -1,0 +1,155 @@
+/* ============================================================ */
+/* HEADER ACTUALIZĂRI - FIX LAYOUT (Săgeată + Text lipit)       */
+/* ============================================================ */
+
+/* 1. Containerul Principal: Săgeata stânga, Textul dreapta */
+.header-container {
+    display: flex;
+    align-items: center;    /* Le aliniază perfect pe centrul vertical */
+    gap: 15px;              /* Spațiu între săgeată și scris */
+    padding-bottom: 15px;   
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1); /* Linia de sub header */
+}
+
+/* 2. Butonul Săgeată (Rotund) */
+.back-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-color-subtitle); /* Sau #aaaaaa dacă nu ai variabila */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 1.1rem;
+    flex-shrink: 0; /* Important: Să nu se turtească cercul */
+}
+
+.back-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--nav-icon-active);
+    border-color: var(--nav-icon-active);
+    transform: translateX(-3px);
+}
+
+/* 3. Gruparea Textelor (Titlu sus, Subtitlu jos) */
+.header-texts {
+    display: flex;
+    flex-direction: column; /* Le pune una sub alta */
+    justify-content: center;
+    line-height: 1.2;       /* Reduce spațierea dintre rânduri */
+}
+
+/* 4. Titlul (ULTIMELE ACTUALIZĂRI) - FĂRĂ MARGINI */
+.header-texts h2 {
+    margin: 0;              /* CRITIC: Scoate spațiul gol de sus/jos */
+    padding: 0;
+    font-size: 1.1rem;      /* Mărime ca în Security Center */
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-color-card); /* Sau #ffffff */
+}
+
+/* 5. Subtitlul - FĂRĂ MARGINI */
+.header-texts p {
+    margin: 2px 0 0 0;      /* Doar 2px distanță față de titlu */
+    padding: 0;
+    font-size: 0.8rem;
+    opacity: 0.7;
+    font-weight: 400;
+    color: var(--text-color-subtitle); /* Sau #aaaaaa */
+}
+
+/* Ascundem linia veche dacă mai există în HTML */
+.header-divider {
+    display: none;
+}
+
+/* ============================================================ */
+/* RESTUL (Timeline) - Rămâne neschimbat                       */
+/* ============================================================ */
+.timeline-container {
+    position: relative;
+    padding-left: 20px;
+    margin-top: 10px;
+    border-left: 2px solid var(--nav-icon-active);
+}
+
+.update-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    margin-left: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.update-card::before {
+    content: '';
+    position: absolute;
+    left: -24px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    background: var(--nav-icon-active);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--nav-icon-active);
+}
+
+.update-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 8px;
+}
+
+.version-badge {
+    background: var(--nav-icon-active);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+
+.update-date {
+    font-size: 0.8rem;
+    opacity: 0.7;
+    color: var(--text-color-subtitle);
+}
+
+.update-content h3 {
+    margin: 0 0 10px 0;
+    font-size: 1.1rem;
+    color: var(--text-color-card);
+}
+
+.update-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.update-list li {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    color: var(--text-color-card);
+    font-size: 0.95rem;
+}
+
+.update-list li i {
+    margin-right: 10px;
+    color: var(--nav-icon-active);
+    width: 20px;
+    text-align: center;
+}

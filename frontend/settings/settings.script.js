@@ -55,25 +55,32 @@ const settingsPaths = {
         script: `${BASE_PATH}/visibility/visibility.script.js`, 
         style: `${BASE_PATH}/visibility/visibility.style.css`,
         isModule: true,
-        init: 'initVisibility' // <--- IMPORTANT
+        init: 'initVisibility' 
     },
 
     'blocked_users': { 
         html: `${BASE_PATH}/blocked_users/blocked_users.html`,
         script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, 
         style: `${BASE_PATH}/blocked_users/blocked_users.style.css`, 
-        init: 'loadBlockedUsers', // Aceasta va apela funcția care încarcă lista din Firebase
+        init: 'loadBlockedUsers', 
         isModule: true,
     },
 
     'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
     'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
     'safety_center': { html: `${BASE_PATH}/safety_center/safety_center.html`, script: `${BASE_PATH}/safety_center/safety_center.script.js`, style: `${BASE_PATH}/safety_center/safety_center.style.css` },
-    'blocked_users': { html: `${BASE_PATH}/blocked_users/blocked_users.html`, script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, style: `${BASE_PATH}/blocked_users/blocked_users.style.css` },
     'download_data': { html: `${BASE_PATH}/download_data/download_data.html`, script: `${BASE_PATH}/download_data/download_data.script.js`, style: `${BASE_PATH}/download_data/download_data.style.css` },
     'about_app': { html: `${BASE_PATH}/about_app/about_app.html`, script: `${BASE_PATH}/about_app/about_app.script.js`, style: `${BASE_PATH}/about_app/about_app.style.css` },
     'share_app': { html: `${BASE_PATH}/share_app/share_app.html`, script: `${BASE_PATH}/share_app/share_app.script.js`, style: `${BASE_PATH}/share_app/share_app.style.css` },
-    'app_updates': { html: `${BASE_PATH}/app_updates/app_updates.html`, script: `${BASE_PATH}/app_updates/app_updates.script.js`, style: `${BASE_PATH}/app_updates/app_updates.style.css` },
+    
+    // ✅ ACTUALIZĂRI (Doar HTML și CSS, fără Script)
+    'app_updates': { 
+        html: `${BASE_PATH}/app_updates/app_updates.html`, 
+        script: `${BASE_PATH}/app_updates/app_updates.script.js`, // Am adăugat scriptul
+        style: `${BASE_PATH}/app_updates/app_updates.style.css`,
+        init: 'initAppUpdates' // Am adăugat funcția de inițializare
+    },
+
     'report_issue': { html: `${BASE_PATH}/report_issue/report_issue.html`, script: `${BASE_PATH}/report_issue/report_issue.script.js`, style: `${BASE_PATH}/report_issue/report_issue.style.css` },
     'help': { html: `${BASE_PATH}/help/help.html`, script: `${BASE_PATH}/help/help.script.js`, style: `${BASE_PATH}/help/help.style.css` },
     'faq': { html: `${BASE_PATH}/faq/faq.html`, script: `${BASE_PATH}/faq/faq.script.js`, style: `${BASE_PATH}/faq/faq.style.css` },
@@ -183,6 +190,7 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
 
     const runLogic = () => {
         window.injectAsset('css', config.style);
+        // Injectează script doar dacă există
         window.injectAsset('js', config.script, () => {
             if (config.extraScript) {
                 window.injectAsset('js', config.extraScript, () => {

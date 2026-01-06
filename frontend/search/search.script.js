@@ -172,7 +172,6 @@ function renderUserItem(u) {
     const el = document.createElement('div');
     el.className = 'search-result-item';
     el.onclick = () => { 
-        // AICI ESTE CHEIA: Apelăm funcția de navigare
         navigateToUserProfile(u.id);
     };
 
@@ -186,6 +185,8 @@ window.openSearchDrawer = () => {
     if(searchDrawer && searchOverlay) {
         if(sidebar) sidebar.classList.add('narrow');
         if(layoutContainer) layoutContainer.classList.add('sidebar-shrunk');
+        document.body.classList.add('search-active'); // Previne scroll orizontal
+        
         searchDrawer.classList.add('active');
         searchOverlay.classList.add('active');
         setTimeout(() => { if(inputField) inputField.focus(); }, 300);
@@ -201,6 +202,8 @@ function closeSearch() {
         searchOverlay.classList.remove('active');
         if(sidebar) sidebar.classList.remove('narrow');
         if(layoutContainer) layoutContainer.classList.remove('sidebar-shrunk');
+        document.body.classList.remove('search-active');
+
         setTimeout(() => {
             if(inputField) { inputField.value = ''; if(clearBtn) clearBtn.classList.remove('visible'); }
             if(resultsContainer) resultsContainer.innerHTML = ''; 
@@ -215,28 +218,22 @@ navButtons.forEach(btn => {
 document.addEventListener('keydown', (e) => { if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains('active')) closeSearch(); });
 
 // ============================================================
-// === NAVIGARE GLOBALĂ (BULLDOZER FIX - REVIZUIT) ===
+// === NAVIGARE GLOBALĂ ===
 // ============================================================
 function navigateToUserProfile(targetUserId) {
     console.log("🚀 Navigare către profil (FORCE MODE):", targetUserId);
 
-    // 1. ÎNCHIDEM SEARCH-ul
     closeSearch();
 
-    // 2. ÎNCHIDEM SETĂRILE (Corecție critică ID)
-    // ID-ul corect din App.script.js este 'overlay-container', nu 'modal-settings-overlay'
     const settingsContainer = document.getElementById('overlay-container');
     if (settingsContainer) {
         settingsContainer.classList.remove('active');
         settingsContainer.style.display = 'none';
-        console.log("✅ Overlay Setări închis forțat.");
     }
 
-    // 3. NAVIGARE PAGINĂ (Afișăm ecranul de profil)
     if (typeof window.switchPage === 'function') {
         window.switchPage('profil'); 
     } else {
-        // Fallback dacă switchPage nu e disponibil
         document.querySelectorAll('.view-section').forEach(section => {
             section.style.display = 'none';
             section.classList.add('hidden');
@@ -248,16 +245,12 @@ function navigateToUserProfile(targetUserId) {
         }
     }
 
-    // 4. ACTUALIZARE MENIU LATERAL (SIDEBAR)
     document.querySelectorAll('.sidebar-area .nav-item').forEach(btn => btn.classList.remove('active'));
-    
-    // Căutăm butonul care duce la 'profil' pentru a-l face activ
     const profileBtn = document.querySelector('.sidebar-area .nav-item[data-page="profil"]');
     if (profileBtn) {
         profileBtn.classList.add('active');
     }
 
-    // 5. ÎNCĂRCĂM DATELE UTILIZATORULUI
     setTimeout(() => {
         if (typeof window.initProfileView === 'function') {
             window.initProfileView(targetUserId);

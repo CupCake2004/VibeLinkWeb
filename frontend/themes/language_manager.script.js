@@ -8,6 +8,12 @@ const LanguageProvider = {
     // Dicționarul COMPLET de traduceri
     translations: {
         en: {
+
+            "updates_page_title": "Latest Updates",
+            "updates_page_subtitle": "See what's new in the app.",
+            "update_title_launch": "Official Beta Launch",
+            "update_msg_welcome": "Welcome to version 1.0.0!",
+            "update_msg_beta": "This is a Beta version. Features may be improved over time.",
             "blocked_mgmt_title": "Blocked Accounts",
             "blocked_list_title": "Blocking Registry",
             "blocked_list_desc": "People listed here cannot see your profile or message you.",
@@ -218,6 +224,13 @@ const LanguageProvider = {
             "emo_Neutral": "Neutral", "emo_Indifferent": "Indifferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Bold", "emo_Proud": "Proud", "emo_Brave": "Brave", "emo_Admiring": "Admiring", "emo_Respect": "Respect", "emo_Compassion": "Compassion", "emo_Peace": "Peace", "emo_Trust": "Trust", "emo_Depressed": "Depressed"
         },
         ro: {
+
+            "updates_page_title": "Ultimele actualizări",
+            "updates_page_subtitle": "Vezi noutățile și istoricul versiunilor.",
+            "update_date_launch": "Ianuarie 2026",
+            "update_title_launch": "Lansare Oficială Beta",
+            "update_msg_welcome": "Bun venit în versiunea 1.0.0 a aplicației!",
+            "update_msg_beta": "Aceasta este o versiune de testare (Beta). Funcțiile pot fi îmbunătățite.",
             
             "blocked_mgmt_title": "Conturi Blocate",
             "blocked_list_title": "Registrul de Blocări",
