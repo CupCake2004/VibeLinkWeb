@@ -1,55 +1,59 @@
-<div class="profile-container-web-style">
+<div id="profile-isolated-scope">
 
-    <header class="profile-header-container">
-        
-        <div class="profile-top-section">
+    <div class="profile-container-web-style">
+
+        <header class="profile-header-container">
             
-            <div class="profile-avatar-column">
-                <div class="avatar-gradient-border">
-                    <img src="https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media" 
-                         alt="Default" 
-                         class="img-static-default">
-                    
-                    <img id="display-avatar" class="img-user-real" alt="Avatar" style="display: none;">
-                </div>
-            </div>
-
-            <div class="profile-info-column">
+            <div class="profile-top-section">
                 
-                <div class="info-header-row">
-                    <h2 id="display-username" class="username-handle">@incarcare...</h2>
+                <div class="profile-avatar-column">
+                    <div class="avatar-gradient-border">
+                        <img src="https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media" 
+                             alt="Default" 
+                             class="img-static-default">
+                        
+                        <img id="display-avatar" class="img-user-real" alt="Avatar" style="display: none;">
+                    </div>
+                </div>
+
+                <div class="profile-info-column">
                     
-                    <i id="btn-profile-settings" class="fa-solid fa-gear settings-icon"></i>
+                    <div class="info-header-row">
+                        <h2 id="display-username" class="username-handle">@incarcare...</h2>
+                        
+                        <i id="btn-profile-settings" class="fa-solid fa-gear settings-icon"></i>
+                    </div>
+
+                    <div id="display-name" class="real-name-bold">Nume Utilizator</div>
+
+                    <ul class="stats-row">
+                        <li><span class="stat-num" id="val-vibes">0</span> posts</li>
+                        <li><span class="stat-num" id="val-friends">0</span> followers</li>
+                        <li><span class="stat-num">0</span> following</li>
+                    </ul>
+
+                    <div class="profile-bio-section">
+                        <p id="display-bio" class="bio-text"></p>
+                    </div>
+
                 </div>
+            </div>
 
-                <div id="display-name" class="real-name-bold">Nume Utilizator</div>
+            <div class="action-buttons-wide">
+                <button id="btn-action-primary" class="action-btn-wide">Edit profile</button>
+                <button id="btn-action-secondary" class="action-btn-wide">View archive</button>
+            </div>
 
-                <ul class="stats-row">
-                    <li><span class="stat-num" id="val-vibes">0</span> posts</li>
-                    <li><span class="stat-num" id="val-friends">0</span> followers</li>
-                    <li><span class="stat-num">0</span> following</li>
-                </ul>
+        </header>
 
-                <div class="profile-bio-section">
-                    <p id="display-bio" class="bio-text"></p>
-                </div>
-
+        <div id="modal-settings-overlay" class="modal-overlay" style="display: none;">
+            <div class="modal-content-box">
+                <ul id="modal-options-list" class="modal-list">
+                    </ul>
+                <div class="modal-cancel-btn" id="btn-close-modal">Cancel</div>
             </div>
         </div>
 
-        <div class="action-buttons-wide">
-            <button id="btn-action-primary" class="action-btn-wide">Edit profile</button>
-            <button id="btn-action-secondary" class="action-btn-wide">View archive</button>
-        </div>
-
-    </header>
-
-    <div id="modal-settings-overlay" class="modal-overlay" style="display: none;">
-        <div class="modal-content-box">
-            <ul id="modal-options-list" class="modal-list">
-                </ul>
-            <div class="modal-cancel-btn" id="btn-close-modal">Cancel</div>
-        </div>
     </div>
 
 </div>

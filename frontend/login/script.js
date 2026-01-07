@@ -9,11 +9,13 @@ import {
     signInAnonymously, 
     signOut
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Login Script: VISIBILITY INIT INCLUDED 🚀");
+console.log("Login Script: HISTORY INIT & LOGIC 🚀");
 
 const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
+const DEFAULT_TIME_BANK = 30; // Minute primite la start
+const STREAK_BONUS = 10;      // Minute bonus pentru streak
 
 // --- Helper pentru IP ---
 async function getPublicIP() {
@@ -35,10 +37,43 @@ function getOS() {
     return os;
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
+// --- Helper Logică Streak ---
+function calculateStreakAndBank(currentData) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Resetăm ora
 
-    // LOGOUT PREVENTIV (Curățăm sesiunea veche dacă există)
-    if(auth.currentUser) await signOut(auth);
+    let lastLogin = new Date(currentData.lastLoginDate || 0);
+    lastLogin.setHours(0, 0, 0, 0);
+
+    const diffTime = Math.abs(today - lastLogin);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    let newStreak = currentData.currentStreak || 1;
+    let newBank = currentData.timeBank !== undefined ? currentData.timeBank : DEFAULT_TIME_BANK;
+    
+    // Logica de actualizare
+    if (diffDays === 0) {
+        // Aceeași zi
+        console.log("📅 Login în aceeași zi.");
+    } else if (diffDays === 1) {
+        // Zi consecutivă
+        newStreak += 1;
+        newBank += STREAK_BONUS;
+        console.log(`🔥 Streak crescut! ${newStreak} Zile.`);
+    } else {
+        // Streak rupt
+        newStreak = 1;
+        console.log("💔 Streak rupt. Resetat.");
+    }
+
+    return {
+        streak: newStreak,
+        timeBank: newBank,
+        lastLoginDate: new Date().toISOString()
+    };
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
 
     const keysToRemove = [
         'appLang', 'appCurrency', 'appCountryCode', 'dailyLimit',
@@ -92,32 +127,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function createOrUpdateUserProfile(user) {
         console.log("Processing user init:", user.uid);
         
-        // REFERINȚE CĂTRE TOATE COLECȚIILE IMPORTANTE
+        // REFERINȚE
         const userRef = doc(db, "users", user.uid);
         const profileRef = doc(db, "users_profile", user.uid);
         const settingsRef = doc(db, "user_settings", user.uid);
         const securityRef = doc(db, "user_security", user.uid); 
-        const visibilityRef = doc(db, "user_visibility", user.uid); // <--- AICI E NOUA COLECȚIE
+        const visibilityRef = doc(db, "user_visibility", user.uid);
+        const homeRef = doc(db, "home", user.uid); 
 
         try {
             const userSnap = await getDoc(userRef);
             const profileSnap = await getDoc(profileRef);
+            const homeSnap = await getDoc(homeRef);
 
-            // 1. PROFIL DE BAZĂ (users + users_profile)
+            // 1. DETERMINĂM NUMELE
+            let name = "Utilizator";
+            let photoUrl = DEFAULT_ANDROID_AVATAR;
+
+            if (user.isAnonymous) {
+                name = generateRandomNameAndroidStyle();
+            } else if (user.photoURL) {
+                name = user.displayName || "User";
+                photoUrl = user.photoURL;
+            } else if (user.email) {
+                name = user.email.split('@')[0];
+            }
+
+            // 2. PROFIL DE BAZĂ
             if (!userSnap.exists() || !profileSnap.exists()) {
-                let name = "Utilizator";
-                let photoUrl = DEFAULT_ANDROID_AVATAR;
-
-                if (user.isAnonymous) {
-                    name = generateRandomNameAndroidStyle();
-                } else if (user.photoURL) {
-                    name = user.displayName || "User";
-                    photoUrl = user.photoURL;
-                } else if (user.email) {
-                    name = user.email.split('@')[0];
-                }
-
-                // Date Tehnice
                 await setDoc(userRef, {
                     uid: user.uid,
                     email: user.email || null,
@@ -126,7 +163,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     accountType: user.isAnonymous ? 'anonymous' : 'registered'
                 }, { merge: true });
 
-                // Date Vizuale
                 await setDoc(profileRef, {
                     name: name,
                     photoUrl: photoUrl,
@@ -136,9 +172,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                     showSuggestions: true, 
                     lastUpdated: serverTimestamp()
                 }, { merge: true });
+
+            } else {
+                if (user.isAnonymous) {
+                    if (profileSnap.exists()) {
+                        const pData = profileSnap.data();
+                        if(pData.name) name = pData.name; 
+                    }
+                } else {
+                    await setDoc(profileRef, {
+                        name: name,
+                        photoUrl: photoUrl,
+                        lastUpdated: serverTimestamp()
+                    }, { merge: true });
+                }
             }
 
-            // 2. SETĂRI GENERALE (user_settings)
+            // 3. SETĂRI GENERALE
             const settingsSnap = await getDoc(settingsRef);
             if (!settingsSnap.exists()) {
                 const defaults = await detectLocationAndDefaults();
@@ -157,31 +207,68 @@ document.addEventListener('DOMContentLoaded', async () => {
                 localStorage.setItem('appCurrency', defaults.currency);
             }
 
-            // 3. SECURITATE (user_security)
+            // 4. SECURITATE
             const securitySnap = await getDoc(securityRef);
             if (!securitySnap.exists()) {
                 const realIP = await getPublicIP();
                 await setDoc(securityRef, {
                     real_ip: realIP,
                     real_os: getOS(),
-                    real_browser: navigator.userAgent.includes("Chrome") ? "Chrome" : "Safari/Other",
-                    connection_secure: window.location.protocol === 'https:',
                     auth_method: user.providerData[0]?.providerId || 'password',
-                    email_verified: user.emailVerified,
-                    anti_malware: true,
                     first_login: serverTimestamp()
                 });
             }
             
-            // 4. VIZIBILITATE (user_visibility) - AICI ESTE PARTEA IMPORTANTĂ!
-            // Verificăm dacă există setarea. Dacă nu, o creăm ca "Public" (false).
+            // 5. VIZIBILITATE
             const visibilitySnap = await getDoc(visibilityRef);
             if (!visibilitySnap.exists()) {
-                console.log("Creating default visibility settings...");
-                await setDoc(visibilityRef, {
-                    isPrivate: false, // Implicit Public
-                    updatedAt: serverTimestamp()
-                });
+                await setDoc(visibilityRef, { isPrivate: false, updatedAt: serverTimestamp() });
+            }
+
+            // 6. HOME & GAMIFICATION (AICI AM ADĂUGAT ISTORICUL)
+            
+            let homeDataToSave = {};
+
+            if (!homeSnap.exists()) {
+                // --> SCENARIU 1: USER NOU
+                console.log("🆕 Creating Home Profile...");
+                homeDataToSave = {
+                    email: user.email || null,
+                    displayName: name, 
+                    photoURL: photoUrl,
+                    currentStreak: 1, 
+                    lastLoginDate: new Date().toISOString(),
+                    timeBank: DEFAULT_TIME_BANK, 
+                    createdAt: serverTimestamp(),
+                    themePreference: 'system',
+                    // AICI E ACTUALIZAREA CRITICĂ:
+                    recentHistory: [] // <--- Inițializăm lista goală de istoric
+                };
+                await setDoc(homeRef, homeDataToSave);
+            } else {
+                // --> SCENARIU 2: USER VECHI (UPDATE)
+                const existingHome = homeSnap.data();
+                
+                // Calculăm Streak
+                const newStatus = calculateStreakAndBank(existingHome);
+
+                homeDataToSave = {
+                    currentStreak: newStatus.streak,
+                    timeBank: newStatus.timeBank,
+                    lastLoginDate: newStatus.lastLoginDate
+                };
+
+                // Dacă nu are încă recentHistory creat (de la o versiune veche), nu îl stricăm,
+                // îl lăsăm pe scriptul de Home să se descurce sau putem face un merge aici.
+                // Dar setDoc cu merge:true de mai jos va actualiza doar ce trebuie.
+
+                if (!user.isAnonymous) {
+                    homeDataToSave.displayName = name;
+                    homeDataToSave.photoURL = photoUrl;
+                }
+
+                await updateDoc(homeRef, homeDataToSave);
+                console.log("✅ Home Profile Updated:", homeDataToSave);
             }
 
         } catch (error) {
@@ -193,6 +280,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const handleLogin = async (method) => {
         showLoader(true);
         try {
+            await signOut(auth); 
+
             let result;
             if (method === 'anon') {
                 result = await signInAnonymously(auth);
@@ -221,6 +310,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const btn = document.getElementById('form-submit-btn');
             const isLogin = btn.innerText.includes('Log') || btn.innerText.includes('Autentificare');
             
+            await signOut(auth);
+
             let result;
             if (isLogin) {
                 result = await signInWithEmailAndPassword(auth, email, pass);

@@ -1,26 +1,16 @@
 /* ============================================================ */
-/* 0. VARIANTE AJUTĂTOARE (Doar pentru ce nu face JS-ul) */
+/* SCOPE IZOLAT - VALORI ORIGINALE PĂSTRATE */
 /* ============================================================ */
-/* Scriptul tău se ocupă de text și fundal, noi definim doar bordurile aici */
-:root {
-    --local-border: rgba(0, 0, 0, 0.1);
-    --local-hover: rgba(0, 0, 0, 0.05);
+
+/* Reset local minim pentru container */
+#profile-isolated-scope {
+    width: 100%;
+    display: block;
 }
 
-/* Când scriptul pune atributul data-theme="dark" pe HTML */
-[data-theme="dark"] {
-    --local-border: rgba(255, 255, 255, 0.2);
-    --local-hover: rgba(255, 255, 255, 0.1);
-}
-
-/* ============================================================ */
-/* 1. RESETARE ȘI INTEGRARE CU THEME MANAGER */
-/* ============================================================ */
-.profile-container-web-style {
-    /* Folosim variabila din Script: --text-main */
+#profile-isolated-scope .profile-container-web-style {
     color: var(--text-main) !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    
     max-width: 935px; 
     width: 100%; 
     margin: 0 auto; 
@@ -29,107 +19,90 @@
     flex-direction: column;
 }
 
-/* ============================================================ */
-/* 2. REPARAREA TEXTULUI (SOLUȚIA NUCLEARĂ ACTUALIZATĂ) */
-/* ============================================================ */
-/* Forțăm toate elementele din profil să ia culoarea calculată de JS */
-.profile-container-web-style h2,
-.profile-container-web-style span,
-.profile-container-web-style div,
-.profile-container-web-style p,
-.profile-container-web-style li,
-.profile-container-web-style strong,
-.profile-container-web-style b,
-.profile-container-web-style label {
+#profile-isolated-scope .profile-container-web-style * {
     color: var(--text-main) !important;
     transition: color 0.3s ease;
 }
 
-/* Iconițele le colorăm cu accentul temei (mov/albastru) */
-.profile-container-web-style i,
-.settings-icon {
+#profile-isolated-scope .profile-container-web-style i,
+#profile-isolated-scope .settings-icon {
     color: var(--nav-icon-active) !important;
     transition: color 0.3s ease;
 }
 
-/* ============================================================ */
-/* 3. STRUCTURA PAGINII */
-/* ============================================================ */
-.profile-header-container {
+/* STRUCTURA */
+#profile-isolated-scope .profile-header-container {
     display: flex; flex-direction: column; width: 100%; align-items: center; margin-bottom: 44px;
 }
 
-.profile-top-section {
+#profile-isolated-scope .profile-top-section {
     display: flex; flex-direction: row; justify-content: flex-start; align-items: flex-start;
     width: 100%; max-width: 650px; margin-bottom: 10px;
 }
 
-/* AVATAR */
-.profile-avatar-column {
+/* AVATAR - AICI ERA PROBLEMA DE SCALE */
+#profile-isolated-scope .profile-avatar-column {
     flex: 0 0 auto; margin-right: 30px; 
     width: 160px; height: 160px; display: flex; justify-content: center;
 }
 
-.avatar-gradient-border {
+#profile-isolated-scope .avatar-gradient-border {
     width: 150px !important; height: 150px !important;
     border-radius: 50%;
-    /* Folosim accentul temei pentru gradient */
     background: linear-gradient(45deg, var(--nav-icon-active), #4568DC);
     padding: 2px; position: relative; overflow: hidden !important; 
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 
-.img-static-default, #display-avatar {
+/* Aici am restaurat scale(1.4) din codul tau original */
+#profile-isolated-scope .img-static-default, 
+#profile-isolated-scope #display-avatar {
     width: 100% !important; height: 100% !important; 
     object-fit: cover; border-radius: 50%;
-    background-color: var(--card-bg); /* Fundal dinamic */
+    background-color: var(--card-bg);
     border: 2px solid var(--card-bg); 
-    transform: scale(1.4); 
+    transform: scale(1.4); /* <--- RESTAURAT */
 }
-.img-static-default { position: absolute; z-index: 1; }
-#display-avatar { position: absolute; z-index: 2; opacity: 0; }
-#display-avatar.loaded { opacity: 1; }
+
+#profile-isolated-scope .img-static-default { position: absolute; z-index: 1; }
+#profile-isolated-scope #display-avatar { position: absolute; z-index: 2; opacity: 0; }
+#profile-isolated-scope #display-avatar.loaded { opacity: 1; }
 
 /* INFO TEXTE */
-.profile-info-column {
+#profile-isolated-scope .profile-info-column {
     flex: 1; display: flex; flex-direction: column; padding-top: 5px;
 }
 
-.info-header-row { 
+#profile-isolated-scope .info-header-row { 
     display: flex; align-items: center; margin-bottom: 5px; 
 }
 
-.username-handle { font-size: 20px; font-weight: 400; margin-right: 15px; }
-.settings-icon { font-size: 22px; cursor: pointer; }
+#profile-isolated-scope .username-handle { font-size: 20px; font-weight: 400; margin-right: 15px; }
+#profile-isolated-scope .settings-icon { font-size: 22px; cursor: pointer; }
 
-.real-name-bold { 
+#profile-isolated-scope .real-name-bold { 
     font-weight: 600; font-size: 14px; margin-bottom: 10px; 
 }
 
-.stats-row {
+#profile-isolated-scope .stats-row {
     display: flex; list-style: none; padding: 0; 
     margin: 0 0 10px 0; gap: 30px; font-size: 15px; 
 }
-.stat-num { font-weight: 700; margin-right: 4px; }
+#profile-isolated-scope .stat-num { font-weight: 700; margin-right: 4px; }
 
-.profile-bio-section { font-size: 14px; line-height: 1.4; }
+#profile-isolated-scope .profile-bio-section { font-size: 14px; line-height: 1.4; }
 
-/* ============================================================ */
-/* 4. BUTOANELE (DINAMICE ACUM) */
-/* ============================================================ */
-.action-buttons-wide {
+/* BUTOANE */
+#profile-isolated-scope .action-buttons-wide {
     display: flex; gap: 10px; 
     width: 100%; max-width: 650px; margin: 0 auto; 
 }
 
-.action-btn-wide {
+#profile-isolated-scope .action-btn-wide {
     flex: 1; 
-    /* Fundalul vine din JS (Theme Manager) */
     background-color: var(--card-bg) !important; 
-    /* Textul vine din JS */
     color: var(--text-main) !important;
-    /* Bordura se adaptează local */
-    border: 1px solid var(--local-border) !important;
+    border: 1px solid rgba(0,0,0,0.1) !important; /* Fallback simplu */
     
     background-image: none !important;
     outline: none !important;
@@ -138,44 +111,13 @@
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-.action-btn-wide:hover {
-    background-color: var(--local-hover) !important; 
-    filter: brightness(1.1);
-}
-
-/* === MODAL === */
-.modal-overlay {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background-color: rgba(0,0,0,0.65); z-index: 10000;
-    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px);
-}
-.modal-content-box {
-    background-color: var(--card-bg); /* Dinamic */
-    width: 400px; max-width: 85%;
-    border-radius: 12px; 
-    border: 1px solid var(--local-border);
-    display: flex; flex-direction: column; overflow: hidden;
-}
-.modal-item, .modal-cancel-btn {
-    padding: 14px; text-align: center; 
-    border-bottom: 1px solid var(--local-border);
-    font-size: 14px; cursor: pointer; 
-    color: var(--text-main) !important; /* Text Dinamic */
-    background: transparent;
-}
-.modal-item:hover, .modal-cancel-btn:hover {
-    background-color: var(--local-hover);
-}
-
-.modal-item.danger-text { color: #ed4956 !important; font-weight: 700; }
-
 /* MOBILE */
 @media (max-width: 735px) {
-    .profile-top-section { max-width: 100%; gap: 15px; }
-    .profile-avatar-column { margin-right: 0; width: 90px; height: 90px; }
-    .avatar-gradient-border { width: 80px; height: 80px; }
-    .info-header-row { margin-bottom: 5px; }
-    .username-handle { font-size: 18px; margin-right: 10px;}
-    .action-buttons-wide { max-width: 100%; }
-    .stats-row { display: none; }
+    #profile-isolated-scope .profile-top-section { max-width: 100%; gap: 15px; }
+    #profile-isolated-scope .profile-avatar-column { margin-right: 0; width: 90px; height: 90px; }
+    #profile-isolated-scope .avatar-gradient-border { width: 80px; height: 80px; }
+    #profile-isolated-scope .info-header-row { margin-bottom: 5px; }
+    #profile-isolated-scope .username-handle { font-size: 18px; margin-right: 10px;}
+    #profile-isolated-scope .action-buttons-wide { max-width: 100%; }
+    #profile-isolated-scope .stats-row { display: none; }
 }

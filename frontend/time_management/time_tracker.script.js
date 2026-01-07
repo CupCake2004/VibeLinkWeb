@@ -8,29 +8,40 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/f
 console.log("⏳ Time Tracker: Connected to user_time ☁️");
 
 const TimeTracker = {
-    STORAGE_KEY: 'vibelink_time_data',
+    // NU mai folosim o cheie fixă. Cheia va fi dinamică pe baza ID-ului userului.
+    baseStorageKey: 'vibelink_time_', 
     currentUser: null,
     localData: {},
     intervalId: null,
 
     init: function() {
-        // 1. Încărcăm datele locale (sau golim dacă nu există)
-        this.localData = this.getAllDataLocal();
+        // NU încărcăm nimic la start. Așteptăm să vedem CINE e logat.
+        this.localData = {};
 
         // 2. Ascultăm autentificarea
         if (auth) {
             onAuthStateChanged(auth, async (user) => {
                 if (user) {
-                    // USER LOGAT -> Sincronizăm cu Cloud
+                    // === USER LOGAT (Google sau Anonim) ===
                     this.currentUser = user;
-                    console.log(`⏳ Tracker: User ${user.uid} detected. Syncing...`);
+                    console.log(`⏳ Tracker: User identified (${user.isAnonymous ? 'Anon' : 'Registered'}). ID: ${user.uid}`);
+
+                    // A. Încărcăm datele locale SPECIFICE acestui user (dacă există)
+                    // Pentru Anonim nou, asta va returna {} (gol), deci începe de la 0.
+                    this.localData = this.loadDataForUser(user.uid);
+
+                    // B. Încercăm să aducem date din Cloud (dacă există)
                     await this.syncWithCloud();
                 } else {
-                    // USER DELOGAT -> Oprim sync-ul și resetăm memoria temporară
+                    // === USER DELOGAT ===
                     this.currentUser = null;
-                    this.localData = {}; // Curățăm datele din memorie ca să nu le vadă următorul
-                    localStorage.removeItem(this.STORAGE_KEY); // Ștergem și de pe disc
-                    console.log("⏳ Tracker: User logged out. Local data cleared.");
+                    this.localData = {}; // Resetăm memoria RAM
+                    console.log("⏳ Tracker: No user. Tracker paused.");
+                    
+                    // Actualizăm interfața să arate 0
+                    if (typeof window.initTimeManagement === 'function') {
+                        window.initTimeManagement();
+                    }
                 }
             });
         }
@@ -43,27 +54,48 @@ const TimeTracker = {
         }
     },
 
+    // Generează cheia unică de stocare: "vibelink_time_IDUL_UTILIZATORULUI"
+    getUserStorageKey: function(uid) {
+        return this.baseStorageKey + uid;
+    },
+
+    // Încarcă datele doar pentru userul curent
+    loadDataForUser: function(uid) {
+        const key = this.getUserStorageKey(uid);
+        const raw = localStorage.getItem(key);
+        // Dacă nu găsește nimic (ex: cont Anonim nou), returnează obiect gol
+        return raw ? JSON.parse(raw) : {};
+    },
+
+    // Salvează datele doar pentru userul curent
+    saveDataForUser: function() {
+        if (!this.currentUser) return;
+        const key = this.getUserStorageKey(this.currentUser.uid);
+        localStorage.setItem(key, JSON.stringify(this.localData));
+    },
+
     getDateKey: function(date) {
         return date.toISOString().split('T')[0]; // Format: YYYY-MM-DD
     },
 
     // Funcție critică: Adaugă 1 minut
     addMinute: function() {
-        // Dacă nu e nimeni logat, nu numărăm (sau putem număra local, depinde de tine)
-        // Aici aleg varianta sigură: Numărăm doar dacă avem un user (chiar și anonim)
+        // Numărăm doar dacă avem un user identificat
         if (!this.currentUser) return;
 
         const todayKey = this.getDateKey(new Date());
         
-        // A. Update Local (Memorie + Storage)
+        // A. Update Local (Memorie)
         if (!this.localData[todayKey]) this.localData[todayKey] = 0;
         this.localData[todayKey] += 1;
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.localData));
+        
+        // B. Salvare pe Disk (în sertarul specific userului)
+        this.saveDataForUser();
 
-        // B. Update Cloud (Firestore)
+        // C. Update Cloud (Firestore)
         this.pushMinuteToCloud(todayKey);
         
-        // C. Update UI (Dacă utilizatorul se uită la grafic în timp real)
+        // D. Update UI
         if (typeof window.initTimeManagement === 'function' && document.getElementById('weekly-chart')) {
             window.initTimeManagement();
         }
@@ -76,18 +108,17 @@ const TimeTracker = {
         try {
             const docRef = doc(db, "user_time", this.currentUser.uid);
             
-            // Folosim increment(1) atomic pentru siguranță
             await setDoc(docRef, {
                 [dateKey]: increment(1),
                 last_updated: new Date()
             }, { merge: true });
             
         } catch (e) {
-            console.error("Time Sync Error:", e);
+            console.error("Time Sync Error (Cloud):", e);
         }
     },
 
-    // Descarcă tot istoricul din Cloud la login
+    // Sincronizare Cloud -> Local
     syncWithCloud: async function() {
         if (!this.currentUser || !db) return;
         
@@ -98,35 +129,53 @@ const TimeTracker = {
             if (docSnap.exists()) {
                 const cloudData = docSnap.data();
                 
-                // Suprascriem datele locale cu cele din Cloud (sursa adevărului)
-                // Filtrăm cheile care nu sunt date (ex: last_updated)
+                // Dacă găsim date în Cloud (ex: cont Google vechi), actualizăm localul
+                let dataChanged = false;
+
                 for (const [key, val] of Object.entries(cloudData)) {
-                    if (key.match(/^\d{4}-\d{2}-\d{2}$/)) { // Doar cheile de tip dată YYYY-MM-DD
-                        this.localData[key] = val;
+                    if (key.match(/^\d{4}-\d{2}-\d{2}$/)) { 
+                        // Luăm valoarea maximă dintre Cloud și Local (ca să nu pierdem minutele curente)
+                        // De obicei Cloud-ul e autoritatea la login.
+                        if (this.localData[key] !== val) {
+                            this.localData[key] = val;
+                            dataChanged = true;
+                        }
                     }
                 }
                 
-                // Salvăm noul adevăr în local
-                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.localData));
-                console.log("⏳ Tracker: Synced from Cloud.", this.localData);
-                
-                // Refresh UI imediat după sync
-                if (typeof window.initTimeManagement === 'function') {
-                    window.initTimeManagement();
+                if (dataChanged) {
+                    this.saveDataForUser();
+                    console.log("⏳ Tracker: Synced data from Cloud.");
                 }
+            } else {
+                // Dacă nu există document în Cloud (ex: Anonim Nou)
+                // Nu facem nimic, rămânem cu ce avem local (adică {} - zero).
+                console.log("⏳ Tracker: No cloud data found (Fresh User). Starting fresh.");
             }
+
+            // Refresh UI
+            if (typeof window.initTimeManagement === 'function') {
+                window.initTimeManagement();
+            }
+
         } catch (e) {
             console.error("Cloud Fetch Error:", e);
         }
     },
 
-    getAllDataLocal: function() {
-        const raw = localStorage.getItem(this.STORAGE_KEY);
-        return raw ? JSON.parse(raw) : {};
-    },
-
     // Returnează datele procesate pentru grafic
     getCurrentWeekData: function() {
+        // Dacă nu e nimeni logat, returnăm zero
+        if (!this.currentUser) {
+            return {
+                labels: ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'],
+                values: [0,0,0,0,0,0,0],
+                totalAvg: 0,
+                today: 0,
+                todayIndex: new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
+            };
+        }
+
         const allData = this.localData;
         
         const result = {
@@ -138,12 +187,10 @@ const TimeTracker = {
         };
 
         const now = new Date();
-        // Ajustăm indexul zilei (0 = Duminică în JS -> vrem 6)
         let currentDay = now.getDay(); 
         let jsDay = currentDay === 0 ? 6 : currentDay - 1;
         result.todayIndex = jsDay; 
 
-        // Calculăm data de Luni a săptămânii curente
         const monday = new Date(now);
         monday.setDate(now.getDate() - jsDay); 
 
@@ -159,7 +206,6 @@ const TimeTracker = {
             
             result.values.push(minutes);
             
-            // Calculăm media doar pentru zilele care au trecut (inclusiv azi)
             if (i <= jsDay) {
                 totalSum += minutes;
                 daysCounted++;

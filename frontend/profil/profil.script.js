@@ -2,7 +2,7 @@ import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("⚡ Profile Script: Butoane Uniforme (Fără Albastru) 🚀");
+console.log("⚡ Profile Script: Layout Fix & Butoane Uniforme 🚀");
 
 const DEFAULT_AVATAR = '../assets/default_avatar.png';
 let unsubscribeListener = null;
@@ -38,6 +38,10 @@ window.initProfileView = async function(targetUserId = null) {
 
     // Gestionare închidere modal (Meniu)
     setupModalLogic();
+
+    // === FIX LAYOUT: FORȚĂM REDESENAREA IMEDIAT DUPĂ INIȚIALIZARE ===
+    // Asta rezolvă problema unde elementele apar deformate inițial
+    setTimeout(() => forceProfileLayoutRefresh(), 50);
 
     // === CAZUL 1: VIZITĂM PE ALTCINEVA ===
     if (targetUserId) {
@@ -77,7 +81,11 @@ async function loadVisitorProfile(targetId) {
 
     try {
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) updateUI(docSnap.data()); 
+        if (docSnap.exists()) {
+            updateUI(docSnap.data());
+            // Mai dăm un refresh la layout și după ce vin datele, just in case
+            setTimeout(() => forceProfileLayoutRefresh(), 50);
+        } 
     } catch (e) { console.error("Eroare încărcare vizitator:", e); }
 }
 
@@ -93,7 +101,11 @@ function startRealTimeListener(user) {
 
     const docRef = doc(db, "users_profile", user.uid);
     unsubscribeListener = onSnapshot(docRef, (docSnap) => {
-        if (docSnap.exists()) updateUI(docSnap.data());
+        if (docSnap.exists()) {
+            updateUI(docSnap.data());
+             // Refresh layout la fiecare update de date
+            setTimeout(() => forceProfileLayoutRefresh(), 50);
+        }
     });
 }
 
@@ -257,6 +269,24 @@ function openSettingsModal(type) {
     overlay.style.display = 'flex';
 }
 
-// Dacă scriptul e încărcat direct (pentru teste), pornește pe profilul meu
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => window.initProfileView());
-else if (!window.visitingProfileId) window.initProfileView();
+// === FUNCȚIE CHEIE PENTRU REPARAREA LAYOUT-ULUI ===
+function forceProfileLayoutRefresh() {
+    const wrapper = document.getElementById('profile-isolated-scope');
+    if (wrapper) {
+        // Truc JS: Citirea proprietății offsetHeight forțează browserul să recalculeze stilurile imediat
+        const forceReflow = wrapper.offsetHeight; 
+        console.log("🔄 Force Profile Layout Reflow executed (Fix Zoom/Scale).");
+    }
+}
+
+// Dacă scriptul e încărcat direct
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        window.initProfileView();
+        // Mai apelăm o dată și aici pentru siguranță
+        setTimeout(() => forceProfileLayoutRefresh(), 50);
+    });
+}
+else if (!window.visitingProfileId) {
+    window.initProfileView();
+}
