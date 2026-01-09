@@ -165,7 +165,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 // JS - Îl injectăm DOAR dacă nu există
-                // ATENȚIE: Numele fișierului trebuie să fie home.script.js (cu punct), nu home_script.js
                 if (!document.querySelector(`script[src="${pathBase}.script.js"]`)) {
                     const script = document.createElement('script');
                     script.src = `${pathBase}.script.js`;
@@ -188,11 +187,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function reInitializeModule(name) {
         console.log(`🔄 Re-inițializare logică pentru: ${name}`);
         
-        // AICI ERA PROBLEMA: App așteaptă window.initHome, dar scriptul vechi nu-l oferea
         if (name === 'home' && typeof window.initHome === 'function') {
             window.initHome();
         }
         
+        // Aici ne asigurăm că Profilul se încarcă corect când dăm click pe el
         if (name === 'profil' && typeof window.initProfileView === 'function') {
             window.initProfileView();
         }

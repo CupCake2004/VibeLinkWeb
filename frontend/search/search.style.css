@@ -13,28 +13,26 @@
 
 /* SERTARUL PROPRIU-ZIS */
 .search-drawer {
-    position: fixed; top: 0; bottom: 0; left: 70px;
-    width: 500px;
+    position: fixed; 
+    top: 0; 
+    bottom: 0; 
     
-    /* === FIX: SOLID + GRADIENT ALINIAT === */
-    /* Folosim variabilele din app.style.css? 
-       Nu putem direct variabila --viewport-gradient dacă nu e definită global în HTML,
-       așa că scriem regula completă EXPLICIT pentru siguranță. */
-    background: linear-gradient(to bottom right, var(--bg-gradient-start), var(--bg-gradient-end)) fixed 0 0 / 100vw 100vh no-repeat !important;
+    /* Ne asigurăm că pleacă fix de lângă sidebar-ul îngustat (80px) */
+    left: 80px; 
     
-    /* Eliminăm orice urmă de transparență sau blur */
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+    width: 400px; /* Lățime fixă rezonabilă */
+    max-width: calc(100vw - 80px); /* Să nu iasă din ecran pe mobile */
     
+    background: linear-gradient(to bottom right, #4568DC, #B06AB3) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 10px 0 40px rgba(0, 0, 0, 0.3);
     
-    color: var(--text-main) !important;
+    color: #fff !important;
     z-index: 999;
     display: flex; flex-direction: column;
-    padding-top: 70px;
+    padding-top: 70px; /* Loc pentru header */
     
-    transform: translateX(-110%); 
+    transform: translateX(-150%); /* Ascuns complet stânga */
     transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -47,86 +45,71 @@
 }
 
 .search-main-title {
-    padding: 0 24px 25px 24px; margin: 0;
-    font-size: 26px; font-weight: 700; 
-    color: var(--text-main) !important; 
-    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    padding: 0 24px 15px 24px; margin: 0;
+    font-size: 24px; font-weight: 700; 
+    color: #fff !important; 
 }
 
 /* ============================================================ */
-/* 2. CARDUL DE CĂUTARE (INPUT) */
+/* 2. CARDUL DE CĂUTARE (INPUT) - IZOLAT COMPLET */
 /* ============================================================ */
 .search-input-wrapper {
     margin: 0 24px 10px 24px; position: relative; z-index: 2;
 }
 
 .search-icon-inside {
-    position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
-    color: var(--nav-icon-active) !important; 
-    font-size: 18px; z-index: 3; pointer-events: none; 
+    position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+    color: #fff !important; opacity: 0.7;
+    font-size: 16px; z-index: 3; pointer-events: none; 
 }
 
+/* Specificitate mare pentru a bate stilurile globale */
 #search-drawer .search-input {
     width: 100%; 
-    padding: 16px 40px 16px 55px;
-    background-color: var(--card-bg) !important;
-    color: var(--text-main) !important;
+    padding: 12px 40px 12px 45px;
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    color: #fff !important;
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    backdrop-filter: blur(10px); 
-    -webkit-backdrop-filter: blur(10px);
-    border-radius: 20px; 
-    font-size: 16px; font-weight: 600; outline: none;
+    box-shadow: none !important;
+    border-radius: 12px !important; 
+    font-size: 15px; font-weight: 500; outline: none;
     transition: all 0.2s ease;
 }
 
-#search-drawer .search-input::placeholder {
-    color: var(--text-main) !important; opacity: 0.6;
-}
+#search-drawer .search-input::placeholder { color: rgba(255,255,255,0.6) !important; }
 
 #search-drawer .search-input:focus {
-    transform: translateY(-2px);
-    border-color: var(--nav-icon-active) !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    border-color: #fff !important;
 }
 
 .search-clear-btn {
     position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
     background: transparent; border: none;
-    color: var(--text-main) !important;
-    opacity: 0.6;
-    width: 24px; height: 24px;
-    display: flex; align-items: center; justify-content: center;
+    color: #fff !important; opacity: 0.6;
     cursor: pointer; visibility: hidden; z-index: 3;
 }
-.search-clear-btn:hover { opacity: 1; }
 .search-clear-btn.visible { visibility: visible; }
 
 /* ============================================================ */
 /* 3. TABURILE */
 /* ============================================================ */
 .search-filter-tabs {
-    display: flex; width: 100%; margin-top: 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    display: flex; width: 100%; margin-top: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .filter-tab {
     flex: 1; background: transparent !important; border: none !important;
-    border-bottom: 3px solid transparent !important; padding: 14px 0;
-    text-align: center; font-size: 15px; font-weight: 600;
-    color: var(--text-main) !important;
-    opacity: 0.6;
+    border-bottom: 3px solid transparent !important; padding: 12px 0;
+    text-align: center; font-size: 14px; font-weight: 500;
+    color: rgba(255,255,255,0.6) !important;
     cursor: pointer; transition: all 0.2s ease;
 }
 
-.filter-tab:hover {
-    opacity: 1;
-    background-color: rgba(255, 255, 255, 0.05) !important;
-}
-
 .filter-tab.active {
-    opacity: 1;
-    border-bottom: 3px solid var(--nav-icon-active) !important;
+    color: #fff !important; opacity: 1;
+    border-bottom: 3px solid #fff !important;
     font-weight: 700;
 }
 
@@ -135,41 +118,72 @@
 /* ============================================================ */
 .search-results-container { 
     flex: 1; overflow-y: auto; padding: 10px 0; 
-    color: var(--text-main) !important; 
-}
-
-.search-results-container::-webkit-scrollbar { width: 5px; }
-.search-results-container::-webkit-scrollbar-thumb { 
-    background: var(--nav-icon-active); 
-    border-radius: 10px; 
-    opacity: 0.5;
+    color: #fff !important; 
 }
 
 .search-result-item {
-    display: flex; align-items: center; padding: 12px 24px; cursor: pointer;
-    transition: background 0.2s;
+    display: flex; align-items: center; padding: 10px 24px; cursor: pointer;
     border-bottom: 1px solid rgba(255,255,255,0.05);
 }
-
-.search-result-item:hover { 
-    background-color: var(--card-bg) !important; 
-}
+.search-result-item:hover { background-color: rgba(255,255,255,0.1) !important; }
 
 .result-avatar { 
-    width: 44px; height: 44px; border-radius: 50%; margin-right: 15px; 
-    object-fit: cover; border: 1px solid rgba(255,255,255,0.3); 
+    width: 40px; height: 40px; border-radius: 50%; margin-right: 12px; 
+    object-fit: cover; border: 1px solid rgba(255,255,255,0.2); 
 }
 
-.result-info { display: flex; flex-direction: column; justify-content: center; }
-.result-name { font-weight: 600; font-size: 14px; color: var(--text-main) !important; }
-.result-email { font-size: 13px; color: var(--text-main) !important; opacity: 0.7; margin-top: 2px;}
+.icon-circle {
+    width: 40px; height: 40px; border-radius: 50%; margin-right: 12px;
+    background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;
+}
+
+.result-info { display: flex; flex-direction: column; }
+.result-name { font-weight: 600; font-size: 14px; color: #fff !important; }
+.result-email { font-size: 12px; color: rgba(255,255,255,0.6) !important; }
 
 .search-group-title {
-    padding: 20px 24px 10px; font-size: 12px; font-weight: 700; 
-    color: var(--text-main) !important; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px;
+    padding: 15px 24px 5px; font-size: 11px; font-weight: 700; 
+    color: rgba(255,255,255,0.5) !important; text-transform: uppercase;
 }
 .placeholder-text { 
-    padding: 80px 20px; text-align: center; 
-    color: var(--text-main) !important; opacity: 0.5; 
-    font-size: 15px;
+    padding: 60px 20px; text-align: center; color: rgba(255,255,255,0.5) !important; 
+}
+
+
+/* ============================================================ */
+/* 🔥 5. FORCE OVERRIDES - REPARATIA MAGICĂ 🔥 */
+/* ============================================================ */
+/* Aceste stiluri se aplică DOAR când body are clasa 'search-active' */
+/* Astfel nu stricăm app.style.css */
+
+body.search-active .sidebar-area {
+    width: 80px !important; /* Forțăm îngustarea */
+    padding: 20px 0 !important;
+    border-right: none !important;
+}
+
+/* Ascundem textele din sidebar forțat */
+body.search-active .sidebar-area .nav-item span, 
+body.search-active .sidebar-area .dropdown-item span,
+body.search-active .sidebar-area .sidebar-logo,
+body.search-active .sidebar-area .proverb-ticker {
+    display: none !important;
+}
+
+/* Centrăm iconițele forțat */
+body.search-active .sidebar-area .nav-item {
+    justify-content: center !important;
+    padding: 15px 0 !important;
+    width: 100% !important;
+    margin-bottom: 10px !important;
+}
+
+body.search-active .sidebar-area .nav-item i {
+    margin-right: 0 !important;
+    font-size: 22px !important;
+}
+
+/* Ascundem butonul More când e search activ (opțional, ca să nu facă conflict) */
+body.search-active .more-section {
+    display: none !important;
 }
