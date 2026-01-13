@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VibeLink - Home</title>
     
-    <link rel="stylesheet" href="../styles/main.css">
-    <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="/frontend/styles/main.css"> 
+    <link rel="stylesheet" href="/frontend/home/home.css">
+    <link rel="stylesheet" href="/frontend/home/chat.css">
+    
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -14,11 +16,8 @@
     <div class="home-container fade-in">
         
         <div class="fixed-dashboard-grid">
-            
             <div class="left-panel">
-                
                 <div class="dash-card main-action-card" id="state-idle">
-                    
                     <div class="card-internal-header">
                         <div class="header-text">
                             <h1 class="welcome-title" id="user-greeting">Salut! 👋</h1>
@@ -31,25 +30,17 @@
                         <div class="icebreaker-header">
                             <span class="ib-label"><i class="fa-solid fa-heart-pulse"></i> Jurnal Zilnic</span>
                         </div>
-                        
                         <div class="icebreaker-content">
                             <p id="daily-topic-text">"Ce emoție a predominat în inima ta astăzi?"</p>
-                            
                             <div id="quest-active-area">
                                 <input type="text" id="quest-inline-input" placeholder="Introdu răspunsul" autocomplete="off" maxlength="25">
-                                
                                 <div class="quest-footer">
                                     <span class="reward-hint"><i class="fa-solid fa-gift"></i> +5 min</span>
-                                    <button id="submit-quest-inline-btn" class="send-inline-btn">
-                                        <i class="fa-solid fa-paper-plane"></i>
-                                    </button>
+                                    <button id="submit-quest-inline-btn" class="send-inline-btn"><i class="fa-solid fa-paper-plane"></i></button>
                                 </div>
                             </div>
-
                             <div id="quest-completed-area" class="hidden">
-                                <div class="success-badge">
-                                    <i class="fa-solid fa-check"></i> Salvat
-                                </div>
+                                <div class="success-badge"><i class="fa-solid fa-check"></i> Salvat</div>
                                 <p class="quote-finish">"Sinceritatea ta este cheia conexiunii."</p>
                             </div>
                         </div>
@@ -60,17 +51,11 @@
                             <div class="btn-icon-box"><i class="fa-solid fa-bolt"></i></div>
                             <span id="connect-btn-text">ÎNCEPE CONVERSAȚIA</span>
                         </button>
-                        
                         <div class="mode-mini-selector">
                             <span class="mode-mini active" data-mode="blind">Anonim</span> • 
                             <span class="mode-mini" data-mode="open">Public</span> • 
                             <span class="mode-mini" data-mode="squad">Grup</span>
                         </div>
-                    </div>
-
-                    <div id="state-searching" class="hidden">
-                        <div class="loader-spinner"></div>
-                        <p id="searching-text" class="status-text">Căutăm partener...</p>
                     </div>
                 </div>
 
@@ -91,11 +76,9 @@
                         <div class="mini-action"><i class="fa-solid fa-plus"></i></div>
                     </div>
                 </div>
-
             </div>
 
             <div class="right-panel">
-                
                 <div class="dash-card live-card">
                     <div class="card-icon"><i class="fa-solid fa-tower-broadcast"></i></div>
                     <div class="card-content">
@@ -106,7 +89,6 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="dash-card recent-card-flex">
                     <div class="card-header-row">
                         <h3>Istoric</h3>
@@ -115,48 +97,144 @@
                     <div class="recent-list-scrollable" id="history-list">
                         <div class="recent-item">
                             <div class="avatar-small chill"><i class="fa-solid fa-mug-hot"></i></div>
-                            <div class="recent-info">
-                                <span class="r-name">Se încarcă...</span>
-                            </div>
+                            <div class="recent-info"><span class="r-name">Se încarcă...</span></div>
                         </div>
                     </div>
                 </div>
-
                 <div class="dash-card trend-card">
                     <div class="card-content">
                         <div class="trend-header-row">
                             <div class="card-icon"><i class="fa-solid fa-fire-flame-curved"></i></div>
                             <h3>Trending</h3>
                         </div>
-                        <ul id="trending-list">
-                            <li class="trend-item"><span class="trend-name">Se încarcă...</span></li>
-                        </ul>
+                        <ul id="trending-list"><li class="trend-item"><span class="trend-name">Se încarcă...</span></li></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="matchmaking-overlay" class="match-overlay hidden">
+            <div class="radar-spinner">
+                <div class="radar-wave"></div>
+                <div class="radar-wave delay-1"></div>
+                <div class="radar-icon"><i class="fa-solid fa-satellite-dish"></i></div>
+            </div>
+            <h3 class="pulsing-text">Căutăm vibe-ul potrivit...</h3>
+        </div>
+
+
+        <div id="local-chat-view" class="chat-container hidden full-overlay">
+            
+            <div class="chat-grid-layout">
+                
+                <div class="chat-main-card">
+                    <div class="chat-card-header">
+                        <div class="chat-partner-mini">
+                            <div class="cp-avatar"><i class="fa-solid fa-user-astronaut"></i></div>
+                            <div class="cp-info">
+                                <h4>Partener Anonim</h4>
+                                <span><span class="status-dot online"></span> Online</span>
+                            </div>
+                        </div>
+
+                        <div class="header-actions">
+                            <div class="security-pill" title="Conexiune Securizată">
+                                <i class="fa-solid fa-shield-halved sec-icon-head"></i>
+                                <span class="sec-text-head">Criptat E2E</span>
+                            </div>
+
+                            <button class="btn-action-mini" title="Cere Prietenie"><i class="fa-solid fa-user-plus"></i></button>
+                            
+                            <button id="close-chat-btn" class="icon-btn-close"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="messages-area" id="messages-area">
+                        </div>
+
+                    <div class="input-area">
+                        <button class="icon-btn" style="margin-right:10px;"><i class="fa-solid fa-face-smile"></i></button>
+                        <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
+                        <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
                     </div>
                 </div>
 
-            </div>
-        </div>
+                <div class="chat-info-sidebar">
+                    
+                    <div class="info-card side-card">
+                        <div class="card-label-mini"><i class="fa-regular fa-clock"></i> Sesiune Activă</div>
+                        
+                        <div class="timer-display">
+                            <span id="chat-timer">00:00</span>
+                        </div>
 
-        <div id="local-chat-view" class="chat-container hidden full-overlay">
-            <div class="chat-header">
-                <div class="partner-info">
-                    <div class="partner-avatar"><i class="fa-solid fa-user-secret"></i></div>
-                    <div class="partner-name">Partener Anonim</div>
-                    <div class="partner-status">Online</div>
+                        <div class="trust-bar-container">
+                            <div class="tb-labels">
+                                <span>Vibe Score</span>
+                                <span class="tb-val">Mediu</span>
+                            </div>
+                            <div class="tb-track">
+                                <div class="tb-fill" style="width: 50%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-card side-card topic-card">
+                        <div class="card-label-mini"><i class="fa-solid fa-dice"></i> Subiect Random</div>
+                        <div class="topic-box">
+                            <i class="fa-solid fa-quote-left topic-icon"></i>
+                            <p class="topic-text" id="topic-display">"Dacă ai putea teletransporta oriunde acum, unde ai merge?"</p>
+                        </div>
+                        <button class="btn-roll-topic" id="roll-topic-btn">
+                            <i class="fa-solid fa-shuffle"></i> Alt subiect
+                        </button>
+                    </div>
+
+                    <div class="info-card side-card mystery-card">
+                        <div class="card-label-mini"><i class="fa-solid fa-user-secret"></i> Identitate (Locked)</div>
+                        
+                        <div class="mystery-grid">
+                            <div class="m-item">
+                                <div class="m-icon-box"><i class="fa-solid fa-location-dot"></i></div>
+                                <div class="m-data">
+                                    <span>Locație</span>
+                                    <div class="blur-text">Bucharest</div>
+                                </div>
+                                <i class="fa-solid fa-lock m-lock"></i>
+                            </div>
+
+                            <div class="m-item">
+                                <div class="m-icon-box"><i class="fa-solid fa-venus-mars"></i></div>
+                                <div class="m-data">
+                                    <span>Gen</span>
+                                    <div class="blur-text">Masculin</div>
+                                </div>
+                                <i class="fa-solid fa-lock m-lock"></i>
+                            </div>
+
+                            <div class="m-item">
+                                <div class="m-icon-box"><i class="fa-solid fa-star"></i></div>
+                                <div class="m-data">
+                                    <span>Zodie</span>
+                                    <div class="blur-text">Scorpion</div>
+                                </div>
+                                <i class="fa-solid fa-lock m-lock"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="mystery-progress">
+                            <p>Vorbește pentru a debloca detalii.</p>
+                            <div class="mp-bar"><div class="mp-fill" style="width: 15%;"></div></div>
+                        </div>
+                    </div>
+
                 </div>
-                <button id="close-chat-btn" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+
             </div>
-            <div class="messages-area" id="messages-area"></div>
-            <div class="input-area">
-                <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
-                <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
-            </div>
+
         </div>
-
-    </div>
-
+        
     <div id="toast-container"></div>
-
     <script type="module" src="home.script.js"></script>
 </body>
 </html>

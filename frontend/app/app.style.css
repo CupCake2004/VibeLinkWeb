@@ -6,7 +6,7 @@
 :root {
     --app-contrast: 100%;
     --sidebar-width: 260px;
-    --sidebar-shrunk-width: 80px; /* Variabilă nouă pentru dimensiunea mică */
+    --sidebar-shrunk-width: 80px; 
     --header-height: 70px;
     
     /* CULORI BRAND */
@@ -31,21 +31,25 @@
 body { 
     margin: 0; padding: 0; 
     font-family: 'Roboto', sans-serif; 
-    overflow: hidden; 
-    height: calc(100vh / var(--app-zoom)); 
-    width: calc(100vw / var(--app-zoom));
+    
+    /* NUCLEAR OPTION: Blochează scroll pe body */
+    overflow: hidden !important; 
+    
+    height: 100vh; 
+    width: 100vw;
     background: var(--universal-gradient) !important;
     display: flex;
 }
 
 /* ============================================================ */
-/* 3. HEADER FIX (REZOLVAREA PENTRU HEADER TĂIAT) */
+/* 3. HEADER FIX */
 /* ============================================================ */
 .app-header {
-    position: fixed; /* Îl scoatem din fluxul normal */
+    position: fixed; 
     top: 0;
     left: 0;
-    width: 100vw; /* Ocupă tot ecranul pe orizontală */
+    /* Folosim 100% ca să nu includem scrollbar-ul în calcul */
+    width: 100%; 
     height: var(--header-height);
     
     display: flex; align-items: center; justify-content: space-between;
@@ -55,7 +59,7 @@ body {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1); 
     color: #ffffff; 
     box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    z-index: 2000; /* Stă peste orice */
+    z-index: 2000; 
 }
 
 /* ============================================================ */
@@ -64,18 +68,22 @@ body {
 .layout-container {
     display: grid;
     width: 100%; 
-    height: 100%;
-    /* Adăugăm padding-top ca să nu intre conținutul sub header-ul fix */
-    padding-top: var(--header-height); 
+    height: 100vh; /* Ocupă tot ecranul */
     
-    /* Grid simplificat: Doar Sidebar și Content */
-    grid-template-areas: "sidebar content";
+    /* Grid simplificat: Sidebar stânga, Content dreapta */
     grid-template-columns: var(--sidebar-width) 1fr;
+    grid-template-rows: var(--header-height) 1fr; /* Header sus, restul jos */
     
-    /* IMPORTANT: Scoatem tranziția de pe grid-template-columns. 
-       Asta oprește "glisarea" conținutului când apare search-ul. */
+    /* Definim zonele grid-ului */
+    grid-template-areas: 
+        "header header"
+        "sidebar content";
+        
     transition: none; 
 }
+
+/* HEADER (Plasat în grid doar ca placeholder, el e fixed vizual) */
+/* Nu avem nevoie de stiluri extra aici pentru grid, header-ul e fixed */
 
 /* SIDEBAR */
 .sidebar-area {
@@ -84,33 +92,32 @@ body {
     background: var(--universal-gradient) !important;
     z-index: 1001; 
     display: flex; flex-direction: column; 
-    padding: 0 0 20px 0; 
-    overflow-y: auto; overflow-x: hidden; color: #fff;
+    padding: 20px 0; /* Padding vertical */
     
-    width: 100%; /* Umple celula de grid */
+    /* Scroll intern doar dacă e cazul */
+    overflow-y: auto; 
+    overflow-x: hidden; 
+    color: #fff;
+    
+    width: 100%; 
+    height: 100%; /* Ocupă tot spațiul alocat */
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* MODIFICAREA CRITICĂ PENTRU SEARCH (Când sidebar-ul e mic) */
-/* Când sidebar-ul e mic, NU modificăm grid-ul containerului mare. 
-   Doar "păcălim" vizual. */
-
+/* SIDEBAR ÎNGUST (Search) */
 .sidebar-area.narrow {
-    /* Forțăm sidebar-ul să fie îngust vizual */
     width: var(--sidebar-shrunk-width) !important; 
-    border-right: none; /* Scoatem bordura că vine search-ul peste */
+    border-right: none; 
     padding: 20px 0 !important;
 }
 
-/* Restul stilurilor pentru sidebar mic rămân la fel */
+/* Stiluri Sidebar Narrow */
 .sidebar-area.narrow .nav-item span, 
 .sidebar-area.narrow .dropdown-item span, 
 .sidebar-area.narrow .sidebar-logo, 
 .sidebar-area.narrow .proverb-ticker, 
 .sidebar-area.narrow .nav-item::after, 
-.sidebar-area.narrow .nav-group-title { 
-    display: none !important; 
-}
+.sidebar-area.narrow .nav-group-title { display: none !important; }
 
 .sidebar-area.narrow::before { 
     content: '\f0c3'; font-family: "Font Awesome 6 Free"; font-weight: 900; 
@@ -120,38 +127,52 @@ body {
 
 .sidebar-area.narrow .nav-item, 
 .sidebar-area.narrow .dropdown-item { 
-    justify-content: center !important; 
-    padding: 15px 0 !important; 
-    width: 100% !important; 
-    margin: 0 0 10px 0 !important; 
-    background: transparent !important; 
-    border: none !important; 
-    box-shadow: none !important; 
+    justify-content: center !important; padding: 15px 0 !important; width: 100% !important; 
+    margin: 0 0 10px 0 !important; background: transparent !important; border: none !important; box-shadow: none !important; 
 }
-
 .sidebar-area.narrow .nav-item i, 
-.sidebar-area.narrow .dropdown-item i { 
-    margin-right: 0 !important; 
-    font-size: 24px !important; 
-}
+.sidebar-area.narrow .dropdown-item i { margin-right: 0 !important; font-size: 24px !important; }
 
-/* CONȚINUT GENERAL */
+
+/* CONȚINUT PRINCIPAL (MAIN) */
 .content-wrapper { 
     grid-area: content; 
     position: relative; 
-    overflow: hidden; 
     width: 100%; 
+    height: 100%; /* Ocupă tot spațiul rămas */
+    overflow: hidden; /* Ascundem ce iese, gestionăm scroll intern */
     background: transparent; 
 }
 
-/* ECRANELE PRINCIPALE */
+/* ECRANELE (VIEWS) */
 .view-section { 
-    width: 100% !important; 
+    width: 100%; 
     height: 100%; 
+    
+    /* Poziționare absolută ca să se suprapună (SPA) */
     position: absolute; top: 0; left: 0; 
-    overflow-y: auto; padding: 20px; color: #fff; 
+    
+    /* AICI E SCROLL-UL REAL */
+    /* Fiecare pagină își gestionează propriul scroll dacă e nevoie */
+    overflow-y: hidden; /* Home se ocupă singur de layout, altele pot avea 'auto' */
+    overflow-x: hidden;
+    
+    /* Padding 0, gestionat intern de componente */
+    padding: 0; 
+    
     display: flex; flex-direction: column; align-items: center; 
-    background: var(--universal-gradient) !important;
+    background: transparent !important; /* Lăsăm body-ul să se vadă */
+}
+
+/* Exceptie pentru pagini cu text mult (ex: Settings, Profile) */
+#profil-view, #settings-view, #analytics-view {
+    overflow-y: auto !important; /* Acestea au voie să aibă scroll */
+    padding: 20px;
+}
+
+/* Home View e special - nu are scroll pe container, ci intern */
+#home-view {
+    overflow: hidden !important; 
 }
 
 .hidden { display: none !important; }

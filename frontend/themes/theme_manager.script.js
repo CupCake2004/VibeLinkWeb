@@ -83,6 +83,26 @@ const ThemeProvider = {
         style.id = 'accessibility-smart-style';
         style.innerHTML = `
             /* ========================================= */
+            /* 🛑 NUCLEAR OPTION: BLOCHEAZĂ SCROLL-UL 🛑 */
+            /* Acest cod injectat suprascrie orice altceva */
+            /* ========================================= */
+            html, body {
+                width: 100% !important;
+                height: 100vh !important;
+                overflow: hidden !important; /* Fără discuții */
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Dacă suntem pe mobil, permitem scroll */
+            @media (max-width: 900px) {
+                html, body {
+                    overflow: auto !important;
+                    height: auto !important;
+                }
+            }
+
+            /* ========================================= */
             /* 1. REPARAT CARDURI MENIU (Să arate a carduri) */
             /* ========================================= */
             .settings-nav-item {
@@ -141,7 +161,7 @@ const ThemeProvider = {
             }
         `;
         document.head.appendChild(style);
-        console.log("🎨 Smart Styles Injected: Cards Fixed & Arrows Colored");
+        console.log("🎨 Smart Styles Injected: Cards Fixed & Arrows Colored & SCROLL KILLED");
     },
 
     // --- LOGICĂ FIREBASE ---
@@ -275,6 +295,7 @@ const ThemeProvider = {
     // 3. FONT SIZE, MOTION, HIGHLIGHT, READER
     loadFontSize: function() { const val = localStorage.getItem(this.KEYS.FONT_SIZE) || '0'; this.applyFontSize(val); },
     setFontSize: function(value, saveToCloud = true) { localStorage.setItem(this.KEYS.FONT_SIZE, value); this.applyFontSize(value); if (saveToCloud) this.saveSettingToCloud('fontSizeLevel', value); },
+    
     applyFontSize: function(value) {
         let intVal = parseInt(value); if (isNaN(intVal)) intVal = 0;
         const zoomFactor = 1 + (intVal * 0.0015);
@@ -282,8 +303,16 @@ const ThemeProvider = {
         const root = document.documentElement.style;
         root.setProperty('--app-zoom', zoomFactor);
         root.setProperty('--dynamic-card-padding', `${padding}px`);
+        
+        // --- FIX CRITIC PENTRU SCROLLBAR ---
+        // Zoom-ul pe body cauzează overflow. Setăm zoom-ul dar forțăm overflow hidden.
         document.body.style.zoom = zoomFactor;
+        
+        if (window.innerWidth > 900) {
+            document.body.style.overflow = "hidden"; // Asigură-te că rămâne hidden după zoom
+        }
     },
+    
     loadMotion: function() { const isReduce = localStorage.getItem(this.KEYS.REDUCE_MOTION) === 'true'; this.applyMotion(isReduce); },
     setReduceMotion: function(isReduce, saveToCloud = true) { localStorage.setItem(this.KEYS.REDUCE_MOTION, isReduce); this.applyMotion(isReduce); if (saveToCloud) this.saveSettingToCloud('reduceMotion', isReduce); },
     applyMotion: function(disable) { if (disable) document.body.classList.add('reduce-motion'); else document.body.classList.remove('reduce-motion'); },

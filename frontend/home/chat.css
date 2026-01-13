@@ -1,0 +1,360 @@
+/* frontend/home/chat.css */
+
+/* ========================================= */
+/* 🌍 GLOBAL BACKGROUND FIX */
+/* ========================================= */
+body {
+    background: var(--bg-body); 
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: cover;
+    min-height: 100vh;
+    margin: 0;
+    overflow: hidden; 
+}
+
+/* ========================================= */
+/* 🔍 MATCHMAKING SCREEN */
+/* ========================================= */
+.match-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 2000;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: transparent; 
+    backdrop-filter: blur(15px);
+    padding-left: 0; 
+    animation: fadeIn 0.5s ease;
+}
+
+.radar-spinner { position: relative; width: 120px; height: 120px; display: flex; justify-content: center; align-items: center; margin-bottom: 30px; }
+.radar-icon { font-size: 40px; color: #fff; z-index: 2; background: var(--nav-icon-active); width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(0,0,0,0.4); }
+.radar-wave { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--nav-icon-active); opacity: 0.4; animation: radarPulse 2s infinite ease-out; }
+.radar-wave.delay-1 { animation-delay: 1s; }
+.pulsing-text { color: var(--text-main); font-size: 18px; font-weight: 600; text-shadow: 0 2px 10px rgba(0,0,0,0.5); opacity: 0.9; animation: textPulse 1.5s infinite ease-in-out; }
+
+@keyframes radarPulse { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(2.5); opacity: 0; } }
+@keyframes textPulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+
+/* ========================================= */
+/* 💬 CHAT UI - DESIGN FINAL */
+/* ========================================= */
+
+.full-overlay { 
+    position: fixed; 
+    top: 0; left: 0; 
+    width: 100%; height: 100%; 
+    z-index: 1000; 
+    
+    display: flex;
+    justify-content: center; 
+    align-items: center;     
+    
+    background: transparent; 
+    backdrop-filter: none;
+    
+    /* Compensăm meniul din stânga */
+    padding-left: 280px; 
+    padding-right: 20px;
+    
+    box-sizing: border-box;
+}
+
+/* GRID PRINCIPAL */
+.chat-grid-layout {
+    display: grid;
+    /* Chat Stânga | Sidebar Dreapta */
+    grid-template-columns: 1fr 280px; 
+    gap: 25px;
+    width: 100%;
+    
+    /* --- DIMENSIUNI OPTIME --- */
+    max-width: 1200px; 
+    height: 80vh;      
+    
+    margin: 0 auto;
+}
+
+/* --- STÂNGA: CARDUL DE CHAT --- */
+.chat-main-card {
+    background: var(--card-bg); 
+    opacity: 0.98;
+    backdrop-filter: blur(12px); 
+    color: var(--text-main);
+    
+    border-radius: 24px; 
+    border: 1px solid rgba(128, 128, 128, 0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.3);
+}
+
+/* Header Chat */
+.chat-card-header {
+    padding: 18px 25px; 
+    border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(128, 128, 128, 0.05);
+}
+
+.chat-partner-mini { display: flex; align-items: center; gap: 12px; }
+.cp-avatar { width: 42px; height: 42px; background: linear-gradient(135deg, #6c5ce7, #a29bfe); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: 0 4px 10px rgba(108, 92, 231, 0.3); font-size: 18px; }
+.cp-info h4 { margin: 0; color: var(--text-main); font-size: 16px; font-weight: 700; }
+.cp-info span { font-size: 12px; color: #2ecc71; display: flex; align-items: center; gap: 5px; }
+
+/* ZONA ACȚIUNI HEADER */
+.header-actions { display: flex; align-items: center; gap: 15px; }
+
+/* SECURITY PILL */
+.security-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(46, 204, 113, 0.1);
+    border: 1px solid rgba(46, 204, 113, 0.3);
+    color: #2ecc71;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 20px;
+    cursor: help;
+    transition: all 0.3s ease;
+    overflow: hidden;
+    max-width: 36px; /* Doar iconiță inițial */
+}
+
+.security-pill:hover {
+    max-width: 150px; 
+    background: rgba(46, 204, 113, 0.2);
+}
+
+.sec-text-head {
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s ease 0.1s;
+}
+.security-pill:hover .sec-text-head { opacity: 1; }
+
+/* Buton Adaugă Prieten */
+.btn-action-mini {
+    width: 38px; height: 38px;
+    background: rgba(128,128,128,0.1);
+    border: none; border-radius: 10px;
+    color: var(--text-main); cursor: pointer;
+    transition: 0.2s;
+    display: flex; align-items: center; justify-content: center;
+}
+.btn-action-mini:hover { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+
+/* Buton Close */
+.icon-btn-close {
+    background: transparent; border: none;
+    color: var(--text-main); opacity: 0.6;
+    font-size: 24px; margin-left: 5px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.icon-btn-close:hover { opacity: 1; color: #e74c3c; transform: scale(1.1); }
+
+
+/* Zona Mesaje */
+.messages-area {
+    flex: 1;
+    padding: 25px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    background: transparent; 
+}
+
+.message-bubble {
+    max-width: 75%;
+    padding: 12px 18px;
+    font-size: 15px;
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+.msg-me {
+    align-self: flex-end;
+    background: var(--nav-icon-active);
+    color: #fff; 
+    border-radius: 20px 20px 4px 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0, 0.2);
+}
+.msg-partner {
+    align-self: flex-start;
+    background: rgba(128, 128, 128, 0.1);
+    color: var(--text-main);
+    border: 1px solid rgba(128,128,128,0.1);
+    border-radius: 20px 20px 20px 4px;
+}
+
+/* Input Area */
+.input-area {
+    padding: 20px 25px;
+    background: rgba(128, 128, 128, 0.05);
+    display: flex; gap: 15px; align-items: center;
+    border-top: 1px solid rgba(128,128,128,0.1);
+}
+#message-input {
+    flex: 1;
+    background: rgba(128,128,128,0.1);
+    border: 1px solid rgba(128,128,128,0.2);
+    height: 48px; 
+    border-radius: 24px;
+    padding: 0 25px; 
+    color: var(--text-main); 
+    outline: none;
+    transition: 0.3s;
+    font-size: 14px;
+}
+#message-input::placeholder { color: var(--text-main); opacity: 0.5; }
+#message-input:focus { border-color: var(--nav-icon-active); background: rgba(128,128,128,0.15); }
+
+#send-btn {
+    width: 48px; height: 48px; 
+    border-radius: 50%;
+    background: var(--nav-icon-active);
+    color: #fff; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    font-size: 18px;
+}
+#send-btn:hover { transform: scale(1.1); }
+
+
+/* --- DREAPTA: SIDEBAR --- */
+.chat-info-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px; 
+}
+
+/* Stil general carduri dreapta */
+.info-card.side-card {
+    background: var(--card-bg);
+    opacity: 0.98;
+    backdrop-filter: blur(10px);
+    color: var(--text-main); 
+    
+    border-radius: 20px;
+    padding: 20px;
+    border: 1px solid rgba(128,128,128,0.1);
+    display: flex; flex-direction: column;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+}
+
+.card-label-mini {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--text-main); opacity: 0.6; margin-bottom: 15px;
+    display: flex; align-items: center; gap: 8px; font-weight: 700;
+}
+
+/* --- CARD 1: TIMER & TRUST --- */
+.timer-display {
+    text-align: center;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: 2px;
+    margin: 10px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.trust-bar-container { display: flex; flex-direction: column; gap: 6px; }
+.tb-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-main); opacity: 0.7; font-weight: 600; }
+.tb-val { color: #2ecc71; }
+.tb-track { height: 6px; background: rgba(128,128,128,0.1); border-radius: 3px; overflow: hidden; }
+.tb-fill { height: 100%; background: #2ecc71; border-radius: 3px; transition: width 0.5s; }
+
+
+/* --- CARD 2: TOPIC BOX --- */
+.topic-card { flex: 1; } 
+.topic-box {
+    background: rgba(128,128,128,0.05);
+    border-radius: 12px;
+    padding: 15px;
+    position: relative;
+    margin-bottom: 12px;
+}
+.topic-icon {
+    font-size: 20px; color: var(--nav-icon-active); opacity: 0.2;
+    position: absolute; top: 10px; left: 10px;
+}
+.topic-text {
+    margin: 0; font-size: 13px; font-style: italic; line-height: 1.5; 
+    text-align: center; color: var(--text-main); position: relative; z-index: 2;
+}
+.btn-roll-topic {
+    width: 100%;
+    background: rgba(128,128,128,0.1);
+    color: var(--text-main); border: 1px solid rgba(128,128,128,0.1);
+    padding: 12px; border-radius: 12px;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-roll-topic:hover { background: rgba(128,128,128,0.2); }
+
+
+/* --- CARD 3: MYSTERY PROFILE --- */
+.mystery-card {
+    flex: 2; /* Ocupă mai mult loc */
+    display: flex; flex-direction: column;
+}
+
+.mystery-grid {
+    display: flex; flex-direction: column; gap: 12px;
+    margin-bottom: 20px;
+}
+
+.m-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px;
+    background: rgba(128,128,128,0.03);
+    border-radius: 12px;
+    border: 1px solid transparent;
+    transition: 0.3s;
+}
+
+.m-item.unlocked {
+    background: rgba(128,128,128,0.1);
+    border-color: rgba(128,128,128,0.1);
+}
+
+.m-icon-box {
+    width: 32px; height: 32px;
+    background: rgba(128,128,128,0.1);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--nav-icon-active);
+    font-size: 14px;
+}
+
+.m-data {
+    display: flex; flex-direction: column; flex: 1;
+}
+.m-data span { font-size: 9px; text-transform: uppercase; color: var(--text-main); opacity: 0.5; font-weight: 700; }
+
+.blur-text {
+    font-size: 13px; color: var(--text-main); opacity: 0.5;
+    filter: blur(5px); user-select: none;
+}
+.clear-text {
+    font-size: 13px; color: var(--text-main); font-weight: 700;
+}
+
+.m-lock { font-size: 12px; color: var(--text-main); opacity: 0.3; }
+
+/* Bara de progres */
+.mystery-progress { margin-top: auto; }
+.mystery-progress p { font-size: 10px; text-align: center; color: var(--text-main); opacity: 0.5; margin: 0 0 5px 0; }
+.mp-bar { height: 4px; background: rgba(128,128,128,0.1); border-radius: 2px; overflow: hidden; }
+.mp-fill { height: 100%; background: var(--nav-icon-active); width: 0%; transition: width 0.5s; }
