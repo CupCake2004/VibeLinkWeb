@@ -1,60 +1,191 @@
-console.log("Script-ul pentru pagina Achievements s-a încărcat.");
+import { auth, db } from '../login/firebase-config.js';
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-// Aici vei adăuga logica specifică pentru:
-// 1. Preluarea datelor despre achievements (probabil din Firestore)
-// 2. Generarea dinamică a cardurilor de achievement în '.achievements-grid'
-// 3. Actualizarea progresului pentru fiecare achievement
+// --- CONFIGURARE CATEGORII & TIERS ---
+const CATEGORIES = [
+    { id: 'social', titleKey: 'cat_social_title' },
+    { id: 'time', titleKey: 'cat_time_title' },
+    { id: 'secret', titleKey: 'cat_secret_title' }
+];
 
-// Exemplu: Funcție care ar putea prelua datele (simulată)
-const loadAchievements = async () => {
-    console.log("Se încarcă datele despre achievements...");
-    // TODO: Înlocuiește cu un apel real la Firestore
+const ACHIEVEMENT_DEFINITIONS = [
+    {
+        id: "msg_sent",
+        icon: "fa-paper-plane",
+        title: { en: "Chatterbox", ro: "Vorbăreț" },
+        desc: { en: "Send {n} messages.", ro: "Trimite {n} mesaje." },
+        tiers: [100, 1000, 10000, 100000], 
+        category: "social"
+    },
+    {
+        id: "days_streak",
+        icon: "fa-fire",
+        title: { en: "On Fire", ro: "Pe Val" },
+        desc: { en: "Active for {n} days.", ro: "Activ {n} zile." },
+        tiers: [3, 7, 30, 100], 
+        category: "time"
+    },
+    {
+        id: "replies",
+        icon: "fa-reply",
+        title: { en: "Connector", ro: "Conector" },
+        desc: { en: "Get {n} replies.", ro: "Primește {n} răspunsuri." },
+        tiers: [50, 500, 2500], 
+        category: "social"
+    },
+    {
+        id: "night_activity",
+        icon: "fa-moon",
+        title: { en: "Night Owl", ro: "Pasăre de Noapte" },
+        desc: { en: "Active at night {n} times.", ro: "Activ noaptea de {n} ori." },
+        tiers: [10, 50, 200], 
+        category: "secret"
+    }
+];
+
+const XP_PER_TIER = [100, 300, 1000, 5000]; 
+let currentUserStats = {}; 
+
+const init = () => {
+    if (!auth) {
+        console.error("Firebase Auth nu a putut fi încărcat.");
+        return;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            await loadStats(user.uid);
+        } else {
+            // Demo data pentru testare vizuală când nu ești logat
+            currentUserStats = { msg_sent: 50, days_streak: 2 }; 
+        }
+        renderPage();
+    });
+};
+
+const loadStats = async (uid) => {
+    try {
+        const snap = await getDoc(doc(db, "users", uid));
+        if (snap.exists()) {
+            currentUserStats = snap.data().stats || {};
+        }
+    } catch (e) { 
+        console.error("Eroare stats:", e); 
+    }
+};
+
+const renderPage = () => {
+    const content = document.getElementById('achievements-content');
+    if (!content) return;
+
+    content.innerHTML = '';
     
-    // Simulare date primite
-    const userAchievements = [
-        { id: 'first_chat', name: 'Primul Chat', description: 'Ai început prima ta conversație.', unlocked: true, progress: 1, total: 1 },
-        { id: 'friendly', name: 'Prietenos', description: 'Conectează-te cu 10 utilizatori diferiți.', unlocked: false, progress: 3, total: 10 },
-        { id: 'explorer', name: 'Explorator', description: 'Folosește funcția de căutare de 5 ori.', unlocked: false, progress: 0, total: 5 },
-        { id: 'premium', name: 'Premium', description: 'Devino membru Premium.', unlocked: false, progress: 0, total: 1 }
-    ];
+    const lang = localStorage.getItem('appLang') || 'ro';
+    const translation = window.LanguageProvider?.translations?.[lang] || null;
 
-    const grid = document.querySelector('.achievements-grid');
-    if (grid) {
-        grid.innerHTML = ''; // Golește cardurile exemplu din HTML
+    let totalXP = 0;
+    
+    CATEGORIES.forEach(cat => {
+        const categoryAchievements = [];
         
-        userAchievements.forEach(ach => {
-            const card = document.createElement('div');
-            card.classList.add('achievement-card');
-            card.classList.toggle('unlocked', ach.unlocked);
-            card.classList.toggle('locked', !ach.unlocked);
+        ACHIEVEMENT_DEFINITIONS.filter(def => def.category === cat.id).forEach(def => {
+            def.tiers.forEach((target, index) => {
+                const currentVal = currentUserStats[def.id] || 0;
+                const isDone = currentVal >= target;
+                const xp = XP_PER_TIER[index] || 100;
+                
+                if (isDone) totalXP += xp;
 
-            const iconClass = ach.unlocked ? 'fas fa-check-circle' : getIconForAchievement(ach.id); // Funcție ajutătoare pt iconițe
-            const progressPercent = ach.total > 0 ? (ach.progress / ach.total) * 100 : (ach.unlocked ? 100 : 0);
+                const baseTitle = def.title[lang] || def.title['en'];
+                const roman = ["I", "II", "III", "IV", "V"];
+                
+                let baseDesc = def.desc[lang] || def.desc['en'];
+                baseDesc = baseDesc.replace('{n}', target.toLocaleString());
 
-            card.innerHTML = `
-                <i class="${iconClass} achievement-icon"></i>
-                <h2>${ach.name}</h2>
-                <p>${ach.description}</p>
-                <div class="progress-bar">
-                    <div class="progress" style="width: ${progressPercent}%;"></div>
-                </div>
-                ${!ach.unlocked && ach.total > 1 ? `<span class="progress-text">${ach.progress} / ${ach.total}</span>` : ''}
-            `;
-            grid.appendChild(card);
+                categoryAchievements.push({
+                    title: `${baseTitle} ${roman[index]}`,
+                    desc: baseDesc,
+                    icon: def.icon,
+                    target: target,
+                    current: currentVal,
+                    percent: Math.min(100, (currentVal / target) * 100),
+                    isDone: isDone,
+                    xp: xp
+                });
+            });
         });
-    }
+
+        if (categoryAchievements.length > 0) {
+            const catTitleText = translation ? translation[cat.titleKey] : (cat.id.toUpperCase());
+            
+            const h2 = document.createElement('h2');
+            h2.className = 'category-title';
+            h2.innerText = catTitleText;
+            content.appendChild(h2);
+
+            const grid = document.createElement('div');
+            grid.className = 'achievements-grid';
+
+            categoryAchievements.forEach(ach => {
+                const card = document.createElement('div');
+                card.className = `ach-card ${ach.isDone ? 'completed' : 'locked'}`;
+                
+                // AICI E SCHIMBAREA MAJORĂ DE STRUCTURĂ:
+                // 1. Icon Box
+                // 2. Info Box (Titlu + Descriere)
+                // 3. Progress Box (Bară + Text în ea)
+                card.innerHTML = `
+                    <div class="ach-icon-box">
+                        <i class="fas ${ach.icon}"></i>
+                    </div>
+
+                    <div class="ach-info-box">
+                        <h3>${ach.title}</h3>
+                        <p>${ach.desc}</p>
+                    </div>
+                    
+                    <div class="ach-progress-box">
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: ${ach.percent}%"></div>
+                            <span class="progress-text-overlay">
+                                ${ach.current.toLocaleString()} / ${ach.target.toLocaleString()}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            content.appendChild(grid);
+        }
+    });
+
+    updateHeaderStats(totalXP, translation);
 };
 
-// Funcție ajutătoare pentru a mapa ID-ul achievement-ului la o iconiță Font Awesome
-const getIconForAchievement = (id) => {
-    switch(id) {
-        case 'first_chat': return 'fas fa-comments';
-        case 'friendly': return 'fas fa-user-friends';
-        case 'explorer': return 'fas fa-star';
-        case 'premium': return 'fas fa-crown';
-        default: return 'fas fa-question-circle'; // Iconiță default
-    }
+const updateHeaderStats = (xp, translation) => {
+    const xpDisplay = document.getElementById('xp-display');
+    const rankName = document.getElementById('current-rank-name');
+    const fill = document.querySelector('.main-progress-fill');
+
+    if(!xpDisplay || !rankName || !fill) return;
+
+    let rName = "rank_1";
+    let max = 1000;
+    
+    if (xp >= 1000) { rName = "rank_2"; max = 5000; }
+    if (xp >= 5000) { rName = "rank_3"; max = 15000; }
+    if (xp >= 15000) { rName = "rank_4"; max = 50000; }
+    
+    const finalRankName = translation ? translation[rName] : "Novice";
+
+    xpDisplay.innerText = `${xp} XP`;
+    rankName.innerText = finalRankName;
+    fill.style.width = `${Math.min(100, (xp / max) * 100)}%`;
 };
 
-// Încărcăm datele la pornirea paginii
-loadAchievements();
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}

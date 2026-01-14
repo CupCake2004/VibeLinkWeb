@@ -14,9 +14,6 @@
     /* Fundalul cardurilor: Sticlă transparentă (10%) */
     --card-bg: rgba(255, 255, 255, 0.1); 
     
-    /* Textul: FORȚAT PE ALB (#FFFFFF) PENTRU A SE VEDEA PE GRADIENT */
-    --text-color: #FFFFFF; 
-    --text-color-card: #FFFFFF; 
     --text-color-subtitle: rgba(255, 255, 255, 0.7);
     
     --nav-icon-active: #4568DC; 
@@ -33,14 +30,38 @@
 }
 
 /* ============================================================ */
-/* 2. SCROLLBAR MODERN */
+/* 2. SCROLLBAR MODERN (SCOPED DOAR PENTRU SETĂRI) */
 /* ============================================================ */
-* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
-::-webkit-scrollbar { width: 6px; background: transparent; }
-::-webkit-scrollbar-track { background: transparent; border: none; }
-::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.3); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.6); }
-::-webkit-scrollbar-button { display: none; }
+/* Modificare: Aplicăm scrollbar-ul doar în interiorul wrapper-ului de setări */
+.full-page-wrapper * { 
+    scrollbar-width: thin; 
+    scrollbar-color: rgba(255, 255, 255, 0.3) transparent; 
+}
+
+.full-page-wrapper ::-webkit-scrollbar { 
+    width: 6px; 
+    background: transparent; 
+}
+
+.full-page-wrapper ::-webkit-scrollbar-track { 
+    background: transparent; 
+    border: none; 
+}
+
+.full-page-wrapper ::-webkit-scrollbar-thumb { 
+    background-color: rgba(255, 255, 255, 0.3); 
+    border-radius: 10px; 
+    border: 2px solid transparent; 
+    background-clip: content-box; 
+}
+
+.full-page-wrapper ::-webkit-scrollbar-thumb:hover { 
+    background-color: rgba(255, 255, 255, 0.6); 
+}
+
+.full-page-wrapper ::-webkit-scrollbar-button { 
+    display: none; 
+}
 
 
 /* ============================================================ */
@@ -58,8 +79,6 @@
     z-index: 9000 !important; 
     
     /* === FIX PENTRU GRADIENT === */
-    /* Îl facem transparent pentru că părintele lui (overlay-container)
-       are deja gradientul universal corect. Astfel nu se mai suprapun. */
     background: transparent !important;
     
     display: flex !important; 
@@ -98,7 +117,6 @@
     margin: 0; 
     
     /* 2. SPAȚIERE AJUSTATĂ */
-    /* Am pus 32px sus (în loc de 30) ca să compensăm acel "1 pixel" diferență față de logo */
     padding: 32px 20px 20px 20px; 
 }
 

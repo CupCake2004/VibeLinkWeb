@@ -1,4 +1,3 @@
-// 1. IMPORTURI
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
@@ -38,7 +37,7 @@ const ThemeProvider = {
 
     init: function() {
         try {
-            this.injectSmartStyles(); // Aici reparăm vizual cardurile și săgețile
+            this.injectSmartStyles(); // Aici reparăm vizual cardurile, săgețile și SCROLLBAR-ul
             this.loadAllLocal();
             
             if (auth) {
@@ -83,23 +82,48 @@ const ThemeProvider = {
         style.id = 'accessibility-smart-style';
         style.innerHTML = `
             /* ========================================= */
-            /* 🛑 NUCLEAR OPTION: BLOCHEAZĂ SCROLL-UL 🛑 */
-            /* Acest cod injectat suprascrie orice altceva */
+            /* 🟢 CUSTOM SCROLLBAR (DISCORD STYLE) 🟢 */
             /* ========================================= */
-            html, body {
-                width: 100% !important;
-                height: 100vh !important;
-                overflow: hidden !important; /* Fără discuții */
-                margin: 0 !important;
-                padding: 0 !important;
+            
+            /* Lățimea barei */
+            ::-webkit-scrollbar {
+                width: 8px;
+                height: 8px;
             }
 
-            /* Dacă suntem pe mobil, permitem scroll */
-            @media (max-width: 900px) {
-                html, body {
-                    overflow: auto !important;
-                    height: auto !important;
-                }
+            /* Fundalul pistei (Track) */
+            ::-webkit-scrollbar-track {
+                background: rgba(0, 0, 0, 0.1); 
+                border-radius: 4px;
+            }
+
+            /* Butonul de scroll (Thumb) */
+            ::-webkit-scrollbar-thumb {
+                background: var(--nav-icon-active); /* Culoarea dinamică a temei */
+                border-radius: 4px;
+                opacity: 0.8;
+            }
+
+            /* Hover pe scrollbar */
+            ::-webkit-scrollbar-thumb:hover {
+                background: var(--text-main); /* Se face culoarea textului la hover */
+                opacity: 0.6;
+            }
+
+            /* ========================================= */
+            /* 🟢 SCROLL ENABLED: GLOBAL 🟢 */
+            /* ========================================= */
+            html {
+                overflow-y: auto !important; /* Permite scroll vertical */
+                overflow-x: hidden !important; /* Blochează scroll orizontal */
+            }
+            
+            body {
+                width: 100% !important;
+                min-height: 100vh !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow-x: hidden !important;
             }
 
             /* ========================================= */
@@ -161,7 +185,7 @@ const ThemeProvider = {
             }
         `;
         document.head.appendChild(style);
-        console.log("🎨 Smart Styles Injected: Cards Fixed & Arrows Colored & SCROLL KILLED");
+        console.log("🎨 Smart Styles Injected: Custom Scrollbar, Cards & Colors");
     },
 
     // --- LOGICĂ FIREBASE ---
@@ -304,13 +328,11 @@ const ThemeProvider = {
         root.setProperty('--app-zoom', zoomFactor);
         root.setProperty('--dynamic-card-padding', `${padding}px`);
         
-        // --- FIX CRITIC PENTRU SCROLLBAR ---
-        // Zoom-ul pe body cauzează overflow. Setăm zoom-ul dar forțăm overflow hidden.
+        // --- FIX PENTRU ZOOM ---
         document.body.style.zoom = zoomFactor;
         
-        if (window.innerWidth > 900) {
-            document.body.style.overflow = "hidden"; // Asigură-te că rămâne hidden după zoom
-        }
+        // Am scos condiția care bloca overflow-ul pe mobil. 
+        // Acum scroll-ul e gestionat de injectSmartStyles
     },
     
     loadMotion: function() { const isReduce = localStorage.getItem(this.KEYS.REDUCE_MOTION) === 'true'; this.applyMotion(isReduce); },

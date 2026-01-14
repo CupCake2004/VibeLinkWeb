@@ -8,7 +8,6 @@ const LanguageProvider = {
     // Dicționarul COMPLET de traduceri
     translations: {
         en: {
-
             "updates_page_title": "Latest Updates",
             "updates_page_subtitle": "See what's new in the app.",
             "update_title_launch": "Official Beta Launch",
@@ -20,6 +19,17 @@ const LanguageProvider = {
             "blocked_empty_state": "You haven't blocked anyone yet.",
             "btn_unblock": "Unblock",
             "unblock_confirm": "Are you sure you want to unblock this user?",
+
+            // --- REALIZĂRI (ACHIEVEMENTS) ---
+            "ach_page_title": "Achievements",
+            "ach_subtitle": "Track your progress.",
+            "cat_social_title": "Social",
+            "cat_time_title": "Time",
+            "cat_secret_title": "Secret",
+            "rank_1": "Novice",
+            "rank_2": "Apprentice",
+            "rank_3": "Expert",
+            "rank_4": "Legend",
 
             // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Search language...",
@@ -238,6 +248,17 @@ const LanguageProvider = {
             "blocked_empty_state": "Nu ai blocat niciun utilizator momentan.",
             "btn_unblock": "Deblochează",
             "unblock_confirm": "Sigur vrei să deblochezi acest utilizator?",
+
+            // --- REALIZĂRI (ACHIEVEMENTS) ---
+            "ach_page_title": "Realizări",
+            "ach_subtitle": "Urmărește progresul tău.",
+            "cat_social_title": "Social",
+            "cat_time_title": "Timp",
+            "cat_secret_title": "Secret",
+            "rank_1": "Începător",
+            "rank_2": "Ucenic",
+            "rank_3": "Expert",
+            "rank_4": "Legendă",
             
             // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Caută limbă...",

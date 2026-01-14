@@ -130,7 +130,7 @@
                 <div class="chat-main-card">
                     <div class="chat-card-header">
                         <div class="chat-partner-mini">
-                            <div class="cp-avatar"><i class="fa-solid fa-user-astronaut"></i></div>
+                            <div class="cp-avatar"><i class="fa-solid fa-user-secret"></i></div>
                             <div class="cp-info">
                                 <h4>Partener Anonim</h4>
                                 <span><span class="status-dot online"></span> Online</span>
@@ -138,13 +138,8 @@
                         </div>
 
                         <div class="header-actions">
-                            <div class="security-pill" title="Conexiune Securizată">
-                                <i class="fa-solid fa-shield-halved sec-icon-head"></i>
-                                <span class="sec-text-head">Criptat E2E</span>
-                            </div>
-
-                            <button class="btn-action-mini" title="Cere Prietenie"><i class="fa-solid fa-user-plus"></i></button>
-                            
+                            <button class="btn-action-mini" title="Adaugă Prieten"><i class="fa-solid fa-user-plus"></i></button>
+                            <button class="btn-skip-mini" id="skip-header-btn">Skip <i class="fa-solid fa-forward"></i></button>
                             <button id="close-chat-btn" class="icon-btn-close"><i class="fa-solid fa-xmark"></i></button>
                         </div>
                     </div>
@@ -162,69 +157,34 @@
                 <div class="chat-info-sidebar">
                     
                     <div class="info-card side-card">
-                        <div class="card-label-mini"><i class="fa-regular fa-clock"></i> Sesiune Activă</div>
-                        
-                        <div class="timer-display">
-                            <span id="chat-timer">00:00</span>
+                        <div class="card-label-mini"><i class="fa-solid fa-chart-line"></i> Sesiune Live</div>
+                        <div class="stats-row">
+                            <div class="stat-box">
+                                <span class="stat-val" id="chat-timer">00:00</span>
+                                <span class="stat-lbl">Timp</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-val" style="color:#f1c40f;">+10</span>
+                                <span class="stat-lbl">XP</span>
+                            </div>
                         </div>
-
-                        <div class="trust-bar-container">
-                            <div class="tb-labels">
-                                <span>Vibe Score</span>
-                                <span class="tb-val">Mediu</span>
-                            </div>
-                            <div class="tb-track">
-                                <div class="tb-fill" style="width: 50%;"></div>
-                            </div>
+                        <div class="vibe-meter">
+                            <span>Vibe Stability</span>
+                            <div class="meter-bar"><div class="meter-fill" style="width: 85%;"></div></div>
                         </div>
                     </div>
 
                     <div class="info-card side-card topic-card">
-                        <div class="card-label-mini"><i class="fa-solid fa-dice"></i> Subiect Random</div>
-                        <div class="topic-box">
-                            <i class="fa-solid fa-quote-left topic-icon"></i>
-                            <p class="topic-text" id="topic-display">"Dacă ai putea teletransporta oriunde acum, unde ai merge?"</p>
-                        </div>
-                        <button class="btn-roll-topic" id="roll-topic-btn">
-                            <i class="fa-solid fa-shuffle"></i> Alt subiect
-                        </button>
+                        <div class="card-label-mini"><i class="fa-solid fa-lightbulb"></i> Subiecte</div>
+                        <p class="topic-text" id="topic-suggestion">"Dacă ai putea teletransporta oriunde acum, unde ai merge?"</p>
+                        <button class="btn-roll-topic"><i class="fa-solid fa-dice"></i> Alt subiect</button>
                     </div>
 
-                    <div class="info-card side-card mystery-card">
-                        <div class="card-label-mini"><i class="fa-solid fa-user-secret"></i> Identitate (Locked)</div>
-                        
-                        <div class="mystery-grid">
-                            <div class="m-item">
-                                <div class="m-icon-box"><i class="fa-solid fa-location-dot"></i></div>
-                                <div class="m-data">
-                                    <span>Locație</span>
-                                    <div class="blur-text">Bucharest</div>
-                                </div>
-                                <i class="fa-solid fa-lock m-lock"></i>
-                            </div>
-
-                            <div class="m-item">
-                                <div class="m-icon-box"><i class="fa-solid fa-venus-mars"></i></div>
-                                <div class="m-data">
-                                    <span>Gen</span>
-                                    <div class="blur-text">Masculin</div>
-                                </div>
-                                <i class="fa-solid fa-lock m-lock"></i>
-                            </div>
-
-                            <div class="m-item">
-                                <div class="m-icon-box"><i class="fa-solid fa-star"></i></div>
-                                <div class="m-data">
-                                    <span>Zodie</span>
-                                    <div class="blur-text">Scorpion</div>
-                                </div>
-                                <i class="fa-solid fa-lock m-lock"></i>
-                            </div>
-                        </div>
-                        
-                        <div class="mystery-progress">
-                            <p>Vorbește pentru a debloca detalii.</p>
-                            <div class="mp-bar"><div class="mp-fill" style="width: 15%;"></div></div>
+                    <div class="info-card side-card security-card">
+                        <i class="fa-solid fa-shield-halved sec-icon"></i>
+                        <div class="sec-info">
+                            <h4>Securizat</h4>
+                            <p>Mesaje criptate end-to-end.</p>
                         </div>
                     </div>
 

@@ -103,6 +103,7 @@ window.unlockDashboard = function(userHistoryText) {
     const locked = document.getElementById('analysis-locked');
     const unlocked = document.getElementById('analysis-unlocked');
 
+    // MODIFICARE: Forțăm ascunderea lock-ului și afișarea dashboard-ului
     if(locked) locked.style.display = 'none';
     if(unlocked) {
         unlocked.style.display = 'block';
@@ -424,3 +425,13 @@ function initCharts(analysis) {
         });
     }
 }
+
+// ==========================================
+// 4. AUTO-UNLOCK (TESTING MODE)
+// ==========================================
+// Această funcție ocolește interfața de blocaj la încărcare
+setTimeout(() => {
+    // Apelăm funcția de unlock cu string gol pentru a forța modul STANDBY (CUB)
+    // și pentru a ascunde ecranul de "Locked".
+    window.unlockDashboard(""); 
+}, 500);
