@@ -14,93 +14,30 @@ body {
 }
 
 /* ========================================= */
-/* 🔍 MATCHMAKING SCREEN (RADAR) */
+/* 💬 CHAT UI */
 /* ========================================= */
-.match-overlay {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    z-index: 2000;
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
-    background: transparent; 
-    backdrop-filter: blur(15px);
-    padding-left: 0; 
-    animation: fadeIn 0.5s ease;
-}
-
-.radar-spinner { position: relative; width: 120px; height: 120px; display: flex; justify-content: center; align-items: center; margin-bottom: 30px; }
-.radar-icon { font-size: 40px; color: #fff; z-index: 2; background: var(--nav-icon-active); width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(0,0,0,0.4); }
-.radar-wave { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--nav-icon-active); opacity: 0.4; animation: radarPulse 2s infinite ease-out; }
-.radar-wave.delay-1 { animation-delay: 1s; }
-.pulsing-text { color: var(--text-main); font-size: 18px; font-weight: 600; text-shadow: 0 2px 10px rgba(0,0,0,0.5); opacity: 0.9; animation: textPulse 1.5s infinite ease-in-out; }
-
-@keyframes radarPulse { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(2.5); opacity: 0; } }
-@keyframes textPulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-
-
-/* ========================================= */
-/* 💬 CHAT UI - MARE, CENTRAT & CULORI FIXATE */
-/* ========================================= */
-
 .full-overlay { 
-    position: fixed; 
-    top: 0; left: 0; 
-    width: 100%; height: 100%; 
-    z-index: 1000; 
-    
-    display: flex;
-    justify-content: center; /* Orizontal */
-    align-items: center;     /* Vertical */
-    
-    background: transparent; 
-    backdrop-filter: none;
-    
-    /* Compensăm meniul din stânga */
-    padding-left: 280px; 
-    padding-right: 20px;
-    
-    box-sizing: border-box;
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000; 
+    display: flex; justify-content: center; align-items: center; 
+    background: transparent; padding-left: 280px; padding-right: 20px; box-sizing: border-box;
 }
 
-/* GRID PRINCIPAL */
 .chat-grid-layout {
-    display: grid;
-    /* Chat Stânga | Sidebar Dreapta */
-    grid-template-columns: 1fr 280px; 
-    gap: 25px;
-    
-    width: 100%;
-    
-    /* --- DIMENSIUNI MĂRITE --- */
-    max-width: 1200px; /* Mai lat, să arate bine pe PC */
-    height: 80vh;      /* Mai înalt (80% din ecran) */
-    
-    margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 280px; gap: 25px; 
+    width: 100%; max-width: 1200px; height: 80vh; margin: 0 auto;
 }
 
-/* --- STÂNGA: CARDUL DE CHAT --- */
+/* --- CARD PRINCIPAL CHAT --- */
 .chat-main-card {
-    background: var(--card-bg); 
-    opacity: 0.98;
-    backdrop-filter: blur(12px); 
-    
-    /* TEXT DINAMIC (Alb/Negru) */
-    color: var(--text-main);
-    
-    border-radius: 24px; 
-    border: 1px solid rgba(128, 128, 128, 0.1);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
+    background: var(--card-bg); opacity: 0.98; backdrop-filter: blur(12px); 
+    color: var(--text-main); border-radius: 24px; border: 1px solid rgba(128, 128, 128, 0.1);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
     box-shadow: 0 25px 80px rgba(0,0,0,0.3);
 }
 
-/* Header Chat */
 .chat-card-header {
-    padding: 18px 25px; 
-    border-bottom: 1px solid rgba(128, 128, 128, 0.1);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    padding: 18px 25px; border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+    display: flex; justify-content: space-between; align-items: center;
     background: rgba(128, 128, 128, 0.05);
 }
 
@@ -109,212 +46,148 @@ body {
 .cp-info h4 { margin: 0; color: var(--text-main); font-size: 16px; font-weight: 700; }
 .cp-info span { font-size: 12px; color: #2ecc71; display: flex; align-items: center; gap: 5px; }
 
-/* Butoane Header */
 .header-actions { display: flex; align-items: center; gap: 10px; }
-
-.btn-action-mini {
-    width: 38px; height: 38px;
-    background: rgba(128,128,128,0.1);
-    border: none; border-radius: 10px;
-    color: var(--text-main); cursor: pointer;
-    transition: 0.2s;
-    display: flex; align-items: center; justify-content: center;
-}
-.btn-action-mini:hover { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
-
-/* ❌ SKIP BUTTON ȘTERS (Ascuns complet) */
-.btn-skip-mini { display: none !important; }
-
-.icon-btn-close {
-    background: transparent; border: none;
-    color: var(--text-main); opacity: 0.6;
-    font-size: 22px; margin-left: 10px;
-    cursor: pointer;
-}
+.icon-btn-close { background: transparent; border: none; color: var(--text-main); opacity: 0.6; font-size: 22px; cursor: pointer; }
 .icon-btn-close:hover { opacity: 1; color: #e74c3c; }
-
 
 /* Zona Mesaje */
 .messages-area {
-    flex: 1;
-    padding: 25px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    background: transparent; 
+    flex: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: transparent; 
 }
-
-.message-bubble {
-    max-width: 75%;
-    padding: 12px 18px;
-    font-size: 15px;
-    line-height: 1.5;
-    word-wrap: break-word;
-}
-/* Mesajul meu */
-.msg-me {
-    align-self: flex-end;
-    background: var(--nav-icon-active);
-    color: #fff; /* Aici rămâne alb mereu pt contrast pe culoare */
-    border-radius: 20px 20px 4px 20px;
-    box-shadow: 0 5px 15px rgba(0,0,0, 0.2);
-}
-/* Mesaj partener */
-.msg-partner {
-    align-self: flex-start;
-    background: rgba(128, 128, 128, 0.1);
-    color: var(--text-main);
-    border: 1px solid rgba(128,128,128,0.1);
-    border-radius: 20px 20px 20px 4px;
-}
+.message-bubble { max-width: 75%; padding: 12px 18px; font-size: 15px; line-height: 1.5; word-wrap: break-word; }
+.msg-me { align-self: flex-end; background: var(--nav-icon-active); color: #fff; border-radius: 20px 20px 4px 20px; box-shadow: 0 5px 15px rgba(0,0,0, 0.2); }
+.msg-partner { align-self: flex-start; background: rgba(128, 128, 128, 0.1); color: var(--text-main); border: 1px solid rgba(128,128,128,0.1); border-radius: 20px 20px 20px 4px; }
 
 /* Input Area */
 .input-area {
-    padding: 20px 25px;
-    background: rgba(128, 128, 128, 0.05);
-    display: flex; gap: 15px; align-items: center;
-    border-top: 1px solid rgba(128,128,128,0.1);
+    padding: 20px 25px; background: rgba(128, 128, 128, 0.05);
+    display: flex; gap: 15px; align-items: center; border-top: 1px solid rgba(128,128,128,0.1);
+    position: relative; 
 }
+
 #message-input {
-    flex: 1;
-    background: rgba(128,128,128,0.1);
-    border: 1px solid rgba(128,128,128,0.2);
-    height: 48px; 
-    border-radius: 24px;
-    padding: 0 25px; 
-    color: var(--text-main); /* Textul scris ia culoarea temei */
-    outline: none;
-    transition: 0.3s;
-    font-size: 14px;
+    flex: 1; background: rgba(128,128,128,0.1); border: 1px solid rgba(128,128,128,0.2);
+    height: 48px; border-radius: 24px; padding: 0 25px; color: var(--text-main); outline: none; transition: 0.3s; font-size: 14px;
 }
 #message-input::placeholder { color: var(--text-main); opacity: 0.5; }
 #message-input:focus { border-color: var(--nav-icon-active); background: rgba(128,128,128,0.15); }
 
 #send-btn {
-    width: 48px; height: 48px; 
-    border-radius: 50%;
-    background: var(--nav-icon-active);
-    color: #fff; border: none; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: transform 0.2s;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-    font-size: 18px;
+    width: 48px; height: 48px; border-radius: 50%; background: var(--nav-icon-active); color: #fff; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: transform 0.2s; box-shadow: 0 5px 15px rgba(0,0,0,0.2); font-size: 18px; flex-shrink: 0;
 }
 #send-btn:hover { transform: scale(1.1); }
 
+/* Elements Sidebar etc */
+.chat-timer-display { font-family: 'Roboto Mono', monospace; font-size: 16px; font-weight: 700; color: var(--nav-icon-active); background: rgba(128, 128, 128, 0.1); padding: 8px 12px; border-radius: 8px; margin-right: 10px; min-width: 55px; text-align: center; border: 1px solid rgba(128, 128, 128, 0.1); }
+.chat-timer-display.low-time { color: #ff4757; background: rgba(255, 71, 87, 0.1); }
+.header-encryption-badge { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: rgba(46, 204, 113, 0.15); color: #2ecc71; font-size: 16px; margin-right: 12px; cursor: help; transition: transform 0.2s; }
+.header-encryption-badge:hover { transform: scale(1.1); background: rgba(46, 204, 113, 0.25); }
+.chat-info-sidebar { display: flex; flex-direction: column; gap: 15px; justify-content: flex-start; height: auto; }
+.info-card.side-card { background: var(--card-bg); opacity: 0.98; backdrop-filter: blur(10px); color: var(--text-main); border-radius: 20px; border: 1px solid rgba(128,128,128,0.1); display: flex; flex-direction: column; box-shadow: 0 5px 25px rgba(0,0,0,0.1); }
+.vibe-card-compact { padding: 20px; flex: 0 0 auto; }
+.vibe-meter-container { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 5px; }
+.vibe-bar-track { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; }
+.vibe-bar-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #ff4757, #ffa502, #2ecc71); transition: width 0.5s ease; border-radius: 10px; }
+.vibe-labels { display: flex; justify-content: space-between; width: 100%; font-size: 10px; color: var(--text-main); opacity: 0.6; font-weight: 700; text-transform: uppercase; }
+.topic-card-compact { padding: 15px 20px; flex: 0 0 auto; }
+.topic-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.btn-refresh-topic { background: transparent; border: none; color: var(--nav-icon-active); cursor: pointer; font-size: 14px; transition: transform 0.5s ease; padding: 0; }
+.btn-refresh-topic:hover { transform: rotate(180deg); color: #fff; }
+.topic-text-compact { font-size: 14px; font-weight: 500; color: #fff; margin: 0; line-height: 1.4; text-align: left; }
+.match-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; background: transparent; backdrop-filter: blur(15px); padding-left: 0; animation: fadeIn 0.5s ease; }
+.radar-spinner { position: relative; width: 120px; height: 120px; display: flex; justify-content: center; align-items: center; margin-bottom: 30px; }
+.radar-icon { font-size: 40px; color: #fff; z-index: 2; background: var(--nav-icon-active); width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(0,0,0,0.4); }
+.radar-wave { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--nav-icon-active); opacity: 0.4; animation: radarPulse 2s infinite ease-out; }
+.radar-wave.delay-1 { animation-delay: 1s; }
+.pulsing-text { color: var(--text-main); font-size: 18px; font-weight: 600; text-shadow: 0 2px 10px rgba(0,0,0,0.5); opacity: 0.9; animation: textPulse 1.5s infinite ease-in-out; }
+@keyframes radarPulse { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(2.5); opacity: 0; } }
+@keyframes textPulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 
-/* --- DREAPTA: SIDEBAR --- */
-.chat-info-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 20px; 
-}
 
-/* Stil general carduri dreapta */
-.info-card.side-card {
-    background: var(--card-bg);
-    opacity: 0.98;
-    backdrop-filter: blur(10px);
-    color: var(--text-main); /* Text dinamic */
+/* ========================================= */
+/* 🔧 EMOJI PICKER - FIXED INSTAGRAM LAYOUT */
+/* ========================================= */
+
+#emoji-picker-container {
+    position: absolute !important;
+    bottom: 75px; 
+    left: 20px;   
+    z-index: 99999 !important;
     
-    border-radius: 20px;
-    padding: 20px;
-    border: 1px solid rgba(128,128,128,0.1);
-    display: flex; flex-direction: column;
-    box-shadow: 0 5px 25px rgba(0,0,0,0.1);
-}
-
-.card-label-mini {
-    font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
-    color: var(--text-main); opacity: 0.6; margin-bottom: 15px;
-    display: flex; align-items: center; gap: 8px; font-weight: 700;
-}
-
-/* --- CARD 1: STATS (Live) --- */
-.stats-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
-.stat-box {
-    flex: 1;
-    background: rgba(128,128,128,0.1);
-    padding: 10px; border-radius: 12px;
-    display: flex; flex-direction: column; align-items: center;
-}
-.stat-val { font-size: 16px; font-weight: 800; color: var(--text-main); }
-.stat-lbl { font-size: 10px; color: var(--text-main); opacity: 0.6; margin-top: 2px; }
-
-.vibe-meter { width: 100%; display: flex; flex-direction: column; gap: 6px; }
-.vibe-meter span { font-size: 11px; color: var(--text-main); opacity: 0.7; }
-.meter-bar { width: 100%; height: 6px; background: rgba(128,128,128,0.2); border-radius: 3px; overflow: hidden; }
-.meter-fill { height: 100%; width: 85%; background: linear-gradient(90deg, #6c5ce7, #a29bfe); }
-
-/* --- CARD 2: TOPIC GENERATOR --- */
-.topic-card { flex: 1; } /* Umple spațiul din mijloc */
-.topic-text {
-    font-size: 14px; color: var(--text-main); font-style: italic;
-    line-height: 1.5; margin: 0 0 15px 0;
-    text-align: center;
-    padding: 15px;
-    background: rgba(128,128,128,0.05);
+    /* Lățime pentru 8 emoticoane */
+    width: 360px;  
+    height: 420px; 
+    
+    background: #1e1e2e; 
     border-radius: 12px;
-    border: 1px dashed var(--nav-icon-active);
-}
-.btn-roll-topic {
-    width: 100%;
-    background: rgba(128,128,128,0.1);
-    color: var(--text-main); border: 1px solid rgba(128,128,128,0.1);
-    padding: 12px; border-radius: 12px;
-    cursor: pointer; font-size: 13px; font-weight: 600;
-    transition: 0.2s;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-}
-.btn-roll-topic:hover { background: rgba(128,128,128,0.2); }
-
-/* --- CARD 3: VIBE TAGS (NOU) --- */
-.tags-container { display: flex; flex-wrap: wrap; gap: 8px; }
-.vibe-tag {
-    font-size: 11px; padding: 6px 12px;
-    background: rgba(128,128,128,0.1);
-    border-radius: 20px; color: var(--text-main);
-    border: 1px solid rgba(128,128,128,0.1);
-}
-
-/* --- SECURITY BADGE (JOS) --- */
-.security-badge {
-    margin-top: auto; /* Împinge jos de tot */
-    display: flex; 
-    align-items: center; 
-    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
     
-    background: rgba(46, 204, 113, 0.1);
-    border: 1px solid rgba(46, 204, 113, 0.3);
-    border-radius: 30px;
+    /* Vizibil pt săgetuță */
+    overflow: visible !important; 
+    display: none;
+}
+
+/* Săgetuța */
+#emoji-picker-container::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 15px;
+    width: 0; height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 10px solid #1e1e2e;
+}
+
+/* --- REORDONARE ELEMENTE --- */
+/* Acum că scriptul a mutat bara de categorii, doar ne asigurăm că arată bine */
+
+.picmo__picker {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 12px !important;
     
-    padding: 8px 12px;
-    width: 45px; /* Lățime inițială (doar icon) */
-    height: 45px;
-    overflow: hidden;
-    cursor: help;
-    transition: width 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    align-self: flex-end; /* Aliniat dreapta */
-    white-space: nowrap;
+    --picmo-bg-color: #1e1e2e;
+    --picmo-text-color: #fff;
+    --picmo-secondary-text-color: #aaa;
+    --picmo-border-color: rgba(255,255,255,0.1);
 }
 
-.security-badge:hover {
-    width: 100%; /* Se extinde la hover */
-    background: var(--card-bg);
-    border-color: rgba(128,128,128,0.2);
+/* 1. BARA DE CĂUTARE -> SUS */
+.picmo__header, 
+.picmo__searchContainer {
+    background: transparent !important;
+    border-bottom: 1px solid var(--picmo-border-color) !important;
+    border-top: none !important;
+    padding: 10px !important;
 }
 
-.sec-icon-small { 
-    font-size: 20px; color: #2ecc71; 
-    min-width: 20px; text-align: center;
+/* 2. ZONA DE EMOTICOANE -> MIJLOC */
+.picmo__content,
+.picmo__emojiArea {
+    flex: 1 !important;
+    overflow-x: hidden !important;
 }
 
-.sec-text-hover {
-    margin-left: 10px;
-    opacity: 0;
-    transition: opacity 0.2s ease 0.1s;
-    font-size: 12px; color: var(--text-main); font-weight: 600;
+/* 3. ICONIȚELE DE CATEGORII -> JOS */
+/* Acestea sunt acum fizic la fundul listei */
+.picmo__categoryNavigationBar {
+    background: rgba(0,0,0,0.2) !important; 
+    border-top: 1px solid var(--picmo-border-color) !important;
+    border-bottom: none !important;
+    /* IMPORTANT: Rotunjim colțurile de jos, nu de sus */
+    border-radius: 0 0 12px 12px !important; 
+    height: 45px !important;
+    width: 100% !important;
 }
 
-.security-badge:hover .sec-text-hover { opacity: 1; }
+/* Ascundem scrollbar-urile */
+.picmo__picker *::-webkit-scrollbar { width: 5px; }
+.picmo__picker *::-webkit-scrollbar-track { background: transparent; }
+.picmo__picker *::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }

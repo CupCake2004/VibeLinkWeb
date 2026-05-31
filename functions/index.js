@@ -1,11 +1,13 @@
-// AICI AM FĂCUT MODIFICAREA MAGICĂ: /v1
-const functions = require("firebase-functions/v1");
+const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { setGlobalOptions } = require("firebase-functions/v2");
 const admin = require("firebase-admin");
+const { logger } = require("firebase-functions");
 
 admin.initializeApp();
 const db = admin.firestore();
 
-// --- CONFIGURARE CREIER ---
+setGlobalOptions({ region: "us-central1" });
+
 const KNOWLEDGE_BASE = {
     "Muzică & Party": ["muzica", "party", "festival", "club", "dans", "radio"],
     "Tech & Coding": ["programare", "cod", "java", "script", "bug", "eroare"],
@@ -25,11 +27,12 @@ function detectTopic(text) {
     return null;
 }
 
-// --- DECLARARE FUNCȚIE ---
-exports.updateTrendingOnMessage = functions.firestore
-    .document('messages/{messageId}')
-    .onCreate(async (snap, context) => {
-    
+exports.updateTrendingOnMessage = onDocumentCreated('messages/{messageId}', async (event) => {
+    const snap = event.data;
+    if (!snap) {
+        return null;
+    }
+
     const text = snap.data().text || "";
     const topicToBoost = detectTopic(text);
 
@@ -37,21 +40,26 @@ exports.updateTrendingOnMessage = functions.firestore
 
     const trendingRef = db.collection("app_data").doc("trending");
 
-    return db.runTransaction(async (transaction) => {
-        const doc = await transaction.get(trendingRef);
-        let topics = doc.exists ? (doc.data().topics || []) : [];
+    try {
+        await db.runTransaction(async (transaction) => {
+            const doc = await transaction.get(trendingRef);
+            let topics = doc.exists ? (doc.data().topics || []) : [];
 
-        let foundIndex = topics.findIndex(t => t.topic === topicToBoost);
-        if (foundIndex >= 0) {
-            let oldVol = parseInt(topics[foundIndex].vol) || 0; 
-            topics[foundIndex].vol = (oldVol + 1) + " msg"; 
-            const item = topics.splice(foundIndex, 1)[0];
-            topics.unshift(item);
-        } else {
-            topics.unshift({ rank: 1, topic: topicToBoost, vol: "1 msg" });
-        }
-        
-        topics = topics.map((item, index) => ({ ...item, rank: index + 1 })).slice(0, 5);
-        transaction.set(trendingRef, { topics: topics }, { merge: true });
-    });
+            let foundIndex = topics.findIndex(t => t.topic === topicToBoost);
+            if (foundIndex >= 0) {
+                let oldVol = parseInt(topics[foundIndex].vol) || 0;
+                topics[foundIndex].vol = (oldVol + 1) + " msg";
+                const item = topics.splice(foundIndex, 1)[0];
+                topics.unshift(item);
+            } else {
+                topics.unshift({ rank: 1, topic: topicToBoost, vol: "1 msg" });
+            }
+
+            topics = topics.map((item, index) => ({ ...item, rank: index + 1 })).slice(0, 5);
+            transaction.set(trendingRef, { topics: topics }, { merge: true });
+        });
+    } catch (error) {
+        logger.error("Transaction failed: ", error);
+    }
+    return null;
 });

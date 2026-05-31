@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>QR Code – VibeLink</title>
+    <link rel="stylesheet" href="qr-code.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet"/>
+    <!-- QR Code library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <!-- Background gradient (animated) -->
+    <div class="bg-gradient"></div>
+
+    <!-- Close button -->
+    <button class="close-btn" id="close-btn" aria-label="Close">&#x2715;</button>
+
+    <!-- Main layout -->
+    <div class="qr-wrapper">
+
+        <!-- LEFT: QR Card -->
+        <div class="qr-card" id="qr-card">
+            <div class="qr-code-container" id="qr-code-box"></div>
+            <p class="qr-username" id="qr-username">loading...</p>
+        </div>
+
+        <!-- RIGHT: Info + Controls -->
+        <div class="qr-info">
+            <h1 class="qr-title">QR code helps<br/>people find you<br/>quickly</h1>
+            <p class="qr-desc">
+                Anyone can scan your QR code with their smartphone camera to find your VibeLink profile.
+                Download it and share anywhere.
+            </p>
+
+            <!-- Color Picker -->
+            <div class="color-picker" id="color-picker">
+                <button class="color-dot active" data-color="#1a1a2e" style="background:#1a1a2e;" aria-label="Dark"></button>
+                <button class="color-dot" data-color="#E1306C" style="background:#E1306C;" aria-label="Pink"></button>
+                <button class="color-dot" data-color="#7C3AED" style="background:#7C3AED;" aria-label="Purple"></button>
+                <button class="color-dot" data-color="#0EA5E9" style="background:#0EA5E9;" aria-label="Blue"></button>
+                <button class="color-dot" data-color="#10B981" style="background:#10B981;" aria-label="Green"></button>
+                <button class="color-dot" data-color="#F59E0B" style="background:#F59E0B;" aria-label="Amber"></button>
+                <button class="color-dot" data-color="#EF4444" style="background:#EF4444;" aria-label="Red"></button>
+            </div>
+
+            <!-- Download button -->
+            <button class="download-btn" id="download-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Download QR Code
+            </button>
+        </div>
+    </div>
+
+    <script type="module" src="qr-code.js"></script>
+</body>
+</html>

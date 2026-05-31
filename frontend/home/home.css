@@ -676,3 +676,63 @@
     from { transform: translateY(40px); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
 }
+
+/* ========================================= */
+/* ⏱️ SELECTOR TIMP INLINE (NOU - Adaugă la final) */
+/* ========================================= */
+
+.time-selector-inline {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 25px; /* Spațiu până la butonul mare */
+    width: 100%;
+    animation: fadeIn 0.5s ease;
+}
+
+.time-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-main);
+    opacity: 0.6;
+    font-weight: 700;
+}
+
+.time-options-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    width: 100%;
+}
+
+.time-chip {
+    flex: 1;
+    padding: 12px;
+    background: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.1);
+    border-radius: 12px;
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.time-chip:hover {
+    background: rgba(128, 128, 128, 0.15);
+    transform: translateY(-2px);
+}
+
+/* Starea Activă (Selectat) */
+.time-chip.active {
+    background: var(--nav-icon-active); 
+    color: #fff;
+    border-color: var(--nav-icon-active);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    transform: scale(1.05);
+}

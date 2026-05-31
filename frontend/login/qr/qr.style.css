@@ -1,0 +1,218 @@
+/* === RESET & BASE === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --qr-color: #1a1a2e;
+    --font: 'Outfit', sans-serif;
+}
+
+body {
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+/* === ANIMATED GRADIENT BG === */
+.bg-gradient {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #f97316 0%, #ec4899 40%, #a855f7 70%, #6366f1 100%);
+    background-size: 300% 300%;
+    animation: gradientShift 8s ease infinite;
+    z-index: 0;
+}
+
+@keyframes gradientShift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* === CLOSE BUTTON === */
+.close-btn {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    font-size: 1.3rem;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+    transition: background 0.2s, transform 0.2s;
+}
+.close-btn:hover {
+    background: rgba(255,255,255,0.35);
+    transform: scale(1.1);
+}
+
+/* === WRAPPER === */
+.qr-wrapper {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 60px;
+    padding: 40px 24px;
+    max-width: 900px;
+    width: 100%;
+    animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* === QR CARD === */
+.qr-card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 32px 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+    min-width: 240px;
+    position: relative;
+    transition: transform 0.3s ease;
+}
+.qr-card:hover { transform: translateY(-4px); }
+
+/* QR code container */
+.qr-code-container {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The actual generated QR sits here; we style its canvas/img */
+.qr-code-container canvas,
+.qr-code-container img {
+    width: 180px !important;
+    height: 180px !important;
+    border-radius: 8px;
+    display: block;
+}
+
+/* Logo overlay removed – no app icon yet */
+
+/* Username label */
+.qr-username {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--qr-color);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+}
+
+/* === RIGHT SIDE INFO === */
+.qr-info {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 340px;
+}
+
+.qr-title {
+    font-size: 2.1rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.15;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.15);
+}
+
+.qr-desc {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.88);
+    line-height: 1.6;
+    font-weight: 300;
+}
+
+/* === COLOR PICKER === */
+.color-picker {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.color-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+}
+.color-dot:hover {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.5);
+}
+.color-dot.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.6);
+    transform: scale(1.12);
+}
+
+/* === DOWNLOAD BUTTON === */
+.download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 50px;
+    padding: 13px 28px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+    width: fit-content;
+}
+.download-btn:hover {
+    background: rgba(255,255,255,0.28);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+}
+.download-btn:active { transform: translateY(0); }
+
+/* === LOADING / ERROR STATE === */
+.qr-loading {
+    font-size: 0.85rem;
+    color: #aaa;
+    text-align: center;
+}
+
+/* === RESPONSIVE (mobile) === */
+@media (max-width: 680px) {
+    .qr-wrapper {
+        flex-direction: column;
+        gap: 32px;
+        padding: 60px 20px 40px;
+    }
+    .qr-title { font-size: 1.6rem; }
+    .qr-info { align-items: center; text-align: center; }
+    .color-picker { justify-content: center; }
+    .download-btn { width: 100%; justify-content: center; }
+}

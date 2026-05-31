@@ -231,7 +231,36 @@ const LanguageProvider = {
             "emo_Sad": "Sad", "emo_Lonely": "Lonely", "emo_Frustrated": "Frustrated", "emo_Tired": "Tired", "emo_Anxious": "Anxious", "emo_Melancholy": "Melancholy", "emo_Disappointed": "Disappointed", "emo_Guilty": "Guilty", "emo_Pitiful": "Pitiful", "emo_Ashamed": "Ashamed", "emo_Afraid": "Afraid", "emo_Shy": "Shy", "emo_Bored": "Bored", "emo_Empty": "Empty", "emo_Apathy": "Apathy", "emo_Hurt": "Hurt", "emo_Vulnerable": "Vulnerable", "emo_Abandoned": "Abandoned", "emo_Painful": "Painful",
             "emo_Nervous": "Nervous", "emo_Upset": "Upset", "emo_Manic": "Manic", "emo_Agitated": "Agitated", "emo_Irritated": "Irritated", "emo_Eager": "Eager", "emo_Jealous": "Jealous", "emo_Envy": "Envy", "emo_Annoyed": "Annoyed", "emo_Resentment": "Resentment", "emo_Contempt": "Contempt", "emo_Disgust": "Disgust", "emo_Tense": "Tense", "emo_Stressed": "Stressed", "emo_Agony": "Agony",
             "emo_Surprised": "Surprised", "emo_Curious": "Curious", "emo_Shocked": "Shocked", "emo_Amazed": "Amazed", "emo_Dread": "Dread", "emo_Fear": "Fear", "emo_Confusion": "Confusion", "emo_Astonishment": "Astonishment",
-            "emo_Neutral": "Neutral", "emo_Indifferent": "Indifferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Bold", "emo_Proud": "Proud", "emo_Brave": "Brave", "emo_Admiring": "Admiring", "emo_Respect": "Respect", "emo_Compassion": "Compassion", "emo_Peace": "Peace", "emo_Trust": "Trust", "emo_Depressed": "Depressed"
+            "emo_Neutral": "Neutral", "emo_Indifferent": "Indifferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Bold", "emo_Proud": "Proud", "emo_Brave": "Brave", "emo_Admiring": "Admiring", "emo_Respect": "Respect", "emo_Compassion": "Compassion", "emo_Peace": "Peace", "emo_Trust": "Trust", "emo_Depressed": "Depressed",
+
+            //FAQ
+            "faq_title": "FAQ",
+            "search_faq_hint": "Search...",
+            "faq_tab_general": "General",
+            "faq_tab_recent": "Recent",
+            "faq_tab_community": "Community",
+            "faq_add_question": "Ask a Question",
+            "faq_add_question_title": "Add a new question",
+            "faq_question_hint": "Your question...",
+            "dialog_cancel_button": "Cancel",
+            "faq_submit": "Submit",
+            "faq_no_results": "No results found.",
+            "faq_question_sent_snackbar": "Question sent! We will review it and notify you once approved.",
+            "faq_question_error_snackbar": "Error sending question. Try again.",
+            "faq_q1": "How do I reset my password?",
+            "faq_a1": "Go to settings, select account security, and click on reset password.",
+            "faq_q2": "Can I change my username?",
+            "faq_a2": "Yes, you can change your username once every 30 days in the profile settings.",
+            "faq_q3": "Where can I find saved content?",
+            "faq_a3": "Saved content is located in the account tab under 'Saved'.",
+            "faq_q4": "How do I report a bug?",
+            "faq_a4": "Use the 'Report Issue' tab in the support section.",
+            "faq_q5": "Is the app free?",
+            "faq_a5": "Yes, the core features of the app are completely free.",
+            "faq_q6": "How can I delete my account?",
+            "faq_a6": "You can delete your account from the management section at the bottom of the settings."
+            
+
         },
         ro: {
 
@@ -432,11 +461,39 @@ const LanguageProvider = {
             "notif_master_title": "Permite Notificări", "notif_master_desc": "Activează sau pune pe pauză toate notificările.",
             "notif_types_title": "Tipuri de notificări", "notif_messages": "Mesaje Noi", "notif_matches": "Match-uri Noi", "notif_updates": "Noutăți Aplicație",
             
+            // Emoții
             "emotions_title": "Emoții Preferate", "emotions_desc": "Selectează emoțiile pe care vrei să le urmărești.",
             
             "explicit_title": "Filtru Conținut Explicit", "explicit_desc": "Protejează-te de conținut sensibil.",
             "explicit_toggle_title": "Activează Filtrarea", "explicit_toggle_desc": "Ascunde automat imaginile sensibile.",
             "explicit_examples_title": "Cum funcționează", "explicit_hidden_label": "Ascuns", "explicit_caption_on": "Când filtrul este PORNIT", "explicit_caption_off": "Conținut sigur", "explicit_options_title": "Nivel de protecție",
+
+            //FAQ
+            "faq_title": "Întrebări frecvente",
+            "search_faq_hint": "Caută...",
+            "faq_tab_general": "General",
+            "faq_tab_recent": "Recent",
+            "faq_tab_community": "Comunitate",
+            "faq_add_question": "Pune o întrebare",
+            "faq_add_question_title": "Adaugă o întrebare nouă",
+            "faq_question_hint": "Întrebarea ta...",
+            "dialog_cancel_button": "Anulează",
+            "faq_submit": "Trimite",
+            "faq_no_results": "Nu s-au găsit rezultate.",
+            "faq_question_sent_snackbar": "Întrebare trimisă! O vom revizui și te vom anunța după aprobare.",
+            "faq_question_error_snackbar": "Eroare la trimitere. Încearcă din nou.",
+            "faq_q1": "Cum îmi resetez parola?",
+            "faq_a1": "Mergi la setări, secțiunea securitatea contului și apasă pe resetare parolă.",
+            "faq_q2": "Îmi pot schimba numele de utilizator?",
+            "faq_a2": "Da, îți poți schimba numele o dată la 30 de zile din setările profilului.",
+            "faq_q3": "Unde găsesc conținutul salvat?",
+            "faq_a3": "Conținutul salvat se află în tab-ul contului, la secțiunea 'Salvate'.",
+            "faq_q4": "Cum raportez o problemă?",
+            "faq_a4": "Folosește secțiunea 'Raportează o problemă' din meniul de suport.",
+            "faq_q5": "Aplicația este gratuită?",
+            "faq_a5": "Da, funcțiile de bază ale aplicației sunt complet gratuite.",
+            "faq_q6": "Cum îmi pot șterge contul?",
+            "faq_a6": "Îți poți șterge contul din secțiunea de management aflată la finalul setărilor.",
 
             // --- VIZIBILITATE / CONFIDENȚIALITATE (MOD PROFESIONAL) ---
             "privacy_mgmt_title": "Administrare Confidențialitate",
@@ -467,7 +524,8 @@ const LanguageProvider = {
             "emo_Sad": "Trist", "emo_Lonely": "Singur", "emo_Frustrated": "Frustrat", "emo_Tired": "Obosit", "emo_Anxious": "Anxios", "emo_Melancholy": "Melancolic", "emo_Disappointed": "Dezamăgit", "emo_Guilty": "Vinovat", "emo_Pitiful": "Jalnic", "emo_Ashamed": "Rușinat", "emo_Afraid": "Speriat", "emo_Shy": "Timid", "emo_Bored": "Plictisit", "emo_Empty": "Gol", "emo_Apathy": "Apatic", "emo_Hurt": "Rănit", "emo_Vulnerable": "Vulnerabil", "emo_Abandoned": "Părăsit", "emo_Painful": "Îndurerat",
             "emo_Nervous": "Nervos", "emo_Upset": "Supărat", "emo_Manic": "Maniacal", "emo_Agitated": "Agitat", "emo_Irritated": "Iritat", "emo_Eager": "Nerăbdător", "emo_Jealous": "Gelos", "emo_Envy": "Invidios", "emo_Annoyed": "Deranjat", "emo_Resentment": "Resentiment", "emo_Contempt": "Dispreț", "emo_Disgust": "Dezgust", "emo_Tense": "Tensionat", "emo_Stressed": "Stresat", "emo_Agony": "Agonie",
             "emo_Surprised": "Surprins", "emo_Curious": "Curios", "emo_Shocked": "Șocat", "emo_Amazed": "Uimit", "emo_Dread": "Groază", "emo_Fear": "Frică", "emo_Confusion": "Confuzie", "emo_Astonishment": "Uimire",
-            "emo_Neutral": "Neutru", "emo_Indifferent": "Indiferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Îndrăzneț", "emo_Proud": "Mândru", "emo_Brave": "Curajos", "emo_Admiring": "Admirativ", "emo_Respect": "Respect", "emo_Compassion": "Compasiune", "emo_Peace": "Pace", "emo_Trust": "Încredere", "emo_Depressed": "Deprimat"
+            "emo_Neutral": "Neutru", "emo_Indifferent": "Indiferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Îndrăzneț", "emo_Proud": "Mândru", "emo_Brave": "Curajos", "emo_Admiring": "Admirativ", "emo_Respect": "Respect", "emo_Compassion": "Compasiune", "emo_Peace": "Pace", "emo_Trust": "Încredere", "emo_Depressed": "Deprimat",
+
         }
     },
 

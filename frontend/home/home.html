@@ -10,6 +10,9 @@
     <link rel="stylesheet" href="/frontend/home/chat.css">
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://unpkg.com/picmo@5.7.6/dist/umd/index.js"></script>
+    <script src="https://unpkg.com/@picmo/popup-picker@5.7.6/dist/umd/index.js"></script>
 </head>
 <body>
 
@@ -51,6 +54,7 @@
                             <div class="btn-icon-box"><i class="fa-solid fa-bolt"></i></div>
                             <span id="connect-btn-text">ÎNCEPE CONVERSAȚIA</span>
                         </button>
+                        
                         <div class="mode-mini-selector">
                             <span class="mode-mini active" data-mode="blind">Anonim</span> • 
                             <span class="mode-mini" data-mode="open">Public</span> • 
@@ -95,10 +99,10 @@
                         <button class="icon-btn-small"><i class="fa-solid fa-arrow-right"></i></button>
                     </div>
                     <div class="recent-list-scrollable" id="history-list">
-                        <div class="recent-item">
-                            <div class="avatar-small chill"><i class="fa-solid fa-mug-hot"></i></div>
-                            <div class="recent-info"><span class="r-name">Se încarcă...</span></div>
-                        </div>
+                         <div class="empty-history" style="opacity:0.5; text-align:center; margin-top:20px;">
+                            <i class="fa-regular fa-clock"></i>
+                            <p style="font-size:12px;">Istoricul apare aici.</p>
+                         </div>
                     </div>
                 </div>
                 <div class="dash-card trend-card">
@@ -113,6 +117,30 @@
             </div>
         </div>
 
+        <div id="time-selection-overlay" class="match-overlay hidden" style="z-index: 3000;">
+            <div class="time-card">
+                <h3>Cât vrei să vorbești?</h3>
+                <p>Alege durata sesiunii.</p>
+                
+                <div class="time-options">
+                    <button class="time-btn" data-time="15">
+                        <span class="mins">15</span>
+                        <span class="label">min</span>
+                    </button>
+                    <button class="time-btn" data-time="30">
+                        <span class="mins">30</span>
+                        <span class="label">min</span>
+                    </button>
+                    <button class="time-btn" data-time="45">
+                        <span class="mins">45</span>
+                        <span class="label">min</span>
+                    </button>
+                </div>
+                
+                <button id="cancel-time-btn" class="btn-cancel-simple">Anulează</button>
+            </div>
+        </div>
+
         <div id="matchmaking-overlay" class="match-overlay hidden">
             <div class="radar-spinner">
                 <div class="radar-wave"></div>
@@ -121,7 +149,6 @@
             </div>
             <h3 class="pulsing-text">Căutăm vibe-ul potrivit...</h3>
         </div>
-
 
         <div id="local-chat-view" class="chat-container hidden full-overlay">
             
@@ -138,63 +165,62 @@
                         </div>
 
                         <div class="header-actions">
-                            <button class="btn-action-mini" title="Adaugă Prieten"><i class="fa-solid fa-user-plus"></i></button>
-                            <button class="btn-skip-mini" id="skip-header-btn">Skip <i class="fa-solid fa-forward"></i></button>
+                            <div id="active-timer" class="chat-timer-display">00:00</div>
+                            <div class="header-encryption-badge" title="Conexiune Securizată & Criptată">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
                             <button id="close-chat-btn" class="icon-btn-close"><i class="fa-solid fa-xmark"></i></button>
                         </div>
                     </div>
 
-                    <div class="messages-area" id="messages-area">
-                        </div>
+                    <div class="messages-area" id="messages-area"></div>
 
-                    <div class="input-area">
-                        <button class="icon-btn" style="margin-right:10px;"><i class="fa-solid fa-face-smile"></i></button>
+                    <div class="input-area" style="position: relative;">
+                        <div id="emoji-picker-container" style="display: none;"></div>
+
+                        <button class="icon-btn" id="emoji-trigger-btn" style="margin-right:10px;">
+                            <i class="fa-regular fa-face-smile"></i>
+                        </button>
+                        
                         <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
+                        
                         <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
                     </div>
                 </div>
 
                 <div class="chat-info-sidebar">
                     
-                    <div class="info-card side-card">
-                        <div class="card-label-mini"><i class="fa-solid fa-chart-line"></i> Sesiune Live</div>
-                        <div class="stats-row">
-                            <div class="stat-box">
-                                <span class="stat-val" id="chat-timer">00:00</span>
-                                <span class="stat-lbl">Timp</span>
+                    <div class="info-card side-card vibe-card-compact">
+                        <div class="card-label-mini"><i class="fa-solid fa-heart-pulse"></i> Stabilitate Vibe</div>
+                        <div class="vibe-meter-container">
+                            <div class="vibe-bar-track">
+                                <div class="vibe-bar-fill" id="vibe-fill" style="width: 50%;"></div>
                             </div>
-                            <div class="stat-box">
-                                <span class="stat-val" style="color:#f1c40f;">+10</span>
-                                <span class="stat-lbl">XP</span>
+                            <div class="vibe-labels">
+                                <span>Low</span>
+                                <span id="vibe-text">Neutru</span>
+                                <span>High</span>
                             </div>
-                        </div>
-                        <div class="vibe-meter">
-                            <span>Vibe Stability</span>
-                            <div class="meter-bar"><div class="meter-fill" style="width: 85%;"></div></div>
                         </div>
                     </div>
 
-                    <div class="info-card side-card topic-card">
-                        <div class="card-label-mini"><i class="fa-solid fa-lightbulb"></i> Subiecte</div>
-                        <p class="topic-text" id="topic-suggestion">"Dacă ai putea teletransporta oriunde acum, unde ai merge?"</p>
-                        <button class="btn-roll-topic"><i class="fa-solid fa-dice"></i> Alt subiect</button>
-                    </div>
-
-                    <div class="info-card side-card security-card">
-                        <i class="fa-solid fa-shield-halved sec-icon"></i>
-                        <div class="sec-info">
-                            <h4>Securizat</h4>
-                            <p>Mesaje criptate end-to-end.</p>
+                    <div class="info-card side-card topic-card-compact">
+                        <div class="topic-header">
+                            <div class="card-label-mini" style="margin:0;"><i class="fa-solid fa-lightbulb"></i> Subiect</div>
+                            <button class="btn-refresh-topic" id="roll-topic-btn" title="Schimbă subiectul">
+                                <i class="fa-solid fa-rotate"></i>
+                            </button>
                         </div>
+                        <p class="topic-text-compact" id="topic-suggestion">"Muzică"</p>
                     </div>
 
                 </div>
 
             </div>
-
         </div>
         
     <div id="toast-container"></div>
+
     <script type="module" src="home.script.js"></script>
 </body>
 </html>

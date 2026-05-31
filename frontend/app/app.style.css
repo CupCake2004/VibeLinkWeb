@@ -82,9 +82,6 @@ body {
     transition: none; 
 }
 
-/* HEADER (Plasat în grid doar ca placeholder, el e fixed vizual) */
-/* Nu avem nevoie de stiluri extra aici pentru grid, header-ul e fixed */
-
 /* SIDEBAR */
 .sidebar-area {
     grid-area: sidebar;
@@ -238,3 +235,138 @@ body {
 .dropdown-item:hover { background-color: var(--nav-hover-bg) !important; }
 .dropdown-divider { height: 1px; background-color: rgba(255,255,255,0.2); margin: 6px 0; }
 @keyframes popIn { from { opacity: 0; transform: scale(0.9) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* ============================================================ */
+/* 5. MODAL DECONECTARE (NOU) */
+/* ============================================================ */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(5px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeInModal 0.3s forwards;
+}
+
+@keyframes fadeInModal { to { opacity: 1; } }
+
+.modal-card {
+    background: #1a1a2e;
+    background: linear-gradient(145deg, #1f2036, #161724);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    width: 90%;
+    max-width: 350px;
+    padding: 30px 20px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    transform: scale(0.9);
+    animation: popInModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    color: #fff;
+}
+
+@keyframes popInModal { to { transform: scale(1); } }
+
+.icon-circle-large {
+    width: 70px;
+    height: 70px;
+    background: rgba(255, 59, 48, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px auto;
+}
+
+.icon-circle-large i { font-size: 30px; color: #ff3b30; }
+.modal-title { margin: 0 0 10px 0; font-size: 20px; font-weight: 700; }
+.modal-desc { font-size: 14px; color: rgba(255, 255, 255, 0.6); margin-bottom: 25px; line-height: 1.5; }
+.modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+.modal-btn {
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 1;
+    transition: transform 0.2s;
+}
+.modal-btn:hover { transform: translateY(-2px); }
+.modal-btn.cancel { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.modal-btn.confirm { background: #ff3b30; color: #fff; box-shadow: 0 4px 15px rgba(255, 59, 48, 0.4); }
+#achievement-toast-container {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    pointer-events: none;
+}
+
+.achievement-toast {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: var(--card-bg, #1a1a24);
+    border: 1px solid var(--nav-icon-active, #FF477E);
+    padding: 15px 20px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4), 0 0 20px color-mix(in srgb, var(--nav-icon-active) 30%, transparent);
+    transform: translateX(120%);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    backdrop-filter: blur(10px);
+}
+
+.achievement-toast.show {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.toast-icon-wrap {
+    width: 45px;
+    height: 45px;
+    background: color-mix(in srgb, var(--nav-icon-active) 15%, transparent);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toast-icon-wrap i {
+    font-size: 20px;
+    color: var(--nav-icon-active, #FF477E);
+    filter: drop-shadow(0 0 5px var(--nav-icon-active, #FF477E));
+}
+
+.toast-text-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.toast-subtitle {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--nav-icon-active, #FF477E);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+}
+
+.toast-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-main, #ffffff);
+    letter-spacing: 0.5px;
+}

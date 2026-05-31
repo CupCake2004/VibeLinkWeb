@@ -1,11 +1,8 @@
-/* frontend/home/home.script.js */
-
 import { auth, db } from '../login/firebase-config.js'; 
 import { doc, onSnapshot, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js"; 
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { getDatabase, ref, onValue, onDisconnect, set, remove, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+import { getDatabase, ref, onValue, onDisconnect, set, remove, push, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
-// 🔥 IMPORTĂM NOUL MODUL DE CHAT
 import { ChatController } from './chat.script.js';
 
 console.log("🏠 Home Script: WAITING FOR DOM... 🟡");
@@ -19,6 +16,7 @@ const UserHomeLogic = {
     previousTimeBank: null, 
     currentUserId: null, 
     isInitialized: false, 
+    hasProcessedStreakThisSession: false, // BUG FIX: Flag to prevent infinite snapshot loops
 
     dailyTopics: [
         "Ce te-a făcut să zâmbești astăzi?",
@@ -27,42 +25,28 @@ const UserHomeLogic = {
         "Cum ți-ai descrie starea de spirit într-un cuvânt?",
         "Pentru ce ești recunoscător astăzi?",
         "Ce ai schimba la ziua de azi dacă ai putea?",
-        "Cine te-a inspirat astăzi și de ce?",
-        "Care a fost momentul tău de liniște azi?",
-        "Ce așteptări ai pentru ziua de mâine?",
-        "O melodie care descrie ziua ta?",
-        "Ce faptă bună ai făcut azi (chiar și mică)?",
-        "Ce culoare ar avea ziua ta de azi?",
-        "Cu cine ți-ar fi plăcut să vorbești azi?",
-        "Un obiect care a fost important pentru tine azi?",
-        "Ce ți-a dat energie astăzi?"
+        "Cine te-a inspirat astăzi și de ce?"
     ],
 
-    // --- 1. INITIALIZARE ---
     init: function() {
-        // Dacă am inițializat deja, ne oprim (protecție dublă)
         if (this.isInitialized) return;
         
-        // 🔥 VERIFICARE CRITICĂ: Dacă nu găsim elementele, nu are sens să continuăm.
-        // Scriptul de start de jos se asigură că ajungem aici doar când elementele există.
         const greetingEl = document.getElementById('user-greeting');
         const connectBtn = document.getElementById('connect-now-btn');
 
         if (!greetingEl || !connectBtn) {
-            console.warn("⚠️ Elementele Home nu sunt gata. Se reîncearcă...");
+            console.warn("Home elements not ready. Retrying...");
             return;
         }
 
         this.isInitialized = true;
-        console.log("🚀 UserHomeLogic: START! (Elements found)");
+        console.log("UserHomeLogic: START! (Elements found)");
 
         const seasonEl = document.getElementById('app-season');
         if(seasonEl) seasonEl.innerText = AppConfig.APP_SEASON;
 
         this.setDailyTopic();
         this.injectChatHUD();
-
-        // Inițializăm butoanele și chat-ul
         this.initButtons();
         this.initInlineQuest(); 
         
@@ -71,7 +55,6 @@ const UserHomeLogic = {
         this.ensureGlobalDataExists(); 
         this.startContentListeners();
 
-        // Ascultăm userul Firebase
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 this.currentUserId = user.uid;
@@ -81,7 +64,6 @@ const UserHomeLogic = {
         });
     },
 
-    // --- 🏗️ HUD GLOBAL ---
     injectChatHUD: function() {
         if(document.querySelector('.chat-hud')) return;
         const hudHTML = `
@@ -107,17 +89,15 @@ const UserHomeLogic = {
         if(hudOnline) hudOnline.innerText = onlineCount;
     },
 
-    // --- 🚀 TRANZIȚII ---
     initButtons: function() {
         const connectBtn = document.getElementById('connect-now-btn');
         if (connectBtn) {
-            // Curățăm listenerii vechi (cloneNode) pentru a evita duplicate la reîncărcări SPA
             const newBtn = connectBtn.cloneNode(true);
             connectBtn.parentNode.replaceChild(newBtn, connectBtn);
             
             newBtn.onclick = () => {
-                console.log("🖱️ Click Start Chat");
                 this.startCinematicExit();
+                ChatController.openTimeSelection();
             };
         }
 
@@ -136,12 +116,10 @@ const UserHomeLogic = {
         const leftPanel = document.querySelector('.left-panel');
         const rightPanel = document.querySelector('.right-panel');
         const hudBar = document.getElementById('chat-hud-bar');
-
+        
         if(leftPanel) leftPanel.classList.add('slide-out-left');
         if(rightPanel) rightPanel.classList.add('slide-out-right');
         if(hudBar) hudBar.classList.add('visible');
-
-        ChatController.startMatchmaking(); 
     },
 
     restoreDashboard: function() {
@@ -149,8 +127,12 @@ const UserHomeLogic = {
         const leftPanel = document.querySelector('.left-panel');
         const rightPanel = document.querySelector('.right-panel');
         const hudBar = document.getElementById('chat-hud-bar');
+        const radar = document.getElementById('matchmaking-overlay');
+        const timeOverlay = document.getElementById('time-selection-overlay');
 
         if(hudBar) hudBar.classList.remove('visible');
+        if(radar) radar.classList.add('hidden');
+        if(timeOverlay) timeOverlay.classList.add('hidden');
         if(dashboard) dashboard.classList.remove('hidden');
 
         setTimeout(() => {
@@ -159,7 +141,6 @@ const UserHomeLogic = {
         }, 50);
     },
 
-    // --- LOGICA DE BAZĂ (Jurnal, Firebase) ---
     setDailyTopic: function() {
         const topicEl = document.getElementById('daily-topic-text');
         if (!topicEl) return;
@@ -177,12 +158,11 @@ const UserHomeLogic = {
         const input = document.getElementById('quest-inline-input');
         if (!submitBtn || !input) return;
         
-        // Clone pentru a curăța listeneri vechi
         const newBtn = submitBtn.cloneNode(true);
         submitBtn.parentNode.replaceChild(newBtn, submitBtn);
 
         newBtn.onclick = async () => {
-            const val = document.getElementById('quest-inline-input').value.trim(); // Recitim inputul
+            const val = document.getElementById('quest-inline-input').value.trim();
             if (val.length < 3) { 
                 this.showNotification("Scrie un răspuns mai lung! ✍️", "error");
                 return;
@@ -198,40 +178,25 @@ const UserHomeLogic = {
         if (!this.currentUserId) return;
         try {
             const userRef = doc(db, 'home', this.currentUserId);
-            const docSnap = await getDoc(userRef);
-            if (!docSnap.exists()) return;
-            const data = docSnap.data();
-            const now = new Date();
-            const lastQuest = data.lastDailyQuest ? data.lastDailyQuest.toDate() : null;
-            let alreadyDoneToday = false;
-            if (lastQuest) {
-                const isSameDay = lastQuest.getDate() === now.getDate() && 
-                                  lastQuest.getMonth() === now.getMonth() && 
-                                  lastQuest.getFullYear() === now.getFullYear();
-                if (isSameDay) alreadyDoneToday = true;
+            const journalEntry = {
+                date: new Date().toISOString(),
+                answer: answer
+            };
+            
+            await updateDoc(userRef, {
+                timeBank: (this.previousTimeBank || 0) + 5,
+                lastDailyQuest: serverTimestamp(),
+                dailyJournal: arrayUnion(journalEntry) 
+            });
+            this.toggleQuestUI(true);
+
+            // FEATURE: Journalist Achievement (Updated ID to match the engine)
+            if (window.AchievementEngine) {
+                window.AchievementEngine.increment('journalist', 1);
             }
-            if (alreadyDoneToday) {
-                this.showNotification("Ai scris deja în jurnal azi. 📖", "warning");
-                if(btnElement) {
-                    btnElement.disabled = false;
-                    btnElement.innerHTML = originalContent;
-                }
-            } else {
-                const questionEl = document.getElementById('daily-topic-text');
-                const journalEntry = {
-                    date: new Date().toISOString(),
-                    question: questionEl ? questionEl.innerText : "Jurnal",
-                    answer: answer
-                };
-                await updateDoc(userRef, {
-                    timeBank: (data.timeBank || 0) + 5,
-                    lastDailyQuest: serverTimestamp(),
-                    dailyJournal: arrayUnion(journalEntry) 
-                });
-                this.toggleQuestUI(true);
-            }
+
         } catch (error) {
-            console.error("Eroare Quest:", error);
+            console.error("Quest Error:", error);
             this.showNotification("Eroare la salvare.", "error");
             if(btnElement) {
                 btnElement.disabled = false;
@@ -272,7 +237,9 @@ const UserHomeLogic = {
             await setDoc(userRef, {
                 displayName: user.displayName || user.email.split('@')[0],
                 currentStreak: 0,
-                lastStreakUpdate: serverTimestamp(),
+                lastStreakUpdate: new Date(0), 
+                lastDailyQuest: null,          
+                lastValidActivity: null,       
                 timeBank: 30, 
                 dailyJournal: [], 
                 recentHistory: []
@@ -287,8 +254,10 @@ const UserHomeLogic = {
             const cleanName = name.length > 15 ? name.split(' ')[0] : name;
             greetingEl.innerHTML = `Salut, ${cleanName}! 👋`;
         }
+        
         const streakEl = document.getElementById('user-streak-value');
-        if (streakEl) streakEl.innerText = `${data.currentStreak || 0} Zile`;
+        const showStreak = data.currentStreak || 0;
+        if (streakEl) streakEl.innerText = `${showStreak} Zile`;
         
         const currentTimeBank = data.timeBank || 0;
         const timeEl = document.getElementById('user-timebank-value');
@@ -296,35 +265,80 @@ const UserHomeLogic = {
 
         this.updateHUD(currentTimeBank, document.getElementById('online-count') ? document.getElementById('online-count').innerText : "0");
 
-        if (this.previousTimeBank !== null && currentTimeBank > this.previousTimeBank) {
-            const diff = currentTimeBank - this.previousTimeBank;
-            if(diff > 0) this.showNotification(`Ai primit +${diff} minute! 🎉`, 'reward');
-        }
         this.previousTimeBank = currentTimeBank;
-        const history = data.recentHistory || []; 
+        
+        const history = (data.recentHistory || []).slice().reverse(); 
         this.renderHistory(history);
+
         const now = new Date();
         const lastQuest = data.lastDailyQuest ? data.lastDailyQuest.toDate() : null;
         let isDone = false;
         if (lastQuest && lastQuest.getDate() === now.getDate() && 
-            lastQuest.getMonth() === now.getMonth() && 
-            lastQuest.getFullYear() === now.getFullYear()) {
+            lastQuest.getMonth() === now.getMonth()) {
             isDone = true;
         }
         this.toggleQuestUI(isDone);
     },
     
     handleStreakLogic: async function(userRef, data) {
+        if (!data) return;
+
+        // BUG FIX: Check the lock before proceeding
+        if (this.hasProcessedStreakThisSession) {
+            return;
+        }
+
+        if (!data.lastDailyQuest && !data.lastValidActivity) {
+            return;
+        }
+
         const now = new Date();
-        const lastLoginTimestamp = data.lastStreakUpdate ? data.lastStreakUpdate.toDate() : null;
-        if (!lastLoginTimestamp) return;
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const lastDate = new Date(lastLoginTimestamp.getFullYear(), lastLoginTimestamp.getMonth(), lastLoginTimestamp.getDate());
-        const diffTime = Math.abs(today - lastDate);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
-        if (diffDays > 1) {
-            await updateDoc(userRef, { currentStreak: 0 });
-        } 
+        
+        const lastQuestDate = data.lastDailyQuest ? data.lastDailyQuest.toDate() : new Date(0);
+        const lastChatDate = data.lastValidActivity ? data.lastValidActivity.toDate() : new Date(0);
+        
+        const lastActivityDate = lastQuestDate > lastChatDate ? lastQuestDate : lastChatDate;
+        const isActivityToday = lastActivityDate.toDateString() === now.toDateString();
+
+        if (isActivityToday) {
+            let streakLastUpdated = data.lastStreakUpdate ? data.lastStreakUpdate.toDate() : new Date(0);
+            const isStreakUpdatedToday = streakLastUpdated.toDateString() === now.toDateString();
+
+            if (!isStreakUpdatedToday) {
+                let newStreak = 1;
+                const currentStreak = data.currentStreak || 0;
+
+                const yesterday = new Date();
+                yesterday.setDate(now.getDate() - 1);
+                
+                const wasYesterday = streakLastUpdated.toDateString() === yesterday.toDateString();
+
+                if (currentStreak > 0 && wasYesterday) {
+                    newStreak = currentStreak + 1;
+                }
+
+                // BUG FIX: Lock the streak logic so it only fires once
+                this.hasProcessedStreakThisSession = true;
+
+                await updateDoc(userRef, {
+                    currentStreak: newStreak,
+                    lastStreakUpdate: serverTimestamp()
+                });
+                
+                // FEATURE: Trigger Achievements based on daily streak
+                if (window.AchievementEngine) {
+                    window.AchievementEngine.increment('days_streak', 1);
+
+                    // FEATURE: Weekend Warrior Achievement (0 = Sunday, 6 = Saturday)
+                    const currentDay = now.getDay();
+                    if (currentDay === 0 || currentDay === 6) {
+                        window.AchievementEngine.increment('weekend_warrior', 1);
+                    }
+                }
+
+                this.showNotification(`🔥 Streak: ${newStreak} Zile!`, 'reward');
+            }
+        }
     },
 
     showNotification: function(message, type = 'success') {
@@ -344,19 +358,49 @@ const UserHomeLogic = {
     renderHistory: function(historyArray) {
         const listContainer = document.getElementById('history-list');
         if (!listContainer) return;
+        
         listContainer.innerHTML = ''; 
+        
         if (!historyArray || historyArray.length === 0) {
-            listContainer.innerHTML = `<div class="empty-history"><i class="fa-regular fa-comments"></i><p>Nicio conexiune recentă.</p></div>`;
+            listContainer.innerHTML = `
+                <div class="empty-history" style="opacity:0.5; text-align:center; padding:20px;">
+                    <i class="fa-regular fa-clock" style="font-size:20px; margin-bottom:5px;"></i>
+                    <p style="font-size:12px; margin:0;">Istoricul apare aici.</p>
+                </div>`;
         } else {
-            historyArray.forEach(item => {
+            historyArray.slice(0, 10).forEach(item => {
+                let dateStr = "Recent";
+                if(item.date) {
+                    const d = new Date(item.date);
+                    const now = new Date();
+                    const yesterday = new Date();
+                    yesterday.setDate(now.getDate() - 1);
+
+                    const isToday = now.toDateString() === d.toDateString();
+                    const isYesterday = yesterday.toDateString() === d.toDateString();
+
+                    const hours = d.getHours().toString().padStart(2, '0');
+                    const mins = d.getMinutes().toString().padStart(2, '0');
+
+                    if (isToday) {
+                        dateStr = `Azi, ${hours}:${mins}`;
+                    } else if (isYesterday) {
+                        dateStr = `Ieri, ${hours}:${mins}`;
+                    } else {
+                        dateStr = d.toLocaleDateString('ro-RO') + ` ${hours}:${mins}`;
+                    }
+                }
+
                 listContainer.innerHTML += `
                     <div class="recent-item">
-                        <div class="avatar-small chill"><i class="fa-solid fa-mug-hot"></i></div>
+                        <div class="avatar-small chill"><i class="fa-solid fa-user-secret"></i></div>
                         <div class="recent-info">
                             <span class="r-name">${item.partnerName || "Anonim"}</span>
-                            <span class="r-time">${item.date || "Recent"} • ${item.duration || "0m"}</span>
+                            <span class="r-time" style="font-size:11px; opacity:0.7;">
+                                <i class="fa-regular fa-calendar"></i> ${dateStr} • 
+                                <i class="fa-solid fa-stopwatch"></i> ${item.duration || "0s"}
+                            </span>
                         </div>
-                        <button class="icon-btn-small"><i class="fa-solid fa-chevron-right"></i></button>
                     </div>`;
             });
         }
@@ -364,22 +408,39 @@ const UserHomeLogic = {
     
     setupRealPresence: function(user) {
         const dbRealtime = getDatabase(); 
-        const myConnectionsRef = ref(dbRealtime, `status/${user.uid}`);
+        const myConnectionsRef = ref(dbRealtime, `status/${user.uid}/connections`);
+        const lastOnlineRef = ref(dbRealtime, `status/${user.uid}/lastOnline`);
         const connectedRef = ref(dbRealtime, '.info/connected');
+        
         onValue(connectedRef, (snap) => {
             if (snap.val() === true) {
-                onDisconnect(myConnectionsRef).remove();
-                set(myConnectionsRef, { state: 'online', last_seen: rtdbTimestamp(), device: 'web' });
+                const conRef = push(myConnectionsRef);
+                onDisconnect(conRef).remove();
+                onDisconnect(lastOnlineRef).set(rtdbTimestamp());
+                set(conRef, { device: 'web', connected_at: rtdbTimestamp() });
             }
         });
+        
         const allUsersRef = ref(dbRealtime, 'status');
         onValue(allUsersRef, (snap) => {
             if (snap.exists()) {
-                const count = Object.keys(snap.val()).length;
-                this.updateOnlineStatus(count);
-                this.updateHUD(this.previousTimeBank || 0, count);
+                const allData = snap.val();
+                let activeUsersCount = 0;
+                
+                for (const uid in allData) {
+                    if (allData[uid].connections) {
+                        const connectionKeys = Object.keys(allData[uid].connections);
+                        if (connectionKeys.length > 0) {
+                            activeUsersCount++;
+                        }
+                    }
+                }
+                
+                this.updateOnlineStatus(activeUsersCount);
+                this.updateHUD(this.previousTimeBank || 0, activeUsersCount);
             } else {
                 this.updateOnlineStatus(0);
+                this.updateHUD(this.previousTimeBank || 0, 0);
             }
         });
     },
@@ -390,7 +451,7 @@ const UserHomeLogic = {
             if (docSnap.exists()) {
                 this.renderTrending(docSnap.data().topics || []);
             }
-        }, (err) => console.log("Trending gol sau eroare:", err));
+        }, (err) => console.log("Trending empty or error:", err));
     },
     
     renderTrending: function(trendingArray) {
@@ -429,18 +490,13 @@ const UserHomeLogic = {
     }
 };
 
-// 🔥 FIX FINAL PENTRU PRIMA ÎNCĂRCARE
-// Această funcție încearcă să găsească elementele de 10 ori pe secundă până când apar.
 const waitForDOM = () => {
     const btn = document.getElementById('connect-now-btn');
     if (btn) {
-        // Elementele sunt aici! Pornim.
         UserHomeLogic.init();
     } else {
-        // Elementele nu sunt încă aici. Mai încercăm în 50ms.
         setTimeout(waitForDOM, 50);
     }
 };
 
-// Pornim bucla de căutare
 waitForDOM();

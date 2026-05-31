@@ -15,7 +15,6 @@ console.log("Login Script: HISTORY INIT & LOGIC 🚀");
 
 const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
 const DEFAULT_TIME_BANK = 30; // Minute primite la start
-const STREAK_BONUS = 10;      // Minute bonus pentru streak
 
 // --- Helper pentru IP ---
 async function getPublicIP() {
@@ -35,42 +34,6 @@ function getOS() {
     if (navigator.userAgent.indexOf("Android") != -1) os = "Android";
     if (navigator.userAgent.indexOf("iPhone") != -1) os = "iOS";
     return os;
-}
-
-// --- Helper Logică Streak ---
-function calculateStreakAndBank(currentData) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Resetăm ora
-
-    let lastLogin = new Date(currentData.lastLoginDate || 0);
-    lastLogin.setHours(0, 0, 0, 0);
-
-    const diffTime = Math.abs(today - lastLogin);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    let newStreak = currentData.currentStreak || 1;
-    let newBank = currentData.timeBank !== undefined ? currentData.timeBank : DEFAULT_TIME_BANK;
-    
-    // Logica de actualizare
-    if (diffDays === 0) {
-        // Aceeași zi
-        console.log("📅 Login în aceeași zi.");
-    } else if (diffDays === 1) {
-        // Zi consecutivă
-        newStreak += 1;
-        newBank += STREAK_BONUS;
-        console.log(`🔥 Streak crescut! ${newStreak} Zile.`);
-    } else {
-        // Streak rupt
-        newStreak = 1;
-        console.log("💔 Streak rupt. Resetat.");
-    }
-
-    return {
-        streak: newStreak,
-        timeBank: newBank,
-        lastLoginDate: new Date().toISOString()
-    };
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -225,42 +188,40 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await setDoc(visibilityRef, { isPrivate: false, updatedAt: serverTimestamp() });
             }
 
-            // 6. HOME & GAMIFICATION (AICI AM ADĂUGAT ISTORICUL)
+            // 6. HOME & GAMIFICATION (CORECTAT PENTRU STREAK 0)
             
             let homeDataToSave = {};
 
             if (!homeSnap.exists()) {
-                // --> SCENARIU 1: USER NOU
-                console.log("🆕 Creating Home Profile...");
+                // --> SCENARIU 1: USER NOU (SETĂM TOTUL PE 0/NULL)
+                console.log("🆕 Creating NEW Home Profile (Clean Slate)...");
                 homeDataToSave = {
                     email: user.email || null,
                     displayName: name, 
                     photoURL: photoUrl,
-                    currentStreak: 1, 
+                    
+                    // 🔥 FIX: PLEACĂ DE LA 0 !!
+                    currentStreak: 0, 
+                    
+                    // 🔥 FIX: DATELE DE ACTIVITATE SUNT NULL
+                    lastDailyQuest: null,
+                    lastValidActivity: null,
+                    lastStreakUpdate: new Date(0), // 1970
+
                     lastLoginDate: new Date().toISOString(),
                     timeBank: DEFAULT_TIME_BANK, 
                     createdAt: serverTimestamp(),
                     themePreference: 'system',
-                    // AICI E ACTUALIZAREA CRITICĂ:
-                    recentHistory: [] // <--- Inițializăm lista goală de istoric
+                    recentHistory: [] 
                 };
                 await setDoc(homeRef, homeDataToSave);
             } else {
-                // --> SCENARIU 2: USER VECHI (UPDATE)
-                const existingHome = homeSnap.data();
+                // --> SCENARIU 2: USER VECHI (UPDATE DOAR LOGIN)
+                // Nu mai calculăm streak aici! Lăsăm Home.js să se ocupe.
                 
-                // Calculăm Streak
-                const newStatus = calculateStreakAndBank(existingHome);
-
                 homeDataToSave = {
-                    currentStreak: newStatus.streak,
-                    timeBank: newStatus.timeBank,
-                    lastLoginDate: newStatus.lastLoginDate
+                    lastLoginDate: new Date().toISOString()
                 };
-
-                // Dacă nu are încă recentHistory creat (de la o versiune veche), nu îl stricăm,
-                // îl lăsăm pe scriptul de Home să se descurce sau putem face un merge aici.
-                // Dar setDoc cu merge:true de mai jos va actualiza doar ce trebuie.
 
                 if (!user.isAnonymous) {
                     homeDataToSave.displayName = name;
@@ -268,7 +229,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 await updateDoc(homeRef, homeDataToSave);
-                console.log("✅ Home Profile Updated:", homeDataToSave);
+                console.log("✅ Home Profile Updated (Login Date Only)");
             }
 
         } catch (error) {

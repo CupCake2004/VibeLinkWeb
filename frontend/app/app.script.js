@@ -1,7 +1,5 @@
-/* frontend/app/app.script.js */
 console.log("App Logic Loaded & Ready 🚀");
 
-// Configurare pentru modulele care nu sunt standard (ex: setările)
 window.settingsPaths = {
     'time_management': { 
         html: '../time_management/time_management.html', 
@@ -50,7 +48,7 @@ window.loadSettingsModule = function(moduleName) {
             if(config.script && !document.querySelector(`script[src="${config.script}"]`)) {
                  const script = document.createElement('script');
                  script.src = config.script;
-                 script.type = "module"; // IMPORTANT PENTRU FIREBASE
+                 script.type = "module"; 
                  document.body.appendChild(script);
             }
         });
@@ -64,11 +62,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const navButtons = document.querySelectorAll('.nav-action');
     const views = document.querySelectorAll('.view-section');
 
+    // Elementele pentru Logout care lipseau
+    const logoutBtn = document.querySelector('.dropdown-item.logout'); 
+    const logoutModal = document.getElementById('logout-modal');
+    const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
+
     // Meniu
     if (moreBtn && dropdown) {
         moreBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
         document.addEventListener('click', (e) => { 
             if (!moreBtn.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('show'); 
+        });
+    }
+
+    // Logica pentru Modal Deconectare
+    if (logoutBtn && logoutModal) {
+        logoutBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); 
+            if(dropdown) dropdown.classList.remove('show');
+            logoutModal.style.display = 'flex';
+        });
+    }
+
+    if (cancelLogoutBtn && logoutModal) {
+        cancelLogoutBtn.addEventListener('click', () => {
+            logoutModal.style.display = 'none';
+        });
+    }
+
+    if (logoutModal) {
+        logoutModal.addEventListener('click', (e) => {
+            if (e.target === logoutModal) {
+                logoutModal.style.display = 'none';
+            }
         });
     }
 
@@ -92,7 +118,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // PORNIM CU HOME
     switchPage('home');
 
     function switchPage(pageId) {
@@ -105,7 +130,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (target) {
             target.style.display = 'block'; 
             target.classList.remove('hidden');
-            // AICI E CHEIA: Încărcăm modulul dinamic
             loadModule(pageId, target);
         }
     }
@@ -136,43 +160,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- ENGINE-UL DE ÎNCĂRCARE ---
     function loadModule(name, container) {
-        // Dacă e deja încărcat, doar re-inițializăm
         if (container.getAttribute('data-loaded') === name) {
             reInitializeModule(name);
             return;
         }
 
-        console.log(`Se încarcă modulul: ${name}`);
-        // ATENȚIE: Aici sistemul tău caută folder/folder.html și folder/folder.script.js
+        console.log(`Loading module: ${name}`);
         const pathBase = `../${name}/${name}`;
 
         fetch(`${pathBase}.html`)
             .then(res => {
-                if(!res.ok) throw new Error(`Fișier lipsă: ${pathBase}.html`);
+                if(!res.ok) throw new Error(`Missing file: ${pathBase}.html`);
                 return res.text();
             })
             .then(html => {
                 container.innerHTML = html;
                 container.setAttribute('data-loaded', name);
 
-                // CSS
                 if (!document.querySelector(`link[href="${pathBase}.style.css"]`)) {
                     const link = document.createElement('link');
                     link.rel = 'stylesheet'; link.href = `${pathBase}.style.css`;
                     document.head.appendChild(link);
                 }
 
-                // JS - Îl injectăm DOAR dacă nu există
                 if (!document.querySelector(`script[src="${pathBase}.script.js"]`)) {
                     const script = document.createElement('script');
                     script.src = `${pathBase}.script.js`;
                     script.async = true;
-                    script.type = "module"; // Esențial pentru importurile Firebase
+                    script.type = "module"; 
                     
                     script.onload = () => {
-                        console.log(`✅ Script încărcat pentru: ${name}`);
+                        console.log(`Script loaded for: ${name}`);
                         reInitializeModule(name);
                     };
                     document.body.appendChild(script);
@@ -183,15 +202,13 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(err => console.error(err));
     }
 
-    // --- RE-INIȚIALIZARE ---
     function reInitializeModule(name) {
-        console.log(`🔄 Re-inițializare logică pentru: ${name}`);
+        console.log(`Re-initializing logic for: ${name}`);
         
         if (name === 'home' && typeof window.initHome === 'function') {
             window.initHome();
         }
         
-        // Aici ne asigurăm că Profilul se încarcă corect când dăm click pe el
         if (name === 'profil' && typeof window.initProfileView === 'function') {
             window.initProfileView();
         }

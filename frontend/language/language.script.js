@@ -1,9 +1,8 @@
-/* frontend/language/language.script.js */
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("Language Manager: Root Sync & Visuals ✅");
+console.log("Language Manager: Root Sync & Visuals");
 
 const LanguagePage = {
     currentUser: null,
@@ -24,20 +23,21 @@ const LanguagePage = {
     ],
 
     init: function() {
-        // 1. Search
         const searchInput = document.getElementById('language-search-input');
         if (searchInput) {
             searchInput.addEventListener('keyup', (e) => this.filterList(e.target.value));
         }
 
-        // 2. Randare Locală
-        const currentLang = localStorage.getItem('appLang') || 'en';
+        let currentLang = localStorage.getItem('appLang');
+        if (!currentLang) {
+            currentLang = 'en';
+            localStorage.setItem('appLang', currentLang);
+        }
+        
         this.renderList(currentLang);
 
-        // 3. Traducere statică
         if(window.LanguageProvider) window.LanguageProvider.translatePage();
 
-        // 4. Sync Firebase
         if (auth) {
             onAuthStateChanged(auth, async (user) => {
                 if (user) {
@@ -54,7 +54,7 @@ const LanguagePage = {
             l.name.toLowerCase().includes(lower) || 
             l.native.toLowerCase().includes(lower)
         );
-        const current = localStorage.getItem('appLang');
+        const current = localStorage.getItem('appLang') || 'en';
         this.renderList(current, filtered);
     },
 
@@ -67,20 +67,16 @@ const LanguagePage = {
 
         targetList.forEach(lang => {
             const isSelected = (lang.code === selectedCode);
-            
             const item = document.createElement('div');
             
-            // CLASA: .lang-item (Specifică CSS-ului tău)
             item.className = `lang-item ${isSelected ? 'selected' : ''}`;
             item.onclick = () => this.selectLanguage(lang.code);
 
-            // STRUCTURA HTML: .lang-text-group, .lang-native, .lang-en
             item.innerHTML = `
                 <div class="lang-text-group">
                     <span class="lang-native">${lang.name}</span>
                     <span class="lang-en">${lang.native}</span>
                 </div>
-                
                 <div class="check-container">
                     <div class="radio-circle">
                         <i class="fa-solid fa-check"></i>
@@ -97,39 +93,34 @@ const LanguagePage = {
         localStorage.setItem('appLang', code);
         this.renderList(code);
 
-        // Aplică limba global
-        if (window.LanguageProvider) {
-            window.LanguageProvider.setLanguage(code); 
-        }
-
-        // Firebase Save (user_settings/{uid})
         if (this.currentUser && db) {
             try {
-                // MODIFICARE AICI: Direct în user_settings
                 const docRef = doc(db, "user_settings", this.currentUser.uid);
                 await setDoc(docRef, {
                     language: code,
                     last_updated: new Date()
                 }, { merge: true });
-                
-                console.log("✅ Limbă salvată în Cloud!");
             } catch (e) {
-                console.error("Eroare salvare limbă:", e);
+                console.error(e);
             }
+        }
+
+        if (window.LanguageProvider) {
+            window.LanguageProvider.setLanguage(code); 
         }
     },
 
     syncFromCloud: async function() {
         if (!this.currentUser || !db) return;
         try {
-            // MODIFICARE AICI: Direct în user_settings
             const docRef = doc(db, "user_settings", this.currentUser.uid);
             const snap = await getDoc(docRef);
 
             if (snap.exists()) {
                 const data = snap.data();
                 if (data.language) {
-                    if (data.language !== localStorage.getItem('appLang')) {
+                    const currentLocalLang = localStorage.getItem('appLang') || 'en';
+                    if (data.language !== currentLocalLang) {
                         localStorage.setItem('appLang', data.language);
                         this.renderList(data.language);
                         if (window.LanguageProvider) window.LanguageProvider.setLanguage(data.language);
@@ -139,7 +130,7 @@ const LanguagePage = {
                 }
             }
         } catch (e) {
-            console.error("Eroare citire limbă:", e);
+            console.error(e);
         }
     }
 };

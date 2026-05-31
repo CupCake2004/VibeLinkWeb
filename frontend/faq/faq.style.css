@@ -1,0 +1,234 @@
+.faq-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.page-header-with-back {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.back-btn {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+    outline: none;
+}
+
+.back-btn i {
+    font-size: 18px;
+    color: var(--nav-icon-active);
+}
+
+.back-btn:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    transform: scale(1.05);
+}
+
+.faq-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 20px;
+}
+
+.faq-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-color-subtitle);
+    padding: 10px 20px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+    outline: none;
+    transition: color 0.3s, border-bottom 0.3s;
+    border-bottom: 3px solid transparent;
+}
+
+.faq-tab.active {
+    color: #FFFFFF;
+    border-bottom: 3px solid #FFFFFF;
+}
+
+.faq-item-card {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 10px var(--shadow-color);
+}
+
+.faq-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+
+.faq-item-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px; /* Iconița e lipită curat de text */
+}
+
+/* Noua clasă pentru iconița de întrebare */
+.faq-question-icon {
+    color: var(--nav-icon-active);
+    font-size: 26px; /* Iconiță mare și vizibilă */
+    flex-shrink: 0;
+}
+
+.faq-question-text {
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: bold;
+    margin: 0;
+}
+
+.faq-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    margin-left: 34px; /* Aliniere exactă sub litera textului */
+    cursor: pointer;
+    width: fit-content;
+}
+
+.faq-item-meta i {
+    font-size: 14px;
+    color: var(--text-color-subtitle);
+    transition: color 0.2s, transform 0.2s;
+}
+
+.faq-item-meta i.liked {
+    color: var(--nav-icon-active);
+    transform: scale(1.1); 
+}
+
+.faq-item-meta span {
+    color: var(--text-color-subtitle);
+    font-size: 14px;
+}
+
+.faq-item-toggle {
+    color: var(--nav-icon-active);
+    font-size: 18px;
+    transition: transform 0.3s;
+}
+
+.faq-item-card.expanded .faq-item-toggle {
+    transform: rotate(180deg);
+}
+
+.faq-item-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+    margin-left: 34px; /* Aliniere exactă sub litera textului */
+}
+
+.faq-item-body p {
+    margin: 15px 0 0 0;
+    color: var(--text-color-subtitle);
+    font-size: 14px;
+    line-height: 1.6;
+    font-family: inherit;
+    font-weight: 400;
+}
+
+.faq-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.6);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(5px);
+}
+
+.faq-modal-content {
+    width: 90%;
+    max-width: 400px;
+}
+
+/* =========================================
+   ADD BUTTON STYLES
+   ========================================= */
+
+#faq-add-btn {
+    background-color: var(--nav-icon-active); 
+    color: #FFFFFF;
+    border: none;
+    border-radius: 25px;
+    padding: 14px 32px; 
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    display: block;
+    width: fit-content; 
+    margin: 20px auto 30px auto;
+    transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1); 
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); 
+    outline: none;
+}
+
+#faq-add-btn:hover {
+    filter: brightness(1.15); 
+    transform: translateY(-2px); 
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+#faq-add-btn:active {
+    transform: translateY(1px) scale(0.96); 
+    filter: brightness(0.9); 
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* =========================================
+   BARA DE CĂUTARE - ROTUNJIRE ȘI EFECTE
+   ========================================= */
+
+.input-wrapper {
+    border-radius: 50px !important; 
+    padding: 12px 20px; 
+    background-color: rgba(255, 255, 255, 0.03); 
+    border: 1px solid var(--border-color);
+    transition: border-color 0.3s, box-shadow 0.3s;
+    display: flex;
+    align-items: center;
+}
+
+.input-wrapper:focus-within {
+    border-color: var(--nav-icon-active); 
+    background-color: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2); 
+}
+
+.input-wrapper input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #FFFFFF;
+    font-size: 15px;
+    width: 100%;
+}
+
+.input-wrapper input::placeholder {
+    color: var(--text-color-subtitle);
+}

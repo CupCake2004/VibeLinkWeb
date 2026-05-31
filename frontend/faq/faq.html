@@ -1,0 +1,44 @@
+<div class="faq-container" id="faq">
+    <div class="page-header-with-back">
+        <button class="back-btn" onclick="switchTab(event, 'edit-profile'); loadContent('edit-profile');">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h2 class="content-title" data-i18n="faq_title" style="margin: 0;">FAQ</h2>
+    </div>
+
+    <div class="setting-card">
+        <div class="input-wrapper" style="margin-bottom: 20px;">
+            <i class="fa-solid fa-magnifying-glass" style="margin-right: 10px; color: var(--nav-icon-active);"></i>
+            <input type="text" id="faq-search" data-i18n-placeholder="search_faq_hint" placeholder="Search...">
+            <i class="fa-solid fa-xmark" id="faq-search-clear" style="display:none; cursor:pointer; color: var(--nav-icon-active);"></i>
+        </div>
+
+        <div class="faq-tabs">
+            <button class="faq-tab active" data-category="general" data-i18n="faq_tab_general">General</button>
+            <button class="faq-tab" data-category="recent" data-i18n="faq_tab_recent">Recent</button>
+            <button class="faq-tab" data-category="community" data-i18n="faq_tab_community">Community</button>
+        </div>
+
+        <div id="faq-content-wrapper"></div>
+
+        <div style="text-align: center; margin-top: 25px;">
+            <button class="submit-btn" id="faq-add-btn">
+                <span data-i18n="faq_add_question">Add Question</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="faq-modal" class="faq-modal-overlay" style="display: none;">
+    <div class="faq-modal-content setting-card">
+        <h3 data-i18n="faq_add_question_title" style="margin-top: 0;">Add a new question</h3>
+        <div class="input-wrapper" style="margin: 20px 0;">
+            <input type="text" id="faq-new-question" data-i18n-placeholder="faq_question_hint" placeholder="Your question...">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button class="submit-btn" id="faq-modal-cancel" style="background: transparent; border: 1px solid var(--text-color-subtitle);" data-i18n="dialog_cancel_button">Cancel</button>
+            <button class="submit-btn" id="faq-modal-submit" data-i18n="faq_submit">Submit</button>
+        </div>
+        <p id="faq-modal-status" style="display: none; margin-top: 15px; font-size: 14px; font-weight: 600; text-align: center;"></p>
+    </div>
+</div>

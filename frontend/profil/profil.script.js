@@ -228,7 +228,7 @@ function openSettingsModal(type) {
         // Meniu Proprietar
         options = [
             { text: 'Apps and websites', action: () => alert('Apps clicked') },
-            { text: 'QR code', action: () => alert('QR clicked') },
+            { text: 'QR code', action: () => { overlay.style.display = 'none'; window.location.href = '/frontend/qr/qr.html'; } },
             { text: 'Notifications', action: () => alert('Notif clicked') },
             { text: 'Settings and privacy', action: () => { 
                 overlay.style.display = 'none';
