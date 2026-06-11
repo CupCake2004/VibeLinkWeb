@@ -21,15 +21,34 @@ const LanguageProvider = {
             "unblock_confirm": "Are you sure you want to unblock this user?",
 
             // --- REALIZĂRI (ACHIEVEMENTS) ---
-            "ach_page_title": "Achievements",
-            "ach_subtitle": "Track your progress.",
-            "cat_social_title": "Social",
-            "cat_time_title": "Time",
-            "cat_secret_title": "Secret",
-            "rank_1": "Novice",
-            "rank_2": "Apprentice",
-            "rank_3": "Expert",
-            "rank_4": "Legend",
+            // --- ACHIEVEMENTS (NEW) ---
+            "ach_chatterbox_title": "Chatterbox",
+            "ach_chatterbox_desc": "Send {n} messages.",
+            "ach_vibe_title": "Vibe Master",
+            "ach_vibe_desc": "Hit max vibe {n} times.",
+            "ach_expressive_title": "Expressive",
+            "ach_expressive_desc": "Use emojis {n} times.",
+            "ach_streak_title": "On Fire",
+            "ach_streak_desc": "Active for {n} consecutive days.",
+            "ach_journalist_title": "Journalist",
+            "ach_journalist_desc": "Complete {n} daily quests.",
+            "ach_time_traveler_title": "Time Traveler",
+            "ach_time_traveler_desc": "Accumulate {n} minutes.",
+            "ach_marathon_title": "Marathoner",
+            "ach_marathon_desc": "Talk for {n} min in one session.",
+            "ach_weekend_title": "Weekend Warrior",
+            "ach_weekend_desc": "Active {n} weekends in a row.",
+            "ach_night_owl_title": "Night Owl",
+            "ach_night_owl_desc": "Send {n} night messages.",
+            "ach_early_bird_title": "Early Bird",
+            "ach_early_bird_desc": "Send {n} morning messages.",
+            "ach_lightning_title": "Lightning",
+            "ach_lightning_desc": "Reply in under 3s {n} times.",
+            
+            // --- ACHIEVEMENTS HTML PAGE STATIC TEXTS ---
+            "btn_xp_levels": "XP Levels",
+            "ach_tooltip_text": "To start calculating your level, you must initiate at least one valid conversation.",
+            "modal_ranks_title": "Ranks Hierarchy",
 
             // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Search language...",
@@ -125,6 +144,7 @@ const LanguageProvider = {
             "nav_home": "Home", "nav_search": "Search", "nav_analytics": "Analytics", "nav_premium": "Premium",
             "nav_profile": "Profile", "nav_achievements": "Achievements", "nav_notifications": "Notifications", "nav_more": "More",
             "settings_title": "Settings", "adv_settings_title": "Advanced Settings", "adv_settings_desc": "Manage complex configurations.",
+            "nav_vibe_journal": "Journal",
             
             "logout_confirm_title": "Log out of VibeLink?",
             "logout_confirm_desc": "You will need to log in again to access your account.",
@@ -279,15 +299,34 @@ const LanguageProvider = {
             "unblock_confirm": "Sigur vrei să deblochezi acest utilizator?",
 
             // --- REALIZĂRI (ACHIEVEMENTS) ---
-            "ach_page_title": "Realizări",
-            "ach_subtitle": "Urmărește progresul tău.",
-            "cat_social_title": "Social",
-            "cat_time_title": "Timp",
-            "cat_secret_title": "Secret",
-            "rank_1": "Începător",
-            "rank_2": "Ucenic",
-            "rank_3": "Expert",
-            "rank_4": "Legendă",
+            // --- REALIZĂRI (NOU) ---
+            "ach_chatterbox_title": "Vorbăreț",
+            "ach_chatterbox_desc": "Trimite {n} mesaje.",
+            "ach_vibe_title": "Vibe Master",
+            "ach_vibe_desc": "Atinge vibe maxim de {n} ori.",
+            "ach_expressive_title": "Expresiv",
+            "ach_expressive_desc": "Folosește emoji de {n} ori.",
+            "ach_streak_title": "Pe Val",
+            "ach_streak_desc": "Activ {n} zile la rând.",
+            "ach_journalist_title": "Jurnalistul",
+            "ach_journalist_desc": "Completează {n} quest-uri zilnice.",
+            "ach_time_traveler_title": "Călător în Timp",
+            "ach_time_traveler_desc": "Acumulează {n} minute.",
+            "ach_marathon_title": "Maratonistul",
+            "ach_marathon_desc": "Vorbește {n} min într-o singură sesiune.",
+            "ach_weekend_title": "Weekend Warrior",
+            "ach_weekend_desc": "Activ {n} weekenduri la rând.",
+            "ach_night_owl_title": "Pasăre de Noapte",
+            "ach_night_owl_desc": "Trimite {n} mesaje noaptea.",
+            "ach_early_bird_title": "Matinalul",
+            "ach_early_bird_desc": "Trimite {n} mesaje dimineața.",
+            "ach_lightning_title": "Fulgerul",
+            "ach_lightning_desc": "Răspunde sub 3s de {n} ori.",
+            
+            // --- TEXTE STATICE PAGINA REALIZĂRI ---
+            "btn_xp_levels": "Niveluri XP",
+            "ach_tooltip_text": "Pentru a începe calcularea nivelului tău, trebuie să inițiezi cel puțin o conversație validă.",
+            "modal_ranks_title": "Ierarhie Niveluri",
             
             // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Caută limbă...",
@@ -390,6 +429,7 @@ const LanguageProvider = {
             "nav_home": "Acasă", "nav_search": "Caută", "nav_analytics": "Analiză", "nav_premium": "Premium",
             "nav_profile": "Profil", "nav_achievements": "Realizări", "nav_notifications": "Notificări", "nav_more": "Mai multe",
             "settings_title": "Setări", "adv_settings_title": "Setări Avansate", "adv_settings_desc": "Gestionează configurațiile complexe.",
+            "nav_vibe_journal": "Jurnal",
             
             "logout_confirm_title": "Te deconectezi de la VibeLink?",
             "logout_confirm_desc": "Va trebui să te autentifici din nou pentru a accesa contul.",

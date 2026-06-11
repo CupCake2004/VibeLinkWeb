@@ -23,7 +23,7 @@ body {
 }
 
 .chat-grid-layout {
-    display: grid; grid-template-columns: 1fr 280px; gap: 25px; 
+    display: grid; grid-template-columns: 1fr; /* Resetat la o singură coloană curată */
     width: 100%; max-width: 1200px; height: 80vh; margin: 0 auto;
 }
 
@@ -78,24 +78,35 @@ body {
 }
 #send-btn:hover { transform: scale(1.1); }
 
-/* Elements Sidebar etc */
+/* Elements */
 .chat-timer-display { font-family: 'Roboto Mono', monospace; font-size: 16px; font-weight: 700; color: var(--nav-icon-active); background: rgba(128, 128, 128, 0.1); padding: 8px 12px; border-radius: 8px; margin-right: 10px; min-width: 55px; text-align: center; border: 1px solid rgba(128, 128, 128, 0.1); }
 .chat-timer-display.low-time { color: #ff4757; background: rgba(255, 71, 87, 0.1); }
 .header-encryption-badge { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: rgba(46, 204, 113, 0.15); color: #2ecc71; font-size: 16px; margin-right: 12px; cursor: help; transition: transform 0.2s; }
 .header-encryption-badge:hover { transform: scale(1.1); background: rgba(46, 204, 113, 0.25); }
-.chat-info-sidebar { display: flex; flex-direction: column; gap: 15px; justify-content: flex-start; height: auto; }
-.info-card.side-card { background: var(--card-bg); opacity: 0.98; backdrop-filter: blur(10px); color: var(--text-main); border-radius: 20px; border: 1px solid rgba(128,128,128,0.1); display: flex; flex-direction: column; box-shadow: 0 5px 25px rgba(0,0,0,0.1); }
-.vibe-card-compact { padding: 20px; flex: 0 0 auto; }
-.vibe-meter-container { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 5px; }
-.vibe-bar-track { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; }
-.vibe-bar-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #ff4757, #ffa502, #2ecc71); transition: width 0.5s ease; border-radius: 10px; }
-.vibe-labels { display: flex; justify-content: space-between; width: 100%; font-size: 10px; color: var(--text-main); opacity: 0.6; font-weight: 700; text-transform: uppercase; }
-.topic-card-compact { padding: 15px 20px; flex: 0 0 auto; }
-.topic-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.btn-refresh-topic { background: transparent; border: none; color: var(--nav-icon-active); cursor: pointer; font-size: 14px; transition: transform 0.5s ease; padding: 0; }
-.btn-refresh-topic:hover { transform: rotate(180deg); color: #fff; }
-.topic-text-compact { font-size: 14px; font-weight: 500; color: #fff; margin: 0; line-height: 1.4; text-align: left; }
-.match-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; background: transparent; backdrop-filter: blur(15px); padding-left: 0; animation: fadeIn 0.5s ease; }
+
+/* ========================================= */
+/* ♻️ REPARATIE MATCH OVERLAY & RADAR        */
+/* ========================================= */
+.match-overlay { 
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%; 
+    z-index: 9999; 
+    display: flex; 
+    flex-direction: column; 
+    justify-content: center; 
+    align-items: center; 
+    
+    /* GATA CU NEGRUL! Complet transparent, se vede perfect fundalul */
+    background: transparent; 
+    
+    padding: 0; 
+    margin: 0;
+    animation: fadeIn 0.3s ease; 
+}
+
 .radar-spinner { position: relative; width: 120px; height: 120px; display: flex; justify-content: center; align-items: center; margin-bottom: 30px; }
 .radar-icon { font-size: 40px; color: #fff; z-index: 2; background: var(--nav-icon-active); width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(0,0,0,0.4); }
 .radar-wave { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--nav-icon-active); opacity: 0.4; animation: radarPulse 2s infinite ease-out; }
@@ -104,32 +115,24 @@ body {
 @keyframes radarPulse { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(2.5); opacity: 0; } }
 @keyframes textPulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 
-
 /* ========================================= */
 /* 🔧 EMOJI PICKER - FIXED INSTAGRAM LAYOUT */
 /* ========================================= */
-
 #emoji-picker-container {
     position: absolute !important;
     bottom: 75px; 
     left: 20px;   
     z-index: 99999 !important;
-    
-    /* Lățime pentru 8 emoticoane */
     width: 360px;  
     height: 420px; 
-    
     background: #1e1e2e; 
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-    
-    /* Vizibil pt săgetuță */
     overflow: visible !important; 
     display: none;
 }
 
-/* Săgetuța */
 #emoji-picker-container::after {
     content: '';
     position: absolute;
@@ -141,9 +144,6 @@ body {
     border-top: 10px solid #1e1e2e;
 }
 
-/* --- REORDONARE ELEMENTE --- */
-/* Acum că scriptul a mutat bara de categorii, doar ne asigurăm că arată bine */
-
 .picmo__picker {
     display: flex !important;
     flex-direction: column !important;
@@ -152,42 +152,15 @@ body {
     background: transparent !important;
     border: none !important;
     border-radius: 12px !important;
-    
     --picmo-bg-color: #1e1e2e;
     --picmo-text-color: #fff;
     --picmo-secondary-text-color: #aaa;
     --picmo-border-color: rgba(255,255,255,0.1);
 }
 
-/* 1. BARA DE CĂUTARE -> SUS */
-.picmo__header, 
-.picmo__searchContainer {
-    background: transparent !important;
-    border-bottom: 1px solid var(--picmo-border-color) !important;
-    border-top: none !important;
-    padding: 10px !important;
-}
-
-/* 2. ZONA DE EMOTICOANE -> MIJLOC */
-.picmo__content,
-.picmo__emojiArea {
-    flex: 1 !important;
-    overflow-x: hidden !important;
-}
-
-/* 3. ICONIȚELE DE CATEGORII -> JOS */
-/* Acestea sunt acum fizic la fundul listei */
-.picmo__categoryNavigationBar {
-    background: rgba(0,0,0,0.2) !important; 
-    border-top: 1px solid var(--picmo-border-color) !important;
-    border-bottom: none !important;
-    /* IMPORTANT: Rotunjim colțurile de jos, nu de sus */
-    border-radius: 0 0 12px 12px !important; 
-    height: 45px !important;
-    width: 100% !important;
-}
-
-/* Ascundem scrollbar-urile */
+.picmo__header, .picmo__searchContainer { background: transparent !important; border-bottom: 1px solid var(--picmo-border-color) !important; border-top: none !important; padding: 10px !important; }
+.picmo__content, .picmo__emojiArea { flex: 1 !important; overflow-x: hidden !important; }
+.picmo__categoryNavigationBar { background: rgba(0,0,0,0.2) !important; border-top: 1px solid var(--picmo-border-color) !important; border-bottom: none !important; border-radius: 0 0 12px 12px !important; height: 45px !important; width: 100% !important; }
 .picmo__picker *::-webkit-scrollbar { width: 5px; }
 .picmo__picker *::-webkit-scrollbar-track { background: transparent; }
 .picmo__picker *::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }

@@ -1,4 +1,8 @@
-console.log("App Logic Loaded & Ready 🚀");
+import { auth } from '../login/firebase-config.js';
+import { signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+
+console.log("App Logic Loaded & Ready");
 
 window.settingsPaths = {
     'time_management': { 
@@ -24,7 +28,7 @@ window.switchTab = function(event, tabId) {
 
     const targetTab = document.getElementById(tabId);
     if (targetTab) {
-        targetTab.style.display = 'block';
+        targetTab.style.display = '';
         if (window.loadSettingsModule) window.loadSettingsModule(tabId);
     }
 };
@@ -62,12 +66,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const navButtons = document.querySelectorAll('.nav-action');
     const views = document.querySelectorAll('.view-section');
 
-    // Elementele pentru Logout care lipseau
     const logoutBtn = document.querySelector('.dropdown-item.logout'); 
     const logoutModal = document.getElementById('logout-modal');
     const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
+    const confirmLogoutBtn = document.getElementById('confirm-logout-btn'); 
 
-    // Meniu
     if (moreBtn && dropdown) {
         moreBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
         document.addEventListener('click', (e) => { 
@@ -75,7 +78,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Logica pentru Modal Deconectare
     if (logoutBtn && logoutModal) {
         logoutBtn.addEventListener('click', (e) => {
             e.stopPropagation(); 
@@ -98,10 +100,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Navigare
+    if (confirmLogoutBtn) {
+        confirmLogoutBtn.addEventListener('click', async () => {
+            const user = auth.currentUser;
+            if (user) {
+                try {
+                    const dbRT = getDatabase();
+                    await remove(ref(dbRT, `status/${user.uid}`));
+
+                    if (user.isAnonymous) {
+                        await deleteUser(user);
+                    } else {
+                        await signOut(auth);
+                    }
+                    window.location.href = '../login/index.html'; 
+                } catch (error) {
+                    console.error("Logout Error:", error);
+                    alert("Firebase Error: " + error.message);
+                }
+            } else {
+                window.location.href = '../login/index.html';
+            }
+        });
+    }
+
     navButtons.forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
+            
+            if (btn.classList.contains('active')) {
+                return;
+            }
+
             const page = btn.dataset.page;
             const type = btn.dataset.type;
             if (!page) return;
@@ -128,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const target = document.getElementById(`${pageId}-view`);
         if (target) {
-            target.style.display = 'block'; 
+            target.style.display = '';
             target.classList.remove('hidden');
             loadModule(pageId, target);
         }
@@ -162,7 +192,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function loadModule(name, container) {
         if (container.getAttribute('data-loaded') === name) {
-            reInitializeModule(name);
             return;
         }
 
@@ -203,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function reInitializeModule(name) {
-        console.log(`Re-initializing logic for: ${name}`);
+        console.log(`Initializing logic for: ${name}`);
         
         if (name === 'home' && typeof window.initHome === 'function') {
             window.initHome();
@@ -215,6 +244,14 @@ document.addEventListener('DOMContentLoaded', () => {
         
         if (name === 'analytics' && typeof window.initCharts === 'function') {
              window.initCharts();
+        }
+
+        if (name === 'vibe_journal' && typeof window.initVibeJournal === 'function') {
+             window.initVibeJournal();
+        }
+        
+        if (name === 'achievements' && typeof window.initAchievements === 'function') {
+             window.initAchievements();
         }
     }
 });

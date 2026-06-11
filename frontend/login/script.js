@@ -1,22 +1,10 @@
-// frontend/login/script.js
-
-// 1. IMPORTURI
 import { auth, db, googleProvider } from './firebase-config.js';
-import { 
-    signInWithPopup, 
-    signInWithEmailAndPassword, 
-    createUserWithEmailAndPassword, 
-    signInAnonymously, 
-    signOut
-} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-console.log("Login Script: HISTORY INIT & LOGIC 🚀");
-
 const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
-const DEFAULT_TIME_BANK = 30; // Minute primite la start
+const DEFAULT_TIME_BANK = 30;
 
-// --- Helper pentru IP ---
 async function getPublicIP() {
     try {
         const res = await fetch('https://api.ipify.org?format=json');
@@ -25,7 +13,6 @@ async function getPublicIP() {
     } catch (e) { return "Unknown"; }
 }
 
-// --- Helper pentru OS ---
 function getOS() {
     let os = "Unknown OS";
     if (navigator.userAgent.indexOf("Win") != -1) os = "Windows";
@@ -37,14 +24,12 @@ function getOS() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-
     const keysToRemove = [
         'appLang', 'appCurrency', 'appCountryCode', 'dailyLimit',
         'explicitContentSettings', 'notificationSettings', 'accountSecurityState' 
     ];
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
-    // ELEMENTE UI
     const socialLoginView = document.getElementById('social-login-view');
     const emailFormView = document.getElementById('email-form-view');
     const loader = document.getElementById('loader');
@@ -62,7 +47,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else alert(msg); 
     }
 
-    // --- DETECTARE LOCAȚIE ---
     async function detectLocationAndDefaults() {
         try {
             const response = await fetch('https://ipapi.co/json/');
@@ -86,11 +70,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `${adj}${noun}${Math.floor(Math.random() * 1000) + 1}`;
     }
 
-    // --- LOGICA PRINCIPALĂ DE CREARE/VERIFICARE PROFIL ---
     async function createOrUpdateUserProfile(user) {
-        console.log("Processing user init:", user.uid);
-        
-        // REFERINȚE
         const userRef = doc(db, "users", user.uid);
         const profileRef = doc(db, "users_profile", user.uid);
         const settingsRef = doc(db, "user_settings", user.uid);
@@ -103,7 +83,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const profileSnap = await getDoc(profileRef);
             const homeSnap = await getDoc(homeRef);
 
-            // 1. DETERMINĂM NUMELE
             let name = "Utilizator";
             let photoUrl = DEFAULT_ANDROID_AVATAR;
 
@@ -116,7 +95,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 name = user.email.split('@')[0];
             }
 
-            // 2. PROFIL DE BAZĂ
             if (!userSnap.exists() || !profileSnap.exists()) {
                 await setDoc(userRef, {
                     uid: user.uid,
@@ -135,7 +113,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     showSuggestions: true, 
                     lastUpdated: serverTimestamp()
                 }, { merge: true });
-
             } else {
                 if (user.isAnonymous) {
                     if (profileSnap.exists()) {
@@ -151,7 +128,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
-            // 3. SETĂRI GENERALE
             const settingsSnap = await getDoc(settingsRef);
             if (!settingsSnap.exists()) {
                 const defaults = await detectLocationAndDefaults();
@@ -170,7 +146,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 localStorage.setItem('appCurrency', defaults.currency);
             }
 
-            // 4. SECURITATE
             const securitySnap = await getDoc(securityRef);
             if (!securitySnap.exists()) {
                 const realIP = await getPublicIP();
@@ -182,32 +157,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
             
-            // 5. VIZIBILITATE
             const visibilitySnap = await getDoc(visibilityRef);
             if (!visibilitySnap.exists()) {
                 await setDoc(visibilityRef, { isPrivate: false, updatedAt: serverTimestamp() });
             }
 
-            // 6. HOME & GAMIFICATION (CORECTAT PENTRU STREAK 0)
-            
             let homeDataToSave = {};
 
             if (!homeSnap.exists()) {
-                // --> SCENARIU 1: USER NOU (SETĂM TOTUL PE 0/NULL)
-                console.log("🆕 Creating NEW Home Profile (Clean Slate)...");
                 homeDataToSave = {
                     email: user.email || null,
                     displayName: name, 
                     photoURL: photoUrl,
-                    
-                    // 🔥 FIX: PLEACĂ DE LA 0 !!
                     currentStreak: 0, 
-                    
-                    // 🔥 FIX: DATELE DE ACTIVITATE SUNT NULL
                     lastDailyQuest: null,
                     lastValidActivity: null,
-                    lastStreakUpdate: new Date(0), // 1970
-
+                    lastStreakUpdate: new Date(0),
                     lastLoginDate: new Date().toISOString(),
                     timeBank: DEFAULT_TIME_BANK, 
                     createdAt: serverTimestamp(),
@@ -216,9 +181,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 };
                 await setDoc(homeRef, homeDataToSave);
             } else {
-                // --> SCENARIU 2: USER VECHI (UPDATE DOAR LOGIN)
-                // Nu mai calculăm streak aici! Lăsăm Home.js să se ocupe.
-                
                 homeDataToSave = {
                     lastLoginDate: new Date().toISOString()
                 };
@@ -229,20 +191,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 await updateDoc(homeRef, homeDataToSave);
-                console.log("✅ Home Profile Updated (Login Date Only)");
             }
 
         } catch (error) {
-            console.error("❌ DB Init Error:", error);
+            console.error(error);
         }
     }
 
-    // --- HANDLERS LOGARE ---
     const handleLogin = async (method) => {
         showLoader(true);
         try {
-            await signOut(auth); 
-
             let result;
             if (method === 'anon') {
                 result = await signInAnonymously(auth);
@@ -256,7 +214,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.location.href = '../app/app.html';
             }
         } catch(e) { 
-            console.error("Login error:", e);
             showError(e.message); 
             showLoader(false); 
         }
@@ -271,8 +228,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const btn = document.getElementById('form-submit-btn');
             const isLogin = btn.innerText.includes('Log') || btn.innerText.includes('Autentificare');
             
-            await signOut(auth);
-
             let result;
             if (isLogin) {
                 result = await signInWithEmailAndPassword(auth, email, pass);
@@ -285,7 +240,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.location.href = '../app/app.html';
             }
         } catch(e) { 
-            console.error("Email auth error:", e);
             let msg = e.message;
             if (e.code === 'auth/email-already-in-use') msg = "Email already in use.";
             if (e.code === 'auth/weak-password') msg = "Password too weak.";
@@ -296,7 +250,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    // --- LISTENERS ---
     const anonBtn = document.getElementById('anonymous-signin-btn');
     if (anonBtn) anonBtn.addEventListener('click', () => handleLogin('anon'));
     

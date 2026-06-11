@@ -1,27 +1,20 @@
-/* frontend/sign_out/sign_out.script.js */
+import { auth, db } from '../login/firebase-config.js';
+import { signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-// Importăm din folderul login (urcăm un nivel cu ..)
-import { auth } from '../login/firebase-config.js';
-import { signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-
-console.log("🚀 Sign Out Script Loaded from /sign_out/ folder ✅");
+console.log("Sign Out Script Loaded from /sign_out/ folder");
 
 document.addEventListener('DOMContentLoaded', () => {
-    
-    // Selectăm elementele (Ele există în app.html, deci le putem găsi)
     const modal = document.getElementById('logout-modal');
     const cancelBtn = document.getElementById('cancel-logout-btn');
     const confirmBtn = document.getElementById('confirm-logout-btn');
 
-    // Verificare de siguranță
     if (!modal || !confirmBtn) {
-        console.error("❌ EROARE: Nu găsesc modalul de logout în HTML.");
+        console.error("Error: Logout modal not found in HTML.");
         return;
     }
 
-    console.log("✅ Butoane Logout găsite & conectate.");
-
-    // Funcție pentru închiderea modalului
     window.closeLogoutModal = function() {
         if (modal) {
             modal.classList.remove('show');
@@ -29,7 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Funcție globală pentru deschidere (apelată din app.script.js)
     window.openLogoutModal = function() {
         if (modal) {
             modal.style.display = 'flex';
@@ -37,46 +29,55 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Eveniment: Anulează
     if (cancelBtn) {
         cancelBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            console.log("Click Cancel");
             window.closeLogoutModal();
         });
     }
 
-    // Eveniment: Confirmă Deconectarea
     if (confirmBtn) {
         confirmBtn.addEventListener('click', async (e) => {
             e.preventDefault();
-            console.log("Click Confirm Logout");
-            
-            confirmBtn.innerText = "Se deconectează...";
+            confirmBtn.innerText = "Logging out...";
             
             try {
-                await signOut(auth);
-                console.log("✅ Deconectat cu succes.");
+                const currentUser = auth.currentUser;
                 
-                // Curățăm datele locale
+                if (currentUser) {
+                    try {
+                        const statusRef = doc(db, 'status', currentUser.uid);
+                        await updateDoc(statusRef, { state: 'offline' });
+                    } catch (dbError) {
+                        console.warn("Status update skipped due to permissions.", dbError);
+                    }
+
+                    const dbRT = getDatabase();
+                    await remove(ref(dbRT, `status/${currentUser.uid}`));
+
+                    if (currentUser.isAnonymous) {
+                        await deleteUser(currentUser);
+                    } else {
+                        await signOut(auth);
+                    }
+                } else {
+                    await signOut(auth);
+                }
+                
                 localStorage.clear();
-                
-                // Reset vizual
                 document.documentElement.style = "";
                 document.body.className = "";
                 
-                // Redirect la Login (ieșim din /app/ și intrăm în /login/)
                 window.location.href = '../login/index.html';
                 
             } catch (error) {
-                console.error("Eroare la deconectare:", error);
-                alert("Eroare: " + error.message);
-                confirmBtn.innerText = "Deconectare";
+                console.error("Logout error:", error);
+                alert("Firebase Error: " + error.message);
+                confirmBtn.innerText = "Log Out";
             }
         });
     }
 
-    // Închide la click pe fundal
     if (modal) {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) window.closeLogoutModal();

@@ -1,0 +1,188 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+
+.vj-main-wrapper {
+    position: relative; width: 100%; height: 100%; min-height: 100%;
+    background-color: transparent; color: var(--text-main);
+    overflow-y: auto; overflow-x: hidden; font-family: 'Roboto', sans-serif; box-sizing: border-box;
+    user-select: none; -webkit-user-select: none;
+}
+.vj-main-wrapper textarea, .vj-main-wrapper input {
+    user-select: text; -webkit-user-select: text;
+}
+
+/* ADVANCED DYNAMIC AURA */
+.vj-ambient-aura { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.vj-aura-blob { position: absolute; border-radius: 50%; transition: background 1.5s ease; }
+.vj-film-grain {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background-image: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.04"/%3E%3C/svg%3E');
+    pointer-events: none; z-index: 0;
+}
+
+/* INTERACTIVE CURSOR EFFECTS */
+.vj-cursor-trail {
+    position: fixed; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--nav-icon-active); pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    animation: trailFade 0.8s forwards cubic-bezier(0.25, 1, 0.5, 1);
+}
+@keyframes trailFade {
+    0% { opacity: 0.8; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+}
+.vj-cursor-ripple {
+    position: fixed; width: 100px; height: 100px; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--nav-icon-active) 40%, transparent) 0%, transparent 60%);
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%) scale(0);
+    animation: rippleAnim 0.8s forwards ease-out;
+}
+@keyframes rippleAnim {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+}
+
+/* STRUCTURA GRID - ECRAN INTRO */
+.vj-screen {
+    position: relative; z-index: 1; width: 100%; height: 100%; min-height: 85vh;
+    max-width: 1400px; margin: 0 auto; padding: 60px 80px; box-sizing: border-box;
+    opacity: 0; visibility: hidden; transition: opacity 0.6s ease, transform 0.6s ease;
+    transform: translateY(20px); display: flex; align-items: center; justify-content: center;
+}
+.vj-screen.active { opacity: 1; visibility: visible; transform: translateY(0); }
+.vj-screen.hidden { display: none; }
+.vj-content-container { display: grid; grid-template-columns: 1fr 320px; gap: 100px; width: 100%; align-items: center; }
+.vj-top-section { display: flex; flex-direction: column; gap: 25px; max-width: 750px; }
+.vj-top-label-row { display: flex; align-items: center; justify-content: space-between; max-width: 600px; }
+
+/* "A CINEMATIC MOOD JOURNAL" */
+.vj-top-label { display: flex; align-items: center; gap: 15px; font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; color: color-mix(in srgb, var(--text-main) 60%, transparent); font-weight: 500; }
+
+.vj-line { width: 40px; height: 1px; background-color: var(--nav-icon-active); }
+
+/* "Paint what you cannot say" */
+.vj-main-title { font-family: 'Playfair Display', serif; font-size: clamp(4rem, 7vw, 6.5rem); font-weight: 400; line-height: 1.05; margin: 0; letter-spacing: -0.02em; color: color-mix(in srgb, var(--text-main) 90%, transparent); }
+
+/* "you cannot" - rămâne mov */
+.vj-italic-highlight { font-style: italic; color: var(--nav-icon-active); }
+
+/* "Whisper how you feel..." */
+.vj-desc { font-size: 1.15rem; line-height: 1.8; color: color-mix(in srgb, var(--text-main) 75%, transparent); font-weight: 300; max-width: 600px; margin: 0; }
+
+.vj-mood-palette { display: flex; align-items: center; gap: 12px; margin-top: -10px; }
+
+/* "EMOTION SPECTRUM:" */
+.vj-palette-text { font-size: 0.65rem; letter-spacing: 0.2em; color: color-mix(in srgb, var(--text-main) 40%, transparent); margin-right: 5px; }
+
+.vj-color-dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); transition: transform 0.3s ease; }
+.vj-color-dot:hover { transform: scale(1.3); }
+.vj-tooltip-wrapper { position: relative; cursor: pointer; }
+.vj-tooltip { position: absolute; bottom: 150%; left: 50%; transform: translateX(-50%); background: var(--card-bg); color: var(--text-main); padding: 6px 10px; border-radius: 8px; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; opacity: 0; visibility: hidden; transition: all 0.3s ease; border: 1px solid color-mix(in srgb, var(--text-main) 15%, transparent); backdrop-filter: blur(10px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); pointer-events: none; z-index: 10; }
+.vj-tooltip-wrapper:hover .vj-tooltip { opacity: 1; visibility: visible; bottom: 130%; }
+.vj-action-row { display: flex; align-items: center; gap: 20px; margin-top: 10px; flex-wrap: wrap; }
+
+/* BUTON BEGIN SESSION / WITNESS ART / FINISH SESSION */
+.vj-begin-btn { 
+    background-color: var(--nav-icon-active); 
+    color: var(--text-main);
+    border: none; 
+    padding: 16px 45px; 
+    border-radius: 50px; 
+    font-size: 0.85rem; 
+    font-weight: 700; 
+    letter-spacing: 0.15em; 
+    cursor: pointer; 
+    transition: all 0.3s ease; 
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--nav-icon-active) 25%, transparent); 
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: center; 
+}
+.vj-begin-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px color-mix(in srgb, var(--nav-icon-active) 45%, transparent); filter: brightness(1.1); }
+
+/* BUTON ARCHIVE */
+.vj-archive-btn { background-color: transparent; color: color-mix(in srgb, var(--text-main) 80%, transparent); border: 1px solid color-mix(in srgb, var(--text-main) 20%, transparent); padding: 15px 30px; border-radius: 50px; font-size: 0.80rem; font-weight: 700; letter-spacing: 0.1em; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.3s ease; }
+.vj-archive-btn:hover { background-color: color-mix(in srgb, var(--text-main) 5%, transparent); border-color: var(--nav-icon-active); color: var(--nav-icon-active); }
+
+/* CARD Today's Prompt */
+.vj-glass-card { background: color-mix(in srgb, var(--card-bg) 60%, transparent); border: 1px solid color-mix(in srgb, var(--text-main) 8%, transparent); border-radius: 12px; padding: 15px 20px; display: flex; align-items: center; gap: 15px; backdrop-filter: blur(15px); box-shadow: 0 10px 30px color-mix(in srgb, var(--text-main) 3%, transparent); max-width: 500px; margin-top: 5px; transition: transform 0.3s ease, border-color 0.3s ease; }
+.vj-glass-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--nav-icon-active) 50%, transparent); }
+.vj-glass-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: linear-gradient(135deg, color-mix(in srgb, var(--nav-icon-active) 30%, transparent), color-mix(in srgb, var(--nav-icon-active) 5%, transparent)); border: 1px solid color-mix(in srgb, var(--nav-icon-active) 20%, transparent); border-radius: 10px; color: var(--nav-icon-active); font-size: 1.1rem; flex-shrink: 0; box-shadow: inset 0 0 10px rgba(255,255,255,0.05); }
+
+/* "Today's Prompt" */
+.vj-glass-content h4 { margin: 0 0 3px 0; font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: color-mix(in srgb, var(--text-main) 60%, transparent); }
+
+/* Prompt-ul zilnic */
+.vj-glass-content p { margin: 0; font-family: 'Playfair Display', serif; font-style: italic; font-size: 0.9rem; color: color-mix(in srgb, var(--text-main) 85%, transparent); line-height: 1.3; }
+
+/* STEPS - Whisper, Witness, Hold */
+.vj-steps-container { display: flex; flex-direction: column; gap: 60px; border-left: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent); padding-left: 50px; }
+.vj-step { display: flex; flex-direction: column; gap: 12px; }
+
+/* "01", "02", "03" - rămân mov */
+.vj-step-num { font-size: 0.9rem; color: var(--nav-icon-active); font-weight: 700; letter-spacing: 0.15em; }
+
+/* "Whisper", "Witness", "Hold" */
+.vj-step-title { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-style: italic; margin: 0; color: color-mix(in srgb, var(--text-main) 90%, transparent); }
+
+/* "DESCRIBE YOUR MOOD, FREELY" etc */
+.vj-step-desc { font-size: 0.75rem; line-height: 1.6; letter-spacing: 0.25em; color: color-mix(in srgb, var(--text-main) 50%, transparent); margin: 0; text-transform: uppercase; }
+
+/* ART LAYOUTS & HOLD SCREEN */
+.vj-art-wrapper { position: relative; display: flex; justify-content: center; align-items: center; margin-top: 40px; width: 100%; max-width: 600px; height: 500px; transition: all 0.5s ease; }
+.vj-canvas-back, .vj-canvas-front { position: absolute; object-fit: cover; transition: all 0.5s ease; }
+.vj-layout-split .vj-canvas-back { width: 320px; height: 420px; transform: rotate(5deg) translate(30px, -20px); z-index: 1; box-shadow: 0 10px 30px rgba(0,0,0,0.6); filter: brightness(0.85); }
+.vj-layout-split .vj-canvas-front { width: 340px; height: 440px; transform: rotate(-3deg) translate(-20px, 20px); z-index: 2; box-shadow: -10px 15px 40px rgba(0,0,0,0.8); border: 1px solid rgba(255, 255, 255, 0.1); }
+.vj-layout-polaroid .vj-canvas-back { display: none; }
+.vj-layout-polaroid .vj-canvas-front { width: 380px; height: 450px; border: 15px solid #fff; border-bottom: 60px solid #fff; transform: rotate(-2deg); z-index: 2; box-shadow: 0 20px 50px rgba(0,0,0,0.8); border-radius: 4px; }
+.vj-layout-landscape { max-width: 800px; height: 400px; }
+.vj-layout-landscape .vj-canvas-back { display: none; }
+.vj-layout-landscape .vj-canvas-front { width: 100%; height: 100%; transform: none; z-index: 2; box-shadow: 0 15px 45px rgba(0,0,0,0.7); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+.vj-palette-badge { position: absolute; top: -10px; right: 20px; background: rgba(15, 15, 18, 0.95); padding: 15px 25px; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; box-shadow: 0 10px 20px rgba(0,0,0,0.5); backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.05); }
+.vj-badge-title { font-size: 0.65rem; letter-spacing: 0.25em; color: #c9b175; text-transform: uppercase; font-weight: 700; margin-bottom: 5px; }
+
+/* Numele paletei în badge */
+.vj-badge-name { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.4rem; color: color-mix(in srgb, var(--text-main) 90%, transparent); }
+
+/* SLIDE-OUT ARCHIVE SIDEBAR */
+.vj-archive-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.4s ease; }
+.vj-archive-overlay.active { opacity: 1; visibility: visible; }
+.vj-archive-sidebar { position: absolute; top: 0; right: -450px; width: 100%; max-width: 400px; height: 100%; background: var(--card-bg); border-left: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent); box-shadow: -10px 0 40px rgba(0,0,0,0.5); backdrop-filter: blur(30px); z-index: 1001; transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; }
+.vj-archive-sidebar.active { right: 0; }
+.vj-archive-header { display: flex; justify-content: space-between; align-items: center; padding: 30px; border-bottom: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent); }
+
+/* "PAST WHISPERS" */
+.vj-archive-header h3 { margin: 0; font-family: 'Playfair Display', serif; font-size: 1.5rem; color: color-mix(in srgb, var(--text-main) 90%, transparent); font-style: italic; }
+
+.vj-archive-header i { font-size: 1.5rem; cursor: pointer; color: var(--text-main); transition: color 0.3s ease; }
+.vj-archive-header i:hover { color: var(--nav-icon-active); transform: translateX(3px); }
+.vj-archive-grid { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 30px; }
+.vj-history-item { border-radius: 12px; overflow: hidden; position: relative; cursor: pointer; border: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent); height: 200px; flex-shrink: 0; }
+.vj-history-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.vj-history-item:hover img { transform: scale(1.1); }
+.vj-history-overlay { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(transparent, rgba(0,0,0,0.9)); padding: 20px; display: flex; flex-direction: column; pointer-events: none; }
+.vj-history-date { font-size: 0.65rem; color: var(--nav-icon-active); letter-spacing: 0.1em; font-weight: 700; margin-bottom: 5px; }
+
+/* Titluri în istoric */
+.vj-history-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: color-mix(in srgb, var(--text-main) 90%, transparent); font-style: italic; margin: 0; }
+
+/* SCROLLBAR */
+.vj-main-wrapper * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
+.vj-main-wrapper::-webkit-scrollbar { width: 6px; background: transparent; }
+.vj-main-wrapper::-webkit-scrollbar-track { background: transparent; border: none; }
+.vj-main-wrapper::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.3); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+.vj-main-wrapper::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.6); }
+.vj-main-wrapper::-webkit-scrollbar-button { display: none; }
+
+@media (max-width: 1100px) {
+    .vj-content-container { grid-template-columns: 1fr; gap: 60px; }
+    .vj-top-label-row { flex-direction: column; align-items: flex-start; gap: 15px; }
+    .vj-steps-container { border-left: none; border-top: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent); padding-left: 0; padding-top: 50px; flex-direction: row; flex-wrap: wrap; gap: 40px; }
+    .vj-step { flex: 1; min-width: 200px; }
+}
+@media (max-width: 768px) {
+    .vj-screen { padding: 40px 30px; }
+    .vj-main-title { font-size: 3.5rem; }
+    .vj-steps-container { flex-direction: column; }
+    .vj-glass-card { flex-direction: column; text-align: center; gap: 15px; padding: 20px; }
+}

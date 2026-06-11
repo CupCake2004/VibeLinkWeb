@@ -228,7 +228,39 @@ function openSettingsModal(type) {
         // Meniu Proprietar
         options = [
             { text: 'Apps and websites', action: () => alert('Apps clicked') },
-            { text: 'QR code', action: () => { overlay.style.display = 'none'; window.location.href = '/frontend/qr/qr.html'; } },
+            { text: 'QR code', action: () => { 
+            overlay.style.display = 'none';
+            const profileContainer = document.getElementById('profil-view');
+            if (!profileContainer) return;
+
+            fetch('/frontend/qr/qr.html')
+    .then(res => res.text())
+    .then(html => {
+        // We keep your working logic: replacing the container's content
+        profileContainer.innerHTML = html;
+
+        if (!document.querySelector('link[href="/frontend/qr/qr.style.css"]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = '/frontend/qr/qr.style.css';
+            document.head.appendChild(link);
+        }
+
+        if (!document.querySelector('script[src="/frontend/qr/qr.script.js"]')) {
+            const script = document.createElement('script');
+            script.src = '/frontend/qr/qr.script.js';
+            script.type = 'module';
+            // BUG FIX: Changed from initQR() to initQRView()
+            script.onload = () => { 
+                if (typeof window.initQRView === 'function') window.initQRView(); 
+            };
+            document.body.appendChild(script);
+        } else {
+            // BUG FIX: Changed from initQR() to initQRView()
+            if (typeof window.initQRView === 'function') window.initQRView();
+        }
+    });
+        }},
             { text: 'Notifications', action: () => alert('Notif clicked') },
             { text: 'Settings and privacy', action: () => { 
                 overlay.style.display = 'none';

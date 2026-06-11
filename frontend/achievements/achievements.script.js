@@ -211,6 +211,8 @@ const updateHeaderStats = (xp, lang) => {
     }
 };
 
+window.initAchievements = init;
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
 } else {

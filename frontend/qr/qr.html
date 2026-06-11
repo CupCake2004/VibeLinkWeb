@@ -1,0 +1,47 @@
+<div class="qr-main-container">
+    <div class="bg-gradient"></div>
+
+    <div class="qr-top-bar">
+        <button class="qr-back-btn" id="qr-back-btn">
+            <i class="fa-solid fa-arrow-left"></i> Back
+        </button>
+        
+        <div class="qr-tooltip-wrapper">
+            <div class="qr-info-icon">
+                <i class="fa-solid fa-circle-info"></i>
+            </div>
+            <div class="qr-tooltip-text">
+                Choose a color that matches your vibe! This QR helps others find your profile instantly.
+            </div>
+        </div>
+    </div>
+
+    <div class="qr-wrapper">
+        <div class="qr-card" id="qr-card">
+            <div class="qr-code-container" id="qr-code-box"></div>
+            <p class="qr-username" id="qr-username">LOADING...</p>
+        </div>
+
+        <div class="qr-info">
+            <h1 class="qr-title">QR code helps<br/>people find you<br/>quickly</h1>
+            <p class="qr-desc">
+                Anyone can scan your QR code with their smartphone camera to find your VibeLink profile.
+                Download it and share anywhere.
+            </p>
+
+            <div class="color-picker" id="color-picker">
+                <button class="color-dot active" id="default-color-dot" data-color="default" aria-label="Default"></button>
+                <button class="color-dot" data-color="#E1306C" style="background:#E1306C;" aria-label="Pink"></button>
+                <button class="color-dot" data-color="#7C3AED" style="background:#7C3AED;" aria-label="Purple"></button>
+                <button class="color-dot" data-color="#0EA5E9" style="background:#0EA5E9;" aria-label="Blue"></button>
+                <button class="color-dot" data-color="#10B981" style="background:#10B981;" aria-label="Green"></button>
+                <button class="color-dot" data-color="#F59E0B" style="background:#F59E0B;" aria-label="Amber"></button>
+                <button class="color-dot" data-color="#EF4444" style="background:#EF4444;" aria-label="Red"></button>
+            </div>
+
+            <button class="download-btn" id="download-btn">
+                <i class="fa-solid fa-download"></i> Download QR Code
+            </button>
+        </div>
+    </div>
+</div>

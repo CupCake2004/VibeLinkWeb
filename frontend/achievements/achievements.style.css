@@ -9,17 +9,29 @@
     position: relative;
 }
 
-.achievements-container::-webkit-scrollbar { width: 8px; }
+.achievements-container::-webkit-scrollbar { 
+    width: 6px; 
+    background: transparent; 
+}
+
 .achievements-container::-webkit-scrollbar-track { 
-    background: color-mix(in srgb, var(--text-main) 5%, transparent); 
-    border-radius: 4px; 
+    background: transparent; 
+    border: none; 
 }
+
 .achievements-container::-webkit-scrollbar-thumb { 
-    background-color: color-mix(in srgb, var(--text-main) 20%, transparent); 
-    border-radius: 4px; 
+    background-color: rgba(255, 255, 255, 0.3); 
+    border-radius: 10px; 
+    border: 2px solid transparent; 
+    background-clip: content-box; 
 }
-.achievements-container::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in srgb, var(--text-main) 40%, transparent); 
+
+.achievements-container::-webkit-scrollbar-thumb:hover { 
+    background-color: rgba(255, 255, 255, 0.6); 
+}
+
+.achievements-container::-webkit-scrollbar-button { 
+    display: none; 
 }
 
 .achievements-container .hero-dashboard {
@@ -285,7 +297,7 @@
 .achievements-container .ach-card.completed:hover .ach-icon-box { background: color-mix(in srgb, #00e676 10%, transparent); }
 .achievements-container .ach-card.completed .ach-icon-box i { color: #00e676 !important; text-shadow: 0 0 10px color-mix(in srgb, #00e676 40%, transparent); }
 
-/* --- MODAL --- */
+/* MODAL */
 .achievements-container .ach-modal-overlay {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     background: color-mix(in srgb, var(--text-main) 15%, transparent);

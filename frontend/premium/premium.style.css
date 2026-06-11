@@ -1,157 +1,246 @@
-/* premium/premium.style.css */
-
-/* Stiluri generale preluate din variabilele globale */
-body { 
-    font-family: 'Roboto', sans-serif; 
-    padding: 0; 
-    margin: 0;
-    background-color: var(--content-bg, #f0f2f5); 
-    color: var(--text-color, #000); 
-    min-height: 100vh; 
-    box-sizing: border-box;
-} 
-
-.premium-page-container {
-    max-width: 900px; 
-    margin: 0 auto; 
-    padding: 20px; 
-}
-
-.premium-header {
-    text-align: center;
+.premium-wrapper {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
     padding: 30px 20px;
-    margin-bottom: 30px;
-    background: linear-gradient(135deg, var(--bg-gradient-start, #B06AB3), var(--bg-gradient-end, #4568DC));
-    color: var(--gradient-text-color, #FFF);
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    box-sizing: border-box;
+    font-family: 'Roboto', sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-.premium-icon {
+.premium-wrapper input, .premium-wrapper textarea {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.premium-hero {
+    text-align: center;
+    margin-bottom: 50px;
+}
+
+.premium-icon-diamond {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: var(--nav-icon-active);
+    margin-bottom: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease, filter 0.3s ease;
+}
+
+.premium-icon-diamond:hover {
+    transform: scale(1.1) rotate(5deg);
+    filter: brightness(1.15);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+}
+
+.premium-icon-diamond i {
     font-size: 40px;
-    margin-bottom: 15px;
+    color: #ffffff !important;
 }
 
-.premium-header h1 { 
-    margin-top: 0;
-    margin-bottom: 10px;
-    font-size: 28px;
-    font-weight: 700;
-} 
+.premium-hero .content-title {
+    margin: 0 0 10px 0;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--text-main);
+}
 
-.premium-header p {
-    font-size: 16px;
-    opacity: 0.9;
+.premium-hero .subtitle {
+    font-size: 18px;
+    color: var(--text-main);
+    opacity: 0.7;
     margin: 0;
 }
 
 .premium-options {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); /* Grid responsiv */
-    gap: 30px;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 40px;
+    align-items: stretch;
 }
 
 .plan-card {
-    background-color: var(--sidebar-bg, #FFF);
-    border: 1px solid #ddd;
-    border-radius: 12px;
-    padding: 30px;
-    box-shadow: 0 2px 8px var(--shadow-color, rgba(0,0,0,0.1));
-    text-align: center;
-    position: relative; /* Pentru badge */
-    overflow: hidden; /* Pentru badge */
+    background: var(--card-bg);
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 40px 30px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    cursor: pointer;
 }
 
-.plan-card.popular {
-    border: 2px solid var(--nav-icon-active, #B06AB3); /* Bordură accentuată */
+.plan-card:hover, .plan-card.selected {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    border-color: var(--nav-icon-active);
 }
 
-.popular-badge {
+.save-badge {
     position: absolute;
-    top: 0;
-    right: 0;
-    background-color: var(--nav-icon-active, #B06AB3);
-    color: white;
-    padding: 5px 15px;
-    font-size: 12px;
-    font-weight: bold;
-    border-bottom-left-radius: 12px;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--nav-icon-active);
+    color: #ffffff !important;
+    padding: 8px 24px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    transition: transform 0.3s ease, filter 0.3s ease;
 }
 
-.plan-card h2 {
-    margin-top: 0;
-    margin-bottom: 15px;
-    font-size: 22px;
-    color: var(--text-color, #000);
+.plan-card:hover .save-badge, .plan-card.selected .save-badge {
+    transform: translateX(-50%) scale(1.05);
+    filter: brightness(1.15);
 }
 
-.price {
-    font-size: 32px;
-    font-weight: bold;
-    color: var(--nav-icon-active, #B06AB3);
-    margin-bottom: 5px;
+.card-header {
+    text-align: center;
+    margin-bottom: 25px;
 }
+
+.card-header h3 {
+    margin: 0 0 8px 0;
+    font-size: 28px;
+    color: var(--text-main);
+    transition: color 0.3s ease;
+}
+
+.plan-desc {
+    color: var(--text-main);
+    opacity: 0.6;
+    margin: 0;
+    font-size: 15px;
+}
+
+.price-container {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 25px;
+    border-bottom: 1px solid rgba(150, 150, 150, 0.2);
+    transition: border-color 0.3s ease;
+}
+
+.plan-card:hover .price-container, .plan-card.selected .price-container {
+    border-color: rgba(150, 150, 150, 0.4);
+}
+
+.currency {
+    font-size: 20px;
+    font-weight: 600;
+    vertical-align: top;
+    color: var(--text-main);
+}
+
+.price-value {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text-main);
+}
+
 .period {
-    font-size: 14px;
-    color: var(--text-color-light, #65676B);
-    font-weight: normal;
-}
-.savings {
-    font-size: 14px;
-    color: #4CAF50; /* Verde */
-    font-weight: 500;
-    margin-top: -10px;
-    margin-bottom: 20px;
+    opacity: 0.6;
+    font-size: 16px;
+    color: var(--text-main);
 }
 
 .features-list {
     list-style: none;
     padding: 0;
-    margin: 30px 0;
-    text-align: left;
-    color: var(--text-color-light, #65676B);
+    margin: 0 0 40px 0;
+    flex-grow: 1;
 }
 
 .features-list li {
-    margin-bottom: 10px;
+    margin-bottom: 18px;
     display: flex;
     align-items: center;
+    font-size: 16px;
+    color: var(--text-main);
+    transition: transform 0.2s ease;
 }
-.features-list i {
-    color: #4CAF50; /* Verde pentru checkmark */
-    margin-right: 10px;
+
+.plan-card:hover .features-list li, .plan-card.selected .features-list li {
+    transform: translateX(5px);
+}
+
+.features-list i.check-plus {
+    color: var(--nav-icon-active) !important;
+    margin-right: 15px;
+    font-size: 20px;
+}
+
+.features-list i.check-pro {
+    color: var(--nav-icon-active) !important;
+    margin-right: 15px;
+    font-size: 20px;
 }
 
 .subscribe-btn {
-    width: 100%;
-    padding: 15px;
-    border: none;
-    border-radius: 8px;
-    background-color: var(--button-icon-bg, #e4e6eb);
-    color: var(--text-color, #000);
+    width: max-content;
+    min-width: 200px;
+    margin: 0 auto;
+    padding: 12px 30px;
+    border-radius: 12px;
     font-size: 16px;
-    font-weight: bold;
+    font-weight: 700;
     cursor: pointer;
-    transition: background-color 0.2s;
-}
-.subscribe-btn:hover {
-    filter: brightness(0.95);
-}
-
-.popular-btn {
-    background-color: var(--nav-icon-active, #B06AB3);
-    color: white;
-}
-.popular-btn:hover {
-    filter: brightness(1.1);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
 }
 
-.back-link { 
-    display: block; /* Ocupă toată lățimea */
-    text-align: center; /* Centrează textul */
-    margin-top: 40px;
-    color: var(--nav-icon-active, #B06AB3); 
-    text-decoration: none;
-    font-weight: bold;
-} 
-.back-link:hover { text-decoration: underline; }
+.btn-plus {
+    background: var(--nav-icon-active);
+    border: none;
+    color: #ffffff !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    opacity: 0.85;
+}
+
+.btn-plus:hover {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    filter: brightness(1.15);
+}
+
+.btn-pro {
+    background: var(--nav-icon-active);
+    border: none;
+    color: #ffffff !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.btn-pro:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    filter: brightness(1.15);
+}
+
+.loader-spinner {
+    border: 3px solid rgba(150,150,150,0.3);
+    border-top: 3px solid var(--text-main);
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

@@ -1,0 +1,71 @@
+<div class="vj-main-wrapper" id="vj-wrapper">
+    <div class="vj-ambient-aura" id="vj-aura-container"></div>
+    <div class="vj-film-grain"></div>
+
+    <div class="vj-screen active" id="vj-intro-screen">
+        <div class="vj-content-container">
+            <div class="vj-top-section">
+                <div class="vj-top-label-row">
+                    <div class="vj-top-label">
+                        <span class="vj-line"></span> A CINEMATIC MOOD JOURNAL
+                    </div>
+                </div>
+                <h1 class="vj-main-title">Paint what<br/><span class="vj-italic-highlight">you cannot</span><br/>say.</h1>
+                <p class="vj-desc">Whisper how you feel. A piece of art is painted from your words, and a quiet reflection is written back to you. Collect them — your inner weather, charted over time.</p>
+                
+                <div class="vj-mood-palette">
+                    <span class="vj-palette-text">EMOTION SPECTRUM:</span>
+                    <div class="vj-color-dot vj-tooltip-wrapper" style="background: #4568DC;"><span class="vj-tooltip">Calm</span></div>
+                    <div class="vj-color-dot vj-tooltip-wrapper" style="background: #B06AB3;"><span class="vj-tooltip">Dreamy</span></div>
+                    <div class="vj-color-dot vj-tooltip-wrapper" style="background: #c9b175;"><span class="vj-tooltip">Nostalgic</span></div>
+                    <div class="vj-color-dot vj-tooltip-wrapper" style="background: #e0457b;"><span class="vj-tooltip">Passionate</span></div>
+                    <div class="vj-color-dot vj-tooltip-wrapper" style="background: #10b981;"><span class="vj-tooltip">Balanced</span></div>
+                </div>
+                
+                <div class="vj-action-row">
+                    <button class="vj-begin-btn" id="vj-start-btn">BEGIN SESSION</button>
+                    <button class="vj-archive-btn" id="vj-open-archive"><i class="fa-solid fa-box-archive"></i> ARCHIVE</button>
+                </div>
+
+                <div class="vj-glass-card">
+                    <div class="vj-glass-icon"><i class="fa-solid fa-feather-pointed"></i></div>
+                    <div class="vj-glass-content">
+                        <h4>Today's Prompt</h4>
+                        <p id="vj-daily-prompt">"Loading prompt..."</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="vj-steps-container">
+                <div class="vj-step">
+                    <span class="vj-step-num">01</span>
+                    <h3 class="vj-step-title">Whisper</h3>
+                    <p class="vj-step-desc">DESCRIBE YOUR<br/>MOOD, FREELY</p>
+                </div>
+                <div class="vj-step">
+                    <span class="vj-step-num">02</span>
+                    <h3 class="vj-step-title">Witness</h3>
+                    <p class="vj-step-desc">YOUR FEELING<br/>BECOMES ART</p>
+                </div>
+                <div class="vj-step">
+                    <span class="vj-step-num">03</span>
+                    <h3 class="vj-step-title">Hold</h3>
+                    <p class="vj-step-desc">A REFLECTION,<br/>WRITTEN FOR YOU</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="vj-screen hidden" id="vj-whisper-screen"></div>
+    <div class="vj-screen hidden" id="vj-witness-screen"></div>
+    <div class="vj-screen hidden" id="vj-hold-screen"></div>
+
+    <div class="vj-archive-overlay" id="vj-archive-overlay"></div>
+    <div class="vj-archive-sidebar" id="vj-archive-sidebar">
+        <div class="vj-archive-header">
+            <h3>PAST WHISPERS</h3>
+            <i class="fa-solid fa-arrow-right" id="vj-close-archive"></i>
+        </div>
+        <div class="vj-archive-grid" id="vj-archive-grid"></div>
+    </div>
+</div>
