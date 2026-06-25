@@ -1,9 +1,12 @@
 import { auth, db, googleProvider } from './firebase-config.js';
-import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, sendEmailVerification, signOut, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
 const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
 const DEFAULT_TIME_BANK = 30;
+
+let verificationPollInterval = null;
+let isRegistering = false; 
 
 async function getPublicIP() {
     try {
@@ -32,20 +35,72 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const socialLoginView = document.getElementById('social-login-view');
     const emailFormView = document.getElementById('email-form-view');
+    const registerFormView = document.getElementById('register-form-view');
+    const forgotPasswordView = document.getElementById('forgot-password-view');
+    const verifyEmailView = document.getElementById('verify-email-view');
+    
     const loader = document.getElementById('loader');
-    const errorMessage = document.getElementById('error-message');
 
     function showLoader(show) { 
         if(loader) show ? loader.classList.remove('hidden') : loader.classList.add('hidden');
     }
     
-    function showError(msg) { 
-        if(errorMessage) { 
-            errorMessage.innerText = msg; 
-            errorMessage.style.display = 'block'; 
-            setTimeout(() => { errorMessage.style.display = 'none'; }, 5000);
-        } else alert(msg); 
+    function showToast(message, type = 'error') {
+        const container = document.getElementById('toast-container');
+        if (!container) {
+            alert(message);
+            return;
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `custom-toast ${type}`;
+
+        let iconClass = 'fa-circle-exclamation';
+        let color = '#ff3b30'; 
+
+        if (type === 'success') {
+            iconClass = 'fa-circle-check';
+            color = '#34c759'; 
+        } else if (type === 'info') {
+            iconClass = 'fa-circle-info';
+            color = '#007aff'; 
+        }
+
+        toast.innerHTML = `
+            <div class="toast-icon-wrap" style="background: ${color}20;">
+                <i class="fa-solid ${iconClass}" style="color: ${color}; filter: drop-shadow(0 0 5px ${color});"></i>
+            </div>
+            <div class="toast-text-wrap">
+                <span class="toast-title">${message}</span>
+            </div>
+        `;
+
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 10);
+        });
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            toast.addEventListener('transitionend', () => {
+                toast.remove();
+            });
+        }, 4000);
     }
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user && !isRegistering) {
+            if (!user.isAnonymous && !user.emailVerified) {
+                console.warn("Ghost session detected (unverified user). Signing out automatically.");
+                await signOut(auth);
+            } else {
+                window.location.href = '../app/app.html';
+            }
+        }
+    });
 
     async function detectLocationAndDefaults() {
         try {
@@ -83,7 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const profileSnap = await getDoc(profileRef);
             const homeSnap = await getDoc(homeRef);
 
-            let name = "Utilizator";
+            let name = "User";
             let photoUrl = DEFAULT_ANDROID_AVATAR;
 
             if (user.isAnonymous) {
@@ -214,7 +269,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.location.href = '../app/app.html';
             }
         } catch(e) { 
-            showError(e.message); 
+            showToast(e.message, 'error'); 
             showLoader(false); 
         }
     };
@@ -225,28 +280,124 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pass = document.getElementById('password').value;
         showLoader(true);
         try {
-            const btn = document.getElementById('form-submit-btn');
-            const isLogin = btn.innerText.includes('Log') || btn.innerText.includes('Autentificare');
-            
-            let result;
-            if (isLogin) {
-                result = await signInWithEmailAndPassword(auth, email, pass);
-            } else {
-                result = await createUserWithEmailAndPassword(auth, email, pass);
-            }
-            
+            let result = await signInWithEmailAndPassword(auth, email, pass);
             if (result && result.user) {
+                if (!result.user.emailVerified) {
+                    await signOut(auth);
+                    showToast("Please verify your email address. Check your inbox or spam folder.", 'error');
+                    showLoader(false);
+                    return;
+                }
+                
                 await createOrUpdateUserProfile(result.user);
                 window.location.href = '../app/app.html';
             }
         } catch(e) { 
             let msg = e.message;
-            if (e.code === 'auth/email-already-in-use') msg = "Email already in use.";
-            if (e.code === 'auth/weak-password') msg = "Password too weak.";
-            if (e.code === 'auth/invalid-email') msg = "Invalid email.";
-            if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') msg = "Invalid email or password.";
-            showError(msg); 
+            if (e.code === 'auth/invalid-email') msg = "Invalid email format.";
+            if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') msg = "Invalid email or password.";
+            showToast(msg, 'error'); 
             showLoader(false); 
+        }
+    };
+
+    const handleRegisterAuth = async (e) => {
+        e.preventDefault();
+        
+        const honeypot = document.getElementById('reg-honeypot');
+        if (honeypot && honeypot.value !== '') {
+            return; 
+        }
+
+        const email = document.getElementById('reg-email').value;
+        const pass = document.getElementById('reg-password').value;
+        
+        const passInput = document.getElementById('reg-password');
+        if (passInput) {
+            passInput.dispatchEvent(new Event('input'));
+        }
+
+        const lengthRegex = /.{6,}/;
+        const upperRegex = /[A-Z]/;
+        const lowerRegex = /[a-z]/;
+        const numberSymbolRegex = /[0-9\W_]/;
+        
+        if (!lengthRegex.test(pass) || !upperRegex.test(pass) || !lowerRegex.test(pass) || !numberSymbolRegex.test(pass)) {
+            showToast("Please check the password requirements marked in red.", 'error');
+            return;
+        }
+
+        showLoader(true);
+        isRegistering = true; 
+        
+        try {
+            let result = await createUserWithEmailAndPassword(auth, email, pass);
+            if (result && result.user) {
+                await createOrUpdateUserProfile(result.user);
+                await sendEmailVerification(result.user);
+                
+                registerFormView.classList.add('hidden');
+                verifyEmailView.classList.remove('hidden');
+                
+                document.getElementById('email-form').reset();
+                document.getElementById('register-form').reset();
+                
+                showLoader(false);
+
+                verificationPollInterval = setInterval(async () => {
+                    if (auth.currentUser) {
+                        await auth.currentUser.reload();
+                        if (auth.currentUser.emailVerified) {
+                            clearInterval(verificationPollInterval);
+                            isRegistering = false; 
+                            await signOut(auth);
+                            
+                            verifyEmailView.classList.add('hidden');
+                            emailFormView.classList.remove('hidden');
+                            showToast("Email verified successfully! You can now log in.", 'success');
+                        }
+                    }
+                }, 3000);
+            }
+        } catch(e) { 
+            isRegistering = false; 
+            let msg = e.message;
+            if (e.code === 'auth/email-already-in-use') msg = "Email is already in use.";
+            else if (e.code === 'auth/invalid-email') msg = "Invalid email format.";
+            else if (e.code === 'auth/weak-password') msg = "Password is too weak.";
+            else if (e.code === 'auth/missing-password') msg = "Please enter a password.";
+            else if (msg.includes("Firebase:")) msg = "Registration failed. Please check your details.";
+            
+            showToast(msg, 'error'); 
+            showLoader(false); 
+        }
+    };
+
+    const handleForgotPassword = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('forgot-email').value;
+        
+        if (!email) {
+            showToast("Please enter your email address.", 'error');
+            return;
+        }
+        
+        showLoader(true);
+        try {
+            await sendPasswordResetEmail(auth, email);
+            showToast("Password reset link sent! Please check your email.", 'success');
+            
+            document.getElementById('forgot-form').reset();
+            forgotPasswordView.classList.add('hidden');
+            emailFormView.classList.remove('hidden');
+            
+            showLoader(false);
+        } catch (e) {
+            let msg = e.message;
+            if (e.code === 'auth/invalid-email') msg = "Invalid email format.";
+            if (e.code === 'auth/user-not-found') msg = "No user found with this email.";
+            showToast(msg, 'error');
+            showLoader(false);
         }
     };
 
@@ -258,28 +409,180 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     const emailForm = document.getElementById('email-form');
     if (emailForm) emailForm.addEventListener('submit', handleEmailAuth);
+
+    const registerForm = document.getElementById('register-form');
+    if (registerForm) registerForm.addEventListener('submit', handleRegisterAuth);
+
+    const forgotForm = document.getElementById('forgot-form');
+    if (forgotForm) forgotForm.addEventListener('submit', handleForgotPassword);
     
     const emailSignInBtn = document.getElementById('email-signin-btn');
     if (emailSignInBtn) emailSignInBtn.addEventListener('click', () => { 
-        document.getElementById('social-login-view').classList.add('hidden'); 
-        document.getElementById('email-form-view').classList.remove('hidden'); 
+        socialLoginView.classList.add('hidden'); 
+        emailFormView.classList.remove('hidden'); 
     });
 
     const backBtn = document.getElementById('back-to-social-btn');
     if (backBtn) backBtn.addEventListener('click', () => { 
-        document.getElementById('email-form-view').classList.add('hidden'); 
-        document.getElementById('social-login-view').classList.remove('hidden'); 
+        emailFormView.classList.add('hidden'); 
+        socialLoginView.classList.remove('hidden'); 
+    });
+
+    const toggleRegBtn = document.getElementById('toggle-register-btn');
+    const backToLoginBtn = document.getElementById('back-to-login-btn');
+    const forgotBtn = document.getElementById('forgot-password-btn');
+    const backFromForgotBtn = document.getElementById('back-to-login-from-forgot-btn');
+
+    if(toggleRegBtn) toggleRegBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        emailFormView.classList.add('hidden');
+        registerFormView.classList.remove('hidden');
     });
     
-    const toggleModeBtn = document.getElementById('toggle-mode-btn');
-    if (toggleModeBtn) toggleModeBtn.addEventListener('click', (e) => {
+    if(backToLoginBtn) backToLoginBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        const btn = document.getElementById('form-submit-btn');
-        const subtitle = document.getElementById('subtitle');
-        const isLoginMode = btn.innerText === 'Log In' || btn.innerText === 'Autentificare';
-        
-        if (subtitle) subtitle.innerText = isLoginMode ? 'Register with Email' : 'Log in with Email';
-        btn.innerText = isLoginMode ? 'Register' : 'Log In';
-        e.target.innerText = isLoginMode ? 'Already have an account? Log In' : "Don't have an account? Register";
+        registerFormView.classList.add('hidden');
+        emailFormView.classList.remove('hidden');
     });
+
+    if(forgotBtn) forgotBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        emailFormView.classList.add('hidden');
+        forgotPasswordView.classList.remove('hidden');
+    });
+
+    if(backFromForgotBtn) backFromForgotBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        forgotPasswordView.classList.add('hidden');
+        emailFormView.classList.remove('hidden');
+    });
+
+    const togglePassBtns = document.querySelectorAll('.toggle-pass-btn');
+    togglePassBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const input = btn.closest('.password-wrapper').querySelector('input');
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    });
+
+    const passOverlay = document.getElementById('password-overlay');
+    const regPassInput = document.getElementById('reg-password');
+    const suggestedText = document.getElementById('overlay-suggested-password');
+    const useSuggestedBtn = document.getElementById('overlay-use-suggested-btn');
+    const useOwnBtn = document.getElementById('overlay-use-own-btn');
+    
+    const strengthContainer = document.getElementById('password-strength-container');
+    const strengthFill = document.getElementById('strength-fill');
+    const critLength = document.getElementById('crit-length');
+    const critUpper = document.getElementById('crit-upper');
+    const critLower = document.getElementById('crit-lower');
+    const critNumber = document.getElementById('crit-number');
+
+    if(regPassInput && passOverlay) {
+        
+        regPassInput.addEventListener('input', () => {
+            const val = regPassInput.value;
+            let score = 0;
+
+            if (strengthContainer) strengthContainer.classList.remove('hidden');
+
+            const lengthRegex = /.{6,}/;
+            const upperRegex = /[A-Z]/;
+            const lowerRegex = /[a-z]/;
+            const numberSymbolRegex = /[0-9\W_]/;
+
+            if (lengthRegex.test(val)) { critLength.className = 'valid'; score++; } 
+            else { critLength.className = 'invalid'; }
+
+            if (upperRegex.test(val)) { critUpper.className = 'valid'; score++; } 
+            else { critUpper.className = 'invalid'; }
+
+            if (lowerRegex.test(val)) { critLower.className = 'valid'; score++; } 
+            else { critLower.className = 'invalid'; }
+
+            if (numberSymbolRegex.test(val)) { critNumber.className = 'valid'; score++; } 
+            else { critNumber.className = 'invalid'; }
+
+            if (score === 1) { strengthFill.style.width = '25%'; strengthFill.style.backgroundColor = '#F44336'; }
+            else if (score === 2) { strengthFill.style.width = '50%'; strengthFill.style.backgroundColor = '#FF9800'; }
+            else if (score === 3) { strengthFill.style.width = '75%'; strengthFill.style.backgroundColor = '#FFEB3B'; }
+            else if (score === 4) { strengthFill.style.width = '100%'; strengthFill.style.backgroundColor = '#4CAF50'; }
+            else { strengthFill.style.width = '0%'; }
+            
+            if (val === '') {
+                if (strengthContainer) strengthContainer.classList.add('hidden');
+            }
+        });
+
+        regPassInput.addEventListener('focus', () => {
+            if(regPassInput.value === '') {
+                const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+                let pass = "";
+                for(let i=0; i<16; i++) {
+                    pass += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                suggestedText.textContent = pass;
+                passOverlay.classList.add('active');
+                regPassInput.blur(); 
+            } else {
+                if (strengthContainer) strengthContainer.classList.remove('hidden');
+            }
+        });
+
+        useSuggestedBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            regPassInput.value = suggestedText.textContent;
+            regPassInput.type = "text"; 
+            
+            const icon = regPassInput.parentElement.querySelector('.toggle-pass-btn i');
+            if(icon) {
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            }
+            
+            passOverlay.classList.remove('active');
+            regPassInput.dispatchEvent(new Event('input'));
+        });
+
+        useOwnBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            passOverlay.classList.remove('active');
+            
+            setTimeout(() => {
+                const tempVal = regPassInput.value;
+                regPassInput.value = ' ';
+                regPassInput.focus();
+                regPassInput.value = tempVal;
+            }, 10);
+        });
+    }
+
+    const daySelect = document.getElementById('reg-dob-day');
+    if(daySelect) {
+        for (let i = 1; i <= 31; i++) {
+            let opt = document.createElement('option');
+            opt.value = i; opt.textContent = i;
+            daySelect.appendChild(opt);
+        }
+    }
+
+    const yearSelect = document.getElementById('reg-dob-year');
+    if(yearSelect) {
+        const currentYear = new Date().getFullYear();
+        for (let i = currentYear; i >= 1905; i--) {
+            let opt = document.createElement('option');
+            opt.value = i; opt.textContent = i;
+            yearSelect.appendChild(opt);
+        }
+    }
 });

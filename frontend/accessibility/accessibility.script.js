@@ -1,5 +1,4 @@
-/* frontend/accessibility/accessibility.script.js */
-console.log("Accessibility Module Loaded ♿");
+console.log("Accessibility Module Loaded");
 
 window.initAccessibility = function() {
     console.log(">> INIT Accessibility UI...");
@@ -7,11 +6,10 @@ window.initAccessibility = function() {
     const TM = window.ThemeProvider;
 
     if (!TM) {
-        console.error("Eroare: ThemeProvider nu este încărcat!");
+        console.error("Error: ThemeProvider is not loaded!");
         return;
     }
 
-    // 1. DARK MODE TOGGLE
     const dmToggle = document.getElementById('acc-dark-mode-toggle');
     if (dmToggle) {
         const isDark = localStorage.getItem(TM.KEYS.THEME) === 'dark';
@@ -21,17 +19,14 @@ window.initAccessibility = function() {
         };
     }
 
-    // 2. SCREEN READER (Acum trece prin TM pentru Cloud Sync)
     const srToggle = document.getElementById('acc-screen-reader');
     if (srToggle) {
         srToggle.checked = (localStorage.getItem(TM.KEYS.SCREEN_READER) === 'true');
         srToggle.onchange = (e) => {
-            // MODIFICARE: Apelăm funcția din ThemeProvider
             TM.setScreenReader(e.target.checked);
         };
     }
 
-    // 3. FONT SIZE SLIDER
     const fontSlider = document.getElementById('font-size-slider');
     const fontLabel = document.getElementById('font-size-value');
     
@@ -43,11 +38,10 @@ window.initAccessibility = function() {
         fontSlider.oninput = (e) => {
             const val = e.target.value;
             updateFontLabel(val, fontLabel);
-            TM.setFontSize(val); // Salvează în Cloud
+            TM.setFontSize(val);
         };
     }
 
-    // 4. CONTRAST SLIDER
     const contrastSlider = document.getElementById('contrast-slider');
     const contrastLabel = document.getElementById('contrast-value');
 
@@ -59,25 +53,23 @@ window.initAccessibility = function() {
         contrastSlider.oninput = (e) => {
             const val = e.target.value;
             updateContrastLabel(val, contrastLabel);
-            TM.setContrast(val); // Salvează în Cloud
+            TM.setContrast(val);
         };
     }
 
-    // 5. REDUCE MOTION
     const motionToggle = document.getElementById('acc-reduce-motion');
     if (motionToggle) {
         motionToggle.checked = (localStorage.getItem(TM.KEYS.REDUCE_MOTION) === 'true');
         motionToggle.onchange = (e) => {
-            TM.setReduceMotion(e.target.checked); // Salvează în Cloud
+            TM.setReduceMotion(e.target.checked);
         };
     }
 
-    // 6. HIGHLIGHT ACTIONS
     const highToggle = document.getElementById('acc-highlight-actions');
     if (highToggle) {
         highToggle.checked = (localStorage.getItem(TM.KEYS.HIGHLIGHT) === 'true');
         highToggle.onchange = (e) => {
-            TM.setHighlightActions(e.target.checked); // Salvează în Cloud
+            TM.setHighlightActions(e.target.checked);
         };
     }
     

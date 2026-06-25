@@ -1,18 +1,13 @@
-/* ============================================================ */
-/* TERMS & CONDITIONS STYLE - MATCHING SETTINGS THEME */
-/* ============================================================ */
 :root {
     --app-contrast: 100%;
     --card-bg: rgba(255, 255, 255, 0.1); 
-    --text-color: #FFFFFF; 
+    --text-color: #ffffff; 
     --nav-icon-active: #4568DC; 
     --bg-gradient-start: #4568DC; 
     --bg-gradient-end: #B06AB3;
     --border-color: rgba(255, 255, 255, 0.2); 
     --shadow-color: rgba(0, 0, 0, 0.15);
-    
-    /* Accent Terms */
-    --accent-terms: #B06AB3; /* Movul din gradient */
+    --accent-terms: #B06AB3; 
 }
 
 * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
@@ -20,18 +15,24 @@
 ::-webkit-scrollbar-track { background: transparent; border: none; }
 ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.3); border-radius: 10px; }
 
-/* LAYOUT GLOBAL */
 .complex-legal-layout {
-    display: flex; width: 100%; height: 100%;
+    display: flex; 
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important; 
+    height: 100% !important;
+    z-index: 10000 !important;
     background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end)) fixed;
-    color: #fff; font-family: inherit; overflow: hidden; position: relative;
+    color: #ffffff; 
+    font-family: inherit; 
+    overflow: hidden; 
 }
 .complex-legal-layout::after {
     content: ''; position: absolute; top: 0; bottom: 0; left: 300px;
     width: 1px; background-color: rgba(255,255,255,0.2); z-index: 10; pointer-events: none;
 }
 
-/* SIDEBAR */
 .complex-sidebar {
     width: 300px; min-width: 300px; background: transparent;
     display: flex; flex-direction: column; padding: 20px 10px 20px 20px; z-index: 2; overflow-y: auto;
@@ -51,10 +52,9 @@
 
 .nav-label { font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, 0.6); margin: 15px 0 10px 10px; }
 
-/* LINKS */
 .c-link {
     display: flex; align-items: center; padding: 12px 15px; 
-    text-decoration: none; color: #FFFFFF !important; 
+    text-decoration: none; color: #ffffff !important; 
     font-weight: 600; font-size: 14px; 
     background-color: var(--card-bg); border: 1px solid var(--border-color); 
     border-radius: 12px; margin-bottom: 8px; transition: all 0.2s; backdrop-filter: blur(5px);
@@ -62,7 +62,7 @@
 .c-link i { width: 24px; text-align: center; margin-right: 10px; color: var(--nav-icon-active); }
 .c-link:hover { background-color: rgba(255,255,255,0.2); transform: translateX(3px); }
 .c-link.active { background-color: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.5); }
-.c-link.active i { color: #fff; }
+.c-link.active i { color: #ffffff; }
 
 .support-card-complex {
     margin-top: 20px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color);
@@ -71,7 +71,6 @@
 .sc-text h4 { margin: 0; font-size: 14px; }
 .sc-text p { margin: 0; font-size: 12px; opacity: 0.7; }
 
-/* CONTENT */
 .complex-content { flex: 1; overflow-y: auto; padding: 40px 50px; position: relative; scroll-behavior: smooth; }
 .content-wrapper { max-width: 900px; margin: 0 auto; }
 
@@ -80,7 +79,6 @@
 .status-purple { background: rgba(176, 106, 179, 0.2); border: 1px solid rgba(176, 106, 179, 0.4); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .status-dot { width: 8px; height: 8px; background: #ce93d8; border-radius: 50%; display: block; box-shadow: 0 0 5px #ce93d8; }
 
-/* ACCEPTANCE CARD */
 .terms-acceptance-card {
     background: var(--card-bg); backdrop-filter: blur(10px);
     border: 1px solid var(--border-color); padding: 30px; border-radius: 16px; 
@@ -91,7 +89,6 @@
 .tac-content h3 { margin: 0 0 10px 0; font-size: 20px; }
 .tac-content p { margin: 0; font-size: 14px; opacity: 0.8; }
 
-/* RULES GRID */
 .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .rule-box {
     background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; border: 1px solid transparent;
@@ -104,12 +101,10 @@
 .rule-box span { font-weight: 800; font-size: 12px; letter-spacing: 1px; display: block; margin-bottom: 5px; }
 .rule-box p { margin: 0; font-size: 13px; opacity: 0.8; }
 
-/* LICENSE BOX */
 .license-box { background: rgba(255,255,255,0.05); padding: 20px; border-left: 4px solid var(--accent-terms); border-radius: 0 10px 10px 0; margin-top: 15px; }
 .license-box h5 { margin: 0 0 5px 0; font-size: 15px; }
 .license-box p { margin: 0; font-size: 13px; opacity: 0.8; font-style: italic; }
 
-/* LISTS & TEXT */
 .complex-list li {
     background: var(--card-bg); border: 1px solid var(--border-color);
     padding: 15px; border-radius: 12px; display: flex; gap: 15px; margin-bottom: 15px;

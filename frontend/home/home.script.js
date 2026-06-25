@@ -1,11 +1,9 @@
 import { auth, db } from '../login/firebase-config.js'; 
 import { doc, onSnapshot, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js"; 
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { getDatabase, ref, onValue, onDisconnect, set, remove, push, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 import { ChatController } from './chat.script.js';
-
-console.log("🏠 Home Script: WAITING FOR DOM... 🟡");
 
 const AppConfig = {
     APP_SEASON: "Season 1", 
@@ -16,7 +14,7 @@ const UserHomeLogic = {
     previousTimeBank: null, 
     currentUserId: null, 
     isInitialized: false, 
-    hasProcessedStreakThisSession: false, // BUG FIX: Flag to prevent infinite snapshot loops
+    hasProcessedStreakThisSession: false,
 
     dailyTopics: [
         "Ce te-a făcut să zâmbești astăzi?",
@@ -34,13 +32,9 @@ const UserHomeLogic = {
         const greetingEl = document.getElementById('user-greeting');
         const connectBtn = document.getElementById('connect-now-btn');
 
-        if (!greetingEl || !connectBtn) {
-            console.warn("Home elements not ready. Retrying...");
-            return;
-        }
+        if (!greetingEl || !connectBtn) return;
 
         this.isInitialized = true;
-        console.log("UserHomeLogic: START! (Elements found)");
 
         const seasonEl = document.getElementById('app-season');
         if(seasonEl) seasonEl.innerText = AppConfig.APP_SEASON;
@@ -190,13 +184,11 @@ const UserHomeLogic = {
             });
             this.toggleQuestUI(true);
 
-            // FEATURE: Journalist Achievement (Updated ID to match the engine)
             if (window.AchievementEngine) {
                 window.AchievementEngine.increment('journalist', 1);
             }
 
         } catch (error) {
-            console.error("Quest Error:", error);
             this.showNotification("Eroare la salvare.", "error");
             if(btnElement) {
                 btnElement.disabled = false;
@@ -221,30 +213,58 @@ const UserHomeLogic = {
     startUserListener: function(user) {
         if (this.userUnsubscribe) this.userUnsubscribe();
         const userRef = doc(db, 'home', user.uid);
-        this.userUnsubscribe = onSnapshot(userRef, (docSnap) => {
+        const profileRef = doc(db, 'users_profile', user.uid);
+
+        this.userUnsubscribe = onSnapshot(userRef, async (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
                 this.updatePersonalUI(data); 
                 this.handleStreakLogic(userRef, data);
             } else {
-                this.createInitialUserDoc(userRef, user);
+                let displayNameToUse = user.displayName;
+
+                if (!displayNameToUse || displayNameToUse.includes("Anonim") || displayNameToUse.includes("încărcare")) {
+                    const adjectives = ['Swift', 'Bright', 'Clever', 'Wild', 'Silent', 'Golden', 'Shadow', 'Frost', 'Storm', 'Mystic'];
+                    const nouns = ['Panda', 'Eagle', 'Ghost', 'Phoenix', 'Comet', 'Viking', 'Wolf', 'Dragon', 'Raven', 'Titan'];
+                    const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+                    const noun = nouns[Math.floor(Math.random() * nouns.length)];
+                    displayNameToUse = `${adj}${noun}${Math.floor(Math.random() * 1000) + 1}`;
+
+                    try {
+                        await updateProfile(user, { displayName: displayNameToUse });
+                    } catch(e) {}
+                }
+
+                const healingHomeData = {
+                    displayName: displayNameToUse,
+                    currentStreak: 0,
+                    lastStreakUpdate: new Date(0),
+                    lastDailyQuest: null,
+                    lastValidActivity: null,
+                    timeBank: 30,
+                    dailyJournal: [],
+                    recentHistory: [],
+                    createdAt: serverTimestamp()
+                };
+
+                const healingProfileData = {
+                    name: displayNameToUse,
+                    photoUrl: "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media",
+                    bio: "Hey there! I am using VibeLink.",
+                    website: "",
+                    gender: "unspecified",
+                    showSuggestions: true,
+                    lastUpdated: serverTimestamp()
+                };
+
+                try {
+                    await setDoc(userRef, healingHomeData, { merge: true });
+                    await setDoc(profileRef, healingProfileData, { merge: true });
+                } catch(e) {
+                    this.updatePersonalUI({ displayName: displayNameToUse, timeBank: 30, currentStreak: 0 });
+                }
             }
         });
-    },
-    
-    createInitialUserDoc: async function(userRef, user) {
-        try {
-            await setDoc(userRef, {
-                displayName: user.displayName || user.email.split('@')[0],
-                currentStreak: 0,
-                lastStreakUpdate: new Date(0), 
-                lastDailyQuest: null,          
-                lastValidActivity: null,       
-                timeBank: 30, 
-                dailyJournal: [], 
-                recentHistory: []
-            });
-        } catch (e) { console.error("Err Create:", e); }
     },
 
     updatePersonalUI: function(data) {
@@ -283,14 +303,9 @@ const UserHomeLogic = {
     handleStreakLogic: async function(userRef, data) {
         if (!data) return;
 
-        // BUG FIX: Check the lock before proceeding
-        if (this.hasProcessedStreakThisSession) {
-            return;
-        }
+        if (this.hasProcessedStreakThisSession) return;
 
-        if (!data.lastDailyQuest && !data.lastValidActivity) {
-            return;
-        }
+        if (!data.lastDailyQuest && !data.lastValidActivity) return;
 
         const now = new Date();
         
@@ -317,7 +332,6 @@ const UserHomeLogic = {
                     newStreak = currentStreak + 1;
                 }
 
-                // BUG FIX: Lock the streak logic so it only fires once
                 this.hasProcessedStreakThisSession = true;
 
                 await updateDoc(userRef, {
@@ -325,11 +339,9 @@ const UserHomeLogic = {
                     lastStreakUpdate: serverTimestamp()
                 });
                 
-                // FEATURE: Trigger Achievements based on daily streak
                 if (window.AchievementEngine) {
                     window.AchievementEngine.increment('days_streak', 1);
 
-                    // FEATURE: Weekend Warrior Achievement (0 = Sunday, 6 = Saturday)
                     const currentDay = now.getDay();
                     if (currentDay === 0 || currentDay === 6) {
                         window.AchievementEngine.increment('weekend_warrior', 1);
@@ -451,7 +463,7 @@ const UserHomeLogic = {
             if (docSnap.exists()) {
                 this.renderTrending(docSnap.data().topics || []);
             }
-        }, (err) => console.log("Trending empty or error:", err));
+        });
     },
     
     renderTrending: function(trendingArray) {
@@ -481,7 +493,7 @@ const UserHomeLogic = {
                     topics: [{ rank: 1, topic: "Chill Vibe", vol: "1.2k" }, { rank: 2, topic: "Programare", vol: "850" }]
                 });
             }
-        } catch (e) { console.error(e); }
+        } catch (e) {}
     },
 
     updateOnlineStatus: function(count) {

@@ -5,10 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VibeLink - Home</title>
     
-    <link rel="stylesheet" href="/frontend/styles/main.css"> 
-    <link rel="stylesheet" href="/frontend/home/home.css">
-    <link rel="stylesheet" href="/frontend/home/chat.css">
-    
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <script src="https://unpkg.com/picmo@5.7.6/dist/umd/index.js"></script>
@@ -152,11 +148,14 @@
 
         <div id="local-chat-view" class="chat-container hidden full-overlay">
             
-            <div class="chat-grid-layout">
+            <div class="chat-grid-layout" style="grid-template-columns: 1fr;">
                 
                 <div class="chat-main-card">
-                    <div class="chat-card-header">
-                        <div class="chat-partner-mini">
+                    <div class="chat-card-header" style="position: relative; overflow: hidden;">
+                        
+                        <div id="vibe-background-glow" style="position: absolute; top: 0; left: 0; height: 100%; width: 50%; background: linear-gradient(90deg, var(--nav-icon-active, rgba(176,108,255,0.1)), transparent); opacity: 0.15; transition: width 0.5s ease-in-out, background 0.5s ease; z-index: 0; pointer-events: none;"></div>
+
+                        <div class="chat-partner-mini" style="z-index: 1;">
                             <div class="cp-avatar"><i class="fa-solid fa-user-secret"></i></div>
                             <div class="cp-info">
                                 <h4>Partener Anonim</h4>
@@ -164,7 +163,18 @@
                             </div>
                         </div>
 
-                        <div class="header-actions">
+                        <div class="chat-organic-center" style="z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                            <div class="organic-topic" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-main); font-weight: 500;">
+                                <i class="fa-solid fa-lightbulb" style="color: var(--nav-icon-active);"></i>
+                                <span id="topic-suggestion">"Muzică"</span>
+                                <button id="roll-topic-btn" class="icon-btn-micro" style="background: none; border: none; color: var(--text-muted); cursor: pointer; transition: color 0.2s;"><i class="fa-solid fa-rotate"></i></button>
+                            </div>
+                            <div class="organic-vibe-status" style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-top: 2px;">
+                                <i class="fa-solid fa-heart-pulse" style="margin-right: 3px;"></i> Vibe: <span id="vibe-text">Neutru</span>
+                            </div>
+                        </div>
+
+                        <div class="header-actions" style="z-index: 1;">
                             <div id="active-timer" class="chat-timer-display">00:00</div>
                             <div class="header-encryption-badge" title="Conexiune Securizată & Criptată">
                                 <i class="fa-solid fa-shield-halved"></i>
@@ -188,39 +198,10 @@
                     </div>
                 </div>
 
-                <div class="chat-info-sidebar">
-                    
-                    <div class="info-card side-card vibe-card-compact">
-                        <div class="card-label-mini"><i class="fa-solid fa-heart-pulse"></i> Stabilitate Vibe</div>
-                        <div class="vibe-meter-container">
-                            <div class="vibe-bar-track">
-                                <div class="vibe-bar-fill" id="vibe-fill" style="width: 50%;"></div>
-                            </div>
-                            <div class="vibe-labels">
-                                <span>Low</span>
-                                <span id="vibe-text">Neutru</span>
-                                <span>High</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="info-card side-card topic-card-compact">
-                        <div class="topic-header">
-                            <div class="card-label-mini" style="margin:0;"><i class="fa-solid fa-lightbulb"></i> Subiect</div>
-                            <button class="btn-refresh-topic" id="roll-topic-btn" title="Schimbă subiectul">
-                                <i class="fa-solid fa-rotate"></i>
-                            </button>
-                        </div>
-                        <p class="topic-text-compact" id="topic-suggestion">"Muzică"</p>
-                    </div>
-
-                </div>
-
             </div>
         </div>
         
     <div id="toast-container"></div>
 
-    <script type="module" src="home.script.js"></script>
 </body>
 </html>

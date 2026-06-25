@@ -130,19 +130,33 @@ const VibeJournal = {
 
     initInteractiveCursor: function() {
         if (!this.wrapper) return;
+        
+        const getZoomFactor = () => {
+            const rootStyle = getComputedStyle(document.documentElement);
+            const zoom = parseFloat(rootStyle.getPropertyValue('--app-zoom')) || 1;
+            return zoom;
+        };
+
         this.wrapper.addEventListener('mousemove', (e) => {
+            const zoom = getZoomFactor();
             const trail = document.createElement('div');
             trail.className = 'vj-cursor-trail';
-            trail.style.left = `${e.clientX}px`;
-            trail.style.top = `${e.clientY}px`;
+            
+            trail.style.left = `${e.clientX / zoom}px`;
+            trail.style.top = `${e.clientY / zoom}px`;
+            
             document.body.appendChild(trail);
             setTimeout(() => { trail.remove(); }, 800);
         });
+
         this.wrapper.addEventListener('mousedown', (e) => {
+            const zoom = getZoomFactor();
             const ripple = document.createElement('div');
             ripple.className = 'vj-cursor-ripple';
-            ripple.style.left = `${e.clientX}px`;
-            ripple.style.top = `${e.clientY}px`;
+            
+            ripple.style.left = `${e.clientX / zoom}px`;
+            ripple.style.top = `${e.clientY / zoom}px`;
+            
             document.body.appendChild(ripple);
             setTimeout(() => { ripple.remove(); }, 800);
         });
@@ -221,8 +235,6 @@ const VibeJournal = {
         });
     },
 
-    // ===== SISTEMUL DE CACHING PENTRU PROMPT (FIX 24 ORE) =====
-    
     getCachedPrompt: async function() {
         if (!this.userId) return null;
         try {
@@ -232,15 +244,15 @@ const VibeJournal = {
                 const data = docSnap.data();
                 const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                 if (data.date === today && data.prompt) {
-                    console.log("📦 Folosesc prompt-ul din cache (azi):", data.prompt);
+                    console.log("Using cached prompt:", data.prompt);
                     return data.prompt;
                 } else {
-                    console.log("📅 Cache-ul e din altă zi, se va cere prompt nou");
+                    console.log("Cache is from another day, requesting new prompt");
                 }
             }
             return null;
         } catch (error) {
-            console.error("Eroare la citirea prompt-ului din cache:", error);
+            console.error("Cache read error:", error);
             return null;
         }
     },
@@ -255,9 +267,9 @@ const VibeJournal = {
                 date: today,
                 timestamp: serverTimestamp()
             });
-            console.log("💾 Prompt salvat în cache pentru azi:", today);
+            console.log("Prompt cached for today:", today);
         } catch (error) {
-            console.error("Eroare la salvarea prompt-ului:", error);
+            console.error("Prompt save error:", error);
         }
     },
 
@@ -266,19 +278,17 @@ const VibeJournal = {
         this.promptRefreshInProgress = true;
         
         try {
-            // VERIFICĂM dacă există deja un prompt pentru azi
             const promptDocRef = doc(db, 'user_journal', this.userId, 'prompts', 'daily');
             const docSnap = await getDoc(promptDocRef);
             const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             
-            // Dacă există un prompt pentru azi, NU mai cerem altul
             if (docSnap.exists() && docSnap.data().date === today) {
-                console.log("📅 Prompt-ul de azi există deja, nu se face refresh");
+                console.log("Today's prompt already exists, skipping refresh");
                 this.promptRefreshInProgress = false;
                 return;
             }
             
-            console.log("🔄 Se solicită un prompt nou pentru azi...");
+            console.log("Requesting new prompt for today...");
             const getPromptFn = httpsCallable(functions, 'getDailyPrompt');
             const result = await getPromptFn();
             const data = result.data;
@@ -290,12 +300,12 @@ const VibeJournal = {
                     await this.cachePromptInFirestore(newPrompt);
                     if (this.promptTextElement && this.introScreen.classList.contains('active')) {
                         this.promptTextElement.textContent = `"${newPrompt}"`;
-                        console.log("✨ UI actualizat cu noul prompt");
+                        console.log("UI updated with new prompt");
                     }
                 }
             }
         } catch (error) {
-            console.error("Refresh-ul în background a eșuat:", error);
+            console.error("Background refresh failed:", error);
         } finally {
             this.promptRefreshInProgress = false;
         }
@@ -305,20 +315,16 @@ const VibeJournal = {
         this.promptTextElement = document.getElementById('vj-daily-prompt');
         if (!this.promptTextElement) return;
         
-        console.log("🎯 Se încarcă prompt-ul zilnic...");
+        console.log("Loading daily prompt...");
         
-        // PASUL 1: Încercăm să încărcăm din cache (afișare instantanee)
         const cachedPrompt = await this.getCachedPrompt();
         
         if (cachedPrompt) {
-            // Avem prompt pentru azi - îl afișăm direct, fără refresh
             this.dailyPrompt = cachedPrompt;
             this.promptTextElement.textContent = `"${cachedPrompt}"`;
-            console.log("✅ Prompt afișat instant din cache (aceeași zi)");
-            // Nu mai facem refresh pentru că e același prompt
+            console.log("Prompt displayed instantly from cache");
         } else {
-            // Nu avem cache pentru azi, încărcăm de la funcție
-            console.log("📡 Nu există cache pentru azi, se încarcă de la funcție...");
+            console.log("No cache for today, loading from function...");
             try {
                 const getPromptFn = httpsCallable(functions, 'getDailyPrompt');
                 const result = await getPromptFn();
@@ -327,18 +333,18 @@ const VibeJournal = {
                 if (data && data.success) {
                     this.dailyPrompt = data.prompt;
                     this.promptTextElement.textContent = `"${data.prompt}"`;
-                    console.log("✅ Prompt afișat de la funcție:", data.prompt);
+                    console.log("Prompt loaded from function:", data.prompt);
                     await this.cachePromptInFirestore(data.prompt);
                 } else {
                     this.dailyPrompt = this.fallbackPrompts[0];
                     this.promptTextElement.textContent = `"${this.fallbackPrompts[0]}"`;
-                    console.log("⚠️ Funcția nu a returnat succes, folosim fallback");
+                    console.log("Function did not return success, using fallback");
                 }
             } catch (error) {
-                console.error("EROARE FUNCȚIE (Prompt):", error);
+                console.error("FUNCTION ERROR (Prompt):", error);
                 this.dailyPrompt = this.fallbackPrompts[0];
                 this.promptTextElement.textContent = `"${this.fallbackPrompts[0]}"`;
-                console.log("❌ Eroare la încărcare, folosim fallback");
+                console.log("Loading error, using fallback");
             }
         }
     },

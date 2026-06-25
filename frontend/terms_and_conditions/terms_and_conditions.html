@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeLink - Termeni și Condiții</title>
+
+    <style>
+        body {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        body.loaded {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        html[data-theme="dark"] {
+            background-color: #1a1a2e;
+        }
+    </style>
+
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('themeMode') || localStorage.getItem('appTheme');
+                const root = document.documentElement;
+                if (savedTheme === 'dark') {
+                    root.setAttribute('data-theme', 'dark');
+                    root.style.backgroundColor = '#1a1a2e';
+                } else {
+                    root.removeAttribute('data-theme');
+                    root.style.backgroundColor = '#ffffff';
+                }
+            } catch (e) { console.error(e); }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="terms_and_conditions.style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+    <div class="complex-legal-layout terms-theme">
+
+        <div class="complex-sidebar">
+            <div class="sidebar-header-box">
+                <div class="shield-icon t-icon">
+                    <i class="fa-solid fa-file-contract"></i>
+                </div>
+                <div>
+                    <h3 class="sidebar-app-name">VibeLink</h3>
+                    <span class="sidebar-badge">Terms of Service</span>
+                </div>
+            </div>
+
+            <div class="sidebar-scroll-area">
+                <p class="nav-label">TERMENI</p>
+                <nav class="complex-nav">
+                    <a href="#t-intro" class="c-link active" onclick="scrollToSection(event, 't-intro')">
+                        <i class="fa-solid fa-book-open"></i> <span>Introducere</span>
+                    </a>
+                    <a href="#t-rules" class="c-link" onclick="scrollToSection(event, 't-rules')">
+                        <i class="fa-solid fa-gavel"></i> <span>Reguli de conduită</span>
+                    </a>
+                    <a href="#t-content" class="c-link" onclick="scrollToSection(event, 't-content')">
+                        <i class="fa-solid fa-photo-film"></i> <span>Conținutul tău</span>
+                    </a>
+                    <a href="#t-termination" class="c-link" onclick="scrollToSection(event, 't-termination')">
+                        <i class="fa-solid fa-ban"></i> <span>Suspendare Cont</span>
+                    </a>
+                    <a href="#t-liability" class="c-link" onclick="scrollToSection(event, 't-liability')">
+                        <i class="fa-solid fa-scale-balanced"></i> <span>Răspundere Legală</span>
+                    </a>
+                </nav>
+
+                <div class="support-card-complex">
+                    <div class="sc-icon"><i class="fa-solid fa-envelope-open-text"></i></div>
+                    <div class="sc-text">
+                        <h4>Legal Team</h4>
+                        <p>legal@vibelink.app</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="complex-content" id="terms-scroll-area">
+            <div class="content-wrapper">
+
+                <div class="hero-header">
+                    <div class="hero-text">
+                        <h1>Termeni și Condiții</h1>
+                        <p>Acordul legal dintre tine și VibeLink pentru utilizarea serviciilor.</p>
+                    </div>
+                    <div class="hero-status status-purple">
+                        <span class="status-dot"></span>
+                        Versiunea 2.4
+                    </div>
+                </div>
+
+                <div id="t-intro" class="terms-acceptance-card observer-section">
+                    <div class="tac-icon"><i class="fa-solid fa-handshake-simple"></i></div>
+                    <div class="tac-content">
+                        <h3>Acord Utilizator</h3>
+                        <p>Prin crearea unui cont sau utilizarea VibeLink, accepți acești termeni. Dacă nu ești de acord, te rugăm să nu folosești serviciile noastre.</p>
+                    </div>
+                </div>
+
+                <div id="t-rules" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-list-ol"></i> 2. Reguli de Conduită</h3>
+                    <div class="rules-grid">
+                        <div class="rule-box forbidden">
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>INTERZIS</span>
+                            <p>Hărțuire, discurs instigator la ură, conținut ilegal, spam.</p>
+                        </div>
+                        <div class="rule-box allowed">
+                            <i class="fa-solid fa-check"></i>
+                            <span>PERMIS</span>
+                            <p>Partajare creativă, socializare respectuoasă, feedback.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="t-content" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-copyright"></i> 3. Proprietate Intelectuală</h3>
+                    <p class="section-desc">Tu deții drepturile asupra conținutului tău, dar ne oferi o licență de afișare.</p>
+                    <div class="license-box">
+                        <h5>Licența VibeLink</h5>
+                        <p>Ne acorzi dreptul neexclusiv, transferabil și gratuit de a găzdui, utiliza, distribui și afișa public conținutul postat de tine.</p>
+                    </div>
+                </div>
+
+                <div id="t-termination" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-user-slash"></i> 4. Suspendarea Serviciului</h3>
+                    <ul class="complex-list">
+                        <li>
+                            <span class="cl-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                            <div>
+                                <strong>Încălcarea Regulilor</strong>
+                                <p>Contul poate fi suspendat imediat pentru încălcări grave.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-icon icon-red"><i class="fa-solid fa-clock"></i></span>
+                            <div>
+                                <strong>Inactivitate</strong>
+                                <p>Putem șterge conturile inactive mai mult de 2 ani.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div id="t-liability" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-umbrella"></i> 5. Limitarea Răspunderii</h3>
+                    <div class="legal-text-block">
+                        <p>SERVICIUL ESTE FURNIZAT "CA ATARE". VIBELINK NU GARANTEAZĂ CĂ SERVICIUL VA FI NEÎNTRERUPT SAU FĂRĂ ERORI. ÎN MĂSURA MAXIMĂ PERMISĂ DE LEGE, NU SUNTEM RĂSPUNZĂTORI PENTRU DAUNE INDIRECTE.</p>
+                    </div>
+                </div>
+
+                <div style="height: 150px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.body.classList.add('loaded');
+                setTimeout(() => {
+                    document.documentElement.style.backgroundColor = '';
+                }, 300);
+            }, 10);
+        });
+    </script>
+
+    <script src="terms_and_conditions.script.js"></script>
+    <script type="module" src="../themes/theme_manager.script.js"></script>
+
+</body>
+</html>

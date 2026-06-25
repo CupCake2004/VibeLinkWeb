@@ -1,18 +1,25 @@
-console.log("✅ Complex Cookies Dashboard Loaded");
-
 window.initCookiesPolicy = function(containerId) {
-    console.log(`🚀 Init Dashboard Cookies în: ${containerId}`);
-    
     const container = document.getElementById(containerId);
     if(container) {
-        container.style.display = "block";
+        container.style.setProperty('position', 'fixed', 'important');
+        container.style.setProperty('top', '0', 'important');
+        container.style.setProperty('left', '0', 'important');
+        container.style.setProperty('width', '100%', 'important');
+        container.style.setProperty('height', '100%', 'important');
+        container.style.setProperty('z-index', '10000', 'important');
+        container.style.setProperty('display', 'flex', 'important');
+        
         const scrollArea = container.querySelector('#complex-scroll-area');
         if(scrollArea) scrollArea.scrollTop = 0;
+
+        const onPopState = function() {
+            container.style.setProperty('display', 'none', 'important');
+            window.removeEventListener('popstate', onPopState);
+        };
+        window.addEventListener('popstate', onPopState);
     }
 
-    setTimeout(() => {
-        setupComplexScrollSpy();
-    }, 300);
+    setupComplexScrollSpy();
 };
 
 window.scrollToSection = function(event, sectionId) {

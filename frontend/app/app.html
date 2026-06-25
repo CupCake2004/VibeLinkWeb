@@ -12,11 +12,8 @@
                 const root = document.documentElement;
                 if (savedTheme === 'dark') {
                     root.setAttribute('data-theme', 'dark');
-                    root.style.backgroundColor = '#1a1a2e'; 
-                    root.style.color = '#ffffff';
                 } else {
-                    root.removeAttribute('data-theme');
-                    root.style.backgroundColor = '#ffffff';
+                    root.setAttribute('data-theme', 'light');
                 }
             } catch (e) { console.error(e); }
         })();
@@ -25,7 +22,6 @@
     <style>
         body { opacity: 0; transition: opacity 0.2s ease-in; }
         body.loaded { opacity: 1; }
-        html[data-theme="dark"] { background-color: #1a1a2e; }
     </style>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,9 +31,15 @@
 
     <link rel="stylesheet" href="app.style.css">
     
-    <link rel="stylesheet" href="../search/search.style.css">
-    
-    <link rel="stylesheet" href="../home/home.css">
+    <script>
+        (function() {
+            const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+            const base = isLocal ? '/frontend' : '';
+            document.write('<link rel="stylesheet" href="' + base + '/search/search.style.css">');
+            document.write('<link rel="stylesheet" href="' + base + '/home/home.css">');
+            document.write('<link rel="stylesheet" href="' + base + '/home/chat.css">');
+        })();
+    </script>
 </head>
 <body>
 
@@ -49,11 +51,19 @@
     <div class="layout-container">
         
         <header class="app-header">
+            <div class="top-bar-logo">
+                <img src="../assets/Vibe.png" alt="Vibe Logo">
+            </div>
+
             <div class="header-middle">
-                <div class="proverb-ticker">
-                    <p>VibeLink - Connect your mind.</p>
+                <div class="proverb-marquee-container">
+                    <div class="proverb-track" id="proverb-track">
+                        <div class="proverb-text" id="proverb-text-1"></div>
+                        <div class="proverb-text" id="proverb-text-2"></div>
+                    </div>
                 </div>
             </div>
+
             <div class="header-right">
                 <button class="icon-btn"><i class="fa-solid fa-message"></i></button>
                 <button class="icon-btn nav-action" data-page="notifications"><i class="fa-solid fa-bell"></i></button>
@@ -62,7 +72,9 @@
         </header>
 
         <nav class="sidebar-area">
-            <h1 class="sidebar-logo">VibeLink</h1>
+            <div class="sidebar-brand-container">
+                <h1 class="sidebar-logo">VibeLink</h1>
+            </div>
 
             <div class="nav-links">
                 <button class="nav-item nav-action active" data-page="home">
@@ -108,7 +120,7 @@
                         <span data-i18n="link_log">Activitatea ta</span>
                     </div>
                     <div class="dropdown-item">
-                        <i class="fa-regular fa-bookmark"></i>
+                        <i class="fa-solid fa-bookmark"></i>
                         <span data-i18n="link_saved">Salvate</span>
                     </div>
                     <div class="dropdown-divider"></div>
@@ -166,7 +178,7 @@
     </div>
 
     <div id="logout-modal" class="modal-overlay" style="display: none;">
-        <div class="modal-card">
+        <div class="modal-card" id="sign_out">
             <div class="icon-circle-large">
                 <i class="fa-solid fa-power-off"></i>
             </div>
@@ -179,15 +191,21 @@
         </div>
     </div>
 
-    <script type="module" src="../themes/theme_manager.script.js"></script>
-    <script src="../themes/language_manager.script.js"></script>
+    <script>
+        (function() {
+            const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+            const base = isLocal ? '/frontend' : '';
+            
+            document.write('<script type="module" src="' + base + '/themes/theme_manager.script.js"><\/script>');
+            document.write('<script src="' + base + '/themes/language_manager.script.js"><\/script>');
+            document.write('<script type="module" src="' + base + '/search/search.script.js"><\/script>');
+            document.write('<script type="module" src="' + base + '/time_management/time_tracker.script.js"><\/script>');
+            document.write('<script type="module" src="' + base + '/sign_out/sign_out.script.js"><\/script>');
+            document.write('<script src="' + base + '/analytics/analytics.engine.js"><\/script>');
+        })();
+    </script>
     
     <script type="module" src="app.script.js"></script>
-    
-    <script type="module" src="../search/search.script.js"></script>
-    <script type="module" src="../time_management/time_tracker.script.js"></script>
-    <script type="module" src="../sign_out/sign_out.script.js"></script>
-    <script src="../analytics/analytics.engine.js"></script>
 
 </body>
 </html>

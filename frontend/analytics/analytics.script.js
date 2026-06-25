@@ -1,19 +1,11 @@
-// ==========================================
-// 1. IMPORTS
-// ==========================================
 import * as THREE from 'https://esm.sh/three@0.160.0';
 import { OrbitControls } from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js?deps=three@0.160.0';
 import Chart from 'https://esm.sh/chart.js@4.4.1/auto';
 
 console.log("🚀 AURA Engine: Ready. Visual Transition: Cube (Standby) -> Nebula (Active).");
 
-// ==========================================
-// 2. AURA LOGIC
-// ==========================================
 const AURA_BRAIN = {
     analyze: function(rawText) {
-        // --- 1. DETECTARE STANDBY ---
-        // Protecție: Dacă textul e prea scurt, rămânem în modul Cub
         if (!rawText || typeof rawText !== 'string' || rawText.trim().length < 2) {
             return this.getDefaultData();
         }
@@ -23,7 +15,6 @@ const AURA_BRAIN = {
 
         if (tokens.length === 0) return this.getDefaultData();
 
-        // --- 2. CALCULE REALE ---
         const uniqueWords = new Set(tokens);
         const lexicalDensity = (uniqueWords.size / tokens.length) * 100;
 
@@ -47,8 +38,6 @@ const AURA_BRAIN = {
             if (index === 0) vectors.intensity += 0.2;
         });
 
-        // Calculăm scorurile reale
-        // Energy > 5 va declanșa transformarea din Cub în Nebuloasă
         const energyScore = this.clamp((vectors.intensity * 20) + (lexicalDensity / 2), 10, 95); 
         
         let coherenceScore = 100 - (Math.abs(entropy - 3.5) * 20);
@@ -74,48 +63,40 @@ const AURA_BRAIN = {
         return Math.min(Math.max(val, min), max);
     },
 
-    // --- 3. DATE STANDBY (ZERO STATE) ---
     getDefaultData: function() {
         return {
-            radar: [0, 0, 0, 0, 0, 0], // Radar complet zero
-            waveIntensity: 1,          // Linie aproape plată
-            depthLevel: 1,             // Bare invizibile
+            radar: [0, 0, 0, 0, 0, 0], 
+            waveIntensity: 1,          
+            depthLevel: 1,             
             mood: 'neutral',
-            energy: 2                  // CRITIC: Energy <= 5 menține CUBUL
+            energy: 2                  
         };
     }
 };
 
 window.AURA_BRAIN = AURA_BRAIN;
 
-// ==========================================
-// 3. INTERFACE & VISUALS
-// ==========================================
 let chartInstances = { radar: null, wave1: null, wave2: null };
 
 window.unlockDashboard = function(userHistoryText) {
     console.log("🔓 Unlocking Dashboard Triggered...");
     
-    // Analizăm textul primit
     const analysisData = AURA_BRAIN.analyze(userHistoryText || "");
     console.log("🧠 Analysis Computed (Energy):", analysisData.energy);
     
     const locked = document.getElementById('analysis-locked');
     const unlocked = document.getElementById('analysis-unlocked');
 
-    // MODIFICARE: Forțăm ascunderea lock-ului și afișarea dashboard-ului
     if(locked) locked.style.display = 'none';
     if(unlocked) {
         unlocked.style.display = 'block';
         setTimeout(() => {
-            // Trimitem datele pentru a decide forma (Cub vs Nebuloasă)
             initPremiumNebula(analysisData); 
             initCharts(analysisData);        
         }, 100);
     }
 };
 
-// --- MOTOR NEBULOASĂ (GEOMETRIE ADAPTIVĂ) ---
 function initPremiumNebula(data) {
     const container = document.getElementById('nebula-container');
     if (!container) return;
@@ -123,11 +104,8 @@ function initPremiumNebula(data) {
     const oldCanvas = container.querySelector('canvas');
     if (oldCanvas) oldCanvas.remove();
 
-    // Verificăm dacă suntem în ZERO STATE (Standby)
-    // Dacă energy <= 5 (nu avem text), afișăm Cubul.
     const isStandby = data.energy <= 5; 
 
-    // Etichete (Le adăugăm doar dacă nu există)
     if (container.querySelectorAll('.floating-label').length === 0) {
         const labelsHTML = `
             <div class="floating-label l-1">Subconscious Tension</div>
@@ -148,18 +126,15 @@ function initPremiumNebula(data) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
     
-    // Zoom dinamic: Cubul se vede de mai aproape, Nebuloasa mai de departe
     camera.position.set(40, 50, isStandby ? 100 : 140); 
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.autoRotate = false; 
 
-    // --- SETUP CULORI ---
     let colorCore, colorMid, colorOuter;
     
     if (isStandby) {
-        // CULORI STANDBY: Alb-Gri tehnologic
         colorCore = new THREE.Color(0xFFFFFF);
         colorMid = new THREE.Color(0xCFD8DC);  
         colorOuter = new THREE.Color(0x90A4AE); 
@@ -173,7 +148,6 @@ function initPremiumNebula(data) {
         colorOuter = new THREE.Color(0x7C4DFF); 
     }
 
-    // --- GENERARE PARTICULE ---
     const particleCount = 1500; 
     const geometry = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
@@ -184,9 +158,6 @@ function initPremiumNebula(data) {
         const i3 = i * 3;
         
         if (isStandby) {
-            // ============================================
-            // MOD CUB (ZERO STATE) - Pătrat perfect
-            // ============================================
             const cubeSize = 50; 
             positions[i3]     = (Math.random() - 0.5) * cubeSize; 
             positions[i3 + 1] = (Math.random() - 0.5) * cubeSize; 
@@ -199,9 +170,6 @@ function initPremiumNebula(data) {
             sizes[i] = 0.8; 
 
         } else {
-            // ============================================
-            // MOD NEBULOASĂ (ACTIVE STATE) - Organic
-            // ============================================
             const galaxyRadius = 150;
             const radiusRatio = Math.pow(Math.random(), 1/1.5); 
             const currentRadius = radiusRatio * galaxyRadius;
@@ -231,7 +199,10 @@ function initPremiumNebula(data) {
     const material = new THREE.ShaderMaterial({
         uniforms: { uPixelRatio: { value: renderer.getPixelRatio() } },
         vertexShader: `
-            uniform float uPixelRatio; attribute float size; varying vec3 vColor;
+            uniform float uPixelRatio; 
+            attribute float size; 
+            attribute vec3 color;
+            varying vec3 vColor;
             void main() {
                 vColor = color;
                 vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
@@ -253,11 +224,9 @@ function initPremiumNebula(data) {
     });
     scene.add(new THREE.Points(geometry, material));
 
-    // --- LINII CONECTIVE ---
     const lineGeo = new THREE.BufferGeometry();
     const linePos = []; const lineCols = [];
     
-    // În modul CUB, distanța e mai mică pentru o rețea densă
     const connectionDistance = isStandby ? 25 : (data.focusScore > 60 ? 45 : 35);
 
     for (let i = 0; i < particleCount; i+=2) { 
@@ -280,19 +249,15 @@ function initPremiumNebula(data) {
     lineGeo.setAttribute('color', new THREE.Float32BufferAttribute(lineCols, 3));
     scene.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending })));
 
-    // LOOP
     function animate() {
         requestAnimationFrame(animate);
         controls.update(); 
         renderer.render(scene, camera);
         
-        // Ascundem etichetele în modul Standby (Cub)
         if (isStandby) {
              container.querySelectorAll('.floating-label').forEach(el => el.style.opacity = 0);
         } else {
-             // Logică poziționare etichete doar în Active Mode (Nebuloasă)
-             // ... aici poți lăsa codul de poziționare dacă e nevoie, 
-             // dar momentan e mai curat fără ele în standby.
+             
         }
     }
     animate(); 
@@ -320,7 +285,6 @@ function createGlowTexture(mood) {
     return new THREE.CanvasTexture(canvas);
 }
 
-// --- GRAFICE CHART.JS ---
 function initCharts(analysis) {
     console.log("📊 Initializing Charts...", analysis);
 
@@ -330,7 +294,6 @@ function initCharts(analysis) {
 
     const isStandby = analysis.energy <= 5; 
 
-    // 1. Radar Chart
     const ctxRadar = document.getElementById('radarChart');
     if(ctxRadar) {
         if (chartInstances.radar) chartInstances.radar.destroy();
@@ -359,7 +322,6 @@ function initCharts(analysis) {
         });
     }
 
-    // 2. Wave Chart
     const ctxWave1 = document.getElementById('waveChart1');
     if(ctxWave1) {
         if (chartInstances.wave1) chartInstances.wave1.destroy();
@@ -394,7 +356,6 @@ function initCharts(analysis) {
         });
     }
 
-    // 3. Bar Chart
     const ctxWave2 = document.getElementById('waveChart2');
     if(ctxWave2) {
         if (chartInstances.wave2) chartInstances.wave2.destroy();
@@ -426,12 +387,6 @@ function initCharts(analysis) {
     }
 }
 
-// ==========================================
-// 4. AUTO-UNLOCK (TESTING MODE)
-// ==========================================
-// Această funcție ocolește interfața de blocaj la încărcare
 setTimeout(() => {
-    // Apelăm funcția de unlock cu string gol pentru a forța modul STANDBY (CUB)
-    // și pentru a ascunde ecranul de "Locked".
     window.unlockDashboard(""); 
 }, 500);

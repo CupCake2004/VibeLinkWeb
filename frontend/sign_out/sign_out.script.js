@@ -10,11 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const cancelBtn = document.getElementById('cancel-logout-btn');
     const confirmBtn = document.getElementById('confirm-logout-btn');
 
-    if (!modal || !confirmBtn) {
-        console.error("Error: Logout modal not found in HTML.");
-        return;
-    }
-
     window.closeLogoutModal = function() {
         if (modal) {
             modal.classList.remove('show');
@@ -73,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (error) {
                 console.error("Logout error:", error);
                 alert("Firebase Error: " + error.message);
-                confirmBtn.innerText = "Log Out";
+                confirmBtn.innerText = "Deconectare";
             }
         });
     }

@@ -4,16 +4,17 @@ import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.
 
 console.log("App Logic Loaded & Ready");
 
+const isLocalhost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+const BASE_PATH = isLocalhost ? '/frontend' : '';
+
 window.settingsPaths = {
     'time_management': { 
-        html: '../time_management/time_management.html', 
-        script: '../time_management/time_management.script.js', 
-        style: '../time_management/time_management.style.css'
+        html: `${BASE_PATH}/time_management/time_management.html`, 
+        script: `${BASE_PATH}/time_management/time_management.script.js`
     },
     'daily_limit': { 
-        html: '../daily_limit/daily_limit.html', 
-        script: '../daily_limit/daily_limit.script.js', 
-        style: '../daily_limit/daily_limit.style.css'
+        html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
+        script: `${BASE_PATH}/daily_limit/daily_limit.script.js`
     }
 };
 
@@ -44,11 +45,7 @@ window.loadSettingsModule = function(moduleName) {
         .then(res => res.text())
         .then(html => {
             container.innerHTML = html;
-            if(config.style && !document.querySelector(`link[href="${config.style}"]`)) {
-                const link = document.createElement('link');
-                link.rel = 'stylesheet'; link.href = config.style;
-                document.head.appendChild(link);
-            }
+            
             if(config.script && !document.querySelector(`script[src="${config.script}"]`)) {
                  const script = document.createElement('script');
                  script.src = config.script;
@@ -59,6 +56,94 @@ window.loadSettingsModule = function(moduleName) {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+
+    const rawProverbs = [
+        { key: "prov_1", text: "Energia pe care o emiți este cartea ta de vizită." },
+        { key: "prov_2", text: "Oamenii uită ce le-ai spus, dar nu uită cum i-ai făcut să se simtă." },
+        { key: "prov_3", text: "Cuvintele pot minți, dar vibrația unui om spune mereu adevărul." },
+        { key: "prov_4", text: "Lumina atrage lumina, iar întunericul caută companie." },
+        { key: "prov_5", text: "Dacă simți că ceva nu este în regulă, de cele mai multe ori ai dreptate." },
+        { key: "prov_6", text: "Nu poți avea o viață pozitivă înconjurat de oameni negativi." },
+        { key: "prov_7", text: "Liniștea ta interioară este cel mai scump accesoriu." },
+        { key: "prov_8", text: "Vibe-urile bune nu se cumpără, se cultivă." },
+        { key: "prov_9", text: "Cine îți consumă energia nu merită timpul tău." },
+        { key: "prov_10", text: "Fii tipul de magie pe care vrei să o întâlnești în cameră." },
+        { key: "prov_11", text: "Furtunile vin în viața ta nu ca să te distrugă, ci ca să-ți curețe calea." },
+        { key: "prov_12", text: "Să te îngrijorezi este ca și cum ai plăti o datorie pe care nu o ai." },
+        { key: "prov_13", text: "Furia este un acid care face mai mult rău vasului în care stă." },
+        { key: "prov_14", text: "Fericirea nu este o destinație, este modul în care călătorești." },
+        { key: "prov_15", text: "Rănile de azi sunt hărțile de putere de mâine." },
+        { key: "prov_16", text: "Nu poți opri valurile, dar poți învăța să surfezi." },
+        { key: "prov_17", text: "Lacrimile curăță ochii pentru o privire mai clară asupra vieții." },
+        { key: "prov_18", text: "Sufletul nu se vindecă prin logică, ci prin timp și acceptare." },
+        { key: "prov_19", text: "Cea mai grea bătălie se dă între ceea ce știi și ceea ce simți." },
+        { key: "prov_20", text: "Frica bate la ușă; curajul deschide și nu găsește pe nimeni." },
+        { key: "prov_21", text: "Să greșești este omenește; să repeți greșeala este o alegere." },
+        { key: "prov_22", text: "Suntem cu toții opere de artă în curs de finalizare." },
+        { key: "prov_23", text: "Rădăcinile noastre sunt umane, dar aripile noastre sunt spirituale." },
+        { key: "prov_24", text: "Nimeni nu este perfect, dar oricine poate fi autentic." },
+        { key: "prov_25", text: "Să fii om înseamnă să simți totul, nu doar părțile frumoase." },
+        { key: "prov_26", text: "Empatia este puntea nevăzută dintre două singurătăți." },
+        { key: "prov_27", text: "Cea mai mare bogăție a unui om este omenia lui." },
+        { key: "prov_28", text: "Suntem diferiți ca frunzele, dar facem parte din același copac." },
+        { key: "prov_29", text: "Nu judeca o carte după copertă și nici un om după o singură zi proastă." },
+        { key: "prov_30", text: "Masca pe care o porți prea mult timp devine propria ta față." },
+        { key: "prov_31", text: "Prietenii adevărați sunt cei care intră când restul lumii iese." },
+        { key: "prov_32", text: "Cine te iubește te ajută să crești, nu te ține la umbră." },
+        { key: "prov_33", text: "Singurătatea în doi este cea mai grea formă de izolare." },
+        { key: "prov_34", text: "Adevărata conexiune nu are nevoie de cuvinte ca să se facă înțeleasă." },
+        { key: "prov_35", text: "Nu poți turna apă dintr-o cană goală; ai grijă de tine mai întâi." },
+        { key: "prov_36", text: "Oamenii vin în viața ta pentru un motiv, o perioadă sau o viață întreagă." },
+        { key: "prov_37", text: "Cuvântul rostit nu mai poate fi întors, ai grijă ce semințe arunci." },
+        { key: "prov_38", text: "Cea mai scurtă distanță dintre doi oameni este un zâmbet." },
+        { key: "prov_39", text: "Nu poți schimba oamenii, dar poți schimba modul în care reacționezi la ei." },
+        { key: "prov_40", text: "Trăiește-ți viața astfel încât vibe-ul tău să rămână în cameră și după ce ai plecat." }
+    ];
+
+    const proverbContainer = document.querySelector('.proverb-marquee-container');
+    
+    if (proverbContainer) {
+        proverbContainer.innerHTML = ''; 
+        proverbContainer.style.position = 'relative';
+        proverbContainer.style.height = '100%';
+        proverbContainer.style.display = 'flex';
+        proverbContainer.style.alignItems = 'center';
+
+        function spawnProverb() {
+            const p = rawProverbs[Math.floor(Math.random() * rawProverbs.length)];
+            
+            let textToShow = p.text;
+            if (window.LanguageProvider) {
+                textToShow = window.LanguageProvider.getText(p.key);
+            }
+
+            const el = document.createElement('div');
+            el.className = 'proverb-text';
+            el.textContent = `✨ ${textToShow} ✨`;
+            
+            el.style.position = 'absolute';
+            el.style.whiteSpace = 'nowrap';
+            el.style.left = '100%';
+            
+            el.style.transition = 'left 35s linear'; 
+            
+            proverbContainer.appendChild(el);
+            
+            setTimeout(() => {
+                el.style.left = '-100%'; 
+            }, 50);
+
+            setTimeout(() => {
+                if(el.parentNode) el.remove();
+                
+                const nextWait = Math.floor(Math.random() * (60000 - 20000 + 1)) + 20000;
+                setTimeout(spawnProverb, nextWait);
+            }, 35000);
+        }
+
+        setTimeout(spawnProverb, 1500);
+    }
+
     const overlayContainer = document.getElementById('overlay-container');
     const overlayContent = document.getElementById('dynamic-overlay-content');
     const moreBtn = document.getElementById('more-menu-btn');
@@ -113,13 +198,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     } else {
                         await signOut(auth);
                     }
-                    window.location.href = '../login/index.html'; 
+                    window.location.href = `${BASE_PATH}/login/index.html`; 
                 } catch (error) {
                     console.error("Logout Error:", error);
                     alert("Firebase Error: " + error.message);
                 }
             } else {
-                window.location.href = '../login/index.html';
+                window.location.href = `${BASE_PATH}/login/index.html`;
             }
         });
     }
@@ -196,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         console.log(`Loading module: ${name}`);
-        const pathBase = `../${name}/${name}`;
+        const pathBase = `${BASE_PATH}/${name}/${name}`;
 
         fetch(`${pathBase}.html`)
             .then(res => {
@@ -204,12 +289,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return res.text();
             })
             .then(html => {
-                container.innerHTML = html;
+                const cleanHtml = html.replace(/<link\b[^>]*>/gi, '');
+                container.innerHTML = cleanHtml;
                 container.setAttribute('data-loaded', name);
 
-                if (!document.querySelector(`link[href="${pathBase}.style.css"]`)) {
+                if (name !== 'home' && !document.querySelector(`link[href="${pathBase}.style.css"]`)) {
                     const link = document.createElement('link');
-                    link.rel = 'stylesheet'; link.href = `${pathBase}.style.css`;
+                    link.rel = 'stylesheet'; 
+                    link.href = `${pathBase}.style.css`;
                     document.head.appendChild(link);
                 }
 
@@ -252,6 +339,10 @@ document.addEventListener('DOMContentLoaded', () => {
         
         if (name === 'achievements' && typeof window.initAchievements === 'function') {
              window.initAchievements();
+        }
+
+        if (name === 'accessibility' && typeof window.initAccessibility === 'function') {
+             window.initAccessibility();
         }
     }
 });

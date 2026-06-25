@@ -1,13 +1,13 @@
 /* ========================================= */
-/* HOME.CSS - FINAL (DESIGN SINCRONIZAT) */
+/* HOME.CSS - FINAL (SYNCHRONIZED DESIGN) */
 /* ========================================= */
 
-/* --- LAYOUT PRINCIPAL --- */
+/* --- MAIN LAYOUT --- */
 .home-container {
     height: 100vh; 
     width: 100%;
     
-    /* Padding-ul include header-ul */
+    /* Padding includes the header */
     padding-top: 60px; 
     padding-bottom: 100px;
     padding-left: 20px;
@@ -17,8 +17,8 @@
     background: transparent; 
     
     display: flex;
-    justify-content: center; /* Orizontal */
-    align-items: center;     /* Vertical - Asta le pune la mijloc */
+    justify-content: center; /* Horizontal */
+    align-items: center;     /* Vertical - Centers the content */
     
     overflow: hidden !important; 
 }
@@ -30,24 +30,24 @@
     width: 100%;
     max-width: 1200px;
     
-    /* Grid-ul ocupă spațiul necesar, dar nu mai mult de ecran */
+    /* Grid takes required space, but no more than screen */
     height: 100%; 
-    max-height: 800px; /* Limită maximă pe înălțime ca să nu fie prea "răsfirat" pe ecrane mari */
+    max-height: 840px; /* Maximum height limit adjusted to allow taller cards */
     
     transition: opacity 0.5s ease;
 }
 
-/* Coloanele Flex */
+/* Flex Columns */
 .left-panel, .right-panel {
     display: flex;
     flex-direction: column;
     gap: 20px;
-    height: 95%;
-    /* Adăugat pentru a permite transformări CSS */
+    height: 98%; /* Increased to allow elements to stretch downwards */
+    /* Added to allow CSS transformations */
     will-change: transform, opacity;
 }
 
-/* --- CARD GENERAL (DINAMIC) --- */
+/* --- GENERAL CARD (DYNAMIC) --- */
 .dash-card {
     background: var(--card-bg); 
     border-radius: 24px;
@@ -57,17 +57,17 @@
     transition: background 0.3s ease, border-color 0.3s ease;
 }
 
-/* --- CARD PRINCIPAL (HEADER) --- */
+/* --- MAIN CARD (HEADER) --- */
 .main-action-card {
     flex-grow: 1; 
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
-    min-height: 300px; /* Siguranță vizuală */
+    min-height: 320px; /* Visual safety - increased by 20px */
 }
 
-/* Header Intern */
+/* Internal Header */
 .card-internal-header {
     display: flex;
     justify-content: space-between;
@@ -229,7 +229,7 @@
 .mini-action { margin-left: auto; width: 28px; height: 28px; background: rgba(128,128,128,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); }
 
 /* ========================================================= */
-/* --- PANOU DREAPTA (ISTORIC & TRENDING) --- */
+/* --- RIGHT PANEL (HISTORY & TRENDING) --- */
 /* ========================================================= */
 
 .live-card { 
@@ -266,10 +266,10 @@
     padding: 25px;
     gap: 10px;
     overflow: hidden; 
-    min-height: 0;
+    min-height: 20px; /* Small base, relies on flex to stretch */
 }
 
-/* --- ISTORIC --- */
+/* --- HISTORY --- */
 .card-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0; }
 
 .icon-btn-small {
@@ -464,7 +464,7 @@
 @keyframes toastOut { to { opacity: 0; transform: translateY(-20px) scale(0.9); } }
 
 /* ========================================= */
-/* 🧊 ICEBREAKER INLINE (DESIGN FIXAT) 🧊 */
+/* 🧊 ICEBREAKER INLINE (FIXED DESIGN) 🧊 */
 /* ========================================= */
 
 #quest-active-area {
@@ -477,7 +477,7 @@
     animation: fadeIn 0.5s ease;
 }
 
-/* INPUT TIP CAPSULĂ (MIC) */
+/* CAPSULE TYPE INPUT (SMALL) */
 #quest-inline-input {
     width: 60%; 
     height: 40px; 
@@ -500,7 +500,7 @@
     background: rgba(255, 255, 255, 0.08);
 }
 
-/* FOOTER (Recompensa și Butonul) */
+/* FOOTER (Reward and Button) */
 .quest-footer {
     width: 60%; 
     display: flex;
@@ -519,7 +519,7 @@
     opacity: 0.8;
 }
 
-/* BUTONUL (Neutru cu Iconiță Colorată) */
+/* BUTTON (Neutral with Colored Icon) */
 .send-inline-btn {
     background: rgba(128, 128, 128, 0.1); 
     border: 1px solid rgba(128, 128, 128, 0.1);
@@ -533,7 +533,7 @@
     transition: transform 0.2s, background 0.2s;
 }
 
-/* ICONIȚA ROZ (Active Color) */
+/* PINK ICON (Active Color) */
 .send-inline-btn i {
     font-size: 13px;
     margin-left: -2px; 
@@ -556,7 +556,7 @@
     opacity: 0.3;
 }
 
-/* --- STARE COMPLETATĂ --- */
+/* --- COMPLETED STATE --- */
 #quest-completed-area {
     margin-top: 15px;
     text-align: center;
@@ -590,7 +590,7 @@
     .fixed-dashboard-grid {
         display: flex;
         flex-direction: column;
-        height: auto; /* Permite scroll pe mobil */
+        height: auto; /* Allows scrolling on mobile */
     }
     
     .home-container {
@@ -603,20 +603,20 @@
 /* 🎬 CINEMATIC TRANSITIONS & CHAT HUD 🎬 */
 /* ========================================= */
 
-/* Bara de sus (HUD) - Inițial ascunsă */
+/* Top bar (HUD) - Initially hidden */
 .chat-hud {
     position: fixed;
-    top: -80px; /* Ascuns sus */
+    top: -80px; /* Hidden top */
     left: 0;
     width: 100%;
     height: 60px;
-    background: rgba(20, 20, 25, 0.95); /* Aproape negru, transparent */
+    background: rgba(20, 20, 25, 0.95); /* Almost black, transparent */
     backdrop-filter: blur(10px);
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 0 30px;
-    z-index: 999; /* Sub toast, peste restul */
+    z-index: 999; /* Below toast, above the rest */
     transition: top 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     border-bottom: 1px solid rgba(255,255,255,0.05);
     box-sizing: border-box;
@@ -626,7 +626,7 @@
     top: 0;
 }
 
-/* Elemente din HUD */
+/* HUD Elements */
 .hud-item {
     font-size: 14px;
     font-weight: 700;
@@ -646,12 +646,12 @@
     -webkit-text-fill-color: transparent;
 }
 
-.hud-accent { color: #00cec9; } /* Cyan pentru TimeBank */
+.hud-accent { color: #00cec9; } /* Cyan for TimeBank */
 
-/* Clase pentru Animații JS */
+/* Classes for JS Animations */
 .slide-out-left {
     animation: slideOutLeft 0.8s forwards cubic-bezier(0.7, 0, 0.3, 1);
-    pointer-events: none; /* Să nu mai poți da click în timp ce pleacă */
+    pointer-events: none; /* Disable clicks while exiting */
 }
 
 .slide-out-right {
@@ -678,7 +678,7 @@
 }
 
 /* ========================================= */
-/* ⏱️ SELECTOR TIMP INLINE (NOU - Adaugă la final) */
+/* ⏱️ INLINE TIME SELECTOR (NEW - Add to end) */
 /* ========================================= */
 
 .time-selector-inline {
@@ -686,7 +686,7 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    margin-bottom: 25px; /* Spațiu până la butonul mare */
+    margin-bottom: 25px; /* Space until the large button */
     width: 100%;
     animation: fadeIn 0.5s ease;
 }
@@ -728,7 +728,7 @@
     transform: translateY(-2px);
 }
 
-/* Starea Activă (Selectat) */
+/* Active State (Selected) */
 .time-chip.active {
     background: var(--nav-icon-active); 
     color: #fff;

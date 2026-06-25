@@ -29,8 +29,12 @@ const LanguagePage = {
         }
 
         let currentLang = localStorage.getItem('appLang');
+        
+        // Auto-detect browser/device language if not set
         if (!currentLang) {
-            currentLang = 'en';
+            const browserLang = (navigator.language || navigator.userLanguage || 'en').split('-')[0].toLowerCase();
+            const isSupported = this.languages.some(lang => lang.code === browserLang);
+            currentLang = isSupported ? browserLang : 'en';
             localStorage.setItem('appLang', currentLang);
         }
         
@@ -88,6 +92,12 @@ const LanguagePage = {
     },
 
     selectLanguage: async function(code) {
+        const currentLang = localStorage.getItem('appLang');
+        
+        if (currentLang === code) {
+            return; 
+        }
+
         console.log("Selected Language:", code);
         
         localStorage.setItem('appLang', code);

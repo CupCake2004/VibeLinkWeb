@@ -1,9 +1,9 @@
-console.log("Settings Controller - FINAL INTEGRATION ✅");
+console.log("Settings Controller - FINAL INTEGRATION");
 
-const BASE_PATH = '/frontend'; 
+const isLocalhost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+const BASE_PATH = isLocalhost ? '/frontend' : '';
 
 const settingsPaths = {
-    // --- GLOBAL MANAGERS ---
     'theme_manager': { 
         script: `${BASE_PATH}/themes/theme_manager.script.js`,
         isModule: true 
@@ -13,7 +13,6 @@ const settingsPaths = {
         isModule: true 
     },
 
-    // --- FIREBASE MODULES ---
     'country_region': { 
         html: `${BASE_PATH}/country_region/country_region.html`, 
         script: `${BASE_PATH}/country_region/country_region.script.js`, 
@@ -84,27 +83,28 @@ const settingsPaths = {
         isModule: true 
     },
     
-    // --- STANDARD MODULES ---
     'time_management': { 
         html: `${BASE_PATH}/time_management/time_management.html`, 
         script: `${BASE_PATH}/time_management/time_management.script.js`, 
         style: `${BASE_PATH}/time_management/time_management.style.css`, 
-        init: 'initTimeManagement' 
+        init: 'initTimeManagement',
+        isModule: true 
     },
     'notifications': { 
         html: `${BASE_PATH}/notifications/notifications.html`, 
         script: `${BASE_PATH}/notifications/notifications.script.js`, 
         style: `${BASE_PATH}/notifications/notifications.style.css`, 
-        init: 'initNotifications' 
+        init: 'initNotifications',
+        isModule: true 
     },
     'accessibility': { 
         html: `${BASE_PATH}/accessibility/accessibility.html`, 
         script: `${BASE_PATH}/accessibility/accessibility.script.js`, 
         style: `${BASE_PATH}/accessibility/accessibility.style.css`, 
-        init: 'initAccessibility' 
+        init: 'initAccessibility',
+        isModule: true 
     },
 
-    // --- FULL SCREEN MODULES (OVERLAY - LEGAL) ---
     'cookies_policy': { 
         html: `${BASE_PATH}/cookies_policy/cookies_policy.html`, 
         script: `${BASE_PATH}/cookies_policy/cookies_policy.script.js`, 
@@ -121,10 +121,10 @@ const settingsPaths = {
         isModule: false,
         type: 'overlay'
     },
-    'terms_conditions': { 
-        html: `${BASE_PATH}/terms_conditions/terms_conditions.html`, 
-        script: `${BASE_PATH}/terms_conditions/terms_conditions.script.js`, 
-        style: `${BASE_PATH}/terms_conditions/terms_conditions.style.css`,
+    'terms_and_conditions': { 
+        html: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.html`, 
+        script: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.script.js`, 
+        style: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.style.css`,
         init: 'initTermsConditions',
         isModule: false,
         type: 'overlay'
@@ -177,7 +177,6 @@ const settingsPaths = {
         style: `${BASE_PATH}/share_app/share_app.style.css` 
     },
     
-    // --- APP UPDATES ---
     'app_updates': { 
         html: `${BASE_PATH}/app_updates/app_updates.html`, 
         script: `${BASE_PATH}/app_updates/app_updates.script.js`,
@@ -224,9 +223,6 @@ const settingsPaths = {
     }
 };
 
-// ==========================================
-// 2. NATIVE NAVIGATION (BACK BUTTON)
-// ==========================================
 window.addEventListener('popstate', function(event) {
     const overlay = document.getElementById('settings-overlay-container');
     if (overlay && overlay.style.display === 'block') {
@@ -242,9 +238,6 @@ function closeOverlayVisualOnly() {
     }
 }
 
-// ==========================================
-// 3. TAB NAVIGATION (STANDARD)
-// ==========================================
 window.switchTab = function(event, tabId) {
     closeOverlayVisualOnly();
 
@@ -274,9 +267,6 @@ window.loadContent = function(pageName) {
     window.switchTab(null, pageName);
 };
 
-// ==========================================
-// 4. OPEN OVERLAY
-// ==========================================
 window.loadOverlay = function(event, moduleName) {
     console.log(`Opening Native Overlay: ${moduleName}`);
     
@@ -306,9 +296,6 @@ window.closeOverlay = function() {
     history.back();
 };
 
-// ==========================================
-// 5. LOAD MODULES
-// ==========================================
 window.loadSettingsModule = function(moduleName, mode = 'tab') {
     const config = settingsPaths[moduleName];
     if (!config) return;
@@ -348,7 +335,8 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
         fetch(config.html)
             .then(res => res.text())
             .then(html => {
-                if(container) container.innerHTML = html;
+                const cleanHtml = html.replace(/<link\b[^>]*>/gi, '');
+                if(container) container.innerHTML = cleanHtml;
                 runLogic();
             })
             .catch(err => console.error(`HTML Error:`, err));
@@ -357,9 +345,6 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
     }
 };
 
-// ==========================================
-// 6. UNIVERSAL INJECTOR
-// ==========================================
 window.injectAsset = function(type, path, callback, isModule = false) {
     if (!path) { if (callback) callback(); return; }
     if (type === 'css') {
@@ -383,9 +368,6 @@ window.injectAsset = function(type, path, callback, isModule = false) {
     }
 };
 
-// ==========================================
-// 7. INIT FUNCTION
-// ==========================================
 function runInitFunction(funcName, elementId) {
     if (!funcName) return;
     const maxChecks = 50; 
@@ -406,9 +388,6 @@ function runInitFunction(funcName, elementId) {
     }, 100); 
 }
 
-// ==========================================
-// 8. START 
-// ==========================================
 function initSettingsStartup() {
     console.log("Settings Module: START");
     if (settingsPaths.theme_manager) window.injectAsset('js', settingsPaths.theme_manager.script, null, settingsPaths.theme_manager.isModule);

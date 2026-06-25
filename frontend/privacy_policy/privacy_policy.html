@@ -1,147 +1,216 @@
-<div class="complex-legal-layout privacy-theme">
-    
-    <div class="complex-sidebar">
-        <div class="sidebar-header-box">
-            <div class="shield-icon p-icon">
-                <i class="fa-solid fa-lock"></i>
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeLink - Politica de Confidențialitate</title>
+
+    <style>
+        body {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        body.loaded {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        html[data-theme="dark"] {
+            background-color: #1a1a2e;
+        }
+    </style>
+
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('themeMode') || localStorage.getItem('appTheme');
+                const root = document.documentElement;
+                if (savedTheme === 'dark') {
+                    root.setAttribute('data-theme', 'dark');
+                    root.style.backgroundColor = '#1a1a2e';
+                } else {
+                    root.removeAttribute('data-theme');
+                    root.style.backgroundColor = '#ffffff';
+                }
+            } catch (e) { console.error(e); }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="privacy_policy.style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+    <div class="complex-legal-layout privacy-theme">
+
+        <div class="complex-sidebar">
+            <div class="sidebar-header-box">
+                <div class="shield-icon p-icon">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <h3 class="sidebar-app-name">VibeLink</h3>
+                    <span class="sidebar-badge">Privacy Shield</span>
+                </div>
             </div>
-            <div>
-                <h3 class="sidebar-app-name">VibeLink</h3>
-                <span class="sidebar-badge">Privacy Shield</span>
+
+            <div class="sidebar-scroll-area">
+                <p class="nav-label">CONFIDENȚIALITATE</p>
+                <nav class="complex-nav">
+                    <a href="#overview" class="c-link active" onclick="scrollToSection(event, 'overview')">
+                        <i class="fa-solid fa-eye"></i> <span>Privire de ansamblu</span>
+                    </a>
+                    <a href="#data-collection" class="c-link" onclick="scrollToSection(event, 'data-collection')">
+                        <i class="fa-solid fa-database"></i> <span>Ce colectăm?</span>
+                    </a>
+                    <a href="#data-usage" class="c-link" onclick="scrollToSection(event, 'data-usage')">
+                        <i class="fa-solid fa-server"></i> <span>Cum folosim?</span>
+                    </a>
+                    <a href="#sharing" class="c-link" onclick="scrollToSection(event, 'sharing')">
+                        <i class="fa-solid fa-share-nodes"></i> <span>Partajare</span>
+                    </a>
+                    <a href="#security" class="c-link" onclick="scrollToSection(event, 'security')">
+                        <i class="fa-solid fa-shield-halved"></i> <span>Securitate</span>
+                    </a>
+                </nav>
+
+                <div class="support-card-complex">
+                    <div class="sc-icon"><i class="fa-solid fa-file-export"></i></div>
+                    <div class="sc-text">
+                        <h4>Export Date</h4>
+                        <p>Descarcă o copie a datelor tale.</p>
+                    </div>
+                    <button class="sc-btn" onclick="window.history.back()">Înapoi</button>
+                </div>
             </div>
         </div>
 
-        <div class="sidebar-scroll-area">
-            <p class="nav-label">CONFIDENȚIALITATE</p>
-            <nav class="complex-nav">
-                <a href="#overview" class="c-link active" onclick="scrollToSection(event, 'overview')">
-                    <i class="fa-solid fa-eye"></i> <span>Privire de ansamblu</span>
-                </a>
-                <a href="#data-collection" class="c-link" onclick="scrollToSection(event, 'data-collection')">
-                    <i class="fa-solid fa-database"></i> <span>Ce colectăm?</span>
-                </a>
-                <a href="#data-usage" class="c-link" onclick="scrollToSection(event, 'data-usage')">
-                    <i class="fa-solid fa-server"></i> <span>Cum folosim?</span>
-                </a>
-                <a href="#sharing" class="c-link" onclick="scrollToSection(event, 'sharing')">
-                    <i class="fa-solid fa-share-nodes"></i> <span>Partajare</span>
-                </a>
-                <a href="#security" class="c-link" onclick="scrollToSection(event, 'security')">
-                    <i class="fa-solid fa-shield-halved"></i> <span>Securitate</span>
-                </a>
-            </nav>
+        <div class="complex-content" id="privacy-scroll-area">
+            <div class="content-wrapper">
 
-            <div class="support-card-complex">
-                <div class="sc-icon"><i class="fa-solid fa-file-export"></i></div>
-                <div class="sc-text">
-                    <h4>Export Date</h4>
-                    <p>Descarcă o copie a datelor tale.</p>
+                <div class="hero-header">
+                    <div class="hero-text">
+                        <h1>Politica de Confidențialitate</h1>
+                        <p>Transparență totală despre modul în care îți procesăm datele.</p>
+                    </div>
+                    <div class="hero-status status-green">
+                        <span class="status-dot pulse"></span>
+                        Protejat GDPR
+                    </div>
                 </div>
-                <button class="sc-btn" onclick="window.switchTab(null, 'download_data')">Descarcă Arhiva</button>
+
+                <div id="overview" class="stats-grid observer-section">
+                    <div class="stat-card">
+                        <div class="stat-icon i-green"><i class="fa-solid fa-user-lock"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-value">Criptat</span>
+                            <span class="stat-label">Date Personale</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon i-blue"><i class="fa-solid fa-globe"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-value">UE</span>
+                            <span class="stat-label">Locație Servere</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="data-collection" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-file-invoice"></i> 2. Date Colectate</h3>
+                    <div class="info-grid-cards">
+                        <div class="info-card">
+                            <div class="ic-icon"><i class="fa-solid fa-address-card"></i></div>
+                            <h4>Directe</h4>
+                            <p>Nume, Email, Telefon, Poză Profil, Bio, Preferințe.</p>
+                        </div>
+                        <div class="info-card">
+                            <div class="ic-icon"><i class="fa-solid fa-microchip"></i></div>
+                            <h4>Automate</h4>
+                            <p>Adresă IP, Tip Dispozitiv, Versiune OS, Loguri de eroare.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="data-usage" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-gears"></i> 3. Utilizarea Datelor</h3>
+                    <ul class="complex-list">
+                        <li>
+                            <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
+                            <div>
+                                <strong>Furnizarea Serviciului</strong>
+                                <p>Autentificare, creare cont, funcționalități de chat.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
+                            <div>
+                                <strong>Securitate & Protecție</strong>
+                                <p>Detectarea fraudelor și a accesului neautorizat.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
+                            <div>
+                                <strong>Personalizare</strong>
+                                <p>Sugestii de conținut bazate pe preferințele tale.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div id="sharing" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-users-viewfinder"></i> 4. Partajare cu Terți</h3>
+                    <div class="alert-box-complex info-mode">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <div>
+                            <h4>Nu vindem datele tale!</h4>
+                            <p>Datele sunt partajate doar cu furnizorii de infrastructură strict necesari funcționării.</p>
+                        </div>
+                    </div>
+                    <div class="partners-mini-list">
+                        <span><i class="fa-brands fa-google"></i> Google Cloud (Hosting)</span>
+                        <span><i class="fa-brands fa-aws"></i> AWS (Media Storage)</span>
+                    </div>
+                </div>
+
+                <div id="security" class="complex-section observer-section">
+                    <h3 class="section-title"><i class="fa-solid fa-key"></i> 5. Securitate</h3>
+                    <div class="security-badges">
+                        <div class="sec-badge"><i class="fa-solid fa-lock"></i> SSL / TLS Encryption</div>
+                        <div class="sec-badge"><i class="fa-solid fa-shield-virus"></i> DDoS Protection</div>
+                        <div class="sec-badge"><i class="fa-solid fa-database"></i> Encrypted Database</div>
+                    </div>
+                </div>
+
+                <div style="height: 150px;"></div>
             </div>
         </div>
     </div>
 
-    <div class="complex-content" id="privacy-scroll-area">
-        <div class="content-wrapper">
-            
-            <div class="hero-header">
-                <div class="hero-text">
-                    <h1>Politica de Confidențialitate</h1>
-                    <p>Transparență totală despre modul în care îți procesăm datele.</p>
-                </div>
-                <div class="hero-status status-green">
-                    <span class="status-dot pulse"></span>
-                    Protejat GDPR
-                </div>
-            </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.body.classList.add('loaded');
+                setTimeout(() => {
+                    document.documentElement.style.backgroundColor = '';
+                }, 300);
+            }, 10);
+        });
+    </script>
 
-            <div id="overview" class="stats-grid observer-section">
-                <div class="stat-card">
-                    <div class="stat-icon i-green"><i class="fa-solid fa-user-lock"></i></div>
-                    <div class="stat-info">
-                        <span class="stat-value">Criptat</span>
-                        <span class="stat-label">Date Personale</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon i-blue"><i class="fa-solid fa-globe"></i></div>
-                    <div class="stat-info">
-                        <span class="stat-value">UE</span>
-                        <span class="stat-label">Locație Servere</span>
-                    </div>
-                </div>
-            </div>
+    <script src="privacy_policy.script.js"></script>
+    <script type="module" src="../themes/theme_manager.script.js"></script>
 
-            <div id="data-collection" class="complex-section observer-section">
-                <h3 class="section-title"><i class="fa-solid fa-file-invoice"></i> 2. Date Colectate</h3>
-                
-                <div class="info-grid-cards">
-                    <div class="info-card">
-                        <div class="ic-icon"><i class="fa-solid fa-address-card"></i></div>
-                        <h4>Directe</h4>
-                        <p>Nume, Email, Telefon, Poză Profil, Bio, Preferințe.</p>
-                    </div>
-                    <div class="info-card">
-                        <div class="ic-icon"><i class="fa-solid fa-microchip"></i></div>
-                        <h4>Automate</h4>
-                        <p>Adresă IP, Tip Dispozitiv, Versiune OS, Loguri de eroare.</p>
-                    </div>
-                </div>
-            </div>
-
-            <div id="data-usage" class="complex-section observer-section">
-                <h3 class="section-title"><i class="fa-solid fa-gears"></i> 3. Utilizarea Datelor</h3>
-                <ul class="complex-list">
-                    <li>
-                        <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
-                        <div>
-                            <strong>Furnizarea Serviciului</strong>
-                            <p>Autentificare, creare cont, funcționalități de chat.</p>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
-                        <div>
-                            <strong>Securitate & Protecție</strong>
-                            <p>Detectarea fraudelor și a accesului neautorizat.</p>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
-                        <div>
-                            <strong>Personalizare</strong>
-                            <p>Sugestii de conținut bazate pe preferințele tale.</p>
-                        </div>
-                    </li>
-                </ul>
-            </div>
-
-            <div id="sharing" class="complex-section observer-section">
-                <h3 class="section-title"><i class="fa-solid fa-users-viewfinder"></i> 4. Partajare cu Terți</h3>
-                <div class="alert-box-complex info-mode">
-                    <i class="fa-solid fa-circle-info"></i>
-                    <div>
-                        <h4>Nu vindem datele tale!</h4>
-                        <p>Datele sunt partajate doar cu furnizorii de infrastructură strict necesari funcționării.</p>
-                    </div>
-                </div>
-                <div class="partners-mini-list">
-                    <span><i class="fa-brands fa-google"></i> Google Cloud (Hosting)</span>
-                    <span><i class="fa-brands fa-aws"></i> AWS (Media Storage)</span>
-                </div>
-            </div>
-
-            <div id="security" class="complex-section observer-section">
-                <h3 class="section-title"><i class="fa-solid fa-key"></i> 5. Securitate</h3>
-                <div class="security-badges">
-                    <div class="sec-badge"><i class="fa-solid fa-lock"></i> SSL / TLS Encryption</div>
-                    <div class="sec-badge"><i class="fa-solid fa-shield-virus"></i> DDoS Protection</div>
-                    <div class="sec-badge"><i class="fa-solid fa-database"></i> Encrypted Database</div>
-                </div>
-            </div>
-
-            <div style="height: 150px;"></div>
-        </div>
-    </div>
-</div>
+</body>
+</html>

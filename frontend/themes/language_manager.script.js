@@ -1,11 +1,17 @@
-/* frontend/themes/language_manager.script.js */
 console.log("Language Manager Loaded 🌐");
 
+const supportedLangs = ['en', 'ro', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'ja', 'zh', 'tr', 'hu'];
+let initialLang = localStorage.getItem('appLang');
+
+if (!initialLang) {
+    const browserLang = (navigator.language || navigator.userLanguage || 'en').split('-')[0].toLowerCase();
+    initialLang = supportedLangs.includes(browserLang) ? browserLang : 'en';
+    localStorage.setItem('appLang', initialLang);
+}
+
 const LanguageProvider = {
-    // Citim limba salvată sau default 'en'
-    currentLang: localStorage.getItem('appLang') || 'en',
+    currentLang: initialLang,
     
-    // Dicționarul COMPLET de traduceri
     translations: {
         en: {
             "updates_page_title": "Latest Updates",
@@ -20,8 +26,74 @@ const LanguageProvider = {
             "btn_unblock": "Unblock",
             "unblock_confirm": "Are you sure you want to unblock this user?",
 
-            // --- REALIZĂRI (ACHIEVEMENTS) ---
-            // --- ACHIEVEMENTS (NEW) ---
+            "login_subtitle_email": "Log in with your email",
+            "register_subtitle": "Create a new account. It's quick and easy.",
+            "reg_firstname_label": "First Name",
+            "reg_firstname_ph": "First Name",
+            "reg_lastname_label": "Last Name",
+            "reg_lastname_ph": "Last Name",
+            "reg_dob_label": "Date of birth",
+            "reg_dob_day": "Day",
+            "reg_dob_month": "Month",
+            "reg_dob_year": "Year",
+            "month_jan": "Jan",
+            "month_feb": "Feb",
+            "month_mar": "Mar",
+            "month_apr": "Apr",
+            "month_may": "May",
+            "month_jun": "Jun",
+            "month_jul": "Jul",
+            "month_aug": "Aug",
+            "month_sep": "Sep",
+            "month_oct": "Oct",
+            "month_nov": "Nov",
+            "month_dec": "Dec",
+            "reg_gender_label": "Gender",
+            "reg_gender_select": "Select your gender",
+            "reg_gender_f": "Female",
+            "reg_gender_m": "Male",
+            "reg_gender_c": "Custom",
+            "reg_gender_p": "Prefer not to say",
+            "reg_email_label": "Email or Mobile Number",
+            "reg_email_ph": "Enter your email or mobile",
+            "reg_pass_label": "New Password",
+            "reg_pass_ph": "Enter new password",
+            "reg_terms_desc": "By clicking Sign Up, you agree to our Terms, Privacy Policy and Cookies Policy.",
+            "reg_submit": "Sign Up",
+            "reg_back_login": "Already have an account? Log In",
+            "forgot_subtitle": "Enter your email to reset your password.",
+            "btn_send_reset": "Send Reset Link",
+            "reg_terms_desc_1": "By clicking Sign Up, you agree to our",
+            "reg_terms_desc_2": "and",
+
+            "login_welcome": "Welcome to VibeLink",
+            "login_subtitle": "Log in to continue",
+            "login_google": "Log in with Google",
+            "login_email": "Log in with Email",
+            "login_or": "or",
+            "login_anonymous": "Continue without an account",
+            "login_agree": "By logging in, you agree to our:",
+            "login_privacy": "Privacy Policy",
+            "login_terms": "Terms and Conditions",
+            "login_email_label": "Email",
+            "login_email_ph": "Enter your email address",
+            "login_pass_label": "Password",
+            "login_pass_ph": "Enter your password",
+            "login_submit": "Log In",
+            "login_toggle_register": "Don't have an account? Register",
+            "login_forgot": "Forgot password?",
+            "login_back": "Back to other login options",
+            "prompt_suggested_title": "Suggested Password",
+            "prompt_use_btn": "Use this password",
+            "prompt_own_btn": "Make my own",
+            "crit_length": "At least 6 characters",
+            "crit_upper": "One uppercase letter",
+            "crit_lower": "One lowercase letter",
+            "crit_number": "One number or symbol",
+            "verify_email_title": "Check Your Inbox!",
+            "verify_email_desc": "We have sent a verification link to your email address. Please click the link to activate your account. Don't forget to check your SPAM folder.",
+            "verify_email_btn": "I have verified my email",
+
             "ach_chatterbox_title": "Chatterbox",
             "ach_chatterbox_desc": "Send {n} messages.",
             "ach_vibe_title": "Vibe Master",
@@ -45,12 +117,10 @@ const LanguageProvider = {
             "ach_lightning_title": "Lightning",
             "ach_lightning_desc": "Reply in under 3s {n} times.",
             
-            // --- ACHIEVEMENTS HTML PAGE STATIC TEXTS ---
             "btn_xp_levels": "XP Levels",
             "ach_tooltip_text": "To start calculating your level, you must initiate at least one valid conversation.",
             "modal_ranks_title": "Ranks Hierarchy",
 
-            // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Search language...",
             "search_curr_placeholder": "Search currency...",
             "search_country_placeholder": "Search country...",
@@ -74,7 +144,6 @@ const LanguageProvider = {
             "empty_links": "No links saved yet.",
             "empty_stickers": "No stickers saved yet.",
 
-            // --- SECURITATE CONT (Module Noi) ---
             "security_title": "Security Center",
             "sec_subtitle": "Active Monitoring & Protection",
 
@@ -90,7 +159,6 @@ const LanguageProvider = {
             "saved_empty_stickers": "No Stickers saved.",
             "saved_auth_required": "Authentication required.",
             
-            // Titluri Panouri
             "sec_score_title": "SECURITY SCORE",
             "sec_log_title": "ACTIVITY LOG",
             "sec_diag_title": "SYSTEM DIAGNOSTIC",
@@ -98,7 +166,6 @@ const LanguageProvider = {
             "sec_net_title": "NETWORK LATENCY (ms)",
             "sec_mods_title": "MODULE STATUS",
 
-            // Statusuri Scanare
             "sec_state_standby": "STANDBY",
             "sec_state_run": "RUNNING...",
             "sec_state_verify": "INTEGRITY CHECK...",
@@ -109,14 +176,12 @@ const LanguageProvider = {
             "sec_btn_start": "START DIAGNOSTIC",
             "sec_btn_repeat": "REPEAT DIAGNOSTIC",
 
-            // Etichete Scor
             "sec_label_eval": "ANALYZING...",
             "sec_label_none": "NOT EVALUATED",
             "sec_qual_excel": "EXCELLENT",
             "sec_qual_good": "GOOD",
             "sec_qual_vuln": "VULNERABLE",
 
-            // Amprentă & Rețea
             "sec_sys_os": "SYSTEM:",
             "sec_sys_browser": "BROWSER:",
             "sec_sys_ip": "PUBLIC IP:",
@@ -125,7 +190,6 @@ const LanguageProvider = {
             "sec_net_active": "ACTIVE",
             "sec_net_proto": "PROTOCOL:",
 
-            // Jurnal & Recomandări
             "sec_log_now": "NOW",
             "sec_log_monitor": "MONITORING:",
             "sec_log_auth": "AUTHENTICATION:",
@@ -140,7 +204,6 @@ const LanguageProvider = {
             "sec_rec_warn_title": "ATTENTION",
             "sec_rec_warn_desc": "for max score.",
 
-            // --- NAVIGARE & MENIURI ---
             "nav_home": "Home", "nav_search": "Search", "nav_analytics": "Analytics", "nav_premium": "Premium",
             "nav_profile": "Profile", "nav_achievements": "Achievements", "nav_notifications": "Notifications", "nav_more": "More",
             "settings_title": "Settings", "adv_settings_title": "Advanced Settings", "adv_settings_desc": "Manage complex configurations.",
@@ -151,11 +214,9 @@ const LanguageProvider = {
             "btn_logout": "Log Out",
             "btn_cancel": "Cancel",
             
-            // --- CATEGORII SETĂRI ---
             "cat_account": "Account", "cat_preferences": "Preferences", "cat_security": "Security & Privacy", 
             "cat_data": "Data Safety", "cat_support": "About & Support", "cat_management": "Account Management",
 
-            // --- LINK-URI SETĂRI ---
             "link_edit_profile": "Edit Profile", "link_visibility": "Profile Visibility", "link_active_status": "Active Status",
             "link_avatar": "Avatar", "link_saved": "Saved Content", "link_notif": "Notifications", "link_emotions": "Preferred Emotions",
             "link_country": "Country & Region", "link_time": "Manage Time", "link_language": "Language", "link_currency": "Currency",
@@ -165,7 +226,6 @@ const LanguageProvider = {
             "link_update": "App Updates", "link_report": "Report Issue", "link_help": "Help", "link_faq": "FAQ", "link_log": "Activity Log",
             "link_add_account": "Add Account", "link_logout": "Sign Out", "link_delete": "Delete Account",
             
-            // --- TITLURI PAGINI (Module) ---
             "lang_title": "Language", "lang_desc": "Choose your preferred language.", "lang_app_language": "App Language",
             
             "curr_app_title": "App Currency", 
@@ -173,7 +233,6 @@ const LanguageProvider = {
             "curr_search_hint": "Search currency...",
             "curr_title": "Currency", 
 
-            // Timp 
             "time_title": "Time Spent", "time_desc": "See how much time you spend on VibeLink.",
             "time_today": "TODAY", "time_average": "Daily Average", "time_limit_btn": "Set Daily Limit",
             "time_sleep_mode": "Sleep Mode", "time_sleep_desc": "Turn screen grayscale at night",
@@ -181,10 +240,8 @@ const LanguageProvider = {
             "limit_title": "Daily Limit", "limit_desc": "Set a maximum time limit per day.", "limit_set_btn": "Save Limit", "limit_cancel_btn": "Remove Limit",
             "status_off": "Off", "notif_stop": "Stops notifications",
             
-            // Zile scurte
             "day_mo": "M", "day_tu": "T", "day_we": "W", "day_th": "T", "day_fr": "F", "day_sa": "S", "day_su": "S",
 
-            // --- ADVANCED SETTINGS (NEW) ---
             "adv_page_title": "Advanced Settings",
             "adv_page_desc": "Manage your VibeLink account security, data, and connections.",
             
@@ -200,7 +257,6 @@ const LanguageProvider = {
             "adv_2fa_title": "Two-Factor Authentication",
             "adv_2fa_desc": "Enhanced security",
 
-            // Țară & Regiune
             "country_title": "Country & Region", "country_desc": "Select your preferred region for localized content.", "country_search_hint": "Search country...",
 
             "acc_title": "Accessibility", "acc_desc": "Customize display and interaction options.",
@@ -222,7 +278,6 @@ const LanguageProvider = {
             "explicit_toggle_title": "Enable Filtering", "explicit_toggle_desc": "Automatically hide sensitive images.",
             "explicit_examples_title": "How it works", "explicit_hidden_label": "Hidden", "explicit_caption_on": "When filter is ON", "explicit_caption_off": "Safe Content", "explicit_options_title": "Protection Level",
 
-            // --- VISIBILITY / PRIVACY (PROFESSIONAL MODE) ---
             "privacy_mgmt_title": "Privacy Administration",
             "privacy_mgmt_desc": "Configure visibility parameters and external interaction protocols.",
             "private_mode_title": "Restricted Profile Mode",
@@ -235,25 +290,61 @@ const LanguageProvider = {
             "msg_filtering_title": "Correspondence Filtering",
             "msg_filtering_desc": "Communications initiated by unaffiliated users are automatically redirected to the secondary request register, without generating intrusive notifications.",
 
-            // --- SECURITATE CONT (NOU) ---
-            "security_title": "Security Center",
             "sec_group_threats": "Threat Scanning",
             "sec_group_network": "Network Security",
             "sec_group_data": "Data Management",
 
-            // --- TRADUCERI DINAMICE (DATE) ---
+            "prov_1": "The energy you emit is your calling card.",
+            "prov_2": "People forget what you said, but they never forget how you made them feel.",
+            "prov_3": "Words can lie, but a person's vibe always tells the truth.",
+            "prov_4": "Light attracts light, and darkness seeks company.",
+            "prov_5": "If you feel something is wrong, you're usually right.",
+            "prov_6": "You cannot have a positive life surrounded by negative people.",
+            "prov_7": "Your inner peace is your most expensive accessory.",
+            "prov_8": "Good vibes aren't bought, they are cultivated.",
+            "prov_9": "Who drains your energy does not deserve your time.",
+            "prov_10": "Be the kind of energy you want to meet in the room.",
+            "prov_11": "Storms come into your life not to destroy you, but to clear your path.",
+            "prov_12": "Worrying is like paying a debt you don't owe.",
+            "prov_13": "Anger is an acid that does more harm to the vessel in which it is stored.",
+            "prov_14": "Happiness is not a destination, it's how you travel.",
+            "prov_15": "Today's wounds are tomorrow's maps of power.",
+            "prov_16": "You can't stop the waves, but you can learn to surf.",
+            "prov_17": "Tears clean the eyes for a clearer view of life.",
+            "prov_18": "The soul does not heal through logic, but through time and acceptance.",
+            "prov_19": "The hardest battle is fought between what you know and what you feel.",
+            "prov_20": "Fear knocks on the door; courage opens it and finds no one.",
+            "prov_21": "To err is human; to repeat the mistake is a choice.",
+            "prov_22": "We are all works of art in progress.",
+            "prov_23": "Our roots are human, but our wings are spiritual.",
+            "prov_24": "Nobody is perfect, but anyone can be authentic.",
+            "prov_25": "Being human means feeling everything, not just the beautiful parts.",
+            "prov_26": "Empathy is the unseen bridge between two solitudes.",
+            "prov_27": "A person's greatest wealth is their humanity.",
+            "prov_28": "We are as different as leaves, but we are part of the same tree.",
+            "prov_29": "Don't judge a book by its cover, nor a person by one bad day.",
+            "prov_30": "The mask you wear for too long becomes your own face.",
+            "prov_31": "True friends are the ones who walk in when the rest of the world walks out.",
+            "prov_32": "Who loves you helps you grow, not keeps you in the shadow.",
+            "prov_33": "Loneliness in two is the hardest form of isolation.",
+            "prov_34": "True connection doesn't need words to be understood.",
+            "prov_35": "You can't pour water from an empty cup; take care of yourself first.",
+            "prov_36": "People come into your life for a reason, a season, or a lifetime.",
+            "prov_37": "The spoken word cannot be taken back, be careful what seeds you sow.",
+            "prov_38": "The shortest distance between two people is a smile.",
+            "prov_39": "You can't change people, but you can change how you react to them.",
+            "prov_40": "Live your life so that your vibe remains in the room even after you've left.",
+
             "lang_en": "English", "lang_ro": "Romanian", "lang_es": "Spanish", "lang_fr": "French", "lang_de": "German", "lang_it": "Italian", "lang_pt": "Portuguese", "lang_ru": "Russian", "lang_ja": "Japanese", "lang_zh": "Chinese", "lang_tr": "Turkish", "lang_hu": "Hungarian",
 
             "curr_USD": "United States Dollar", "curr_EUR": "Euro", "curr_RON": "Romanian Leu", "curr_GBP": "British Pound Sterling", "curr_JPY": "Japanese Yen", "curr_CHF": "Swiss Franc", "curr_CAD": "Canadian Dollar", "curr_AUD": "Australian Dollar", "curr_CNY": "Chinese Yuan", "curr_INR": "Indian Rupee", "curr_RUB": "Russian Ruble", "curr_BRL": "Brazilian Real", "curr_MXN": "Mexican Peso", "curr_ZAR": "South African Rand",
 
-            // EMOȚII
             "emo_Happy": "Happy", "emo_Enthusiastic": "Enthusiastic", "emo_Loved": "Loved", "emo_Grateful": "Grateful", "emo_Calm": "Calm", "emo_Delighted": "Delighted", "emo_Optimistic": "Optimistic", "emo_Satisfied": "Satisfied", "emo_Relaxed": "Relaxed", "emo_Hopeful": "Hopeful", "emo_Playful": "Playful", "emo_Inspired": "Inspired", "emo_Motivated": "Motivated", "emo_Serene": "Serene", "emo_Peaceful": "Peaceful", "emo_Dreamy": "Dreamy", "emo_Ecstasy": "Ecstasy", "emo_Fascinated": "Fascinated", "emo_Relief": "Relief", "emo_Fulfillment": "Fulfillment",
             "emo_Sad": "Sad", "emo_Lonely": "Lonely", "emo_Frustrated": "Frustrated", "emo_Tired": "Tired", "emo_Anxious": "Anxious", "emo_Melancholy": "Melancholy", "emo_Disappointed": "Disappointed", "emo_Guilty": "Guilty", "emo_Pitiful": "Pitiful", "emo_Ashamed": "Ashamed", "emo_Afraid": "Afraid", "emo_Shy": "Shy", "emo_Bored": "Bored", "emo_Empty": "Empty", "emo_Apathy": "Apathy", "emo_Hurt": "Hurt", "emo_Vulnerable": "Vulnerable", "emo_Abandoned": "Abandoned", "emo_Painful": "Painful",
             "emo_Nervous": "Nervous", "emo_Upset": "Upset", "emo_Manic": "Manic", "emo_Agitated": "Agitated", "emo_Irritated": "Irritated", "emo_Eager": "Eager", "emo_Jealous": "Jealous", "emo_Envy": "Envy", "emo_Annoyed": "Annoyed", "emo_Resentment": "Resentment", "emo_Contempt": "Contempt", "emo_Disgust": "Disgust", "emo_Tense": "Tense", "emo_Stressed": "Stressed", "emo_Agony": "Agony",
             "emo_Surprised": "Surprised", "emo_Curious": "Curious", "emo_Shocked": "Shocked", "emo_Amazed": "Amazed", "emo_Dread": "Dread", "emo_Fear": "Fear", "emo_Confusion": "Confusion", "emo_Astonishment": "Astonishment",
             "emo_Neutral": "Neutral", "emo_Indifferent": "Indifferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Bold", "emo_Proud": "Proud", "emo_Brave": "Brave", "emo_Admiring": "Admiring", "emo_Respect": "Respect", "emo_Compassion": "Compassion", "emo_Peace": "Peace", "emo_Trust": "Trust", "emo_Depressed": "Depressed",
 
-            //FAQ
             "faq_title": "FAQ",
             "search_faq_hint": "Search...",
             "faq_tab_general": "General",
@@ -279,17 +370,54 @@ const LanguageProvider = {
             "faq_a5": "Yes, the core features of the app are completely free.",
             "faq_q6": "How can I delete my account?",
             "faq_a6": "You can delete your account from the management section at the bottom of the settings."
-            
 
         },
         ro: {
-
             "updates_page_title": "Ultimele actualizări",
             "updates_page_subtitle": "Vezi noutățile și istoricul versiunilor.",
             "update_date_launch": "Ianuarie 2026",
             "update_title_launch": "Lansare Oficială Beta",
             "update_msg_welcome": "Bun venit în versiunea 1.0.0 a aplicației!",
             "update_msg_beta": "Aceasta este o versiune de testare (Beta). Funcțiile pot fi îmbunătățite.",
+
+            "login_subtitle_email": "Autentifică-te cu adresa de email",
+            "register_subtitle": "Creează un cont nou. E rapid și ușor.",
+            "reg_firstname_label": "Prenume",
+            "reg_firstname_ph": "Prenume",
+            "reg_lastname_label": "Nume de familie",
+            "reg_lastname_ph": "Nume de familie",
+            "reg_dob_label": "Data nașterii",
+            "reg_dob_day": "Zi",
+            "reg_dob_month": "Lună",
+            "reg_dob_year": "An",
+            "month_jan": "Ian",
+            "month_feb": "Feb",
+            "month_mar": "Mar",
+            "month_apr": "Apr",
+            "month_may": "Mai",
+            "month_jun": "Iun",
+            "month_jul": "Iul",
+            "month_aug": "Aug",
+            "month_sep": "Sep",
+            "month_oct": "Oct",
+            "month_nov": "Nov",
+            "month_dec": "Dec",
+            "reg_gender_label": "Gen",
+            "reg_gender_select": "Selectează genul",
+            "reg_gender_f": "Femeie",
+            "reg_gender_m": "Bărbat",
+            "reg_gender_c": "Personalizat",
+            "reg_gender_p": "Nu doresc să specific",
+            "reg_email_label": "Număr de mobil sau e-mail",
+            "reg_email_ph": "Introdu adresa de email sau mobilul",
+            "reg_pass_label": "Parolă nouă",
+            "reg_pass_ph": "Introdu o parolă nouă",
+            "reg_terms_desc": "Prin apăsarea pe Înregistrare, ești de acord cu Termenii, Politica de confidențialitate și Politica privind modulele cookie.",
+            "reg_submit": "Înregistrare",
+            "reg_back_login": "Ai deja un cont? Autentifică-te",
+            "forgot_subtitle": "Introdu adresa de email pentru a reseta parola.",
+            "btn_send_reset": "Trimite link de resetare",
+            "reg_terms_desc_1": "Prin apăsarea pe Înregistrare, ești de acord cu",
             
             "blocked_mgmt_title": "Conturi Blocate",
             "blocked_list_title": "Registrul de Blocări",
@@ -298,8 +426,35 @@ const LanguageProvider = {
             "btn_unblock": "Deblochează",
             "unblock_confirm": "Sigur vrei să deblochezi acest utilizator?",
 
-            // --- REALIZĂRI (ACHIEVEMENTS) ---
-            // --- REALIZĂRI (NOU) ---
+            "login_welcome": "Bun venit pe VibeLink",
+            "login_subtitle": "Conectează-te pentru a continua",
+            "login_google": "Conectare cu Google",
+            "login_email": "Conectare cu Email",
+            "login_or": "sau",
+            "login_anonymous": "Continuă fără cont",
+            "login_agree": "Prin conectare, accepți:",
+            "login_privacy": "Politica de Confidențialitate",
+            "login_terms": "Termenii și Condițiile",
+            "login_email_label": "Email",
+            "login_email_ph": "Introdu adresa de email",
+            "login_pass_label": "Parolă",
+            "login_pass_ph": "Introdu parola",
+            "login_submit": "Conectare",
+            "login_toggle_register": "Nu ai cont? Înregistrează-te",
+            "login_forgot": "Ai uitat parola?",
+            "login_back": " Înapoi la opțiunile de conectare",
+            "reg_terms_desc_2": "și",
+            "prompt_suggested_title": "Parolă Sugerată",
+            "prompt_use_btn": "Folosește această parolă",
+            "prompt_own_btn": "Creează-o pe a mea",
+            "crit_length": "Cel puțin 6 caractere",
+            "crit_upper": "O literă mare",
+            "crit_lower": "O literă mică",
+            "crit_number": "Un număr sau simbol",
+            "verify_email_title": "Verifică-ți Căsuța Poștală!",
+            "verify_email_desc": "Am trimis un link de verificare pe adresa ta de email. Te rugăm să dai click pe link pentru a-ți activa contul. Nu uita să verifici și folderul de SPAM.",
+            "verify_email_btn": "Am verificat, mergi la logare",
+
             "ach_chatterbox_title": "Vorbăreț",
             "ach_chatterbox_desc": "Trimite {n} mesaje.",
             "ach_vibe_title": "Vibe Master",
@@ -323,12 +478,10 @@ const LanguageProvider = {
             "ach_lightning_title": "Fulgerul",
             "ach_lightning_desc": "Răspunde sub 3s de {n} ori.",
             
-            // --- TEXTE STATICE PAGINA REALIZĂRI ---
             "btn_xp_levels": "Niveluri XP",
             "ach_tooltip_text": "Pentru a începe calcularea nivelului tău, trebuie să inițiezi cel puțin o conversație validă.",
             "modal_ranks_title": "Ierarhie Niveluri",
             
-            // --- PLACEHOLDERS (CĂUTARE) ---
             "search_lang_placeholder": "Caută limbă...",
             "search_curr_placeholder": "Caută monedă...",
             "search_country_placeholder": "Caută țară...",
@@ -358,7 +511,6 @@ const LanguageProvider = {
             "logout_confirm_title": "Te deconectezi?",
             "logout_confirm_desc": "Trebuie să te autentifici din nou.",
 
-            // --- SECURITATE CONT (COMPLET) ---
             "security_title": "Centru de Securitate",
             "sec_subtitle": "Monitorizare Activă & Protecție",
             
@@ -374,8 +526,6 @@ const LanguageProvider = {
             "saved_empty_stickers": "Nu ai niciun Sticker salvat.",
             "saved_auth_required": "Trebuie să fii autentificat.",
 
-            
-            // Titluri Panouri
             "sec_score_title": "SCOR SECURITATE",
             "sec_log_title": "JURNAL ACTIVITATE",
             "sec_diag_title": "DIAGNOSTIC SISTEM",
@@ -383,7 +533,6 @@ const LanguageProvider = {
             "sec_net_title": "LATENȚĂ REȚEA (ms)",
             "sec_mods_title": "STARE MODULE",
 
-            // Statusuri Scanare
             "sec_state_standby": "ÎN AȘTEPTARE",
             "sec_state_run": "RULARE...",
             "sec_state_verify": "VERIFICARE INTEGRITATE...",
@@ -394,14 +543,12 @@ const LanguageProvider = {
             "sec_btn_start": "INIȚIERE DIAGNOSTIC",
             "sec_btn_repeat": "REPETĂ DIAGNOSTIC",
 
-            // Etichete Scor
             "sec_label_eval": "ANALIZĂ...",
             "sec_label_none": "NEVALUAT",
             "sec_qual_excel": "EXCELENT",
             "sec_qual_good": "BUN",
             "sec_qual_vuln": "VULNERABIL",
 
-            // Amprentă & Rețea
             "sec_sys_os": "SISTEM:",
             "sec_sys_browser": "BROWSER:",
             "sec_sys_ip": "IP PUBLIC:",
@@ -410,7 +557,6 @@ const LanguageProvider = {
             "sec_net_active": "ACTIVĂ",
             "sec_net_proto": "PROTOCOL:",
 
-            // Jurnal & Recomandări
             "sec_log_now": "ACUM",
             "sec_log_monitor": "MONITORIZARE:",
             "sec_log_auth": "AUTENTIFICARE:",
@@ -425,7 +571,6 @@ const LanguageProvider = {
             "sec_rec_warn_title": "ATENȚIE",
             "sec_rec_warn_desc": "pentru scor maxim.",
 
-            // --- NAVIGARE & MENIURI ---
             "nav_home": "Acasă", "nav_search": "Caută", "nav_analytics": "Analiză", "nav_premium": "Premium",
             "nav_profile": "Profil", "nav_achievements": "Realizări", "nav_notifications": "Notificări", "nav_more": "Mai multe",
             "settings_title": "Setări", "adv_settings_title": "Setări Avansate", "adv_settings_desc": "Gestionează configurațiile complexe.",
@@ -436,11 +581,9 @@ const LanguageProvider = {
             "btn_logout": "Deconectare",
             "btn_cancel": "Anulează",
             
-            // --- CATEGORII SETĂRI ---
             "cat_account": "Cont", "cat_preferences": "Preferințe", "cat_security": "Securitate", 
             "cat_data": "Date", "cat_support": "Suport", "cat_management": "Gestionare",
 
-            // --- LINK-URI SETĂRI ---
             "link_edit_profile": "Editare Profil", "link_visibility": "Vizibilitate", "link_active_status": "Status Activ",
             "link_avatar": "Avatar", "link_saved": "Salvate", "link_notif": "Notificări", "link_emotions": "Emoții",
             "link_country": "Țară", "link_time": "Timp", "link_language": "Limbă", "link_currency": "Monedă",
@@ -450,7 +593,6 @@ const LanguageProvider = {
             "link_update": "Actualizări", "link_report": "Raportează", "link_help": "Ajutor", "link_faq": "Întrebări", "link_log": "Jurnal",
             "link_add_account": "Adaugă Cont", "link_logout": "Deconectare", "link_delete": "Șterge Cont",
             
-            // --- TITLURI PAGINI (Module) ---
             "lang_title": "Limbă", "lang_desc": "Alege limba preferată.", "lang_app_language": "Limba Aplicației",
             
             "curr_app_title": "Moneda Aplicației", 
@@ -458,7 +600,6 @@ const LanguageProvider = {
             "curr_search_hint": "Caută moneda...",
             "curr_title": "Monedă",
 
-            // Timp
             "time_title": "Management Timp", "time_desc": "Monitorizează utilizarea și setează limite.",
             "time_today": "ASTĂZI", "time_average": "Media Zilnică", "time_limit_btn": "Setează Limită",
             "time_sleep_mode": "Mod Somn", "time_sleep_desc": "Ecran gri pe timpul nopții",
@@ -466,10 +607,8 @@ const LanguageProvider = {
             "limit_title": "Limită Zilnică", "limit_desc": "Setează un timp maxim pe zi.", "limit_set_btn": "Salvează Limita", "limit_cancel_btn": "Șterge Limita",
             "status_off": "Oprit", "notif_stop": "Oprește notificările",
             
-            // Zile scurte
             "day_mo": "L", "day_tu": "M", "day_we": "M", "day_th": "J", "day_fr": "V", "day_sa": "S", "day_su": "D",
 
-            // --- SETĂRI AVANSATE (NOU) ---
             "adv_page_title": "Setări avansate",
             "adv_page_desc": "Gestionează securitatea, datele și conexiunile contului tău VibeLink.",
             
@@ -485,7 +624,6 @@ const LanguageProvider = {
             "adv_2fa_title": "Verificare în doi pași",
             "adv_2fa_desc": "Securitate sporită",
             
-            // Țară & Regiune
             "country_title": "Țară și Regiune", "country_desc": "Selectează regiunea preferată pentru conținut localizat.", "country_search_hint": "Caută țara...",
 
             "acc_title": "Accesibilitate", "acc_desc": "Personalizează afișarea și interacțiunea.",
@@ -501,14 +639,12 @@ const LanguageProvider = {
             "notif_master_title": "Permite Notificări", "notif_master_desc": "Activează sau pune pe pauză toate notificările.",
             "notif_types_title": "Tipuri de notificări", "notif_messages": "Mesaje Noi", "notif_matches": "Match-uri Noi", "notif_updates": "Noutăți Aplicație",
             
-            // Emoții
             "emotions_title": "Emoții Preferate", "emotions_desc": "Selectează emoțiile pe care vrei să le urmărești.",
             
             "explicit_title": "Filtru Conținut Explicit", "explicit_desc": "Protejează-te de conținut sensibil.",
             "explicit_toggle_title": "Activează Filtrarea", "explicit_toggle_desc": "Ascunde automat imaginile sensibile.",
             "explicit_examples_title": "Cum funcționează", "explicit_hidden_label": "Ascuns", "explicit_caption_on": "Când filtrul este PORNIT", "explicit_caption_off": "Conținut sigur", "explicit_options_title": "Nivel de protecție",
 
-            //FAQ
             "faq_title": "Întrebări frecvente",
             "search_faq_hint": "Caută...",
             "faq_tab_general": "General",
@@ -535,7 +671,6 @@ const LanguageProvider = {
             "faq_q6": "Cum îmi pot șterge contul?",
             "faq_a6": "Îți poți șterge contul din secțiunea de management aflată la finalul setărilor.",
 
-            // --- VIZIBILITATE / CONFIDENȚIALITATE (MOD PROFESIONAL) ---
             "privacy_mgmt_title": "Administrare Confidențialitate",
             "privacy_mgmt_desc": "Configurează parametrii de vizibilitate și protocoalele de interacțiune externă.",
             "private_mode_title": "Mod Profil Restricționat",
@@ -548,18 +683,55 @@ const LanguageProvider = {
             "msg_filtering_title": "Filtrarea Corespondenței",
             "msg_filtering_desc": "Comunicările inițiate de utilizatori neafiliați sunt redirecționate automat către registrul de solicitări secundare, fără a genera notificări invazive.",
 
-            // --- SECURITATE CONT (NOU) ---
-            "security_title": "Centru de Securitate",
             "sec_group_threats": "Scanare Amenințări",
             "sec_group_network": "Securitate Rețea",
             "sec_group_data": "Gestionare Date",
 
-            // --- TRADUCERI DINAMICE (DATE) ---
+            "prov_1": "Energia pe care o emiți este cartea ta de vizită.",
+            "prov_2": "Oamenii uită ce le-ai spus, dar nu uită cum i-ai făcut să se simtă.",
+            "prov_3": "Cuvintele pot minți, dar vibrația unui om spune mereu adevărul.",
+            "prov_4": "Lumina atrage lumina, iar întunericul caută companie.",
+            "prov_5": "Dacă simți că ceva nu este în regulă, de cele mai multe ori ai dreptate.",
+            "prov_6": "Nu poți avea o viață pozitivă înconjurat de oameni negativi.",
+            "prov_7": "Liniștea ta interioară este cel mai scump accesoriu.",
+            "prov_8": "Vibe-urile bune nu se cumpără, se cultivă.",
+            "prov_9": "Cine îți consumă energia nu merită timpul tău.",
+            "prov_10": "Fii tipul de energie pe care vrei să o întâlnești în cameră.",
+            "prov_11": "Furtunile vin în viața ta nu ca să te distrugă, ci ca să-ți curețe calea.",
+            "prov_12": "Să te îngrijorezi este ca și cum ai plăti o datorie pe care nu o ai.",
+            "prov_13": "Furia este un acid care face mai mult rău vasului în care stă.",
+            "prov_14": "Fericirea nu este o destinație, este modul în care călătorești.",
+            "prov_15": "Rănile de azi sunt hărțile de putere de mâine.",
+            "prov_16": "Nu poți opri valurile, dar poți învăța să surfezi.",
+            "prov_17": "Lacrimile curăță ochii pentru o privire mai clară asupra vieții.",
+            "prov_18": "Sufletul nu se vindecă prin logică, ci prin timp și acceptare.",
+            "prov_19": "Cea mai grea bătălie se dă între ceea ce știi și ceea ce simți.",
+            "prov_20": "Frica bate la ușă; curajul deschide și nu găsește pe nimeni.",
+            "prov_21": "Să greșești este omenește; să repeți greșeala este o alegere.",
+            "prov_22": "Suntem cu toții opere de artă în curs de finalizare.",
+            "prov_23": "Rădăcinile noastre sunt umane, dar aripile noastre sunt spirituale.",
+            "prov_24": "Nimeni nu este perfect, dar oricine poate fi autentic.",
+            "prov_25": "Să fii om înseamnă să simți totul, nu doar părțile frumoase.",
+            "prov_26": "Empatia este puntea nevăzută dintre două singurătăți.",
+            "prov_27": "Cea mai mare bogăție a unui om este omenia lui.",
+            "prov_28": "Suntem diferiți ca frunzele, dar facem parte din același copac.",
+            "prov_29": "Nu judeca o carte după copertă și nici un om după o singură zi proastă.",
+            "prov_30": "Masca pe care o porți prea mult timp devine propria ta față.",
+            "prov_31": "Prietenii adevărați sunt cei care intră când restul lumii iese.",
+            "prov_32": "Cine te iubește te ajută să crești, nu te ține la umbră.",
+            "prov_33": "Singurătatea în doi este cea mai grea formă de izolare.",
+            "prov_34": "Adevărata conexiune nu are nevoie de cuvinte ca să se facă înțeleasă.",
+            "prov_35": "Nu poți turna apă dintr-o cană goală; ai grijă de tine mai întâi.",
+            "prov_36": "Oamenii vin în viața ta pentru un motiv, o perioadă sau o viață întreagă.",
+            "prov_37": "Cuvântul rostit nu mai poate fi întors, ai grijă ce semințe arunci.",
+            "prov_38": "Cea mai scurtă distanță dintre doi oameni este un zâmbet.",
+            "prov_39": "Nu poți schimba oamenii, dar poți schimba modul în care reacționezi la ei.",
+            "prov_40": "Trăiește-ți viața astfel încât vibe-ul tău să rămână în cameră și după ce ai plecat.",
+
             "lang_en": "Engleză", "lang_ro": "Română", "lang_es": "Spaniolă", "lang_fr": "Franceză", "lang_de": "Germană", "lang_it": "Italiană", "lang_pt": "Portugheză", "lang_ru": "Rusă", "lang_ja": "Japoneză", "lang_zh": "Chineză", "lang_tr": "Turcă", "lang_hu": "Maghiară",
 
             "curr_USD": "Dolar American", "curr_EUR": "Euro", "curr_RON": "Leu Românesc", "curr_GBP": "Liră Sterlină", "curr_JPY": "Yen Japonez", "curr_CHF": "Franc Elvețian", "curr_CAD": "Dolar Canadian", "curr_AUD": "Dolar Australian", "curr_CNY": "Yuan Chinezesc", "curr_INR": "Rupie Indiană", "curr_RUB": "Rublă Rusească", "curr_BRL": "Real Brazilian", "curr_MXN": "Peso Mexican", "curr_ZAR": "Rand Sud-African",
 
-            // EMOȚII
             "emo_Happy": "Fericit", "emo_Enthusiastic": "Entuziast", "emo_Loved": "Iubit", "emo_Grateful": "Recunoscător", "emo_Calm": "Calm", "emo_Delighted": "Încântat", "emo_Optimistic": "Optimist", "emo_Satisfied": "Satisfăcut", "emo_Relaxed": "Relaxat", "emo_Hopeful": "Plin de speranță", "emo_Playful": "Jucăuș", "emo_Inspired": "Inspirat", "emo_Motivated": "Motivat", "emo_Serene": "Senin", "emo_Peaceful": "Pașnic", "emo_Dreamy": "Visător", "emo_Ecstasy": "Extaz", "emo_Fascinated": "Fascinat", "emo_Relief": "Ușurare", "emo_Fulfillment": "Împlinire",
             "emo_Sad": "Trist", "emo_Lonely": "Singur", "emo_Frustrated": "Frustrat", "emo_Tired": "Obosit", "emo_Anxious": "Anxios", "emo_Melancholy": "Melancolic", "emo_Disappointed": "Dezamăgit", "emo_Guilty": "Vinovat", "emo_Pitiful": "Jalnic", "emo_Ashamed": "Rușinat", "emo_Afraid": "Speriat", "emo_Shy": "Timid", "emo_Bored": "Plictisit", "emo_Empty": "Gol", "emo_Apathy": "Apatic", "emo_Hurt": "Rănit", "emo_Vulnerable": "Vulnerabil", "emo_Abandoned": "Părăsit", "emo_Painful": "Îndurerat",
             "emo_Nervous": "Nervos", "emo_Upset": "Supărat", "emo_Manic": "Maniacal", "emo_Agitated": "Agitat", "emo_Irritated": "Iritat", "emo_Eager": "Nerăbdător", "emo_Jealous": "Gelos", "emo_Envy": "Invidios", "emo_Annoyed": "Deranjat", "emo_Resentment": "Resentiment", "emo_Contempt": "Dispreț", "emo_Disgust": "Dezgust", "emo_Tense": "Tensionat", "emo_Stressed": "Stresat", "emo_Agony": "Agonie",
@@ -570,36 +742,32 @@ const LanguageProvider = {
     },
 
     init: function() {
-        // Traducem tot la start
         this.translatePage();
     },
 
     setLanguage: function(langCode) {
         if (this.currentLang === langCode) return;
-        console.log(`[Manager] Setare limbă: ${langCode}. Se execută Reload...`);
+        console.log(`[Manager] Setting language: ${langCode}. Reloading...`);
         localStorage.setItem('appLang', langCode);
         this.currentLang = langCode;
         location.reload(); 
     },
 
     translatePage: function() {
-        // 1. Traducem TEXTELE (innerHTML) - Caută elemente cu data-i18n
         const elements = document.querySelectorAll('[data-i18n]');
         elements.forEach(el => {
             const key = el.getAttribute('data-i18n');
             const text = this.getText(key);
             
             if (text) {
-                // Dacă e input/textarea și a fost folosit greșit data-i18n, punem placeholder
                 if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                     el.placeholder = text; 
                 } else {
-                    el.innerHTML = text; // Folosim innerHTML pentru restul
+                    el.innerHTML = text; 
                 }
             }
         });
 
-        // 2. Traducem PLACEHOLDER-ele (Specific pentru Input-uri)
         const inputs = document.querySelectorAll('[data-i18n-placeholder]');
         inputs.forEach(el => {
             const key = el.getAttribute('data-i18n-placeholder');
@@ -618,7 +786,6 @@ const LanguageProvider = {
     }
 };
 
-// Pornim managerul
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => LanguageProvider.init());
 } else {
