@@ -1,14 +1,13 @@
-/* frontend/search/search.script.js */
 console.log("🚀 Search: Global Navigation Fixed & Optimized");
 
-// IMPORTURI NECESARE
+// REQUIRED IMPORTS
 import { getFirestore, collection, getDocs, query, limit } 
     from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import Fuse from "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.mjs";
 
 const db = getFirestore();
 
-// --- ELEMENTE UI ---
+// UI ELEMENTS
 const searchDrawer = document.getElementById('search-drawer');
 const searchOverlay = document.getElementById('search-overlay');
 const resultsContainer = document.querySelector('.search-results-container');
@@ -26,7 +25,7 @@ let userFuse = null;
 let contentFuse = null;
 const DEFAULT_AVATAR = "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media";
 
-// --- LISTENERS ---
+// LISTENERS
 if (inputField) {
     inputField.addEventListener('input', (e) => {
         if(e.target.value.length > 0) { if(clearBtn) clearBtn.classList.add('visible'); } 
@@ -65,19 +64,27 @@ tabs.forEach(tab => {
     });
 });
 
-// --- SEARCH ENGINE ---
+// SEARCH ENGINE
 function indexPageContent() {
     if (contentCache.length > 0) return;
 
-    console.log("Indexare conținut pagină...");
+    console.log("Indexing page content...");
     const elements = document.querySelectorAll('.layout-container h1, .layout-container h2, .layout-container h3, .layout-container p, .layout-container button span, .layout-container label, .nav-item span');
+    
     elements.forEach(el => {
+        // Exclude chat elements to prevent search engine from indexing conversations
+        if (el.closest('[id*="chat"], [class*="chat"], [id*="mesaj"], [class*="mesaj"], [id*="message"], [class*="message"]')) {
+            return;
+        }
+
         const text = el.innerText.trim();
         if (text.length > 2) {
             let parentSection = el.closest('.view-section');
             let locationName = "Aplicație";
+            
             if (parentSection) locationName = parentSection.id.replace('-view', '').toUpperCase();
             else if (el.closest('.sidebar-area')) locationName = "Meniu";
+            
             contentCache.push({ text: text, location: locationName, element: el });
         }
     });
@@ -88,7 +95,7 @@ async function initUserSearchEngine() {
     if (usersCache.length > 0) return; 
     
     try {
-        console.log("Initializare motor căutare utilizatori...");
+        console.log("Initializing user search engine...");
         const q = query(collection(db, "users_profile"), limit(100));
         const snapshot = await getDocs(q);
         usersCache = [];
@@ -98,8 +105,8 @@ async function initUserSearchEngine() {
             usersCache.push({ id: doc.id, name: d.name || "Anonim", username: d.username || "user", photoUrl: correctPhoto });
         });
         userFuse = new Fuse(usersCache, { includeScore: true, threshold: 0.3, keys: ['name', 'username'] });
-        console.log("Useri indexați:", usersCache.length);
-    } catch (e) { console.error("Eroare la indexare useri:", e); }
+        console.log("Indexed users:", usersCache.length);
+    } catch (e) { console.error("Error indexing users:", e); }
 }
 
 const performSearch = async (term) => {
@@ -147,9 +154,14 @@ function renderContentItem(item) {
         setTimeout(() => {
             const parentSection = item.element.closest('.view-section');
             if(parentSection) {
-                document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
-                parentSection.classList.remove('hidden');
-                parentSection.style.display = 'block';
+                if (typeof window.switchPage === 'function') {
+                    const pageId = parentSection.id.replace('-view', '');
+                    window.switchPage(pageId);
+                } else {
+                    document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+                    parentSection.classList.remove('hidden');
+                    parentSection.style.display = 'block';
+                }
             }
             if(item.element.tagName === 'BUTTON' || item.element.closest('button')) {
                 item.element.click();
@@ -161,9 +173,11 @@ function renderContentItem(item) {
             }
         }, 300);
     };
+    
     let iconClass = 'fa-solid fa-paragraph';
     if(item.element.tagName === 'BUTTON') iconClass = 'fa-solid fa-hand-pointer';
     if(item.element.tagName.startsWith('H')) iconClass = 'fa-solid fa-heading';
+    
     el.innerHTML = `<div style="width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; margin-right:15px; border:1px solid rgba(255,255,255,0.2); flex-shrink:0;"><i class="${iconClass}" style="color:#fff; font-size:16px;"></i></div><div class="result-info"><span class="result-name" style="font-size: 13px;">${item.text}</span><span class="result-email">Găsit în: ${item.location}</span></div>`;
     resultsContainer.appendChild(el);
 }
@@ -180,12 +194,12 @@ function renderUserItem(u) {
     resultsContainer.appendChild(el);
 }
 
-// --- DRAWER ---
+// DRAWER CONTROLS
 window.openSearchDrawer = () => {
     if(searchDrawer && searchOverlay) {
         if(sidebar) sidebar.classList.add('narrow');
         if(layoutContainer) layoutContainer.classList.add('sidebar-shrunk');
-        document.body.classList.add('search-active'); // Previne scroll orizontal
+        document.body.classList.add('search-active'); // Prevent horizontal scroll
         
         searchDrawer.classList.add('active');
         searchOverlay.classList.add('active');
@@ -217,11 +231,9 @@ navButtons.forEach(btn => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains('active')) closeSearch(); });
 
-// ============================================================
-// === NAVIGARE GLOBALĂ ===
-// ============================================================
+// GLOBAL NAVIGATION
 function navigateToUserProfile(targetUserId) {
-    console.log("🚀 Navigare către profil (FORCE MODE):", targetUserId);
+    console.log("🚀 Navigating to profile (FORCE MODE):", targetUserId);
 
     closeSearch();
 
@@ -255,7 +267,7 @@ function navigateToUserProfile(targetUserId) {
         if (typeof window.initProfileView === 'function') {
             window.initProfileView(targetUserId);
         } else {
-            console.error("❌ Eroare: initProfileView nu este definit!");
+            console.error("❌ Error: initProfileView is not defined!");
         }
     }, 100);
 }

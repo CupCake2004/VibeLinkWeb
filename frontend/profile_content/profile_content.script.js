@@ -3,13 +3,13 @@ import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/
 import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-storage.js";
 
-console.log("✏️ Edit Profile: FORCE OVERWRITE ENABLED 🚀");
+console.log("Edit Profile: FORCE OVERWRITE ENABLED");
 
 const DEFAULT_AVATAR_LOCAL = '../assets/default_avatar.png'; 
 let currentUser = null;
 let selectedFile = null;
+let originalProfileData = { name: '', bio: '' };
 
-// --- 0. PRE-ÎNCĂRCARE DIN CACHE (INSTANT) ---
 (function loadCacheInstant() {
     try {
         const imgEl = document.getElementById('preview-avatar');
@@ -27,11 +27,9 @@ let selectedFile = null;
         const cachedName = localStorage.getItem('app_user_name');
         const inpName = document.getElementById('inp-name');
         if(cachedName && inpName) inpName.value = cachedName;
-
-    } catch (e) { console.log("Cache error edit:", e); }
+    } catch (e) {}
 })();
 
-// --- 1. INITIALIZARE ---
 window.initProfileEdit = function() {
     setupUploadListeners();
     const staticImg = document.querySelector('.img-static-default');
@@ -40,13 +38,9 @@ window.initProfileEdit = function() {
     onAuthStateChanged(auth, async (user) => {
         if (user) {
             currentUser = user;
-
-            // Încărcăm Auth Data rapid, dar baza de date va fi autoritatea finală
             if (!localStorage.getItem('app_user_avatar')) {
                 applyAuthDataImmediately(user);
             }
-
-            // Cerem datele complete din baza de date
             await loadProfileData(user);
         } else {
             loadDataToForm(null);
@@ -56,11 +50,9 @@ window.initProfileEdit = function() {
 
 function applyAuthDataImmediately(user) {
     const inpName = document.getElementById('inp-name');
-    // Aici păstrăm verificarea !value doar pentru Auth data (ca fallback rapid)
     if (inpName && !inpName.value) {
         inpName.value = user.displayName || "";
     }
-
     const imgEl = document.getElementById('preview-avatar');
     if (imgEl && user.photoURL) {
         imgEl.src = user.photoURL;
@@ -69,7 +61,6 @@ function applyAuthDataImmediately(user) {
     }
 }
 
-// --- 2. NOTIFICARE TOAST ---
 function showToast(message, isError = false) {
     const toast = document.getElementById("toast-notification");
     if (!toast) return;
@@ -79,7 +70,6 @@ function showToast(message, isError = false) {
     setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 4000);
 }
 
-// --- 3. UPLOAD LISTENERS ---
 window.triggerUpload = function() {
     document.getElementById('file-upload-input')?.click(); 
 };
@@ -107,52 +97,49 @@ function setupUploadListeners() {
     }
 }
 
-// --- 4. ÎNCĂRCARE DATE FIRESTORE ---
 async function loadProfileData(user) {
     try {
         const profileRef = doc(db, "users_profile", user.uid);
         const snap = await getDoc(profileRef);
         
         if (snap.exists()) {
-            // Dacă găsim date în DB, le trimitem la formular
             loadDataToForm(snap.data());
         } else {
-            // Dacă nu există, fallback la null
             loadDataToForm(null);
         }
-    } catch (e) { console.error("Eroare load:", e); }
+    } catch (e) {}
 }
 
 function loadDataToForm(data) {
-    // === FIX MAJOR AICI ===
-    // Am scos condiția "!el.value". 
-    // Acum setVal SUPRASCRIE orice valoare (inclusiv cache-ul "Bright Comet") cu datele reale din DB.
     const setVal = (id, val) => { 
         const el = document.getElementById(id); 
-        if(el) el.value = val || ''; // Force update
+        if(el) el.value = val || ''; 
     };
 
     if (!data) {
-        // Fallback Auth
-        if(currentUser) setVal('inp-name', currentUser.displayName || '');
+        if(currentUser) {
+            setVal('inp-name', currentUser.displayName || '');
+            originalProfileData.name = currentUser.displayName || '';
+            originalProfileData.bio = '';
+        }
     } else {
-        // Date reale din DB
         setVal('inp-name', data.name);
         setVal('inp-website', data.website);
         setVal('inp-bio', data.bio);
         setVal('inp-gender', data.gender || 'unspecified');
         
+        originalProfileData.name = data.name || '';
+        originalProfileData.bio = data.bio || '';
+
         const toggle = document.getElementById('inp-suggestions');
         if(toggle) toggle.checked = data.showSuggestions === true;
         
         const count = document.getElementById('char-count');
         if(count && data.bio) count.innerText = data.bio.length;
 
-        // Actualizăm și cache-ul local cu numele corect ca să nu mai apară cel vechi data viitoare
         if(data.name) localStorage.setItem('app_user_name', data.name);
     }
 
-    // Logică Imagine
     const imgEl = document.getElementById('preview-avatar');
     if (imgEl) {
         if (selectedFile) return; 
@@ -172,7 +159,6 @@ function loadDataToForm(data) {
     }
 }
 
-// --- 5. SALVARE ---
 window.saveProfileChanges = async function() {
     if(!currentUser) { showToast("Eroare: Autentificare necesară!", true); return; }
     if (!storage) { showToast("Eroare Config!", true); return; }
@@ -184,27 +170,25 @@ window.saveProfileChanges = async function() {
     try {
         let photoDownloadUrl = null;
 
-        // A. UPLOAD POZĂ
         if (selectedFile) {
             const fileName = `profile_pic_${Date.now()}`; 
             const storageRef = ref(storage, `user_avatars/${currentUser.uid}/${fileName}`);
             await uploadBytes(storageRef, selectedFile);
             photoDownloadUrl = await getDownloadURL(storageRef);
-            
             localStorage.setItem('app_user_avatar', photoDownloadUrl);
-            
         } else {
             photoDownloadUrl = localStorage.getItem('app_user_avatar') || currentUser.photoURL;
         }
 
         const newName = document.getElementById('inp-name').value;
+        const newBio = document.getElementById('inp-bio').value;
+        
         localStorage.setItem('app_user_name', newName);
 
-        // B. SAVE DB
         const dataToSave = {
             name: newName,
             website: document.getElementById('inp-website').value,
-            bio: document.getElementById('inp-bio').value,
+            bio: newBio,
             gender: document.getElementById('inp-gender').value,
             showSuggestions: document.getElementById('inp-suggestions').checked,
             lastUpdated: new Date().toISOString()
@@ -212,13 +196,27 @@ window.saveProfileChanges = async function() {
 
         if (photoDownloadUrl) dataToSave.photoUrl = photoDownloadUrl;
 
-        // Facem update și pe Auth și pe Firestore
         await updateProfile(currentUser, { displayName: newName, photoURL: photoDownloadUrl });
         await setDoc(doc(db, "users_profile", currentUser.uid), dataToSave, { merge: true });
         
-        // IMPORTANT: Actualizăm și în HOME ca să se vadă numele nou imediat
         const homeRef = doc(db, "home", currentUser.uid);
         await setDoc(homeRef, { displayName: newName, photoURL: photoDownloadUrl || "" }, { merge: true });
+
+        if (typeof window.logActivity === 'function') {
+            if (newName !== originalProfileData.name) {
+                window.logActivity('account', 'fa-id-card', 'al_name', 'al_name_changed', newName);
+            }
+            if (newBio !== originalProfileData.bio) {
+                if (newBio.trim() === '') {
+                    window.logActivity('account', 'fa-eraser', 'al_bio', 'al_bio_removed', '');
+                } else {
+                    window.logActivity('account', 'fa-pen', 'al_bio', 'al_bio_changed_to', newBio);
+                }
+            }
+        }
+
+        originalProfileData.name = newName;
+        originalProfileData.bio = newBio;
 
         selectedFile = null; 
         showToast("Salvat cu succes!");

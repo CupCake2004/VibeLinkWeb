@@ -707,3 +707,33 @@ h1 {
     color: #ffffff;
     line-height: 1.4;
 }
+
+body {
+    margin: 0;
+    overflow: hidden;
+}
+
+.split-layout {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+}
+
+.split-left {
+    flex: 1.5;
+    position: relative;
+    display: flex;
+    background-color: var(--card-bg);
+}
+
+.split-right {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background-color: var(--card-bg);
+    border-left: 1px solid rgba(128, 128, 128, 0.1);
+    overflow-y: auto;
+}

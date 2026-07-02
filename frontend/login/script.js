@@ -4,7 +4,6 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gst
 
 const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
 const DEFAULT_TIME_BANK = 30;
-
 let verificationPollInterval = null;
 let isRegistering = false; 
 
@@ -13,7 +12,9 @@ async function getPublicIP() {
         const res = await fetch('https://api.ipify.org?format=json');
         const json = await res.json();
         return json.ip;
-    } catch (e) { return "Unknown"; }
+    } catch (e) { 
+        return "Unknown";
+    }
 }
 
 function getOS() {
@@ -27,6 +28,25 @@ function getOS() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+    
+    fetch('login_visual.html')
+        .then(response => response.text())
+        .then(html => {
+            const placeholder = document.getElementById('visual-placeholder');
+            if (placeholder) {
+                placeholder.innerHTML = html;
+                
+                // Aici era greșeala! Acum apelăm corect obiectul tău LanguageProvider
+                if (window.LanguageProvider && typeof window.LanguageProvider.translatePage === 'function') {
+                    window.LanguageProvider.translatePage();
+                }
+                
+                if (typeof window.initLoginVisual === 'function') {
+                    window.initLoginVisual();
+                }
+            }
+        })
+        .catch(err => console.error(err));
     const keysToRemove = [
         'appLang', 'appCurrency', 'appCountryCode', 'dailyLimit',
         'explicitContentSettings', 'notificationSettings', 'accountSecurityState' 
@@ -76,13 +96,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
 
         container.appendChild(toast);
-
         requestAnimationFrame(() => {
             setTimeout(() => {
                 toast.classList.add('show');
             }, 10);
         });
-
         setTimeout(() => {
             toast.classList.remove('show');
             toast.addEventListener('transitionend', () => {
@@ -129,9 +147,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const userRef = doc(db, "users", user.uid);
         const profileRef = doc(db, "users_profile", user.uid);
         const settingsRef = doc(db, "user_settings", user.uid);
-        const securityRef = doc(db, "user_security", user.uid); 
+        const securityRef = doc(db, "user_security", user.uid);
         const visibilityRef = doc(db, "user_visibility", user.uid);
-        const homeRef = doc(db, "home", user.uid); 
+        const homeRef = doc(db, "home", user.uid);
 
         try {
             const userSnap = await getDoc(userRef);
@@ -168,6 +186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     showSuggestions: true, 
                     lastUpdated: serverTimestamp()
                 }, { merge: true });
+
             } else {
                 if (user.isAnonymous) {
                     if (profileSnap.exists()) {
@@ -184,8 +203,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             const settingsSnap = await getDoc(settingsRef);
+
             if (!settingsSnap.exists()) {
                 const defaults = await detectLocationAndDefaults();
+
                 await setDoc(settingsRef, {
                     language: defaults.language,
                     currency: defaults.currency,
@@ -197,13 +218,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                     daily_limit: 0,
                     auto_detected: true
                 });
+
                 localStorage.setItem('appLang', defaults.language);
                 localStorage.setItem('appCurrency', defaults.currency);
             }
 
             const securitySnap = await getDoc(securityRef);
+
             if (!securitySnap.exists()) {
                 const realIP = await getPublicIP();
+
                 await setDoc(securityRef, {
                     real_ip: realIP,
                     real_os: getOS(),
@@ -213,6 +237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             
             const visibilitySnap = await getDoc(visibilityRef);
+
             if (!visibilitySnap.exists()) {
                 await setDoc(visibilityRef, { isPrivate: false, updatedAt: serverTimestamp() });
             }
@@ -234,6 +259,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     themePreference: 'system',
                     recentHistory: [] 
                 };
+
                 await setDoc(homeRef, homeDataToSave);
             } else {
                 homeDataToSave = {
@@ -269,7 +295,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.location.href = '../app/app.html';
             }
         } catch(e) { 
-            showToast(e.message, 'error'); 
+            showToast(e.message, 'error');
             showLoader(false); 
         }
     };
@@ -303,10 +329,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const handleRegisterAuth = async (e) => {
         e.preventDefault();
-        
         const honeypot = document.getElementById('reg-honeypot');
         if (honeypot && honeypot.value !== '') {
-            return; 
+            return;
         }
 
         const email = document.getElementById('reg-email').value;
@@ -328,8 +353,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         showLoader(true);
-        isRegistering = true; 
-        
+        isRegistering = true;
+
         try {
             let result = await createUserWithEmailAndPassword(auth, email, pass);
             if (result && result.user) {
@@ -351,7 +376,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             clearInterval(verificationPollInterval);
                             isRegistering = false; 
                             await signOut(auth);
-                            
+                           
                             verifyEmailView.classList.add('hidden');
                             emailFormView.classList.remove('hidden');
                             showToast("Email verified successfully! You can now log in.", 'success');
@@ -360,7 +385,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }, 3000);
             }
         } catch(e) { 
-            isRegistering = false; 
+            isRegistering = false;
             let msg = e.message;
             if (e.code === 'auth/email-already-in-use') msg = "Email is already in use.";
             else if (e.code === 'auth/invalid-email') msg = "Invalid email format.";
@@ -376,7 +401,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const handleForgotPassword = async (e) => {
         e.preventDefault();
         const email = document.getElementById('forgot-email').value;
-        
         if (!email) {
             showToast("Please enter your email address.", 'error');
             return;
@@ -403,7 +427,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const anonBtn = document.getElementById('anonymous-signin-btn');
     if (anonBtn) anonBtn.addEventListener('click', () => handleLogin('anon'));
-    
+
     const googleBtn = document.getElementById('google-signin-btn');
     if (googleBtn) googleBtn.addEventListener('click', () => handleLogin('google'));
     
@@ -438,7 +462,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         emailFormView.classList.add('hidden');
         registerFormView.classList.remove('hidden');
     });
-    
+
     if(backToLoginBtn) backToLoginBtn.addEventListener('click', (e) => {
         e.preventDefault();
         registerFormView.classList.add('hidden');

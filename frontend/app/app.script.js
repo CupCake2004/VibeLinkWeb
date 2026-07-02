@@ -15,21 +15,42 @@ window.settingsPaths = {
     'daily_limit': { 
         html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
         script: `${BASE_PATH}/daily_limit/daily_limit.script.js`
+    },
+    'activity_log': {
+        html: `${BASE_PATH}/activity_log/activity_log.html`,
+        script: `${BASE_PATH}/activity_log/activity_log.script.js`
+    },
+    'saved_content': {
+        html: `${BASE_PATH}/saved_content/saved_content.html`,
+        script: `${BASE_PATH}/saved_content/saved_content.script.js`
     }
 };
 
 window.switchTab = function(event, tabId) {
     const allTabs = document.querySelectorAll('.tab-content');
-    if (allTabs.length === 0) return; 
-    
-    allTabs.forEach(tab => tab.style.display = 'none');
+    if (allTabs.length === 0) return;
+
+    allTabs.forEach(tab => {
+        tab.style.display = 'none';
+        tab.classList.remove('active');
+    });
+
     document.querySelectorAll('.settings-nav-item').forEach(item => item.classList.remove('active'));
     
-    if (event && event.currentTarget) event.currentTarget.classList.add('active');
+    if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+    } else {
+        const activeLink = Array.from(document.querySelectorAll('.settings-nav-item')).find(item => {
+            const onclick = item.getAttribute('onclick') || '';
+            return onclick.includes(`'${tabId}'`) || onclick.includes(`"${tabId}"`);
+        });
+        if (activeLink) activeLink.classList.add('active');
+    }
 
     const targetTab = document.getElementById(tabId);
     if (targetTab) {
-        targetTab.style.display = '';
+        targetTab.style.display = 'block';
+        targetTab.classList.add('active');
         if (window.loadSettingsModule) window.loadSettingsModule(tabId);
     }
 };
@@ -82,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { key: "prov_22", text: "Suntem cu toții opere de artă în curs de finalizare." },
         { key: "prov_23", text: "Rădăcinile noastre sunt umane, dar aripile noastre sunt spirituale." },
         { key: "prov_24", text: "Nimeni nu este perfect, dar oricine poate fi autentic." },
-        { key: "prov_25", text: "Să fii om înseamnă să simți totul, nu doar părțile frumoase." },
+        { key: "prov_25", text: "Să fii om înseamnă să simți toutul, nu doar părțile frumoase." },
         { key: "prov_26", text: "Empatia este puntea nevăzută dintre două singurătăți." },
         { key: "prov_27", text: "Cea mai mare bogăție a unui om este omenia lui." },
         { key: "prov_28", text: "Suntem diferiți ca frunzele, dar facem parte din același copac." },
@@ -94,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { key: "prov_34", text: "Adevărata conexiune nu are nevoie de cuvinte ca să se facă înțeleasă." },
         { key: "prov_35", text: "Nu poți turna apă dintr-o cană goală; ai grijă de tine mai întâi." },
         { key: "prov_36", text: "Oamenii vin în viața ta pentru un motiv, o perioadă sau o viață întreagă." },
-        { key: "prov_37", text: "Cuvântul rostit nu mai poate fi întors, ai grijă ce semințe arunci." },
+        { key: "prov_37", text: "Cuvântul rostit nu mai poate fi intors, ai grijă ce semințe arunci." },
         { key: "prov_38", text: "Cea mai scurtă distanță dintre doi oameni este un zâmbet." },
         { key: "prov_39", text: "Nu poți schimba oamenii, dar poți schimba modul în care reacționezi la ei." },
         { key: "prov_40", text: "Trăiește-ți viața astfel încât vibe-ul tău să rămână în cameră și după ce ai plecat." }
@@ -111,7 +132,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function spawnProverb() {
             const p = rawProverbs[Math.floor(Math.random() * rawProverbs.length)];
-            
             let textToShow = p.text;
             if (window.LanguageProvider) {
                 textToShow = window.LanguageProvider.getText(p.key);
@@ -128,11 +148,9 @@ document.addEventListener('DOMContentLoaded', () => {
             el.style.transition = 'left 35s linear'; 
             
             proverbContainer.appendChild(el);
-            
             setTimeout(() => {
                 el.style.left = '-100%'; 
             }, 50);
-
             setTimeout(() => {
                 if(el.parentNode) el.remove();
                 
@@ -150,17 +168,69 @@ document.addEventListener('DOMContentLoaded', () => {
     const dropdown = document.getElementById('more-dropdown');
     const navButtons = document.querySelectorAll('.nav-action');
     const views = document.querySelectorAll('.view-section');
-
     const logoutBtn = document.querySelector('.dropdown-item.logout'); 
     const logoutModal = document.getElementById('logout-modal');
     const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
-    const confirmLogoutBtn = document.getElementById('confirm-logout-btn'); 
+    const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
 
     if (moreBtn && dropdown) {
         moreBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
         document.addEventListener('click', (e) => { 
             if (!moreBtn.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('show'); 
         });
+    }
+
+    function getDefaultSettingsTabId() {
+        const firstNavItem = document.querySelector('.settings-nav-item');
+        if (firstNavItem) {
+            const onclickAttr = firstNavItem.getAttribute('onclick') || '';
+            const match = onclickAttr.match(/switchTab\s*\(\s*[^,]*,\s*['"]([^'"]+)['"]/);
+            if (match && match[1]) return match[1];
+        }
+        const firstTab = document.querySelector('.tab-content');
+        if (firstTab) return firstTab.id;
+        return null;
+    }
+
+    function handleSettingsTabActivation() {
+        let targetTab = sessionStorage.getItem('settings_initial_tab');
+        if (!targetTab) {
+            targetTab = getDefaultSettingsTabId();
+        }
+        if (targetTab && typeof window.switchTab === 'function') {
+            window.switchTab(null, targetTab);
+        } else {
+            const firstTab = document.querySelector('.tab-content');
+            if (firstTab) firstTab.style.display = 'block';
+        }
+    }
+
+    function routeFromDropdown(e, tabId) {
+        e.stopPropagation();
+        if (tabId === 'settings' || !tabId) {
+            sessionStorage.removeItem('settings_initial_tab');
+        } else {
+            sessionStorage.setItem('settings_initial_tab', tabId);
+        }
+        
+        if (dropdown) dropdown.classList.remove('show');
+        openSettingsOverlay('settings');
+    }
+
+    const activityLogDropdownBtn = document.getElementById('dropdown-activity-log');
+    const savedContentDropdownBtn = document.getElementById('dropdown-saved-content');
+    const settingsDropdownBtn = document.getElementById('dropdown-settings');
+
+    if (activityLogDropdownBtn) {
+        activityLogDropdownBtn.addEventListener('click', (e) => routeFromDropdown(e, 'activity_log'));
+    }
+
+    if (savedContentDropdownBtn) {
+        savedContentDropdownBtn.addEventListener('click', (e) => routeFromDropdown(e, 'saved_content'));
+    }
+
+    if (settingsDropdownBtn) {
+        settingsDropdownBtn.addEventListener('click', (e) => routeFromDropdown(e, 'settings'));
     }
 
     if (logoutBtn && logoutModal) {
@@ -213,10 +283,6 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             
-            if (btn.classList.contains('active')) {
-                return;
-            }
-
             const page = btn.dataset.page;
             const type = btn.dataset.type;
             if (!page) return;
@@ -224,6 +290,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if(dropdown) dropdown.classList.remove('show');
 
             if (type === 'overlay') {
+                if (page === 'settings') {
+                    sessionStorage.removeItem('settings_initial_tab');
+                }
                 openSettingsOverlay(page);
             } else {
                 closeSettingsOverlay(); 
@@ -240,7 +309,6 @@ document.addEventListener('DOMContentLoaded', () => {
             view.style.display = 'none';
             view.classList.add('hidden');
         });
-        
         const target = document.getElementById(`${pageId}-view`);
         if (target) {
             target.style.display = '';
@@ -251,9 +319,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function openSettingsOverlay(moduleName) {
         if(overlayContainer) {
+            views.forEach(view => {
+                view.style.display = 'none';
+                view.classList.add('hidden');
+            });
+
             overlayContainer.style.display = 'flex';
-            setTimeout(() => overlayContainer.classList.add('active'), 10);
-            loadModule(moduleName, overlayContent);
+            overlayContainer.classList.add('active');
+            
+            if (overlayContent.getAttribute('data-loaded') === moduleName) {
+                if (moduleName === 'settings') {
+                    handleSettingsTabActivation();
+                }
+            } else {
+                loadModule(moduleName, overlayContent);
+            }
         }
     }
 
@@ -261,6 +341,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if(overlayContainer) {
             overlayContainer.classList.remove('active');
             overlayContainer.style.display = 'none'; 
+            
+            const activeSidebarBtn = document.querySelector('.sidebar-area .nav-item.active');
+            if (activeSidebarBtn && activeSidebarBtn.dataset.page) {
+                switchPage(activeSidebarBtn.dataset.page);
+            } else {
+                switchPage('home');
+            }
         }
     }
 
@@ -309,10 +396,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     script.onload = () => {
                         console.log(`Script loaded for: ${name}`);
                         reInitializeModule(name);
+                        if (name === 'settings') {
+                            handleSettingsTabActivation();
+                        }
                     };
                     document.body.appendChild(script);
                 } else {
                     reInitializeModule(name);
+                    if (name === 'settings') {
+                        handleSettingsTabActivation();
+                    }
                 }
             })
             .catch(err => console.error(err));
@@ -320,7 +413,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function reInitializeModule(name) {
         console.log(`Initializing logic for: ${name}`);
-        
         if (name === 'home' && typeof window.initHome === 'function') {
             window.initHome();
         }
@@ -343,6 +435,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (name === 'accessibility' && typeof window.initAccessibility === 'function') {
              window.initAccessibility();
+        }
+
+        if (name === 'activity_log' && typeof window.initActivityLog === 'function') {
+             window.initActivityLog();
+        }
+
+        if (name === 'saved_content' && typeof window.initSavedContent === 'function') {
+             window.initSavedContent();
         }
     }
 });

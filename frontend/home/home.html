@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,10 +37,6 @@
                                     <span class="reward-hint"><i class="fa-solid fa-gift"></i> +5 min</span>
                                     <button id="submit-quest-inline-btn" class="send-inline-btn"><i class="fa-solid fa-paper-plane"></i></button>
                                 </div>
-                            </div>
-                            <div id="quest-completed-area" class="hidden">
-                                <div class="success-badge"><i class="fa-solid fa-check"></i> Salvat</div>
-                                <p class="quote-finish">"Sinceritatea ta este cheia conexiunii."</p>
                             </div>
                         </div>
                     </div>
@@ -117,22 +113,11 @@
             <div class="time-card">
                 <h3>Cât vrei să vorbești?</h3>
                 <p>Alege durata sesiunii.</p>
-                
                 <div class="time-options">
-                    <button class="time-btn" data-time="15">
-                        <span class="mins">15</span>
-                        <span class="label">min</span>
-                    </button>
-                    <button class="time-btn" data-time="30">
-                        <span class="mins">30</span>
-                        <span class="label">min</span>
-                    </button>
-                    <button class="time-btn" data-time="45">
-                        <span class="mins">45</span>
-                        <span class="label">min</span>
-                    </button>
+                    <button class="time-btn" data-time="15"><span class="mins">15</span><span class="label">min</span></button>
+                    <button class="time-btn" data-time="30"><span class="mins">30</span><span class="label">min</span></button>
+                    <button class="time-btn" data-time="45"><span class="mins">45</span><span class="label">min</span></button>
                 </div>
-                
                 <button id="cancel-time-btn" class="btn-cancel-simple">Anulează</button>
             </div>
         </div>
@@ -147,57 +132,252 @@
         </div>
 
         <div id="local-chat-view" class="chat-container hidden full-overlay">
-            
-            <div class="chat-grid-layout" style="grid-template-columns: 1fr;">
+            <div class="chat-master-grid">
                 
-                <div class="chat-main-card">
-                    <div class="chat-card-header" style="position: relative; overflow: hidden;">
-                        
-                        <div id="vibe-background-glow" style="position: absolute; top: 0; left: 0; height: 100%; width: 50%; background: linear-gradient(90deg, var(--nav-icon-active, rgba(176,108,255,0.1)), transparent); opacity: 0.15; transition: width 0.5s ease-in-out, background 0.5s ease; z-index: 0; pointer-events: none;"></div>
-
-                        <div class="chat-partner-mini" style="z-index: 1;">
-                            <div class="cp-avatar"><i class="fa-solid fa-user-secret"></i></div>
-                            <div class="cp-info">
-                                <h4>Partener Anonim</h4>
-                                <span><span class="status-dot online"></span> Online</span>
+                <div class="chat-col-left">
+                    <div class="side-panel-section">
+                        <h4 class="section-title"><i class="fa-solid fa-bolt"></i> FUNCȚII RAPIDE</h4>
+                        <div class="quick-action-list">
+                            <button class="qa-btn qa-icebreak">
+                                <div class="qa-icon" style="color: #9b59b6;"><i class="fa-solid fa-heart-pulse"></i></div>
+                                <div class="qa-text"><span>Ice Break</span><small>O întrebare genială</small></div>
+                            </button>
+                            <button class="qa-btn qa-mysterybox">
+                                <div class="qa-icon" style="color: #9c88ff;"><i class="fa-solid fa-gift"></i></div>
+                                <div class="qa-text"><span>Mystery Box</span><small>Primești instant</small></div>
+                            </button>
+                            <button class="qa-btn qa-superlike">
+                                <div class="qa-icon" style="color: #f1c40f;"><i class="fa-solid fa-star"></i></div>
+                                <div class="qa-text"><span>Super Like</span><small>Îi arăți că îți place</small></div>
+                            </button>
+                            <button class="qa-btn qa-detective">
+                                <div class="qa-icon" style="color: #34495e;"><i class="fa-solid fa-user-secret"></i></div>
+                                <div class="qa-text"><span>Detective Mode</span><small>Ghicește detalii</small></div>
+                            </button>
+                            <button class="qa-btn qa-reveal">
+                                <div class="qa-icon" style="color: #e67e22;"><i class="fa-solid fa-unlock-keyhole"></i></div>
+                                <div class="qa-text"><span>Reveal</span><small>Deblochează atribute</small></div>
+                            </button>
+                            <div style="position: relative;">
+                                <button class="qa-btn qa-react" id="btn-quick-react" style="width: 100%;">
+                                    <div class="qa-icon" style="color: #e74c3c;"><i class="fa-solid fa-face-smile"></i></div>
+                                    <div class="qa-text"><span>Quick React</span><small>Trimite instant</small></div>
+                                </button>
+                                <div id="quick-react-popover" class="hidden" style="position: absolute; left: 105%; top: 50%; transform: translateY(-50%); background: var(--card-bg); border: 1px solid rgba(128,128,128,0.1); border-radius: 20px; padding: 10px 15px; display: flex; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 100;">
+                                    <span class="q-emoji">❤️</span>
+                                    <span class="q-emoji">😂</span>
+                                    <span class="q-emoji">🔥</span>
+                                    <span class="q-emoji">😳</span>
+                                    <span class="q-emoji">👏</span>
+                                </div>
                             </div>
-                        </div>
-
-                        <div class="chat-organic-center" style="z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                            <div class="organic-topic" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-main); font-weight: 500;">
-                                <i class="fa-solid fa-lightbulb" style="color: var(--nav-icon-active);"></i>
-                                <span id="topic-suggestion">"Muzică"</span>
-                                <button id="roll-topic-btn" class="icon-btn-micro" style="background: none; border: none; color: var(--text-muted); cursor: pointer; transition: color 0.2s;"><i class="fa-solid fa-rotate"></i></button>
-                            </div>
-                            <div class="organic-vibe-status" style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-top: 2px;">
-                                <i class="fa-solid fa-heart-pulse" style="margin-right: 3px;"></i> Vibe: <span id="vibe-text">Neutru</span>
-                            </div>
-                        </div>
-
-                        <div class="header-actions" style="z-index: 1;">
-                            <div id="active-timer" class="chat-timer-display">00:00</div>
-                            <div class="header-encryption-badge" title="Conexiune Securizată & Criptată">
-                                <i class="fa-solid fa-shield-halved"></i>
-                            </div>
-                            <button id="close-chat-btn" class="icon-btn-close"><i class="fa-solid fa-xmark"></i></button>
                         </div>
                     </div>
 
-                    <div class="messages-area" id="messages-area"></div>
+                    <div class="side-panel-section">
+                        <h4 class="section-title">REVEAL PROGRESIV</h4>
+                        <div class="reveal-list" id="dynamic-reveal-list"></div>
+                    </div>
 
-                    <div class="input-area" style="position: relative;">
-                        <div id="emoji-picker-container" style="display: none;"></div>
-
-                        <button class="icon-btn" id="emoji-trigger-btn" style="margin-right:10px;">
-                            <i class="fa-regular fa-face-smile"></i>
-                        </button>
-                        
-                        <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
-                        
-                        <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                    <div class="side-panel-section heat-meter-card">
+                        <h4 class="section-title"><i class="fa-solid fa-fire"></i> HEAT METER</h4>
+                        <div class="heat-content" id="dynamic-heat-content"></div>
                     </div>
                 </div>
 
+                <div class="chat-col-main">
+                    <div class="chat-main-card">
+                        <div class="chat-card-header">
+                            <div class="chat-partner-mini">
+                                <div class="cp-avatar"><i class="fa-solid fa-user-secret"></i></div>
+                                <div class="cp-info">
+                                    <h4>Partener Anonim</h4>
+                                    <span><span class="status-dot online"></span> Online</span>
+                                </div>
+                            </div>
+                            
+                            <div class="header-center-info">
+                                <div class="timer-display"><i class="fa-solid fa-hourglass-half"></i> <span id="active-timer">00:00</span></div>
+                                <div class="vibe-indicator"><i class="fa-solid fa-sparkles"></i> Vibe: <span id="vibe-text">Neutru</span></div>
+                            </div>
+
+                            <div class="header-actions">
+                                <div class="header-encryption-badge" title="Conversație criptată end-to-end"><i class="fa-solid fa-shield-halved"></i></div>
+                                
+                                <div style="position: relative;">
+                                    <button id="chat-options-btn" class="icon-btn-close"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                                    
+                                    <div id="chat-options-dropdown" class="hidden" style="position: absolute; right: 0; top: 120%; background: var(--card-bg); border: 1px solid rgba(128,128,128,0.1); border-radius: 12px; padding: 8px; min-width: 180px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); z-index: 100; display: flex; flex-direction: column; gap: 5px; max-height: 400px; overflow-y: auto;">
+                                        <button id="menu-premium" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #f1c40f; background: rgba(241, 196, 15, 0.1);"><i class="fa-solid fa-crown"></i></div>
+                                            <div class="qa-text"><span style="color: #f1c40f; font-weight: 700;">Premium</span></div>
+                                        </button>
+                                        <button id="menu-ai" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #3498db; background: rgba(52, 152, 219, 0.1);"><i class="fa-solid fa-robot"></i></div>
+                                            <div class="qa-text"><span>AI Coach</span></div>
+                                        </button>
+                                        <hr style="border: 0; border-top: 1px solid rgba(128,128,128,0.1); margin: 5px 0;">
+                                        <button id="btn-open-report-modal" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #e74c3c;"><i class="fa-solid fa-flag"></i></div>
+                                            <div class="qa-text"><span style="color: #e74c3c;">Raportează</span></div>
+                                        </button>
+                                        <button id="btn-open-leave-modal" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: var(--text-main);"><i class="fa-solid fa-door-open"></i></div>
+                                            <div class="qa-text"><span>Părăsește chat-ul</span></div>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="messages-area" id="messages-area"></div>
+                        
+                        <div class="typing-indicator-container hidden" id="typing-indicator">
+                            <div class="typing-bubble">
+                                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                            </div>
+                            <span class="typing-text">Partenerul scrie...</span>
+                        </div>
+
+                        <div class="input-area">
+                            <div id="emoji-picker-container"></div>
+                            <button class="icon-btn" id="emoji-trigger-btn"><i class="fa-regular fa-face-smile"></i></button>
+                            <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
+                            <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="action-drawer-panel">
+                        <div class="drawer-tabs" id="catalog-tabs">
+                            <button class="drawer-tab active" data-target="cat-recomandate"><i class="fa-solid fa-star"></i> RECOMANDATE</button>
+                            <button class="drawer-tab" data-target="cat-jocuri"><i class="fa-solid fa-gamepad"></i> JOCURI RAPIDE</button>
+                            <button class="drawer-tab" data-target="cat-descoperire"><i class="fa-solid fa-heart"></i> DESCOPERIRE</button>
+                        </div>
+                        <div class="drawer-content" style="padding: 15px; overflow: hidden;">
+                            <div class="exp-category active-category" id="cat-recomandate">
+                                <div class="exp-grid">
+                                    <div class="drawer-card" data-game="deeptalk">
+                                        <div class="d-icon" style="color: #9c88ff;"><i class="fa-solid fa-comment-dots"></i></div>
+                                        <h4>Deep Talk</h4><p>50 întrebări serioase</p>
+                                    </div>
+                                    <div class="drawer-card" data-game="funny">
+                                        <div class="d-icon" style="color: #e1b12c;"><i class="fa-solid fa-face-laugh-squint"></i></div>
+                                        <h4>Funny</h4><p>Întrebări amuzante</p>
+                                    </div>
+                                    <div class="drawer-card" data-game="wyr">
+                                        <div class="d-icon" style="color: #e84118;"><i class="fa-solid fa-scale-balanced"></i></div>
+                                        <h4>Would You Rather</h4><p>20 scenarii</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="exp-category hidden" id="cat-jocuri">
+                                <div class="exp-grid">
+                                    <div class="drawer-card" data-game="rapidfire">
+                                        <div class="d-icon" style="color: #e74c3c;"><i class="fa-solid fa-bolt"></i></div>
+                                        <h4>Rapid Fire</h4><p>5 întrebări, 60s</p>
+                                    </div>
+                                    <div class="drawer-card" data-game="detectivegame">
+                                        <div class="d-icon" style="color: #34495e;"><i class="fa-solid fa-magnifying-glass"></i></div>
+                                        <h4>Detective</h4><p>Ghicește detalii</p>
+                                    </div>
+                                    <div class="drawer-card" data-game="emojiquiz">
+                                        <div class="d-icon" style="color: #f39c12;"><i class="fa-solid fa-face-grin-stars"></i></div>
+                                        <h4>Emoji Quiz</h4><p>Doar emoji</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="exp-category hidden" id="cat-descoperire">
+                                <div class="exp-grid">
+                                    <div class="drawer-card" data-game="nhie">
+                                        <div class="d-icon" style="color: #2ecc71;"><i class="fa-solid fa-hand"></i></div>
+                                        <h4>Never Have I Ever</h4><p>Află secrete</p>
+                                    </div>
+                                    <div class="drawer-card" data-game="2t1l">
+                                        <div class="d-icon" style="color: #1abc9c;"><i class="fa-solid fa-masks-theater"></i></div>
+                                        <h4>2 Truths 1 Lie</h4><p>Găsește minciuna</p>
+                                    </div>
+                                    <div class="drawer-card" data-game="tod">
+                                        <div class="d-icon" style="color: #9b59b6;"><i class="fa-solid fa-bottle-water"></i></div>
+                                        <h4>Truth or Dare</h4><p>Clasicul joc</p>
+                                    </div>
+                                    <div class="drawer-card" data-game="debate">
+                                        <div class="d-icon" style="color: #e67e22;"><i class="fa-solid fa-fire"></i></div>
+                                        <h4>Debate</h4><p>Alege o tabără</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="objectives-row" id="dynamic-objectives-container"></div>
+                </div>
+
+                <div class="chat-col-right">
+                    <div class="analytics-card compatibility-card">
+                        <div class="card-header"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>COMPATIBILITATE</span></div>
+                        <div class="compatibility-content" id="dynamic-compatibility-container"></div>
+                    </div>
+                    <div class="analytics-card score-card">
+                        <div class="card-header"><i class="fa-solid fa-chart-pie"></i> <span>SCOR CONVERSAȚIE</span></div>
+                        <div class="score-content" id="dynamic-score-container"></div>
+                    </div>
+                    <div class="analytics-card stats-card">
+                        <div class="card-header"><i class="fa-solid fa-chart-simple"></i> <span>STATISTICI CHAT</span></div>
+                        <div class="stats-list" id="dynamic-stats-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="leave-chat-modal" class="match-overlay hidden" style="z-index: 10000;">
+            <div class="time-card" style="max-width: 350px; padding: 25px;">
+                <h3>Părăsește conversația</h3>
+                <p style="margin-bottom: 20px;">Cum dorești să închei această conexiune?</p>
+                <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+                    <button id="btn-leave-mutual" class="btn-details" style="background: rgba(46, 204, 113, 0.1); border-color: rgba(46, 204, 113, 0.3); color: #2ecc71; font-size: 12px; padding: 12px;"><i class="fa-solid fa-handshake"></i> Ieșire Amiabilă (Cere acordul)</button>
+                    <button id="btn-leave-forced" class="btn-details" style="background: rgba(231, 76, 60, 0.1); border-color: rgba(231, 76, 60, 0.3); color: #e74c3c; font-size: 12px; padding: 12px;"><i class="fa-solid fa-person-running"></i> Ieșire Forțată (Instant)</button>
+                </div>
+                <button id="btn-cancel-leave" class="btn-cancel-simple" style="margin-top: 15px;">Înapoi în chat</button>
+            </div>
+        </div>
+
+        <div id="partner-leave-request-modal" class="match-overlay hidden" style="z-index: 10005;">
+            <div class="time-card" style="max-width: 350px; padding: 25px;">
+                <h3 style="font-size: 18px; margin-bottom: 15px;"><i class="fa-solid fa-handshake-angle"></i> Cerere de încheiere</h3>
+                <p style="font-size: 13px; margin-bottom: 20px; color: var(--text-main); opacity: 0.8;">Partenerul tău propune să încheiați conversația amiabil. Ești de acord?</p>
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <button id="btn-reject-leave" class="btn-details" style="flex: 1; padding: 12px;">Nu, mai stai</button>
+                    <button id="btn-accept-leave" class="btn-details" style="flex: 1; background: #2ecc71; color: white; border: none; padding: 12px;">Da, închide</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="forced-exit-confirm-modal" class="match-overlay hidden" style="z-index: 10001;">
+            <div class="time-card" style="max-width: 450px; padding: 25px;">
+                <h3 style="color: #e74c3c; font-size: 20px;"><i class="fa-solid fa-triangle-exclamation"></i> Atenție!</h3>
+                <p style="font-size: 13px; line-height: 1.5; margin-bottom: 15px; color: var(--text-main); opacity: 0.8;">Ieșirea forțată taie instantaneu conexiunea și este o măsură de protecție. Dacă utilizatorul a avut un comportament abuziv, a folosit un limbaj trivial sau te-a făcut să te simți inconfortabil, te rugăm să treci prin pașii de raportare.</p>
+                <p style="font-weight: 700; margin-bottom: 20px; font-size: 14px; color: var(--text-main);">Ești sigur că vrei doar să ieși fără să raportezi?</p>
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <button id="btn-go-to-report" class="btn-details" style="flex: 1; padding: 12px; background: rgba(231, 76, 60, 0.1); color: #e74c3c; border-color: rgba(231, 76, 60, 0.3);"><i class="fa-solid fa-flag"></i> Nu, mergi la raport</button>
+                    <button id="btn-confirm-forced-exit" class="btn-details" style="flex: 1; padding: 12px;">Da, doar ieși</button>
+                </div>
+                <button id="btn-cancel-forced-exit" class="btn-cancel-simple" style="margin-top: 15px;">Anulează</button>
+            </div>
+        </div>
+
+        <div id="report-user-modal" class="match-overlay hidden" style="z-index: 10002;">
+            <div class="time-card" style="max-width: 400px; padding: 25px;">
+                <h3 style="color: #e74c3c; font-size: 20px;"><i class="fa-solid fa-flag"></i> Raportează</h3>
+                <p style="margin-bottom: 20px; font-size: 12px;">Selectează motivul pentru raportare. Contul va fi analizat.</p>
+                <div style="display: flex; flex-direction: column; gap: 12px; width: 100%; text-align: left; margin-bottom: 20px; background: rgba(128,128,128,0.05); padding: 15px; border-radius: 12px;">
+                    <label style="font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="radio" name="report_reason" value="limbaj"> Limbaj trivial / Abuziv</label>
+                    <label style="font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="radio" name="report_reason" value="spam"> Spam / Reclamă</label>
+                    <label style="font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="radio" name="report_reason" value="inadecvat"> Comportament inadecvat</label>
+                </div>
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <button id="btn-cancel-report" class="btn-details" style="flex: 1; padding: 12px;">Anulează</button>
+                    <button id="btn-submit-report" class="btn-details" style="flex: 1; background: #e74c3c; color: white; border: none; padding: 12px;">Trimite Raport</button>
+                </div>
             </div>
         </div>
         

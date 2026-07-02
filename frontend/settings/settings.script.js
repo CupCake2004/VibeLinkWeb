@@ -1,226 +1,41 @@
-console.log("Settings Controller - FINAL INTEGRATION");
-
 const isLocalhost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
 const BASE_PATH = isLocalhost ? '/frontend' : '';
 
 const settingsPaths = {
-    'theme_manager': { 
-        script: `${BASE_PATH}/themes/theme_manager.script.js`,
-        isModule: true 
-    },
-    'language_manager': { 
-        script: `${BASE_PATH}/themes/language_manager.script.js`,
-        isModule: true 
-    },
-
-    'country_region': { 
-        html: `${BASE_PATH}/country_region/country_region.html`, 
-        script: `${BASE_PATH}/country_region/country_region.script.js`, 
-        style: `${BASE_PATH}/country_region/country_region.style.css`, 
-        init: 'initCountryRegion', 
-        isModule: true 
-    },
-    'edit-profile': { 
-        html: `${BASE_PATH}/profile_content/profile_content.html`, 
-        script: `${BASE_PATH}/profile_content/profile_content.script.js`, 
-        style: `${BASE_PATH}/profile_content/profile_content.style.css`, 
-        init: 'initProfileEdit', 
-        isModule: true 
-    },
-    'account_security': { 
-        html: `${BASE_PATH}/account_security/account_security.html`, 
-        script: `${BASE_PATH}/account_security/account_security.script.js`, 
-        style: `${BASE_PATH}/account_security/account_security.style.css`, 
-        init: 'initAccountSecurity', 
-        isModule: true 
-    },
-    'explicit_content': { 
-        html: `${BASE_PATH}/explicit_content/explicit_content.html`, 
-        script: `${BASE_PATH}/explicit_content/explicit_content.script.js`, 
-        style: `${BASE_PATH}/explicit_content/explicit_content.style.css`, 
-        init: 'initExplicitContent', 
-        isModule: true 
-    },
-    'daily_limit': { 
-        html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
-        script: `${BASE_PATH}/daily_limit/daily_limit.script.js`, 
-        style: `${BASE_PATH}/daily_limit/daily_limit.style.css`, 
-        init: 'initDailyLimit', 
-        isModule: true 
-    },
-    'language': { 
-        html: `${BASE_PATH}/language/language.html`, 
-        script: `${BASE_PATH}/language/language.script.js`, 
-        style: `${BASE_PATH}/language/language.style.css`, 
-        init: 'initLanguageList', 
-        isModule: true 
-    },
-    'currency': { 
-        html: `${BASE_PATH}/currency/currency.html`, 
-        script: `${BASE_PATH}/currency/currency.script.js`, 
-        style: `${BASE_PATH}/currency/currency.style.css`, 
-        init: 'initCurrencyPage', 
-        isModule: true 
-    },
-    'preferred_emotions': { 
-        html: `${BASE_PATH}/preferred_emotions/preferred_emotions.html`, 
-        script: `${BASE_PATH}/preferred_emotions/preferred_emotions.script.js`, 
-        style: `${BASE_PATH}/preferred_emotions/preferred_emotions.style.css`, 
-        init: 'initPreferredEmotions', 
-        isModule: true 
-    },
-    'advanced_settings': { 
-        html: `${BASE_PATH}/advanced_settings/advanced_settings.html`, 
-        script: `${BASE_PATH}/advanced_settings/advanced_settings.script.js`, 
-        style: `${BASE_PATH}/advanced_settings/advanced_settings.style.css`, 
-        init: 'initAdvancedSettings', 
-        isModule: true 
-    },
-    'saved_content': { 
-        script: `${BASE_PATH}/saved_content/saved_content.script.js`, 
-        style: `${BASE_PATH}/saved_content/saved_content.style.css`, 
-        init: 'initSavedItems', 
-        isModule: true 
-    },
-    
-    'time_management': { 
-        html: `${BASE_PATH}/time_management/time_management.html`, 
-        script: `${BASE_PATH}/time_management/time_management.script.js`, 
-        style: `${BASE_PATH}/time_management/time_management.style.css`, 
-        init: 'initTimeManagement',
-        isModule: true 
-    },
-    'notifications': { 
-        html: `${BASE_PATH}/notifications/notifications.html`, 
-        script: `${BASE_PATH}/notifications/notifications.script.js`, 
-        style: `${BASE_PATH}/notifications/notifications.style.css`, 
-        init: 'initNotifications',
-        isModule: true 
-    },
-    'accessibility': { 
-        html: `${BASE_PATH}/accessibility/accessibility.html`, 
-        script: `${BASE_PATH}/accessibility/accessibility.script.js`, 
-        style: `${BASE_PATH}/accessibility/accessibility.style.css`, 
-        init: 'initAccessibility',
-        isModule: true 
-    },
-
-    'cookies_policy': { 
-        html: `${BASE_PATH}/cookies_policy/cookies_policy.html`, 
-        script: `${BASE_PATH}/cookies_policy/cookies_policy.script.js`, 
-        style: `${BASE_PATH}/cookies_policy/cookies_policy.style.css`,
-        init: 'initCookiesPolicy', 
-        isModule: false,
-        type: 'overlay'
-    },
-    'privacy_policy': { 
-        html: `${BASE_PATH}/privacy_policy/privacy_policy.html`, 
-        script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`, 
-        style: `${BASE_PATH}/privacy_policy/privacy_policy.style.css`,
-        init: 'initPrivacyPolicy',
-        isModule: false,
-        type: 'overlay'
-    },
-    'terms_and_conditions': { 
-        html: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.html`, 
-        script: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.script.js`, 
-        style: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.style.css`,
-        init: 'initTermsConditions',
-        isModule: false,
-        type: 'overlay'
-    },
-
-    'visibility': { 
-        html: `${BASE_PATH}/visibility/visibility.html`, 
-        script: `${BASE_PATH}/visibility/visibility.script.js`, 
-        style: `${BASE_PATH}/visibility/visibility.style.css`,
-        isModule: true,
-        init: 'initVisibility' 
-    },
-
-    'blocked_users': { 
-        html: `${BASE_PATH}/blocked_users/blocked_users.html`,
-        script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, 
-        style: `${BASE_PATH}/blocked_users/blocked_users.style.css`, 
-        init: 'loadBlockedUsers', 
-        isModule: true
-    },
-
-    'active_status': { 
-        html: `${BASE_PATH}/active_status/active_status.html`, 
-        script: `${BASE_PATH}/active_status/active_status.script.js`, 
-        style: `${BASE_PATH}/active_status/active_status.style.css` 
-    },
-    'avatar': { 
-        html: `${BASE_PATH}/avatar/avatar.html`, 
-        script: `${BASE_PATH}/avatar/avatar.script.js`, 
-        style: `${BASE_PATH}/avatar/avatar.style.css` 
-    },
-    'safety_center': { 
-        html: `${BASE_PATH}/safety_center/safety_center.html`, 
-        script: `${BASE_PATH}/safety_center/safety_center.script.js`, 
-        style: `${BASE_PATH}/safety_center/safety_center.style.css` 
-    },
-    'download_data': { 
-        html: `${BASE_PATH}/download_data/download_data.html`, 
-        script: `${BASE_PATH}/download_data/download_data.script.js`, 
-        style: `${BASE_PATH}/download_data/download_data.style.css` 
-    },
-    'about_app': { 
-        html: `${BASE_PATH}/about_app/about_app.html`, 
-        script: `${BASE_PATH}/about_app/about_app.script.js`, 
-        style: `${BASE_PATH}/about_app/about_app.style.css` 
-    },
-    'share_app': { 
-        html: `${BASE_PATH}/share_app/share_app.html`, 
-        script: `${BASE_PATH}/share_app/share_app.script.js`, 
-        style: `${BASE_PATH}/share_app/share_app.style.css` 
-    },
-    
-    'app_updates': { 
-        html: `${BASE_PATH}/app_updates/app_updates.html`, 
-        script: `${BASE_PATH}/app_updates/app_updates.script.js`,
-        style: `${BASE_PATH}/app_updates/app_updates.style.css`,
-        init: 'initAppUpdates'
-    },
-
-    'report_issue': { 
-        html: `${BASE_PATH}/report_issue/report_issue.html`, 
-        script: `${BASE_PATH}/report_issue/report_issue.script.js`, 
-        style: `${BASE_PATH}/report_issue/report_issue.style.css` 
-    },
-    'help': { 
-        html: `${BASE_PATH}/help/help.html`, 
-        script: `${BASE_PATH}/help/help.script.js`, 
-        style: `${BASE_PATH}/help/help.style.css` 
-    },
-    'faq': { 
-        html: `${BASE_PATH}/faq/faq.html`, 
-        script: `${BASE_PATH}/faq/faq.script.js`, 
-        style: `${BASE_PATH}/faq/faq.style.css`, 
-        init: 'initFaq',
-        isModule: true 
-    },
-    'activity_log': { 
-        html: `${BASE_PATH}/activity_log/activity_log.html`, 
-        script: `${BASE_PATH}/activity_log/activity_log.script.js`, 
-        style: `${BASE_PATH}/activity_log/activity_log.style.css` 
-    },
-    'add_account': { 
-        html: `${BASE_PATH}/add_account/add_account.html`, 
-        script: `${BASE_PATH}/add_account/add_account.script.js`, 
-        style: `${BASE_PATH}/add_account/add_account.style.css` 
-    },
-    'sign_out': { 
-        html: `${BASE_PATH}/sign_out/sign_out.html`, 
-        script: `${BASE_PATH}/sign_out/sign_out.script.js`, 
-        style: `${BASE_PATH}/sign_out/sign_out.style.css` 
-    },
-    'delete_account': { 
-        html: `${BASE_PATH}/delete_account/delete_account.html`, 
-        script: `${BASE_PATH}/delete_account/delete_account.script.js`, 
-        style: `${BASE_PATH}/delete_account/delete_account.style.css` 
-    }
+    'theme_manager': { script: `${BASE_PATH}/themes/theme_manager.script.js`, isModule: true },
+    'language_manager': { script: `${BASE_PATH}/themes/language_manager.script.js`, isModule: true },
+    'country_region': { html: `${BASE_PATH}/country_region/country_region.html`, script: `${BASE_PATH}/country_region/country_region.script.js`, style: `${BASE_PATH}/country_region/country_region.style.css`, init: 'initCountryRegion', isModule: true },
+    'edit-profile': { html: `${BASE_PATH}/profile_content/profile_content.html`, script: `${BASE_PATH}/profile_content/profile_content.script.js`, style: `${BASE_PATH}/profile_content/profile_content.style.css`, init: 'initProfileEdit', isModule: true },
+    'account_security': { html: `${BASE_PATH}/account_security/account_security.html`, script: `${BASE_PATH}/account_security/account_security.script.js`, style: `${BASE_PATH}/account_security/account_security.style.css`, init: 'initAccountSecurity', isModule: true },
+    'explicit_content': { html: `${BASE_PATH}/explicit_content/explicit_content.html`, script: `${BASE_PATH}/explicit_content/explicit_content.script.js`, style: `${BASE_PATH}/explicit_content/explicit_content.style.css`, init: 'initExplicitContent', isModule: true },
+    'daily_limit': { html: `${BASE_PATH}/daily_limit/daily_limit.html`, script: `${BASE_PATH}/daily_limit/daily_limit.script.js`, style: `${BASE_PATH}/daily_limit/daily_limit.style.css`, init: 'initDailyLimit', isModule: true },
+    'language': { html: `${BASE_PATH}/language/language.html`, script: `${BASE_PATH}/language/language.script.js`, style: `${BASE_PATH}/language/language.style.css`, init: 'initLanguageList', isModule: true },
+    'currency': { html: `${BASE_PATH}/currency/currency.html`, script: `${BASE_PATH}/currency/currency.script.js`, style: `${BASE_PATH}/currency/currency.style.css`, init: 'initCurrencyPage', isModule: true },
+    'preferred_emotions': { html: `${BASE_PATH}/preferred_emotions/preferred_emotions.html`, script: `${BASE_PATH}/preferred_emotions/preferred_emotions.script.js`, style: `${BASE_PATH}/preferred_emotions/preferred_emotions.style.css`, init: 'initPreferredEmotions', isModule: true },
+    'advanced_settings': { html: `${BASE_PATH}/advanced_settings/advanced_settings.html`, script: `${BASE_PATH}/advanced_settings/advanced_settings.script.js`, style: `${BASE_PATH}/advanced_settings/advanced_settings.style.css`, init: 'initAdvancedSettings', isModule: true },
+    'saved_content': { html: `${BASE_PATH}/saved_content/saved_content.html`, script: `${BASE_PATH}/saved_content/saved_content.script.js`, style: `${BASE_PATH}/saved_content/saved_content.style.css`, init: 'initSavedItems', isModule: true },
+    'time_management': { html: `${BASE_PATH}/time_management/time_management.html`, script: `${BASE_PATH}/time_management/time_management.script.js`, style: `${BASE_PATH}/time_management/time_management.style.css`, init: 'initTimeManagement', isModule: true },
+    'notifications': { html: `${BASE_PATH}/notifications/notifications.html`, script: `${BASE_PATH}/notifications/notifications.script.js`, style: `${BASE_PATH}/notifications/notifications.style.css`, init: 'initNotifications', isModule: true },
+    'accessibility': { html: `${BASE_PATH}/accessibility/accessibility.html`, script: `${BASE_PATH}/accessibility/accessibility.script.js`, style: `${BASE_PATH}/accessibility/accessibility.style.css`, init: 'initAccessibility', isModule: true },
+    'cookies_policy': { html: `${BASE_PATH}/cookies_policy/cookies_policy.html`, script: `${BASE_PATH}/cookies_policy/cookies_policy.script.js`, style: `${BASE_PATH}/cookies_policy/cookies_policy.style.css`, init: 'initCookiesPolicy', isModule: false, type: 'overlay' },
+    'privacy_policy': { html: `${BASE_PATH}/privacy_policy/privacy_policy.html`, script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`, style: `${BASE_PATH}/privacy_policy/privacy_policy.style.css`, init: 'initPrivacyPolicy', isModule: false, type: 'overlay' },
+    'terms_and_conditions': { html: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.html`, script: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.script.js`, style: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.style.css`, init: 'initTermsConditions', isModule: false, type: 'overlay' },
+    'visibility': { html: `${BASE_PATH}/visibility/visibility.html`, script: `${BASE_PATH}/visibility/visibility.script.js`, style: `${BASE_PATH}/visibility/visibility.style.css`, isModule: true, init: 'initVisibility' },
+    'blocked_users': { html: `${BASE_PATH}/blocked_users/blocked_users.html`, script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, style: `${BASE_PATH}/blocked_users/blocked_users.style.css`, init: 'loadBlockedUsers', isModule: true },
+    'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
+    'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
+    'safety_center': { html: `${BASE_PATH}/safety_center/safety_center.html`, script: `${BASE_PATH}/safety_center/safety_center.script.js`, style: `${BASE_PATH}/safety_center/safety_center.style.css` },
+    'download_data': { html: `${BASE_PATH}/download_data/download_data.html`, script: `${BASE_PATH}/download_data/download_data.script.js`, style: `${BASE_PATH}/download_data/download_data.style.css` },
+    'about_app': { html: `${BASE_PATH}/about_app/about_app.html`, script: `${BASE_PATH}/about_app/about_app.script.js`, style: `${BASE_PATH}/about_app/about_app.style.css` },
+    'share_app': { html: `${BASE_PATH}/share_app/share_app.html`, script: `${BASE_PATH}/share_app/share_app.script.js`, style: `${BASE_PATH}/share_app/share_app.style.css` },
+    'app_updates': { html: `${BASE_PATH}/app_updates/app_updates.html`, script: `${BASE_PATH}/app_updates/app_updates.script.js`, style: `${BASE_PATH}/app_updates/app_updates.style.css`, init: 'initAppUpdates' },
+    'report_issue': { html: `${BASE_PATH}/report_issue/report_issue.html`, script: `${BASE_PATH}/report_issue/report_issue.script.js`, style: `${BASE_PATH}/report_issue/report_issue.style.css` },
+    'help': { html: `${BASE_PATH}/help/help.html`, script: `${BASE_PATH}/help/help.script.js`, style: `${BASE_PATH}/help/help.style.css` },
+    'faq': { html: `${BASE_PATH}/faq/faq.html`, script: `${BASE_PATH}/faq/faq.script.js`, style: `${BASE_PATH}/faq/faq.style.css`, init: 'initFaq', isModule: true },
+    'activity_log': { html: `${BASE_PATH}/activity_log/activity_log.html`, script: `${BASE_PATH}/activity_log/activity_log.script.js`, style: `${BASE_PATH}/activity_log/activity_log.style.css` },
+    'add_account': { html: `${BASE_PATH}/add_account/add_account.html`, script: `${BASE_PATH}/add_account/add_account.script.js`, style: `${BASE_PATH}/add_account/add_account.style.css` },
+    'sign_out': { html: `${BASE_PATH}/sign_out/sign_out.html`, script: `${BASE_PATH}/sign_out/sign_out.script.js`, style: `${BASE_PATH}/sign_out/sign_out.style.css` },
+    'delete_account': { html: `${BASE_PATH}/delete_account/delete_account.html`, script: `${BASE_PATH}/delete_account/delete_account.script.js`, style: `${BASE_PATH}/delete_account/delete_account.style.css` }
 };
 
 window.addEventListener('popstate', function(event) {
@@ -257,9 +72,15 @@ window.switchTab = function(event, tabId) {
 
     if (event && event.currentTarget) {
         event.currentTarget.classList.add('active');
+        event.currentTarget.scrollIntoView({ behavior: 'auto', block: 'center' });
     } else {
-        const autoLink = document.querySelector(`.settings-nav-item[onclick*="'${tabId}'"]`);
-        if (autoLink) autoLink.classList.add('active');
+        const autoLink = document.querySelector(`.settings-nav-item[onclick*="'${tabId}'"], .settings-nav-item[data-page="${tabId}"]`);
+        if (autoLink) {
+            autoLink.classList.add('active');
+            setTimeout(() => {
+                autoLink.scrollIntoView({ behavior: 'auto', block: 'center' });
+            }, 10);
+        }
     }
 };
 
@@ -268,8 +89,6 @@ window.loadContent = function(pageName) {
 };
 
 window.loadOverlay = function(event, moduleName) {
-    console.log(`Opening Native Overlay: ${moduleName}`);
-    
     let container = document.getElementById('settings-overlay-container');
     if(!container) return;
 
@@ -282,9 +101,15 @@ window.loadOverlay = function(event, moduleName) {
 
     if (event && event.currentTarget) {
         event.currentTarget.classList.add('active');
+        event.currentTarget.scrollIntoView({ behavior: 'auto', block: 'center' });
     } else {
-        const autoLink = document.querySelector(`.settings-nav-item[onclick*="'${moduleName}'"]`);
-        if (autoLink) autoLink.classList.add('active');
+        const autoLink = document.querySelector(`.settings-nav-item[onclick*="'${moduleName}'"], .settings-nav-item[data-page="${moduleName}"]`);
+        if (autoLink) {
+            autoLink.classList.add('active');
+            setTimeout(() => {
+                autoLink.scrollIntoView({ behavior: 'auto', block: 'center' });
+            }, 10);
+        }
     }
 
     container.style.display = 'block';
@@ -339,7 +164,7 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
                 if(container) container.innerHTML = cleanHtml;
                 runLogic();
             })
-            .catch(err => console.error(`HTML Error:`, err));
+            .catch(err => console.error(err));
     } else {
         runLogic();
     }
@@ -383,13 +208,11 @@ function runInitFunction(funcName, elementId) {
             window[funcName](elementId);
         } else if (attempts++ >= maxChecks) {
             clearInterval(poller);
-            console.error(`Missing function: ${funcName}`);
         }
     }, 100); 
 }
 
 function initSettingsStartup() {
-    console.log("Settings Module: START");
     if (settingsPaths.theme_manager) window.injectAsset('js', settingsPaths.theme_manager.script, null, settingsPaths.theme_manager.isModule);
     if (settingsPaths.language_manager) window.injectAsset('js', settingsPaths.language_manager.script, null, settingsPaths.language_manager.isModule);
 

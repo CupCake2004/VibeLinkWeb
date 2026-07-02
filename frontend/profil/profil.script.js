@@ -1,6 +1,7 @@
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 const DEFAULT_AVATAR = '/frontend/assets/default_avatar.png';
 let unsubscribeListener = null;
@@ -57,7 +58,6 @@ async function loadVisitorProfile(targetId) {
         settingsBtn.style.display = 'block';
         settingsBtn.className = "fa-solid fa-ellipsis settings-icon"; 
         
-        /* Prevent instant close by stopping event propagation */
         settingsBtn.onclick = (e) => {
             e.stopPropagation();
             openSettingsModal('visitor');
@@ -83,7 +83,6 @@ function startRealTimeListener(user) {
         settingsBtn.style.display = 'block';
         settingsBtn.className = "fa-solid fa-gear settings-icon"; 
         
-        /* Prevent instant close by stopping event propagation */
         settingsBtn.onclick = (e) => {
             e.stopPropagation();
             openSettingsModal('owner');
@@ -180,40 +179,47 @@ function setupMyProfileButtons() {
     }
 }
 
-function setupModalLogic() {
-    const closeBtn = document.getElementById('btn-close-modal');
-    
-    if (closeBtn) {
-        closeBtn.onclick = () => {
-            const modalOverlay = document.getElementById('modal-settings-overlay');
-            if (modalOverlay) modalOverlay.style.display = 'none';
+function setupVisitorButtons(targetId) {
+    const btn1 = document.getElementById('btn-action-primary');
+    const btn2 = document.getElementById('btn-action-secondary');
+
+    if (btn1) {
+        btn1.innerText = "Adaugă Prieten";
+        btn1.className = "action-btn-wide"; 
+        btn1.onclick = () => {
+            alert("Cerere de prietenie trimisă!");
+            btn1.innerText = "Cerere Trimisă";
+            btn1.className = "action-btn-wide request-sent-mode"; 
         };
     }
+    
+    if (btn2) {
+        btn2.innerText = "Mesaj";
+        btn2.className = "action-btn-wide";
+        btn2.style.display = "block";
+        btn2.onclick = () => alert("Mesaje (În curând)");
+    }
+}
 
-    /* Global listener to close the modal when navigating or clicking outside */
+function setupModalLogic() {
     if (!window.hasGlobalModalListener) {
         
-        /* 1. Capture click events before they reach other elements (like navigation links) */
         document.addEventListener('click', (e) => {
             const overlay = document.getElementById('modal-settings-overlay');
             
-            /* If overlay doesn't exist or is already hidden, do nothing */
             if (!overlay || overlay.style.display === 'none' || overlay.style.display === '') return;
             
             const modalBox = overlay.querySelector('.modal-content-box');
             const settingsBtn = document.getElementById('btn-profile-settings');
             
-            /* Safely check if the click was inside the modal or on the gear icon */
             const isClickInsideModal = modalBox && modalBox.contains(e.target);
             const isClickOnGear = settingsBtn && settingsBtn.contains(e.target);
             
-            /* If click is anywhere else (including SPA navigation links), hide the modal */
             if (!isClickInsideModal && !isClickOnGear) {
                 overlay.style.display = 'none';
             }
-        }, true); /* Using 'true' for capture phase to intercept SPA routing clicks */
+        }, true);
 
-        /* 2. Force close modal if user uses browser Back/Forward buttons */
         window.addEventListener('popstate', () => {
             const overlay = document.getElementById('modal-settings-overlay');
             if (overlay) overlay.style.display = 'none';
@@ -234,7 +240,7 @@ function openSettingsModal(type) {
 
     if (type === 'owner') {
         options = [
-            { text: 'Apps and websites', action: () => alert('Apps clicked') },
+            { text: 'Apps and websites', action: () => alert('Aplicații și site-uri web (În curând)') },
             { text: 'QR code', action: () => { 
                 overlay.style.display = 'none';
                 const profileContainer = document.getElementById('profil-view');
@@ -265,17 +271,64 @@ function openSettingsModal(type) {
                     }
                 });
             }},
-            { text: 'Notifications', action: () => alert('Notif clicked') },
-            { text: 'Settings and privacy', action: () => { 
+            { text: 'Notifications', action: () => { 
                 overlay.style.display = 'none';
+                sessionStorage.setItem('settings_initial_tab', 'notifications');
                 let settingsTrigger = document.querySelector('[data-page="settings"]');
                 if(settingsTrigger) settingsTrigger.click(); 
             }},
-            { text: 'Log Out', isDanger: true, action: () => {
-                signOut(auth).then(() => {
-                    alert("Ai fost delogat!");
-                    location.reload();
+            { text: 'Settings and privacy', action: () => { 
+                overlay.style.display = 'none';
+                sessionStorage.removeItem('settings_initial_tab');
+                let settingsTrigger = document.querySelector('[data-page="settings"]');
+                if(settingsTrigger) settingsTrigger.click(); 
+            }},
+            { text: 'Log Out', isDanger: true, action: async () => {
+                overlay.style.display = 'none';
+                
+                let toastContainer = document.getElementById('achievement-toast-container');
+                if (!toastContainer) {
+                    toastContainer = document.createElement('div');
+                    toastContainer.id = 'achievement-toast-container';
+                    document.body.appendChild(toastContainer);
+                }
+
+                const toast = document.createElement('div');
+                toast.className = 'achievement-toast';
+                toast.style.borderColor = '#ff3b30';
+                toast.style.boxShadow = '0 10px 30px rgba(0,0,0,0.4), 0 0 20px rgba(255,59,48,0.3)';
+                
+                const lang = localStorage.getItem('appLang') || 'ro';
+                const toastText = lang === 'en' ? 'Logging out...' : 'Deconectare...';
+
+                toast.innerHTML = `
+                    <div class="toast-icon-wrap" style="background: rgba(255, 59, 48, 0.15);">
+                        <i class="fa-solid fa-arrow-right-from-bracket" style="color: #ff3b30; filter: drop-shadow(0 0 5px #ff3b30);"></i>
+                    </div>
+                    <div class="toast-text-wrap">
+                        <span class="toast-title" data-i18n="profile_logging_out">${toastText}</span>
+                    </div>
+                `;
+                toastContainer.appendChild(toast);
+                
+                requestAnimationFrame(() => {
+                    toast.classList.add('show');
                 });
+                
+                try {
+                    if (auth.currentUser) {
+                        const dbRealtime = getDatabase();
+                        const statusRef = ref(dbRealtime, `status/${auth.currentUser.uid}`);
+                        await remove(statusRef);
+                    }
+                } catch (e) {}
+
+                setTimeout(async () => {
+                    localStorage.clear();
+                    sessionStorage.clear();
+                    await signOut(auth);
+                    window.location.href = '../login/index.html';
+                }, 1500);
             }}
         ];
     } else {
@@ -297,7 +350,7 @@ function openSettingsModal(type) {
         li.onclick = (e) => {
             e.stopPropagation();
             opt.action();
-            overlay.style.display = 'none';
+            if (opt.text !== 'Log Out') overlay.style.display = 'none';
         };
         list.appendChild(li);
     });

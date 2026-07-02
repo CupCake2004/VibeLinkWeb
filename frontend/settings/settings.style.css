@@ -5,17 +5,12 @@
 
 :root {
     --app-contrast: 100%;
-    
     --card-bg: rgba(255, 255, 255, 0.1); 
-    
     --text-color-subtitle: rgba(255, 255, 255, 0.7);
-    
     --nav-icon-active: #4568DC; 
     --nav-hover-bg: rgba(255, 255, 255, 0.15); 
-    
     --bg-gradient-start: #4568DC; 
     --bg-gradient-end: #B06AB3;
-    
     --border-color: rgba(255, 255, 255, 0.2); 
     --shadow-color: rgba(0, 0, 0, 0.15);
     --input-bg: rgba(0, 0, 0, 0.3);
@@ -69,7 +64,7 @@
 
 .full-page-wrapper::before {
     content: ''; position: absolute; top: 0; bottom: 0; left: 340px; 
-    width: 1px; background-color: rgba(255,255,255,0.3); z-index: 10; pointer-events: none; 
+    width: 1px; background-color: var(--border-color); z-index: 10; pointer-events: none; 
 }
 
 .settings-sidebar {
@@ -90,7 +85,7 @@
     text-align: left;
     margin: 0; 
     padding: 30px 20px 20px 20px; 
-    text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
 }
 
 .meta-box { 
@@ -138,15 +133,16 @@
 }
 
 .nav-group-title {
-    font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.9);
+    font-size: 12px; font-weight: 700; color: var(--text-main);
+    opacity: 0.9;
     text-transform: uppercase; letter-spacing: 1px;
     padding-left: 20px; margin-top: 25px; margin-bottom: 10px; display: block;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
 
 .settings-nav-item {
     display: flex; align-items: center; padding: 12px 20px; text-decoration: none; 
-    color: #FFFFFF !important; 
+    color: var(--text-main) !important; 
     font-weight: 600; font-size: 15px; 
     background-color: var(--card-bg) !important; 
     backdrop-filter: blur(5px);
@@ -179,7 +175,7 @@
 .settings-nav-item.active { 
     background-color: rgba(255, 255, 255, 0.25) !important; 
     border: 1px solid rgba(255, 255, 255, 0.5) !important;
-    color: #FFFFFF !important;
+    color: var(--text-main) !important;
 }
 .settings-nav-item.active i { color: var(--nav-icon-active) !important; }
 
@@ -188,7 +184,7 @@
     overflow-y: auto !important; 
     padding: 25px 60px 100px 60px; 
     background-color: transparent !important; 
-    color: #FFFFFF; 
+    color: var(--text-main); 
     padding-right: 10px; 
 }
 
@@ -199,17 +195,17 @@
     border: 1px solid var(--border-color); 
     box-shadow: 0 4px 15px var(--shadow-color); 
     margin-bottom: 20px; 
-    color: #FFFFFF !important; 
+    color: var(--text-main) !important; 
     backdrop-filter: blur(10px);
 }
 
 .acc-title, .username-bold, label, h3, h4, .content-title { 
-    color: #ffffff !important; font-weight: 700; 
+    color: var(--text-main) !important; font-weight: 700; 
 }
 
 .content-title {
-    color: #fff !important; margin-bottom: 20px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    margin-bottom: 20px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .input-wrapper { 
@@ -219,9 +215,9 @@
 }
 .input-wrapper input { 
     width: 100%; border: none; background: transparent !important; 
-    font-size: 15px; color: #FFFFFF !important; outline: none; 
+    font-size: 15px; color: var(--text-main) !important; outline: none; 
 }
-.input-wrapper.disabled input { color: rgba(255,255,255,0.6) !important; }
+.input-wrapper.disabled input { color: var(--text-main) !important; opacity: 0.5; }
 
 .submit-btn, .change-photo-btn { 
     background-color: var(--nav-icon-active); color: #FFF; border: none; 
@@ -230,10 +226,3 @@
 }
 .submit-btn:hover, .change-photo-btn:hover { background-color: #3b5ac4; }
 .container, .container-fluid, .row, .col, .card, .list-group { background: transparent !important; }
-
-@media (prefers-color-scheme: dark) {
-    .settings-nav-item, .edit-photo-section, .adv-card, .acc-card, .setting-card,
-    h1, h2, h3, h4, h5, h6, p, span, strong, label, input, .meta-title, .meta-desc {
-        color: #FFFFFF !important;
-    }
-}
