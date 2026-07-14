@@ -38,6 +38,10 @@
                                     <button id="submit-quest-inline-btn" class="send-inline-btn"><i class="fa-solid fa-paper-plane"></i></button>
                                 </div>
                             </div>
+                            <div id="quest-completed-area" class="hidden">
+                                <div class="success-badge"><i class="fa-solid fa-check"></i> Salvat</div>
+                                <p class="quote-finish">"Sinceritatea ta este cheia conexiunii."</p>
+                            </div>
                         </div>
                     </div>
 
@@ -132,9 +136,11 @@
         </div>
 
         <div id="local-chat-view" class="chat-container hidden full-overlay">
+            
             <div class="chat-master-grid">
                 
                 <div class="chat-col-left">
+                    
                     <div class="side-panel-section">
                         <h4 class="section-title"><i class="fa-solid fa-bolt"></i> FUNCȚII RAPIDE</h4>
                         <div class="quick-action-list">
@@ -158,6 +164,7 @@
                                 <div class="qa-icon" style="color: #e67e22;"><i class="fa-solid fa-unlock-keyhole"></i></div>
                                 <div class="qa-text"><span>Reveal</span><small>Deblochează atribute</small></div>
                             </button>
+                            
                             <div style="position: relative;">
                                 <button class="qa-btn qa-react" id="btn-quick-react" style="width: 100%;">
                                     <div class="qa-icon" style="color: #e74c3c;"><i class="fa-solid fa-face-smile"></i></div>
@@ -183,9 +190,11 @@
                         <h4 class="section-title"><i class="fa-solid fa-fire"></i> HEAT METER</h4>
                         <div class="heat-content" id="dynamic-heat-content"></div>
                     </div>
+
                 </div>
 
                 <div class="chat-col-main">
+                    
                     <div class="chat-main-card">
                         <div class="chat-card-header">
                             <div class="chat-partner-mini">
@@ -217,6 +226,31 @@
                                             <div class="qa-text"><span>AI Coach</span></div>
                                         </button>
                                         <hr style="border: 0; border-top: 1px solid rgba(128,128,128,0.1); margin: 5px 0;">
+                                        <button id="menu-theme" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #9b59b6;"><i class="fa-solid fa-palette"></i></div>
+                                            <div class="qa-text"><span>Change Theme</span></div>
+                                        </button>
+                                        <button id="menu-song" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #1db954;"><i class="fa-brands fa-spotify"></i></div>
+                                            <div class="qa-text"><span>Share Song</span></div>
+                                        </button>
+                                        <button id="menu-gif" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #2ecc71;"><i class="fa-solid fa-icons"></i></div>
+                                            <div class="qa-text"><span>Send GIF / Stickers</span></div>
+                                        </button>
+                                        <button id="menu-invite" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #34495e;"><i class="fa-solid fa-user-plus"></i></div>
+                                            <div class="qa-text"><span>Invite Friend</span></div>
+                                        </button>
+                                        <hr style="border: 0; border-top: 1px solid rgba(128,128,128,0.1); margin: 5px 0;">
+                                        <button id="menu-mute" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #7f8c8d;"><i class="fa-solid fa-bell-slash"></i></div>
+                                            <div class="qa-text"><span>Mute</span></div>
+                                        </button>
+                                        <button id="menu-block" class="qa-btn" style="width: 100%;">
+                                            <div class="qa-icon" style="color: #e67e22;"><i class="fa-solid fa-ban"></i></div>
+                                            <div class="qa-text"><span>Block</span></div>
+                                        </button>
                                         <button id="btn-open-report-modal" class="qa-btn" style="width: 100%;">
                                             <div class="qa-icon" style="color: #e74c3c;"><i class="fa-solid fa-flag"></i></div>
                                             <div class="qa-text"><span style="color: #e74c3c;">Raportează</span></div>
@@ -254,6 +288,7 @@
                             <button class="drawer-tab" data-target="cat-descoperire"><i class="fa-solid fa-heart"></i> DESCOPERIRE</button>
                         </div>
                         <div class="drawer-content" style="padding: 15px; overflow: hidden;">
+                            
                             <div class="exp-category active-category" id="cat-recomandate">
                                 <div class="exp-grid">
                                     <div class="drawer-card" data-game="deeptalk">
@@ -270,6 +305,7 @@
                                     </div>
                                 </div>
                             </div>
+
                             <div class="exp-category hidden" id="cat-jocuri">
                                 <div class="exp-grid">
                                     <div class="drawer-card" data-game="rapidfire">
@@ -286,6 +322,7 @@
                                     </div>
                                 </div>
                             </div>
+
                             <div class="exp-category hidden" id="cat-descoperire">
                                 <div class="exp-grid">
                                     <div class="drawer-card" data-game="nhie">
@@ -306,26 +343,34 @@
                                     </div>
                                 </div>
                             </div>
+
                         </div>
                     </div>
 
                     <div class="objectives-row" id="dynamic-objectives-container"></div>
+
                 </div>
 
                 <div class="chat-col-right">
+                    
                     <div class="analytics-card compatibility-card">
                         <div class="card-header"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>COMPATIBILITATE</span></div>
                         <div class="compatibility-content" id="dynamic-compatibility-container"></div>
                     </div>
+
                     <div class="analytics-card score-card">
                         <div class="card-header"><i class="fa-solid fa-chart-pie"></i> <span>SCOR CONVERSAȚIE</span></div>
                         <div class="score-content" id="dynamic-score-container"></div>
                     </div>
+
                     <div class="analytics-card stats-card">
                         <div class="card-header"><i class="fa-solid fa-chart-simple"></i> <span>STATISTICI CHAT</span></div>
                         <div class="stats-list" id="dynamic-stats-container"></div>
+                        <button class="btn-details">Vezi detalii</button>
                     </div>
+
                 </div>
+
             </div>
         </div>
 

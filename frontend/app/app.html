@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VibeLink - Dashboard</title>
+    <title>VibeLink - App</title>
     
     <script>
         (function() {
@@ -65,9 +65,24 @@
             </div>
 
             <div class="header-right">
-                <button class="icon-btn"><i class="fa-solid fa-message"></i></button>
-                <button class="icon-btn nav-action" data-page="notifications"><i class="fa-solid fa-bell"></i></button>
-                <button class="icon-btn nav-action" data-page="profil"><i class="fa-solid fa-user-circle"></i></button>
+                
+                <div class="header-action-wrapper header-tooltip-wrapper" style="position: relative;">
+                    <button class="icon-btn" id="btn-live-feed"><i class="fa-solid fa-satellite-dish"></i></button>
+                    <div class="header-tooltip-text" data-i18n="tooltip_feed">Live Vibe Feed</div>
+                    <div id="dropdown-container-feed" class="header-dropdown-container"></div>
+                </div>
+
+                <div class="header-action-wrapper header-tooltip-wrapper" style="position: relative;">
+                    <button class="icon-btn" id="btn-notifications"><i class="fa-solid fa-bell"></i></button>
+                    <div class="header-tooltip-text" data-i18n="tooltip_notif">Notifications</div>
+                    <div id="dropdown-container-notif" class="header-dropdown-container"></div>
+                </div>
+                
+                <div class="header-action-wrapper header-tooltip-wrapper" style="position: relative;">
+                    <button class="icon-btn" id="btn-profile-menu"><i class="fa-solid fa-user-circle"></i></button>
+                    <div class="header-tooltip-text" data-i18n="tooltip_profile">Profile Menu</div>
+                    <div id="dropdown-container-profile" class="header-dropdown-container"></div>
+                </div>
             </div>
         </header>
 
@@ -79,17 +94,17 @@
             <div class="nav-links">
                 <button class="nav-item nav-action active" data-page="home">
                     <i class="fa-solid fa-house"></i>
-                    <span data-i18n="nav_home">Acasă</span>
+                    <span data-i18n="nav_home">Home</span>
                 </button>
                 
                 <button class="nav-item" onclick="openSearchDrawer()">
                     <i class="fa-solid fa-search"></i>
-                    <span data-i18n="nav_search">Caută</span>
+                    <span data-i18n="nav_search">Search</span>
                 </button>
 
                 <button class="nav-item nav-action" data-page="analytics">
                     <i class="fa-solid fa-chart-line"></i>
-                    <span data-i18n="nav_analytics">Analiză</span>
+                    <span data-i18n="nav_analytics">Analytics</span>
                 </button>
                 <button class="nav-item nav-action" data-page="premium">
                     <i class="fa-solid fa-gem"></i>
@@ -97,11 +112,11 @@
                 </button>
                 <button class="nav-item nav-action" data-page="profil">
                     <i class="fa-solid fa-user"></i>
-                    <span data-i18n="nav_profile">Profil</span>
+                    <span data-i18n="nav_profile">Profile</span>
                 </button>
                 <button class="nav-item nav-action" data-page="achievements">
                     <i class="fa-solid fa-trophy"></i>
-                    <span data-i18n="nav_achievements">Realizări</span>
+                    <span data-i18n="nav_achievements">Achievements</span>
                 </button>
                 <button class="nav-item nav-action" data-page="vibe_journal">
                     <i class="fa-solid fa-book-open"></i>
@@ -113,41 +128,55 @@
                 <div id="more-dropdown" class="more-dropdown-content">
                     <div class="dropdown-item nav-action" data-page="settings" data-type="overlay">
                         <i class="fa-solid fa-gear"></i>
-                        <span data-i18n="settings_title">Setări</span>
+                        <span data-i18n="settings_title">Settings</span>
                     </div>
-                    <div class="dropdown-item" id="dropdown-activity-log">
+                    
+                    <!-- Reparat: Activity Log Routing -->
+                    <div class="dropdown-item" id="dropdown-activity-log" onclick="
+                        document.querySelector('.nav-action[data-page=\'settings\']').click();
+                        setTimeout(() => {
+                            sessionStorage.setItem('settings_initial_tab', 'activity_log');
+                            if(window.switchTab) window.switchTab(null, 'activity_log');
+                        }, 50);
+                    ">
                         <i class="fa-solid fa-clock-rotate-left"></i>
-                        <span data-i18n="link_log">Activitatea ta</span>
+                        <span data-i18n="link_log">Activity Log</span>
                     </div>
-                    <div class="dropdown-item" id="dropdown-saved-content">
+                    
+                    <!-- Reparat: Saved Content Routing -->
+                    <div class="dropdown-item" id="dropdown-saved-content" onclick="
+                        document.querySelector('.nav-action[data-page=\'settings\']').click();
+                        setTimeout(() => {
+                            sessionStorage.setItem('settings_initial_tab', 'saved_content');
+                            if(window.switchTab) window.switchTab(null, 'saved_content');
+                        }, 50);
+                    ">
                         <i class="fa-solid fa-bookmark"></i>
-                        <span data-i18n="link_saved">Salvate</span>
+                        <span data-i18n="link_saved">Saved</span>
                     </div>
+                    
                     <div class="dropdown-divider"></div>
                     
                     <div class="dropdown-item logout">
                         <i class="fa-solid fa-right-from-bracket" style="color: #ff3b30;"></i>
-                        <span data-i18n="link_logout">Deconectare</span>
+                        <span data-i18n="link_logout">Logout</span>
                     </div>
                 </div>
 
                 <button class="nav-item" id="more-menu-btn">
                     <i class="fa-solid fa-bars"></i>
-                    <span data-i18n="nav_more">Mai multe</span>
+                    <span data-i18n="nav_more">More</span>
                 </button>
             </div>
         </nav>
 
         <main id="app-content" class="content-wrapper">
-            
             <div id="home-view" class="view-section" style="height: 100%;"></div>
-
             <div id="search-view" class="view-section hidden"></div>
             <div id="analytics-view" class="view-section hidden"></div>
             <div id="premium-view" class="view-section hidden"></div>
             <div id="profil-view" class="view-section hidden"></div>
             <div id="achievements-view" class="view-section hidden"></div>
-            <div id="notifications-view" class="view-section hidden"></div>
             <div id="qr-view" class="view-section hidden"></div>
             <div id="vibe_journal-view" class="view-section hidden"></div>
 
@@ -156,37 +185,36 @@
                     <div id="dynamic-overlay-content"></div>
                 </div>
             </div>
-
         </main>
     </div>
 
+    <!-- SEARCH DRAWER -->
     <div id="search-overlay" class="search-overlay"></div>
     <div id="search-drawer" class="search-drawer">
         <div class="search-header">
-            <h2 class="search-main-title" data-i18n="nav_search">Căutare</h2>
+            <h2 class="search-main-title" data-i18n="nav_search">Search</h2>
             <div class="search-input-wrapper">
                 <i class="fa-solid fa-magnifying-glass search-icon-inside"></i>
-                <input type="text" id="user-search-input" class="search-input" placeholder="Caută..." autocomplete="off">
+                <input type="text" id="user-search-input" class="search-input" placeholder="Search..." autocomplete="off">
                 <button class="search-clear-btn"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="search-filter-tabs">
-                <div class="filter-tab active" data-filter="users">Conturi</div>
-                <div class="filter-tab" data-filter="app">Aplicație</div>
+                <div class="filter-tab active" data-filter="users">Accounts</div>
+                <div class="filter-tab" data-filter="app">App</div>
             </div>
         </div>
         <div class="search-results-container"></div>
     </div>
 
+    <!-- MODAL LOGOUT -->
     <div id="logout-modal" class="modal-overlay" style="display: none;">
         <div class="modal-card" id="sign_out">
-            <div class="icon-circle-large">
-                <i class="fa-solid fa-power-off"></i>
-            </div>
-            <h3 class="modal-title" data-i18n="logout_confirm_title">Te deconectezi?</h3>
-            <p class="modal-desc" data-i18n="logout_confirm_desc">Va trebui să te autentifici din nou pentru a accesa contul.</p>
+            <div class="icon-circle-large"><i class="fa-solid fa-power-off"></i></div>
+            <h3 class="modal-title" data-i18n="logout_confirm_title">Logging out?</h3>
+            <p class="modal-desc" data-i18n="logout_confirm_desc">You will need to log in again to access the account.</p>
             <div class="modal-actions">
-                <button id="cancel-logout-btn" class="modal-btn cancel" data-i18n="btn_cancel">Anulează</button>
-                <button id="confirm-logout-btn" class="modal-btn confirm" data-i18n="btn_logout">Deconectare</button>
+                <button id="cancel-logout-btn" class="modal-btn cancel" data-i18n="btn_cancel">Cancel</button>
+                <button id="confirm-logout-btn" class="modal-btn confirm" data-i18n="btn_logout">Logout</button>
             </div>
         </div>
     </div>

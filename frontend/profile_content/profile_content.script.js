@@ -144,7 +144,13 @@ function loadDataToForm(data) {
     if (imgEl) {
         if (selectedFile) return; 
 
-        let photoUrl = (data && data.photoUrl) ? data.photoUrl : (currentUser ? currentUser.photoURL : null);
+        let photoUrl = (data && data.photoUrl) ? data.photoUrl : "";
+
+        // REGULA DE AUR: Forțăm poza din Google Auth dacă în baza de date este cea gri default
+        if (currentUser && currentUser.photoURL && (!photoUrl || photoUrl.includes('default'))) {
+            photoUrl = currentUser.photoURL;
+        }
+
         const isDefault = !photoUrl || photoUrl.includes('default_avatar') || photoUrl.includes('default_profile_pic');
 
         if (!isDefault) {

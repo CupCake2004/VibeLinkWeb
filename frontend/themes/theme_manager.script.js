@@ -15,7 +15,7 @@ const ThemeProvider = {
     MODULE_CONTAINERS: [
         'country_region', 'edit-profile', 'account_security', 'explicit_content', 
         'daily_limit', 'language', 'currency', 'preferred_emotions',
-        'time_management', 'notifications', 'accessibility', 'active_status',
+        'time_management', 'notifications', 'accessibility',
         'avatar', 'saved_content', 'advanced_settings', 'privacy_policy',
         'terms_conditions', 'app_permissions', 'safety_center', 'blocked_users',
         'download_data', 'about_app', 'share_app', 'app_updates',

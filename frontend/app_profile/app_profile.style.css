@@ -1,0 +1,167 @@
+.profile-panel {
+    width: 280px;
+}
+
+.profile-header-mini {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px;
+    border-bottom: 1px solid rgba(128,128,128,0.1);
+    background: linear-gradient(135deg, rgba(128,128,128,0.05) 0%, transparent 100%);
+}
+
+.avatar-large {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(128,128,128,0.1);
+    position: relative; 
+    overflow: hidden !important; 
+    flex-shrink: 0; 
+}
+
+.avatar-large img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important; 
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: none;
+    margin: 0;
+    padding: 0;
+    transition: transform 0.2s ease;
+}
+
+.avatar-large img[src*="default_avatar"] {
+    transform: scale(1.4);
+}
+
+.avatar-large img:not([src*="default_avatar"]) {
+    transform: scale(1);
+}
+
+.profile-info-mini h4 {
+    margin: 0 0 5px 0;
+    color: var(--text-main);
+    font-size: 15px;
+}
+
+.status-badge {
+    font-size: 11px;
+    color: var(--text-main);
+    opacity: 0.7;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.profile-menu-list {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px; /* Reduced gap to fit all items perfectly */
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 15px; /* Reduced padding */
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 500;
+    transition: 0.2s;
+}
+
+.profile-menu-item:hover {
+    background: rgba(128,128,128,0.05);
+}
+
+.item-icon {
+    width: 20px;
+    text-align: center;
+    opacity: 0.7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* =====================================
+   CHECKMARK LOGIC (Bifa de selectie)
+   ===================================== */
+.check-icon {
+    width: 16px;
+    color: var(--text-main);
+    opacity: 0; /* Hidden by default */
+    transition: opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.status-option.active-status .check-icon {
+    opacity: 1; /* Visible when the status is selected */
+}
+
+.menu-divider {
+    height: 1px;
+    background: rgba(128,128,128,0.1);
+    margin: 5px 0;
+}
+
+/* =====================================
+   DROPDOWN MENU SLIDE ANIMATIONS
+   ===================================== */
+.menu-slider-wrapper {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    min-height: 200px; /* Increased height so nothing gets cut off */
+}
+
+#profile-main-menu, #profile-status-menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease;
+}
+
+#profile-status-menu {
+    transform: translateX(100%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.slide-out-left {
+    transform: translateX(-100%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.slide-in-right {
+    transform: translateX(0) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+.arrow-indicator {
+    margin-left: auto; 
+    font-size: 10px; 
+    opacity: 0.5;
+}

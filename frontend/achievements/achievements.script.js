@@ -174,6 +174,10 @@ const renderPage = () => {
     });
 
     updateHeaderStats(totalXP, lang);
+
+    if (window.LanguageProvider && typeof window.LanguageProvider.translatePage === 'function') {
+        window.LanguageProvider.translatePage();
+    }
 };
 
 const updateHeaderStats = (xp, lang) => {
@@ -201,6 +205,9 @@ const updateHeaderStats = (xp, lang) => {
 
     xpDisplay.innerText = `${xp} XP`;
     if (xpTarget) xpTarget.innerText = `/ ${max} XP`;
+    
+    // MAGIC FIX: Ștergem atributul data-i18n de pe element ca să nu-l mai suprascrie traducătorul!
+    rankName.removeAttribute('data-i18n');
     rankName.innerText = finalRankName;
 
     if (ringProgress) {

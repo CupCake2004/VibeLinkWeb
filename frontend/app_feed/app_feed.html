@@ -1,0 +1,50 @@
+<div class="dropdown-panel feed-panel">
+    <div class="panel-header">
+        <h3><i class="fa-solid fa-satellite-dish"></i> <span data-i18n="feed_title">Live Vibe</span></h3>
+    </div>
+    
+    <div class="feed-input-area">
+        <textarea id="feed-post-input" data-i18n-placeholder="feed_input_placeholder" placeholder="What vibe are you sending to the community today?" rows="2"></textarea>
+        <div class="feed-actions">
+            <label class="anon-toggle">
+                <input type="checkbox" id="feed-anon-checkbox" checked>
+                <i class="fa-solid fa-user-secret"></i> <span data-i18n="feed_anon_toggle">Post Anonymously</span>
+            </label>
+            <button class="post-action-btn-main" id="feed-post-btn" data-i18n="feed_post_btn">Post</button>
+        </div>
+    </div>
+
+    <div class="panel-content-scroll" id="feed-posts-container">
+        <div style="text-align: center; opacity: 0.5; padding: 20px;">
+            <i class="fa-solid fa-circle-notch fa-spin"></i> <span data-i18n="feed_loading">Loading posts...</span>
+        </div>
+    </div>
+
+    <!-- FEED MODALS (Centrate pe ecran) -->
+    <div id="feed-modal-overlay" class="modal-overlay" style="display: none; z-index: 10000;">
+        
+        <!-- REPORT CARD -->
+        <div class="modal-card" id="feed-report-card" style="display: none;">
+            <div class="icon-circle-large" style="background: rgba(255,176,32,0.1); color: #ffb020;"><i class="fa-regular fa-flag"></i></div>
+            <h3 class="modal-title" data-i18n="feed_report">Report Post</h3>
+            <p class="modal-desc" data-i18n="feed_report_prompt">Why are you reporting this post?</p>
+            <textarea id="feed-report-reason" class="comment-input" style="width: 100%; margin-bottom: 15px; border-radius: 8px; resize: none; min-height: 80px;" data-i18n-placeholder="feed_report_prompt"></textarea>
+            <div class="modal-actions">
+                <button id="feed-cancel-report-btn" class="modal-btn cancel" data-i18n="btn_cancel">Cancel</button>
+                <button id="feed-submit-report-btn" class="modal-btn confirm" style="background: #ffb020; color: #fff;" data-i18n="feed_report_sent">Submit</button>
+            </div>
+        </div>
+
+        <!-- DELETE CARD -->
+        <div class="modal-card" id="feed-delete-card" style="display: none;">
+            <div class="icon-circle-large" style="background: rgba(255,59,48,0.1); color: #ff3b30;"><i class="fa-regular fa-trash-can"></i></div>
+            <h3 class="modal-title" data-i18n="feed_delete">Delete Post</h3>
+            <p class="modal-desc" data-i18n="feed_delete_confirm">Delete this post?</p>
+            <div class="modal-actions">
+                <button id="feed-cancel-delete-btn" class="modal-btn cancel" data-i18n="btn_cancel">Cancel</button>
+                <button id="feed-confirm-delete-btn" class="modal-btn confirm" style="background: #ff3b30; color: #fff;" data-i18n="feed_delete">Delete</button>
+            </div>
+        </div>
+
+    </div>
+</div>

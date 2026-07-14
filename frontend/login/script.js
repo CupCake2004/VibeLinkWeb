@@ -1,11 +1,29 @@
 import { auth, db, googleProvider } from './firebase-config.js';
 import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, sendEmailVerification, signOut, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+// AM ADAUGAT collection si addDoc PENTRU NOTIFICARI:
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
 const DEFAULT_ANDROID_AVATAR = 'https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media';
 const DEFAULT_TIME_BANK = 30;
 let verificationPollInterval = null;
 let isRegistering = false; 
+
+// --- FUNCȚIA DE TRIMITERE NOTIFICĂRI ---
+async function sendNotification(targetUserId, title, body, type) {
+    try {
+        await addDoc(collection(db, "notifications"), {
+            userId: targetUserId, 
+            title: title,
+            body: body,
+            type: type, 
+            read: false,
+            timestamp: serverTimestamp()
+        });
+    } catch (e) {
+        console.error("Eroare trimitere notificare: ", e);
+    }
+}
+// ----------------------------------------
 
 async function getPublicIP() {
     try {
@@ -36,7 +54,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (placeholder) {
                 placeholder.innerHTML = html;
                 
-                // Aici era greșeala! Acum apelăm corect obiectul tău LanguageProvider
                 if (window.LanguageProvider && typeof window.LanguageProvider.translatePage === 'function') {
                     window.LanguageProvider.translatePage();
                 }
@@ -47,6 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         })
         .catch(err => console.error(err));
+        
     const keysToRemove = [
         'appLang', 'appCurrency', 'appCountryCode', 'dailyLimit',
         'explicitContentSettings', 'notificationSettings', 'accountSecurityState' 
@@ -261,6 +279,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 };
 
                 await setDoc(homeRef, homeDataToSave);
+
+                // --- TRIMITEM NOTIFICAREA DE BUN VENIT ---
+                await sendNotification(
+                    user.uid, 
+                    "Bun venit pe VibeLink! 🎉", 
+                    "Ne bucurăm să te avem în comunitate. Fii primul care sparge gheața în secțiunea Live Feed!", 
+                    "system"
+                );
+
             } else {
                 homeDataToSave = {
                     lastLoginDate: new Date().toISOString()

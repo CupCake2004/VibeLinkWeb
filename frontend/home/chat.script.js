@@ -70,11 +70,9 @@ export const ChatController = {
         
         tabs.forEach(tab => {
             tab.onclick = () => {
-                // Eliminate active state from all tabs
                 tabs.forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 
-                // Show only the targeted category
                 const targetId = tab.getAttribute('data-target');
                 categories.forEach(cat => {
                     if (cat.id === targetId) {
@@ -87,9 +85,6 @@ export const ChatController = {
         });
     },
 
-    // ==========================================
-    // DYNAMIC UI RENDERING
-    // ==========================================
     renderDynamicUI: function() {
         this.renderRevealProgress();
         this.renderHeatMeter(78, "Conversația voastră devine din ce în ce mai interesantă!", ["Răspundeți rapid", "Întrebări"]);
@@ -103,7 +98,6 @@ export const ChatController = {
         const container = document.getElementById('dynamic-reveal-list');
         if(!container) return;
         
-        // This data will eventually come from the backend state
         const revealData = [
             { time: "5 min", label: "Prenume", locked: false },
             { time: "10 min", label: "Hobby", locked: false },
@@ -191,7 +185,7 @@ export const ChatController = {
         const container = document.getElementById('dynamic-score-container');
         if(!container) return;
 
-        const dashOffset = 125.6 - (125.6 * (scoreValue / 100)); // Dynamic SVG circle fill
+        const dashOffset = 125.6 - (125.6 * (scoreValue / 100));
         
         container.innerHTML = `
             <div class="score-gauge-container">
@@ -227,7 +221,6 @@ export const ChatController = {
         `;
     },
 
-    // Updates only specific stats dynamically during chat
     updateModul3Stats: function(activeMinutes, activeSeconds) {
         const valMsgs = document.getElementById('val-msgs');
         const valTime = document.getElementById('val-time');
@@ -239,8 +232,6 @@ export const ChatController = {
             valTime.innerText = `${m}:${s}`; 
         }
     },
-
-    // ==========================================
 
     bindNewUIActions: function() {
         const qaIce = document.querySelector('.qa-icebreak');
@@ -646,7 +637,6 @@ export const ChatController = {
 
         this.updateVibeUI();
         
-        // Call UI renderer to populate layout
         this.renderDynamicUI();
 
         document.getElementById('matchmaking-overlay').classList.add('hidden');

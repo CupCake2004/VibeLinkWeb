@@ -22,7 +22,6 @@ const settingsPaths = {
     'terms_and_conditions': { html: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.html`, script: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.script.js`, style: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.style.css`, init: 'initTermsConditions', isModule: false, type: 'overlay' },
     'visibility': { html: `${BASE_PATH}/visibility/visibility.html`, script: `${BASE_PATH}/visibility/visibility.script.js`, style: `${BASE_PATH}/visibility/visibility.style.css`, isModule: true, init: 'initVisibility' },
     'blocked_users': { html: `${BASE_PATH}/blocked_users/blocked_users.html`, script: `${BASE_PATH}/blocked_users/blocked_users.script.js`, style: `${BASE_PATH}/blocked_users/blocked_users.style.css`, init: 'loadBlockedUsers', isModule: true },
-    'active_status': { html: `${BASE_PATH}/active_status/active_status.html`, script: `${BASE_PATH}/active_status/active_status.script.js`, style: `${BASE_PATH}/active_status/active_status.style.css` },
     'avatar': { html: `${BASE_PATH}/avatar/avatar.html`, script: `${BASE_PATH}/avatar/avatar.script.js`, style: `${BASE_PATH}/avatar/avatar.style.css` },
     'safety_center': { html: `${BASE_PATH}/safety_center/safety_center.html`, script: `${BASE_PATH}/safety_center/safety_center.script.js`, style: `${BASE_PATH}/safety_center/safety_center.style.css` },
     'download_data': { html: `${BASE_PATH}/download_data/download_data.html`, script: `${BASE_PATH}/download_data/download_data.script.js`, style: `${BASE_PATH}/download_data/download_data.style.css` },
@@ -70,21 +69,25 @@ window.switchTab = function(event, tabId) {
         window.loadSettingsModule(tabId, 'tab');
     }
 
+    // MODIFICARE AICI: Diferențiere între click manual și redirectare
     if (event && event.currentTarget) {
+        // Dacă e click manual dintr-un meniu existent, doar îl facem activ, NU scrollăm
         event.currentTarget.classList.add('active');
-        event.currentTarget.scrollIntoView({ behavior: 'auto', block: 'center' });
     } else {
+        // Dacă venim din exterior (ex: meniul More), facem auto-scroll lin
         const autoLink = document.querySelector(`.settings-nav-item[onclick*="'${tabId}'"], .settings-nav-item[data-page="${tabId}"]`);
         if (autoLink) {
             autoLink.classList.add('active');
             setTimeout(() => {
-                autoLink.scrollIntoView({ behavior: 'auto', block: 'center' });
+                autoLink.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }, 10);
         }
     }
 };
 
 window.loadContent = function(pageName) {
+    const selectedTab = document.getElementById(pageName);
+    if (selectedTab && selectedTab.style.display === 'block') return;
     window.switchTab(null, pageName);
 };
 
@@ -99,15 +102,15 @@ window.loadOverlay = function(event, moduleName) {
     const navItems = document.querySelectorAll('.settings-nav-item, .meta-box');
     navItems.forEach(item => item.classList.remove('active'));
 
+    // MODIFICARE AICI: Aceeași logică ca la switchTab
     if (event && event.currentTarget) {
         event.currentTarget.classList.add('active');
-        event.currentTarget.scrollIntoView({ behavior: 'auto', block: 'center' });
     } else {
         const autoLink = document.querySelector(`.settings-nav-item[onclick*="'${moduleName}'"], .settings-nav-item[data-page="${moduleName}"]`);
         if (autoLink) {
             autoLink.classList.add('active');
             setTimeout(() => {
-                autoLink.scrollIntoView({ behavior: 'auto', block: 'center' });
+                autoLink.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }, 10);
         }
     }

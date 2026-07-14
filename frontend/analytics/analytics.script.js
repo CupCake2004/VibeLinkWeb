@@ -55,7 +55,8 @@ const AURA_BRAIN = {
             waveIntensity: coherenceScore,
             depthLevel: depthScore,
             mood: moodState,
-            energy: energyScore
+            energy: energyScore,
+            focusScore
         };
     },
 
@@ -69,7 +70,8 @@ const AURA_BRAIN = {
             waveIntensity: 1,          
             depthLevel: 1,             
             mood: 'neutral',
-            energy: 2                  
+            energy: 2,
+            focusScore: 0
         };
     }
 };

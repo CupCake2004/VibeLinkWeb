@@ -10,10 +10,9 @@
     padding: 0; 
     box-sizing: border-box;
     font-family: 'Segoe UI', sans-serif; 
-    color: #FFFFFF; 
+    color: var(--text-main); 
 }
 
-/* Titlul */
 .sc-title {
     width: 100%;
     text-align: left;
@@ -21,73 +20,149 @@
     font-weight: 700;
     margin: 0 0 20px 0;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--text-main);
+    opacity: 0.7;
     letter-spacing: 1px;
     padding-left: 5px;
 }
 
 /* ========================================= */
-/* 2. ZONA DE TAB-URI (sc-tabs)              */
+/* 2. STORAGE PANEL (Bara de Progres 1GB)    */
+/* ========================================= */
+.sc-storage-panel {
+    width: 100%;
+    max-width: 450px; 
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    transition: all 0.3s ease;
+}
+
+.sc-storage-panel:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    border-color: color-mix(in srgb, var(--nav-icon-active) 50%, transparent);
+}
+
+.sc-storage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.sc-storage-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sc-storage-title i {
+    color: var(--nav-icon-active);
+    font-size: 16px;
+}
+
+.sc-storage-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+    background: rgba(128,128,128,0.1);
+    padding: 5px 12px;
+    border-radius: 20px;
+}
+
+.sc-storage-bar-bg {
+    width: 100%;
+    height: 10px; 
+    background: rgba(128,128,128,0.15);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+}
+
+.sc-storage-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--nav-icon-active), color-mix(in srgb, var(--nav-icon-active) 70%, white));
+    transition: width 1s cubic-bezier(0.25, 1, 0.5, 1), background 0.3s;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--nav-icon-active) 30%, transparent);
+}
+
+.sc-storage-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-main);
+    opacity: 0.6;
+}
+
+/* ========================================= */
+/* 3. ZONA DE TAB-URI (sc-tabs)              */
 /* ========================================= */
 .sc-tabs {
     display: flex;
-    justify-content: flex-start; 
-    gap: 15px;
+    justify-content: space-between; 
+    gap: 10px;
     width: 100%;
+    max-width: 450px; /* Lățime perfect aliniată cu panoul de stocare */
     margin-bottom: 25px;
     padding-bottom: 15px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    border-bottom: 1px solid rgba(128, 128, 128, 0.1);
 }
 
 .sc-tab-btn {
-    /* === FIX: Folosim variabila de card din temă === */
+    flex: 1; /* Împarte spațiul egal între cele 3 butoane */
+    justify-content: center; /* Centrează textul și iconița */
     background: var(--card-bg); 
     border: 1px solid var(--border-color); 
-    
-    color: rgba(255, 255, 255, 0.9);
-    padding: 8px 20px;
+    color: var(--text-main);
+    opacity: 0.8;
+    padding: 8px 10px;
     border-radius: 12px;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     transition: all 0.2s ease;
     outline: none;
-    backdrop-filter: blur(5px);
 }
 
 .sc-tab-btn i {
-    font-size: 16px;
-    /* Iconița ia culoarea temei (albastru/roz etc.) */
+    font-size: 15px;
     color: var(--nav-icon-active); 
 }
 
-/* Hover */
 .sc-tab-btn:hover {
-    /* Folosim variabila de hover din temă */
     background: var(--nav-hover-bg);
-    transform: translateX(3px);
+    transform: translateY(-2px);
+    opacity: 1;
 }
 
-/* === TAB ACTIV === */
 .sc-tab-btn.active {
-    /* AICI rămâne culoarea specială de gri transparent la apăsare */
-    background-color: rgba(255, 255, 255, 0.25) !important; 
-    
-    border: 1px solid rgba(255, 255, 255, 0.5) !important;
+    background-color: var(--nav-icon-active) !important; 
+    border-color: var(--nav-icon-active) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    opacity: 1;
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--nav-icon-active) 40%, transparent);
 }
 
 .sc-tab-btn.active i {
-    /* Iconița nu se schimbă, rămâne culoarea temei */
-    color: var(--nav-icon-active) !important; 
+    color: #FFFFFF !important; 
 }
 
 /* ========================================= */
-/* 3. ZONA DE CONȚINUT (sc-content-area)     */
+/* 4. ZONA DE CONȚINUT (sc-content-area)     */
 /* ========================================= */
 .sc-content-area {
     width: 100%;
@@ -103,9 +178,6 @@
     align-items: flex-start;
 }
 
-/* ========================================= */
-/* 4. MESAJE "GOL" (sc-empty-view)           */
-/* ========================================= */
 .sc-empty-view {
     width: 100%;
     display: flex;
@@ -114,31 +186,28 @@
     justify-content: center;
     text-align: center;
     min-height: 200px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--text-main);
+    opacity: 0.5;
     margin-top: 20px;
 }
 
 .sc-empty-view i {
     font-size: 48px;
     margin-bottom: 15px;
-    opacity: 0.5;
-    color: #FFFFFF;
+    color: var(--text-main);
 }
 
 /* ========================================= */
-/* 5. GRID (Pentru Media/Stickere)           */
+/* 5. GRID & LIST VIEW                       */
 /* ========================================= */
 .sc-data-grid {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 15px;
     justify-content: start; 
 }
 
-/* ========================================= */
-/* 6. LISTA (Pentru Link-uri)                */
-/* ========================================= */
 .sc-data-grid.list-mode {
     display: flex;
     flex-direction: column;
@@ -146,21 +215,17 @@
     width: 100%;
 }
 
-/* === CARDUL GENERAL (Media, Stickere, Linkuri) === */
 .sc-item-card {
-    /* === FIX: Variabila de card din temă (Controlată de Dark/Light mode) === */
     background-color: var(--card-bg); 
     border: 1px solid var(--border-color); 
-    
     border-radius: 12px;
     position: relative;
     cursor: pointer;
     overflow: hidden;
-    backdrop-filter: blur(5px);
     transition: all 0.2s ease;
+    aspect-ratio: 1 / 1; 
 }
 
-/* LISTA LINK-URI */
 .list-mode .sc-item-card {
     display: flex;
     align-items: center;
@@ -169,29 +234,24 @@
     height: auto;
     min-height: 50px;
     width: 100%; 
+    aspect-ratio: auto;
     box-sizing: border-box;
 }
 
-/* HOVER PE CARDURI */
 .sc-item-card:hover {
-    /* La hover folosim variabila din temă */
-    background-color: var(--nav-hover-bg) !important;
-    border-color: rgba(255, 255, 255, 0.5);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    border-color: var(--nav-icon-active);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    transform: translateY(-3px);
 }
 
 .list-mode .sc-item-card:hover {
     transform: translateX(5px);
 }
 
-/* === ACTIVE STATE (CLICK) === */
 .sc-item-card:active {
-    /* AICI apare culoarea aia gri specială când ții apăsat */
-    background-color: rgba(255, 255, 255, 0.25) !important;
-    transform: translateX(2px);
+    transform: scale(0.98);
 }
 
-/* Detalii Link */
 .sc-link-row {
     display: flex;
     align-items: center;
@@ -213,12 +273,11 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 15px;
-    color: #FFFFFF;
+    font-size: 14px;
+    color: var(--text-main);
     font-weight: 600;
 }
 
-/* Săgeata */
 .list-mode .sc-item-card::after {
     content: '\f054'; 
     font-family: "Font Awesome 6 Free"; 
@@ -226,8 +285,8 @@
     position: absolute; 
     right: 20px; 
     font-size: 12px; 
-    opacity: 1; 
-    color: var(--nav-icon-active); 
+    opacity: 0.5; 
+    color: var(--text-main); 
 }
 
 .list-mode .sc-item-card:hover::after {
@@ -235,17 +294,17 @@
 }
 
 /* ========================================= */
-/* 7. BUTONUL DE ȘTERGERE                    */
+/* 6. BUTONUL DE ȘTERGERE                    */
 /* ========================================= */
 .sc-del-btn {
     position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 28px;
-    height: 28px;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
     border-radius: 8px;
     border: none;
-    background: rgba(220, 53, 69, 0.9);
+    background: rgba(255, 59, 48, 0.9);
     color: white;
     cursor: pointer;
     display: flex;
@@ -253,7 +312,7 @@
     justify-content: center;
     opacity: 0; 
     transform: scale(0.8);
-    transition: all 0.2s ease;
+    transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
     z-index: 10;
 }
 
@@ -273,19 +332,20 @@
     transform: scale(1);
 }
 
-/* Media & Stickere */
-.sc-media-img {
+.sc-del-btn:hover {
+    background: #ff3b30;
+    transform: scale(1.1) !important;
+}
+
+.sc-media-img, .sc-sticker-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+    background: rgba(128,128,128,0.05);
 }
 
 .sc-sticker-img {
-    width: 100%;
-    height: 100%;
     object-fit: contain;
-    padding: 10px;
-    display: block;
-    background: transparent; 
+    padding: 15px;
 }

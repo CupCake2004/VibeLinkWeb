@@ -3,7 +3,7 @@ import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.1
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
-const DEFAULT_AVATAR = '/frontend/assets/default_avatar.png';
+const DEFAULT_AVATAR = '../assets/default_avatar.png'; // Calea corectată
 let unsubscribeListener = null;
 
 (function applyCacheImmediately() {
@@ -14,7 +14,6 @@ let unsubscribeListener = null;
         if (imgEl && cachedAvatar && !cachedAvatar.includes('default')) {
             if (imgEl.src !== cachedAvatar) imgEl.src = cachedAvatar;
             imgEl.classList.add('loaded'); 
-            imgEl.classList.remove('default-zoom'); 
             imgEl.style.display = 'block';
         } 
         const cachedName = localStorage.getItem('app_user_name');
@@ -91,15 +90,18 @@ function startRealTimeListener(user) {
 
     const docRef = doc(db, "users_profile", user.uid);
     unsubscribeListener = onSnapshot(docRef, (docSnap) => {
-        if (docSnap.exists()) {
-            updateUI(docSnap.data());
-        } else {
-            updateUI({
-                name: user.displayName || "Utilizator",
-                username: user.displayName ? user.displayName.replace(/\s/g, '').toLowerCase() : "user",
-                photoUrl: user.photoURL || ""
-            });
+        let data = docSnap.exists() ? docSnap.data() : {
+            name: user.displayName || "Utilizator",
+            username: user.displayName ? user.displayName.replace(/\s/g, '').toLowerCase() : "user",
+            photoUrl: user.photoURL || ""
+        };
+
+        // REGULĂ DE AUR: Dacă ești cu Google, forțăm poza ta în loc de cea default din DB
+        if (user.photoURL && (!data.photoUrl || data.photoUrl.includes('default'))) {
+            data.photoUrl = user.photoURL;
         }
+
+        updateUI(data);
         setTimeout(() => forceProfileLayoutRefresh(), 50);
     }, (error) => {
         updateUI({
@@ -130,10 +132,11 @@ function updateUI(data) {
 function updateAvatarVisuals(url) {
     const imgEl = document.getElementById('display-avatar');
     if (!imgEl) return;
+    
     let finalSrc = (url && !url.includes('default')) ? url : DEFAULT_AVATAR;
     if (imgEl.src !== finalSrc) imgEl.src = finalSrc;
+    
     imgEl.classList.add('loaded');
-    imgEl.classList.remove('default-zoom');
     imgEl.style.display = 'block';
 }
 
@@ -165,9 +168,9 @@ function setupMyProfileButtons() {
         btn1.className = "action-btn-wide"; 
         btn1.onclick = (e) => {
             e.stopPropagation();
-            sessionStorage.setItem('settings_initial_tab', 'edit-profile');
+            sessionStorage.setItem('settings_initial_tab', 'edit-profile'); // Setăm tab-ul dorit
             let settingsTrigger = document.querySelector('[data-page="settings"]');
-            if(settingsTrigger) settingsTrigger.click(); 
+            if(settingsTrigger) settingsTrigger.click(); // Deschidem overlay-ul Setări
         };
     }
     
@@ -203,10 +206,8 @@ function setupVisitorButtons(targetId) {
 
 function setupModalLogic() {
     if (!window.hasGlobalModalListener) {
-        
         document.addEventListener('click', (e) => {
             const overlay = document.getElementById('modal-settings-overlay');
-            
             if (!overlay || overlay.style.display === 'none' || overlay.style.display === '') return;
             
             const modalBox = overlay.querySelector('.modal-content-box');

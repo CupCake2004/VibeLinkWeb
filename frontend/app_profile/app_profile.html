@@ -1,0 +1,76 @@
+<div class="dropdown-panel profile-panel">
+    
+    <!-- PROFILE HEADER (FIXED) -->
+    <div class="profile-header-mini">
+        <div class="avatar-large">
+            <img src="../assets/default_avatar.png" alt="Avatar" class="avatar-img" id="dropdown-profile-avatar">
+        </div>
+        <div class="profile-info-mini">
+            <h4 id="dropdown-profile-name" data-i18n="profile_loading">Loading...</h4>
+            <span class="status-badge" id="current-status-badge">
+                <span class="status-dot online"></span> 
+                <span id="current-status-text" data-i18n="status_online">Online</span>
+            </span>
+        </div>
+    </div>
+    
+    <!-- SLIDER CONTAINER FOR ANIMATION -->
+    <div class="menu-slider-wrapper">
+        
+        <!-- MAIN MENU -->
+        <div class="profile-menu-list" id="profile-main-menu">
+            <button class="profile-menu-item" id="btn-open-status">
+                <div class="item-icon"><i class="fa-solid fa-circle-half-stroke"></i></div>
+                <span data-i18n="profile_change_status">Change Status</span>
+                <i class="fa-solid fa-chevron-right arrow-indicator"></i>
+            </button>
+            
+            <button class="profile-menu-item" data-action="settings">
+                <div class="item-icon"><i class="fa-solid fa-gear"></i></div>
+                <span data-i18n="profile_account_settings">Account Settings</span>
+            </button>
+            
+            <div class="menu-divider"></div>
+            
+            <button class="profile-menu-item logout-action" id="dropdown-logout-btn">
+                <div class="item-icon" style="color: #ff3b30;"><i class="fa-solid fa-right-from-bracket"></i></div>
+                <span style="color: #ff3b30;" data-i18n="profile_logout">Logout</span>
+            </button>
+        </div>
+
+        <!-- STATUS SUB-MENU -->
+        <div class="profile-menu-list" id="profile-status-menu">
+            <button class="profile-menu-item" id="btn-back-main" style="opacity: 0.8;">
+                <div class="item-icon"><i class="fa-solid fa-arrow-left"></i></div>
+                <span data-i18n="btn_back">Back</span>
+            </button>
+            
+            <div class="menu-divider"></div>
+            
+            <button class="profile-menu-item status-option active-status" data-status="online">
+                <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+                <div class="item-icon"><span class="status-dot" style="background-color: #34C759; box-shadow: 0 0 8px rgba(52, 199, 89, 0.4);"></span></div>
+                <span data-i18n="status_online">Online</span>
+            </button>
+            
+            <button class="profile-menu-item status-option" data-status="dnd">
+                <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+                <div class="item-icon">
+                    <span class="status-dot" style="background-color: #FF3B30; box-shadow: 0 0 8px rgba(255, 59, 48, 0.4); display: flex; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-minus" style="font-size: 6px; color: white;"></i>
+                    </span>
+                </div>
+                <span data-i18n="status_dnd">Do Not Disturb</span>
+            </button>
+            
+            <button class="profile-menu-item status-option" data-status="offline">
+                <div class="check-icon"><i class="fa-solid fa-check"></i></div>
+                <div class="item-icon">
+                    <span class="status-dot" style="background-color: transparent; border: 2px solid #8E8E93; box-sizing: border-box;"></span>
+                </div>
+                <span data-i18n="status_offline">Offline</span>
+            </button>
+        </div>
+        
+    </div>
+</div>

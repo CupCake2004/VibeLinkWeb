@@ -1,5 +1,5 @@
 import { auth } from '../login/firebase-config.js';
-import { signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { signOut, deleteUser, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 console.log("App Logic Loaded & Ready");
@@ -8,22 +8,10 @@ const isLocalhost = window.location.hostname === '127.0.0.1' || window.location.
 const BASE_PATH = isLocalhost ? '/frontend' : '';
 
 window.settingsPaths = {
-    'time_management': { 
-        html: `${BASE_PATH}/time_management/time_management.html`, 
-        script: `${BASE_PATH}/time_management/time_management.script.js`
-    },
-    'daily_limit': { 
-        html: `${BASE_PATH}/daily_limit/daily_limit.html`, 
-        script: `${BASE_PATH}/daily_limit/daily_limit.script.js`
-    },
-    'activity_log': {
-        html: `${BASE_PATH}/activity_log/activity_log.html`,
-        script: `${BASE_PATH}/activity_log/activity_log.script.js`
-    },
-    'saved_content': {
-        html: `${BASE_PATH}/saved_content/saved_content.html`,
-        script: `${BASE_PATH}/saved_content/saved_content.script.js`
-    }
+    'time_management': { html: `${BASE_PATH}/time_management/time_management.html`, script: `${BASE_PATH}/time_management/time_management.script.js` },
+    'daily_limit': { html: `${BASE_PATH}/daily_limit/daily_limit.html`, script: `${BASE_PATH}/daily_limit/daily_limit.script.js` },
+    'activity_log': { html: `${BASE_PATH}/activity_log/activity_log.html`, script: `${BASE_PATH}/activity_log/activity_log.script.js` },
+    'saved_content': { html: `${BASE_PATH}/saved_content/saved_content.html`, script: `${BASE_PATH}/saved_content/saved_content.script.js` }
 };
 
 window.switchTab = function(event, tabId) {
@@ -67,6 +55,10 @@ window.loadSettingsModule = function(moduleName) {
         .then(html => {
             container.innerHTML = html;
             
+            if (window.LanguageProvider && typeof window.LanguageProvider.translatePage === 'function') {
+                window.LanguageProvider.translatePage();
+            }
+
             if(config.script && !document.querySelector(`script[src="${config.script}"]`)) {
                  const script = document.createElement('script');
                  script.src = config.script;
@@ -81,48 +73,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const rawProverbs = [
         { key: "prov_1", text: "Energia pe care o emiți este cartea ta de vizită." },
         { key: "prov_2", text: "Oamenii uită ce le-ai spus, dar nu uită cum i-ai făcut să se simtă." },
-        { key: "prov_3", text: "Cuvintele pot minți, dar vibrația unui om spune mereu adevărul." },
-        { key: "prov_4", text: "Lumina atrage lumina, iar întunericul caută companie." },
-        { key: "prov_5", text: "Dacă simți că ceva nu este în regulă, de cele mai multe ori ai dreptate." },
-        { key: "prov_6", text: "Nu poți avea o viață pozitivă înconjurat de oameni negativi." },
-        { key: "prov_7", text: "Liniștea ta interioară este cel mai scump accesoriu." },
-        { key: "prov_8", text: "Vibe-urile bune nu se cumpără, se cultivă." },
-        { key: "prov_9", text: "Cine îți consumă energia nu merită timpul tău." },
-        { key: "prov_10", text: "Fii tipul de magie pe care vrei să o întâlnești în cameră." },
-        { key: "prov_11", text: "Furtunile vin în viața ta nu ca să te distrugă, ci ca să-ți curețe calea." },
-        { key: "prov_12", text: "Să te îngrijorezi este ca și cum ai plăti o datorie pe care nu o ai." },
-        { key: "prov_13", text: "Furia este un acid care face mai mult rău vasului în care stă." },
-        { key: "prov_14", text: "Fericirea nu este o destinație, este modul în care călătorești." },
-        { key: "prov_15", text: "Rănile de azi sunt hărțile de putere de mâine." },
-        { key: "prov_16", text: "Nu poți opri valurile, dar poți învăța să surfezi." },
-        { key: "prov_17", text: "Lacrimile curăță ochii pentru o privire mai clară asupra vieții." },
-        { key: "prov_18", text: "Sufletul nu se vindecă prin logică, ci prin timp și acceptare." },
-        { key: "prov_19", text: "Cea mai grea bătălie se dă între ceea ce știi și ceea ce simți." },
-        { key: "prov_20", text: "Frica bate la ușă; curajul deschide și nu găsește pe nimeni." },
-        { key: "prov_21", text: "Să greșești este omenește; să repeți greșeala este o alegere." },
-        { key: "prov_22", text: "Suntem cu toții opere de artă în curs de finalizare." },
-        { key: "prov_23", text: "Rădăcinile noastre sunt umane, dar aripile noastre sunt spirituale." },
-        { key: "prov_24", text: "Nimeni nu este perfect, dar oricine poate fi autentic." },
-        { key: "prov_25", text: "Să fii om înseamnă să simți toutul, nu doar părțile frumoase." },
-        { key: "prov_26", text: "Empatia este puntea nevăzută dintre două singurătăți." },
-        { key: "prov_27", text: "Cea mai mare bogăție a unui om este omenia lui." },
-        { key: "prov_28", text: "Suntem diferiți ca frunzele, dar facem parte din același copac." },
-        { key: "prov_29", text: "Nu judeca o carte după copertă și nici un om după o singură zi proastă." },
-        { key: "prov_30", text: "Masca pe care o porți prea mult timp devine propria ta față." },
-        { key: "prov_31", text: "Prietenii adevărați sunt cei care intră când restul lumii iese." },
-        { key: "prov_32", text: "Cine te iubește te ajută să crești, nu te ține la umbră." },
-        { key: "prov_33", text: "Singurătatea în doi este cea mai grea formă de izolare." },
-        { key: "prov_34", text: "Adevărata conexiune nu are nevoie de cuvinte ca să se facă înțeleasă." },
-        { key: "prov_35", text: "Nu poți turna apă dintr-o cană goală; ai grijă de tine mai întâi." },
-        { key: "prov_36", text: "Oamenii vin în viața ta pentru un motiv, o perioadă sau o viață întreagă." },
-        { key: "prov_37", text: "Cuvântul rostit nu mai poate fi intors, ai grijă ce semințe arunci." },
-        { key: "prov_38", text: "Cea mai scurtă distanță dintre doi oameni este un zâmbet." },
-        { key: "prov_39", text: "Nu poți schimba oamenii, dar poți schimba modul în care reacționezi la ei." },
-        { key: "prov_40", text: "Trăiește-ți viața astfel încât vibe-ul tău să rămână în cameră și după ce ai plecat." }
+        { key: "prov_3", text: "Cuvintele pot minți, dar vibrația unui om spune mereu adevărul." }
     ];
 
     const proverbContainer = document.querySelector('.proverb-marquee-container');
-    
     if (proverbContainer) {
         proverbContainer.innerHTML = ''; 
         proverbContainer.style.position = 'relative';
@@ -133,32 +87,22 @@ document.addEventListener('DOMContentLoaded', () => {
         function spawnProverb() {
             const p = rawProverbs[Math.floor(Math.random() * rawProverbs.length)];
             let textToShow = p.text;
-            if (window.LanguageProvider) {
-                textToShow = window.LanguageProvider.getText(p.key);
-            }
+            if (window.LanguageProvider) textToShow = window.LanguageProvider.getText(p.key);
 
             const el = document.createElement('div');
             el.className = 'proverb-text';
             el.textContent = `✨ ${textToShow} ✨`;
-            
-            el.style.position = 'absolute';
-            el.style.whiteSpace = 'nowrap';
-            el.style.left = '100%';
-            
+            el.style.position = 'absolute'; el.style.whiteSpace = 'nowrap'; el.style.left = '100%';
             el.style.transition = 'left 35s linear'; 
             
             proverbContainer.appendChild(el);
-            setTimeout(() => {
-                el.style.left = '-100%'; 
-            }, 50);
+            setTimeout(() => { el.style.left = '-100%'; }, 50);
             setTimeout(() => {
                 if(el.parentNode) el.remove();
-                
                 const nextWait = Math.floor(Math.random() * (60000 - 20000 + 1)) + 20000;
                 setTimeout(spawnProverb, nextWait);
             }, 35000);
         }
-
         setTimeout(spawnProverb, 1500);
     }
 
@@ -168,10 +112,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const dropdown = document.getElementById('more-dropdown');
     const navButtons = document.querySelectorAll('.nav-action');
     const views = document.querySelectorAll('.view-section');
-    const logoutBtn = document.querySelector('.dropdown-item.logout'); 
-    const logoutModal = document.getElementById('logout-modal');
-    const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
-    const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
 
     if (moreBtn && dropdown) {
         moreBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
@@ -180,58 +120,80 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function getDefaultSettingsTabId() {
-        const firstNavItem = document.querySelector('.settings-nav-item');
-        if (firstNavItem) {
-            const onclickAttr = firstNavItem.getAttribute('onclick') || '';
-            const match = onclickAttr.match(/switchTab\s*\(\s*[^,]*,\s*['"]([^'"]+)['"]/);
-            if (match && match[1]) return match[1];
-        }
-        const firstTab = document.querySelector('.tab-content');
-        if (firstTab) return firstTab.id;
-        return null;
-    }
+    const dropdownPaths = {
+        'feed': { html: `${BASE_PATH}/app_feed/app_feed.html`, css: `${BASE_PATH}/app_feed/app_feed.style.css`, js: `${BASE_PATH}/app_feed/app_feed.script.js` },
+        'notif': { html: `${BASE_PATH}/app_notifications/app_notifications.html`, css: `${BASE_PATH}/app_notifications/app_notifications.style.css`, js: `${BASE_PATH}/app_notifications/app_notifications.script.js` },
+        'profile': { html: `${BASE_PATH}/app_profile/app_profile.html`, css: `${BASE_PATH}/app_profile/app_profile.style.css`, js: `${BASE_PATH}/app_profile/app_profile.script.js` }
+    };
 
-    function handleSettingsTabActivation() {
-        let targetTab = sessionStorage.getItem('settings_initial_tab');
-        if (!targetTab) {
-            targetTab = getDefaultSettingsTabId();
-        }
-        if (targetTab && typeof window.switchTab === 'function') {
-            window.switchTab(null, targetTab);
-        } else {
-            const firstTab = document.querySelector('.tab-content');
-            if (firstTab) firstTab.style.display = 'block';
-        }
-    }
-
-    function routeFromDropdown(e, tabId) {
-        e.stopPropagation();
-        if (tabId === 'settings' || !tabId) {
-            sessionStorage.removeItem('settings_initial_tab');
-        } else {
-            sessionStorage.setItem('settings_initial_tab', tabId);
-        }
+    function toggleHeaderDropdown(type, containerId) {
+        const container = document.getElementById(containerId);
+        const allContainers = document.querySelectorAll('.header-dropdown-container');
         
-        if (dropdown) dropdown.classList.remove('show');
-        openSettingsOverlay('settings');
+        const isCurrentlyOpen = container.innerHTML.trim() !== "";
+        allContainers.forEach(c => c.innerHTML = '');
+
+        if (!isCurrentlyOpen) {
+            const config = dropdownPaths[type];
+            
+            if (!document.querySelector(`link[href="${config.css}"]`)) {
+                const link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = config.css;
+                document.head.appendChild(link);
+            }
+
+            fetch(config.html)
+                .then(res => res.text())
+                .then(html => {
+                    container.innerHTML = html;
+                    
+                    if (window.LanguageProvider && typeof window.LanguageProvider.translatePage === 'function') {
+                        window.LanguageProvider.translatePage();
+                    }
+                    
+                    if (!document.querySelector(`script[src="${config.js}"]`)) {
+                        const script = document.createElement('script');
+                        script.src = config.js;
+                        script.type = "module";
+                        document.body.appendChild(script);
+                    } else {
+                        if (window[`init_${type}`]) window[`init_${type}`]();
+                    }
+                })
+                .catch(err => console.error(err));
+        }
     }
 
-    const activityLogDropdownBtn = document.getElementById('dropdown-activity-log');
-    const savedContentDropdownBtn = document.getElementById('dropdown-saved-content');
-    const settingsDropdownBtn = document.getElementById('dropdown-settings');
+    const btnFeed = document.getElementById('btn-live-feed');
+    const btnNotif = document.getElementById('btn-notifications');
+    const btnProfile = document.getElementById('btn-profile-menu');
 
-    if (activityLogDropdownBtn) {
-        activityLogDropdownBtn.addEventListener('click', (e) => routeFromDropdown(e, 'activity_log'));
-    }
+    if (btnFeed) btnFeed.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleHeaderDropdown('feed', 'dropdown-container-feed');
+    });
 
-    if (savedContentDropdownBtn) {
-        savedContentDropdownBtn.addEventListener('click', (e) => routeFromDropdown(e, 'saved_content'));
-    }
+    if (btnNotif) btnNotif.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleHeaderDropdown('notif', 'dropdown-container-notif');
+    });
 
-    if (settingsDropdownBtn) {
-        settingsDropdownBtn.addEventListener('click', (e) => routeFromDropdown(e, 'settings'));
-    }
+    if (btnProfile) btnProfile.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleHeaderDropdown('profile', 'dropdown-container-profile');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.header-action-wrapper')) {
+            document.querySelectorAll('.header-dropdown-container').forEach(c => c.innerHTML = '');
+        }
+    });
+
+    const logoutBtn = document.querySelector('.dropdown-item.logout'); 
+    const logoutModal = document.getElementById('logout-modal');
+    const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
+    const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
 
     if (logoutBtn && logoutModal) {
         logoutBtn.addEventListener('click', (e) => {
@@ -242,16 +204,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (cancelLogoutBtn && logoutModal) {
-        cancelLogoutBtn.addEventListener('click', () => {
-            logoutModal.style.display = 'none';
-        });
+        cancelLogoutBtn.addEventListener('click', () => { logoutModal.style.display = 'none'; });
     }
 
     if (logoutModal) {
         logoutModal.addEventListener('click', (e) => {
-            if (e.target === logoutModal) {
-                logoutModal.style.display = 'none';
-            }
+            if (e.target === logoutModal) logoutModal.style.display = 'none';
         });
     }
 
@@ -262,12 +220,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const dbRT = getDatabase();
                     await remove(ref(dbRT, `status/${user.uid}`));
-
-                    if (user.isAnonymous) {
-                        await deleteUser(user);
-                    } else {
-                        await signOut(auth);
-                    }
+                    if (user.isAnonymous) await deleteUser(user);
+                    else await signOut(auth);
                     window.location.href = `${BASE_PATH}/login/index.html`; 
                 } catch (error) {
                     console.error("Logout Error:", error);
@@ -282,17 +236,15 @@ document.addEventListener('DOMContentLoaded', () => {
     navButtons.forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            
             const page = btn.dataset.page;
             const type = btn.dataset.type;
             if (!page) return;
             
             if(dropdown) dropdown.classList.remove('show');
+            document.querySelectorAll('.header-dropdown-container').forEach(c => c.innerHTML = '');
 
             if (type === 'overlay') {
-                if (page === 'settings') {
-                    sessionStorage.removeItem('settings_initial_tab');
-                }
+                if (page === 'settings') sessionStorage.removeItem('settings_initial_tab');
                 openSettingsOverlay(page);
             } else {
                 closeSettingsOverlay(); 
@@ -301,6 +253,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // --- DEEP LINKING PENTRU FEED ---
+    if (window.location.hash.startsWith('#feed-post-')) {
+        if (btnFeed) {
+            setTimeout(() => {
+                btnFeed.click();
+            }, 500); 
+        }
+    }
 
     switchPage('home');
 
@@ -329,7 +290,8 @@ document.addEventListener('DOMContentLoaded', () => {
             
             if (overlayContent.getAttribute('data-loaded') === moduleName) {
                 if (moduleName === 'settings') {
-                    handleSettingsTabActivation();
+                    let targetTab = sessionStorage.getItem('settings_initial_tab') || 'time_management';
+                    if (typeof window.switchTab === 'function') window.switchTab(null, targetTab);
                 }
             } else {
                 loadModule(moduleName, overlayContent);
@@ -363,11 +325,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function loadModule(name, container) {
-        if (container.getAttribute('data-loaded') === name) {
-            return;
-        }
+        if (container.getAttribute('data-loaded') === name) return;
 
-        console.log(`Loading module: ${name}`);
         const pathBase = `${BASE_PATH}/${name}/${name}`;
 
         fetch(`${pathBase}.html`)
@@ -379,6 +338,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const cleanHtml = html.replace(/<link\b[^>]*>/gi, '');
                 container.innerHTML = cleanHtml;
                 container.setAttribute('data-loaded', name);
+
+                if (window.LanguageProvider && typeof window.LanguageProvider.translatePage === 'function') {
+                    window.LanguageProvider.translatePage();
+                }
 
                 if (name !== 'home' && !document.querySelector(`link[href="${pathBase}.style.css"]`)) {
                     const link = document.createElement('link');
@@ -394,17 +357,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     script.type = "module"; 
                     
                     script.onload = () => {
-                        console.log(`Script loaded for: ${name}`);
                         reInitializeModule(name);
                         if (name === 'settings') {
-                            handleSettingsTabActivation();
+                            let targetTab = sessionStorage.getItem('settings_initial_tab') || 'time_management';
+                            if (typeof window.switchTab === 'function') window.switchTab(null, targetTab);
                         }
                     };
                     document.body.appendChild(script);
                 } else {
                     reInitializeModule(name);
                     if (name === 'settings') {
-                        handleSettingsTabActivation();
+                        let targetTab = sessionStorage.getItem('settings_initial_tab') || 'time_management';
+                        if (typeof window.switchTab === 'function') window.switchTab(null, targetTab);
                     }
                 }
             })
@@ -412,37 +376,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function reInitializeModule(name) {
-        console.log(`Initializing logic for: ${name}`);
-        if (name === 'home' && typeof window.initHome === 'function') {
-            window.initHome();
-        }
-        
-        if (name === 'profil' && typeof window.initProfileView === 'function') {
-            window.initProfileView();
-        }
-        
-        if (name === 'analytics' && typeof window.initCharts === 'function') {
-             window.initCharts();
-        }
-
-        if (name === 'vibe_journal' && typeof window.initVibeJournal === 'function') {
-             window.initVibeJournal();
-        }
-        
-        if (name === 'achievements' && typeof window.initAchievements === 'function') {
-             window.initAchievements();
-        }
-
-        if (name === 'accessibility' && typeof window.initAccessibility === 'function') {
-             window.initAccessibility();
-        }
-
-        if (name === 'activity_log' && typeof window.initActivityLog === 'function') {
-             window.initActivityLog();
-        }
-
-        if (name === 'saved_content' && typeof window.initSavedContent === 'function') {
-             window.initSavedContent();
-        }
+        if (name === 'home' && typeof window.initHome === 'function') window.initHome();
+        if (name === 'profil' && typeof window.initProfileView === 'function') window.initProfileView();
+        if (name === 'analytics' && typeof window.initCharts === 'function') window.initCharts();
+        if (name === 'vibe_journal' && typeof window.initVibeJournal === 'function') window.initVibeJournal();
+        if (name === 'achievements' && typeof window.initAchievements === 'function') window.initAchievements();
+        if (name === 'accessibility' && typeof window.initAccessibility === 'function') window.initAccessibility();
+        if (name === 'activity_log' && typeof window.initActivityLog === 'function') window.initActivityLog();
+        if (name === 'saved_content' && typeof window.initSavedContent === 'function') window.initSavedContent();
     }
 });
