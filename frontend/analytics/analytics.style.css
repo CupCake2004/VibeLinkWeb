@@ -1,11 +1,11 @@
 :root {
-    --glass-bg: rgba(20, 20, 35, 0.4); 
-    --glass-border: rgba(255, 255, 255, 0.15);
-    --neon-gold: #FFD700;
-    --neon-blue: #40C4FF;
-    --neon-purple: #7C4DFF;
-    --text-primary: #ffffff;
-    --text-muted: rgba(255, 255, 255, 0.6);
+    --glass-bg: color-mix(in srgb, var(--card-bg) 82%, transparent);
+    --glass-border: var(--border-color);
+    --neon-gold: var(--nav-icon-active);
+    --neon-blue: var(--nav-icon-active);
+    --neon-purple: var(--nav-icon-active);
+    --text-primary: var(--text-main);
+    --text-muted: color-mix(in srgb, var(--text-main) 65%, transparent);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -79,7 +79,7 @@ body {
     background: rgba(255,255,255,0.1);
     border: 1px solid rgba(255,255,255,0.3);
     padding: 14px 35px;
-    color: white;
+    color: var(--text-main);
     cursor: pointer;
     font-family: 'Rajdhani';
     font-weight: 700;
@@ -92,7 +92,7 @@ body {
 }
 .nav-btn:hover { 
     background: rgba(255,255,255,0.25); 
-    border-color: white;
+    border-color: var(--text-main);
     box-shadow: 0 0 30px rgba(64, 196, 255, 0.4); 
     transform: translateY(-2px);
 }
@@ -133,6 +133,10 @@ body {
     z-index: 20;
 }
 
+.panel-header i {
+    color: var(--nav-icon-active);
+}
+
 .map-section { position: relative; }
 #nebula-container { 
     flex: 1; 
@@ -146,7 +150,7 @@ body {
 
 /* --- ETICHETE PLUTITOARE --- */
 .floating-label {
-    color: rgba(255,255,255,0.9); 
+    color: color-mix(in srgb, var(--text-main) 90%, transparent);
     font-size: 11px;
     font-weight: 500;
     text-transform: uppercase; 

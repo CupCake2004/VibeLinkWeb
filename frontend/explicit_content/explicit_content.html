@@ -1,84 +1,11 @@
-<div class="settings-page-content explicit-filter-wrapper">
-    
-    <div class="settings-header">
-        <i class="fa-solid fa-arrow-left back-icon" onclick="window.goBackToSettingsMenu()" style="cursor: pointer;"></i>
-        <div class="header-titles">
-            <h2 class="page-title" data-i18n="explicit_title">Filtru Conținut Explicit</h2>
-            <p class="page-subtitle" data-i18n="explicit_desc">Gestionează modul în care vezi conținutul sensibil.</p>
-        </div>
+<section class="content-safety" aria-labelledby="content-safety-title">
+    <header class="content-safety__header"><div><span>CONTENT PREFERENCES</span><h2 id="content-safety-title">Sensitive content</h2><p>Set the level of protection that feels right for your VibeLink experience.</p></div><div id="content-safety-status" class="content-safety-status" aria-live="polite"><i class="fa-solid fa-shield-halved"></i><b>Loading protection</b></div></header>
+    <div id="content-safety-loading" class="content-safety-loading"><i class="fa-solid fa-circle-notch fa-spin"></i><span>Checking your content preferences</span></div>
+    <div id="content-safety-content" hidden>
+        <section class="content-safety-hero"><div class="content-safety-hero__shield"><i class="fa-solid fa-shield-heart"></i></div><div class="content-safety-hero__copy"><span>SMART PROTECTION</span><h3>Filter sensitive media</h3><p id="content-safety-summary">Images that may contain sensitive content stay visible without filtering.</p></div><label class="content-safety-switch" for="content-safety-enabled"><input id="content-safety-enabled" type="checkbox" role="switch"><span><b></b></span></label></section>
+        <section class="content-safety-explainer"><div class="content-safety-explainer__visual content-safety-explainer__visual--filtered"><div class="content-safety-explainer__bar"><i></i><i></i><i></i></div><div class="content-safety-explainer__media"><span><i class="fa-solid fa-eye-slash"></i> Protected preview</span></div><p>When protection is on</p></div><div class="content-safety-explainer__copy"><span>HOW IT WORKS</span><h3>You stay in control</h3><p>Potentially sensitive images are either softened or hidden. You can change this at any time.</p></div></section>
+        <section class="content-safety-section"><div class="content-safety-section__heading"><span>PROTECTION LEVEL</span><h3>Choose how VibeLink handles flagged media</h3></div><div id="content-safety-levels" class="content-safety-levels"><button class="content-safety-level" data-level="medium" type="button"><span class="content-safety-level__icon"><i class="fa-solid fa-droplet"></i></span><span class="content-safety-level__copy"><strong>Blur previews</strong><small>Show a softened preview, then let me decide whether to view it.</small></span><span class="content-safety-radio"><i class="fa-solid fa-check"></i></span></button><button class="content-safety-level" data-level="strict" type="button"><span class="content-safety-level__icon content-safety-level__icon--strict"><i class="fa-solid fa-lock"></i></span><span class="content-safety-level__copy"><strong>Hide sensitive media</strong><small>Keep flagged media hidden until I explicitly change this setting.</small></span><span class="content-safety-radio"><i class="fa-solid fa-check"></i></span></button></div><p id="content-safety-level-note" class="content-safety-note">Turn on filtering to choose a protection level.</p></section>
+        <section class="content-safety-section"><div class="content-safety-data"><i class="fa-solid fa-circle-info"></i><p>VibeLink uses automated signals to identify potentially sensitive media. This setting changes what you see, not what other people can post.</p></div></section>
     </div>
-
-    <div class="explicit-content-container scrollable-content">
-        
-        <div class="setting-card main-toggle-card">
-            <div class="toggle-info">
-                <div class="icon-circle-medium shield-icon">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <div class="toggle-text">
-                    <h3 data-i18n="explicit_toggle_title">Activează Filtrarea</h3>
-                    <p data-i18n="explicit_toggle_desc">Ascunde automat imaginile sensibile.</p>
-                </div>
-            </div>
-            
-            <label class="switch-lg">
-                <input type="checkbox" id="explicit-filter-toggle">
-                <span class="slider-lg round"></span>
-            </label>
-        </div>
-
-        <div class="visual-examples-section">
-            <h4 class="section-title" data-i18n="explicit_examples_title">Cum funcționează</h4>
-            <div class="examples-grid">
-                <div class="browser-card blurred-example">
-                    <div class="browser-header">
-                        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
-                    </div>
-                    <div class="browser-content blurred-bg">
-                        <div class="hidden-overlay">
-                            <i class="fa-solid fa-eye-slash"></i>
-                            <span data-i18n="explicit_hidden_label">Ascuns</span>
-                        </div>
-                    </div>
-                    <p class="example-caption" data-i18n="explicit_caption_on">Când filtrul este PORNIT</p>
-                </div>
-                <div class="browser-card safe-example">
-                    <div class="browser-header">
-                        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
-                    </div>
-                    <div class="browser-content safe-bg">
-                        <div class="safe-illustration"><i class="fa-solid fa-image-portrait"></i></div>
-                    </div>
-                    <p class="example-caption" data-i18n="explicit_caption_off">Conținut sigur</p>
-                </div>
-            </div>
-        </div>
-
-        <div id="protection-levels-container" class="additional-options disabled-section">
-            <h4 class="section-title" data-i18n="explicit_options_title">Nivel de protecție</h4>
-            
-            <div class="setting-card radio-option" id="card-strict">
-                <div class="radio-info">
-                    <strong>Strict</strong>
-                    <p>Blochează tot conținutul explicit detectat.</p>
-                </div>
-                <label class="switch-lg">
-                    <input type="checkbox" id="switch-strict" disabled> 
-                    <span class="slider-lg round"></span>
-                </label>
-            </div>
-            
-            <div class="setting-card radio-option" id="card-medium">
-                <div class="radio-info">
-                    <strong>Mediu (Recomandat)</strong>
-                    <p>Blurează imaginile, dar permite vizualizarea.</p>
-                </div>
-                <label class="switch-lg">
-                    <input type="checkbox" id="switch-medium" disabled>
-                    <span class="slider-lg round"></span>
-                </label>
-            </div>
-        </div>
-
-    </div>
-</div>
+    <div id="content-safety-error" class="content-safety-error" role="alert" hidden><i class="fa-solid fa-triangle-exclamation"></i><div><strong>Content preferences are unavailable.</strong><span id="content-safety-error-copy">Please try again in a moment.</span></div><button id="content-safety-retry" type="button">Retry</button></div>
+</section>

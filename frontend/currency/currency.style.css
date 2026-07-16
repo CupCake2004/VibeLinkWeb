@@ -50,7 +50,7 @@
 }
 
 .search-icon {
-    color: var(--text-color-subtitle);
+    color: var(--nav-icon-active);
     margin-right: 10px;
     font-size: 16px;
 }

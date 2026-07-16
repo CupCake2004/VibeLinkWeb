@@ -23,7 +23,7 @@
 
 .back-icon {
     font-size: 20px;
-    color: var(--text-color);
+    color: var(--nav-icon-active);
     transition: transform 0.2s;
 }
 .back-icon:hover { transform: translateX(-3px); }

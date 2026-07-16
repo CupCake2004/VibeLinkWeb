@@ -121,13 +121,13 @@
 .edit-profile-wrapper .form-group { margin-bottom: 15px; }
 .edit-profile-wrapper .form-group label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--text-color-subtitle); text-transform: uppercase; margin-left: 5px; }
 .edit-profile-wrapper .input-container, .edit-profile-wrapper .textarea-container, .edit-profile-wrapper .select-container { position: relative; display: flex; align-items: center; }
-.edit-profile-wrapper .input-icon { position: absolute; left: 15px; color: var(--text-color-subtitle); z-index: 1; }
+.edit-profile-wrapper .input-icon { position: absolute; left: 15px; color: var(--nav-icon-active); z-index: 1; }
 .edit-profile-wrapper input[type="text"], .edit-profile-wrapper input[type="url"], .edit-profile-wrapper textarea, .edit-profile-wrapper select { width: 100%; background-color: var(--card-bg) !important; border: 1px solid var(--border-color) !important; border-radius: 12px; padding: 12px 15px 12px 40px; color: var(--text-color-card) !important; font-family: inherit; font-size: 14px; outline: none; transition: 0.2s; backdrop-filter: blur(5px); }
 .edit-profile-wrapper textarea { padding-left: 15px; resize: vertical; }
 .edit-profile-wrapper input:focus, .edit-profile-wrapper textarea:focus, .edit-profile-wrapper select:focus { border-color: var(--nav-icon-active) !important; transform: scale(1.01); }
 .edit-profile-wrapper .char-counter { position: absolute; bottom: 10px; right: 10px; font-size: 11px; color: var(--text-color-subtitle); }
 .edit-profile-wrapper .select-container select { appearance: none; cursor: pointer; }
-.edit-profile-wrapper .arrow-icon { position: absolute; right: 15px; pointer-events: none; color: var(--text-color-subtitle); font-size: 12px; }
+.edit-profile-wrapper .arrow-icon { position: absolute; right: 15px; pointer-events: none; color: var(--nav-icon-active); font-size: 12px; }
 
 /* --- TOGGLE SWITCH --- */
 .edit-profile-wrapper .toggle-group { display: flex; justify-content: space-between; align-items: center; background-color: var(--card-bg); border: 1px solid var(--border-color); padding: 12px 15px; border-radius: 12px; margin-top: 10px; }

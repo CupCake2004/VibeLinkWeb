@@ -1,74 +1,506 @@
-<div class="settings-page-content notifications-wrapper">
-    
-    <div class="notifications-header">
-        <i class="fa-solid fa-arrow-left back-icon" onclick="window.goBackToSettingsMenu()" style="cursor: pointer; position: absolute; left: 0; top: 5px; padding: 10px;"></i>
-        
-        <div class="header-titles">
-            <h2 class="page-title" data-i18n="notif_title">NOTIFICATIONS</h2>
-            <p class="page-subtitle" data-i18n="notif_desc">Manage your push notifications and vibrations.</p>
+<section
+    class="notification-settings"
+    aria-labelledby="notification-settings-title"
+>
+    <header class="notification-settings__header">
+        <div class="notification-settings__title-block">
+            <span
+                class="notification-settings__eyebrow"
+                data-i18n="settings_notifications_eyebrow"
+            >
+                PREFERENCES
+            </span>
+
+            <h2
+                id="notification-settings-title"
+                data-i18n="settings_notifications_title"
+            >
+                Notifications
+            </h2>
+
+            <p data-i18n="settings_notifications_subtitle">
+                Choose the updates that deserve your attention and when VibeLink should stay quiet.
+            </p>
         </div>
+
+        <div
+            id="notification-save-indicator"
+            class="notification-save-indicator"
+            aria-live="polite"
+            data-state="idle"
+        >
+            <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+            <span data-i18n="settings_notifications_status_loading">
+                Loading settings
+            </span>
+        </div>
+    </header>
+
+    <div
+        id="notification-loading"
+        class="notification-loading"
+        aria-live="polite"
+    >
+        <span class="notification-loading__spinner" aria-hidden="true"></span>
+        <span data-i18n="settings_notifications_syncing">
+            Syncing your preferences
+        </span>
     </div>
 
-    <div class="notifications-scroll-area">
-        
-        <div class="setting-card master-card">
-            <div class="notif-content">
-                <div class="notif-text">
-                    <span class="notif-title">Allow Notifications</span>
-                    <span class="notif-subtitle">Receive push notifications from VibeLink.</span>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="master-notif-toggle" onchange="toggleMasterNotifications()">
-                    <span class="slider round"></span>
-                </label>
-            </div>
+    <div
+        id="notification-error"
+        class="notification-error"
+        role="alert"
+        hidden
+    >
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+
+        <div class="notification-error__copy">
+            <strong data-i18n="settings_notifications_error_title">
+                We could not update notifications.
+            </strong>
+            <span id="notification-error-message">
+                Please check your connection and try again.
+            </span>
         </div>
 
-        <div class="section-label">VIBRATION SETTINGS</div>
-
-        <div id="vibration-settings-group" class="sub-cards-container">
-            
-            <div class="setting-card sub-card">
-                <div class="notif-content">
-                    <div class="notif-text">
-                        <span class="notif-title">General Interactions</span>
-                        <span class="notif-subtitle">Likes, comments, and follows.</span>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="vib-general" class="sub-toggle" onchange="saveNotifSetting('vib_general', this.checked)">
-                        <span class="slider round"></span>
-                    </label>
-                </div>
-            </div>
-
-            <div class="setting-card sub-card">
-                <div class="notif-content">
-                    <div class="notif-text">
-                        <span class="notif-title">App Notifications</span>
-                        <span class="notif-subtitle">System updates and alerts.</span>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="vib-app" class="sub-toggle" onchange="saveNotifSetting('vib_app', this.checked)">
-                        <span class="slider round"></span>
-                    </label>
-                </div>
-            </div>
-
-            <div class="setting-card sub-card">
-                <div class="notif-content">
-                    <div class="notif-text">
-                        <span class="notif-title">New Messages</span>
-                        <span class="notif-subtitle">Vibrate on incoming DMs.</span>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="vib-messages" class="sub-toggle" onchange="saveNotifSetting('vib_messages', this.checked)">
-                        <span class="slider round"></span>
-                    </label>
-                </div>
-            </div>
-
-        </div>
-
+        <button
+            id="notification-retry"
+            class="notification-error__button"
+            type="button"
+            data-i18n="settings_notifications_retry"
+        >
+            Try again
+        </button>
     </div>
-    
-</div>
+
+    <div id="notification-content" class="notification-content" hidden>
+        <section
+            class="notification-hero"
+            aria-labelledby="notification-master-title"
+        >
+            <div class="notification-hero__icon" aria-hidden="true">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+
+            <div class="notification-hero__copy">
+                <span
+                    class="notification-hero__eyebrow"
+                    data-i18n="settings_notifications_alerts_eyebrow"
+                >
+                    VIBELINK ALERTS
+                </span>
+
+                <h3
+                    id="notification-master-title"
+                    data-i18n="settings_notifications_master_title"
+                >
+                    Stay in the loop
+                </h3>
+
+                <p
+                    id="notification-master-description"
+                    data-i18n="settings_notifications_master_description"
+                >
+                    Receive notifications about the people and conversations that matter to you.
+                </p>
+            </div>
+
+            <label
+                class="notification-switch notification-switch--master"
+                for="notification-master"
+            >
+                <input
+                    id="notification-master"
+                    type="checkbox"
+                    role="switch"
+                    aria-describedby="notification-master-description"
+                >
+
+                <span class="notification-switch__track" aria-hidden="true">
+                    <span class="notification-switch__thumb"></span>
+                </span>
+
+                <span
+                    class="sr-only"
+                    data-i18n="settings_notifications_master_accessible"
+                >
+                    Enable all VibeLink notifications
+                </span>
+            </label>
+        </section>
+
+        <div class="notification-dashboard">
+            <section
+                class="notification-panel notification-panel--activity"
+                aria-labelledby="notification-types-title"
+            >
+                <div class="notification-section-heading">
+                    <div>
+                        <span
+                            class="notification-section-heading__eyebrow"
+                            data-i18n="settings_notifications_receive_eyebrow"
+                        >
+                            WHAT YOU RECEIVE
+                        </span>
+
+                        <h3
+                            id="notification-types-title"
+                            data-i18n="settings_notifications_activity_title"
+                        >
+                            Activity
+                        </h3>
+                    </div>
+
+                    <p data-i18n="settings_notifications_activity_description">
+                        Fine-tune individual moments without losing the important ones.
+                    </p>
+                </div>
+
+                <div id="notification-type-list" class="notification-type-list">
+                    <label
+                        class="notification-option"
+                        for="notification-messages"
+                        data-notification-dependent
+                    >
+                        <span
+                            class="notification-option__icon notification-option__icon--message"
+                            aria-hidden="true"
+                        >
+                            <i class="fa-solid fa-message"></i>
+                        </span>
+
+                        <span class="notification-option__copy">
+                            <strong data-i18n="settings_notifications_messages_title">
+                                Messages
+                            </strong>
+                            <small data-i18n="settings_notifications_messages_description">
+                                New direct messages and message requests.
+                            </small>
+                        </span>
+
+                        <span class="notification-switch">
+                            <input
+                                id="notification-messages"
+                                type="checkbox"
+                                role="switch"
+                            >
+                            <span class="notification-switch__track" aria-hidden="true">
+                                <span class="notification-switch__thumb"></span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label
+                        class="notification-option"
+                        for="notification-comments"
+                        data-notification-dependent
+                    >
+                        <span
+                            class="notification-option__icon notification-option__icon--comment"
+                            aria-hidden="true"
+                        >
+                            <i class="fa-regular fa-comment"></i>
+                        </span>
+
+                        <span class="notification-option__copy">
+                            <strong data-i18n="settings_notifications_comments_title">
+                                Comments and replies
+                            </strong>
+                            <small data-i18n="settings_notifications_comments_description">
+                                Replies, reactions and conversations around your content.
+                            </small>
+                        </span>
+
+                        <span class="notification-switch">
+                            <input
+                                id="notification-comments"
+                                type="checkbox"
+                                role="switch"
+                            >
+                            <span class="notification-switch__track" aria-hidden="true">
+                                <span class="notification-switch__thumb"></span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label
+                        class="notification-option"
+                        for="notification-connections"
+                        data-notification-dependent
+                    >
+                        <span
+                            class="notification-option__icon notification-option__icon--connection"
+                            aria-hidden="true"
+                        >
+                            <i class="fa-solid fa-user-plus"></i>
+                        </span>
+
+                        <span class="notification-option__copy">
+                            <strong data-i18n="settings_notifications_connections_title">
+                                Connections
+                            </strong>
+                            <small data-i18n="settings_notifications_connections_description">
+                                New follows, connection requests and profile activity.
+                            </small>
+                        </span>
+
+                        <span class="notification-switch">
+                            <input
+                                id="notification-connections"
+                                type="checkbox"
+                                role="switch"
+                            >
+                            <span class="notification-switch__track" aria-hidden="true">
+                                <span class="notification-switch__thumb"></span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label
+                        class="notification-option"
+                        for="notification-system"
+                        data-notification-dependent
+                    >
+                        <span
+                            class="notification-option__icon notification-option__icon--system"
+                            aria-hidden="true"
+                        >
+                            <i class="fa-solid fa-sparkles"></i>
+                        </span>
+
+                        <span class="notification-option__copy">
+                            <strong data-i18n="settings_notifications_system_title">
+                                VibeLink updates
+                            </strong>
+                            <small data-i18n="settings_notifications_system_description">
+                                Security notices, product changes and account updates.
+                            </small>
+                        </span>
+
+                        <span class="notification-switch">
+                            <input
+                                id="notification-system"
+                                type="checkbox"
+                                role="switch"
+                            >
+                            <span class="notification-switch__track" aria-hidden="true">
+                                <span class="notification-switch__thumb"></span>
+                            </span>
+                        </span>
+                    </label>
+                </div>
+            </section>
+
+            <aside class="notification-control-column">
+                <section
+                    class="notification-panel notification-panel--delivery"
+                    aria-labelledby="notification-delivery-title"
+                >
+                    <div class="notification-section-heading notification-section-heading--compact">
+                        <div>
+                            <span
+                                class="notification-section-heading__eyebrow"
+                                data-i18n="settings_notifications_delivery_eyebrow"
+                            >
+                                DELIVERY
+                            </span>
+
+                            <h3
+                                id="notification-delivery-title"
+                                data-i18n="settings_notifications_delivery_title"
+                            >
+                                How it reaches you
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="notification-delivery-list">
+                        <article
+                            class="notification-delivery-card"
+                            data-notification-dependent
+                        >
+                            <div class="notification-delivery-card__top">
+                                <span
+                                    class="notification-option__icon notification-option__icon--push"
+                                    aria-hidden="true"
+                                >
+                                    <i class="fa-solid fa-display"></i>
+                                </span>
+
+                                <label
+                                    class="notification-switch"
+                                    for="notification-push"
+                                >
+                                    <input
+                                        id="notification-push"
+                                        type="checkbox"
+                                        role="switch"
+                                    >
+                                    <span
+                                        class="notification-switch__track"
+                                        aria-hidden="true"
+                                    >
+                                        <span class="notification-switch__thumb"></span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div class="notification-delivery-card__title-row">
+                                <strong data-i18n="settings_notifications_browser_title">
+                                    Browser notifications
+                                </strong>
+                                <span
+                                    id="notification-browser-status"
+                                    class="notification-browser-status"
+                                    data-state="unknown"
+                                >
+                                    —
+                                </span>
+                            </div>
+
+                            <p id="notification-push-copy">
+                                Checking browser permission.
+                            </p>
+
+                            <button
+                                id="notification-permission-button"
+                                class="notification-text-action"
+                                type="button"
+                                hidden
+                                data-i18n="settings_notifications_permission_button"
+                            >
+                                Allow in browser
+                            </button>
+                        </article>
+
+                        <article
+                            class="notification-delivery-card"
+                            data-notification-dependent
+                        >
+                            <div class="notification-delivery-card__top">
+                                <span
+                                    class="notification-option__icon notification-option__icon--vibration"
+                                    aria-hidden="true"
+                                >
+                                    <i class="fa-solid fa-wave-square"></i>
+                                </span>
+
+                                <label
+                                    class="notification-switch"
+                                    for="notification-vibration"
+                                >
+                                    <input
+                                        id="notification-vibration"
+                                        type="checkbox"
+                                        role="switch"
+                                    >
+                                    <span
+                                        class="notification-switch__track"
+                                        aria-hidden="true"
+                                    >
+                                        <span class="notification-switch__thumb"></span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <strong data-i18n="settings_notifications_vibration_title">
+                                Vibration
+                            </strong>
+
+                            <p data-i18n="settings_notifications_vibration_description">
+                                Use subtle haptics for messages and important interactions on supported devices.
+                            </p>
+                        </article>
+                    </div>
+                </section>
+
+                <section
+                    class="notification-panel notification-panel--quiet"
+                    aria-labelledby="notification-quiet-title"
+                    data-notification-dependent
+                >
+                    <div class="notification-quiet-header">
+                        <div class="notification-quiet-header__visual" aria-hidden="true">
+                            <i class="fa-solid fa-moon"></i>
+                        </div>
+
+                        <div class="notification-quiet-header__copy">
+                            <span
+                                class="notification-section-heading__eyebrow"
+                                data-i18n="settings_notifications_quiet_eyebrow"
+                            >
+                                QUIET HOURS
+                            </span>
+
+                            <h3
+                                id="notification-quiet-title"
+                                data-i18n="settings_notifications_quiet_title"
+                            >
+                                Protect your offline time
+                            </h3>
+                        </div>
+
+                        <label
+                            class="notification-switch"
+                            for="notification-quiet-enabled"
+                        >
+                            <input
+                                id="notification-quiet-enabled"
+                                type="checkbox"
+                                role="switch"
+                            >
+                            <span
+                                class="notification-switch__track"
+                                aria-hidden="true"
+                            >
+                                <span class="notification-switch__thumb"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <p
+                        class="notification-quiet-description"
+                        data-i18n="settings_notifications_quiet_description"
+                    >
+                        Pause non-essential notifications on a schedule you control.
+                    </p>
+
+                    <div
+                        id="notification-quiet-controls"
+                        class="notification-quiet-controls"
+                        hidden
+                    >
+                        <label for="notification-quiet-start">
+                            <span data-i18n="settings_notifications_quiet_from">
+                                From
+                            </span>
+                            <select
+                                id="notification-quiet-start"
+                                aria-label="Quiet hours start"
+                            ></select>
+                        </label>
+
+                        <span class="notification-quiet-controls__divider" aria-hidden="true">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </span>
+
+                        <label for="notification-quiet-end">
+                            <span data-i18n="settings_notifications_quiet_until">
+                                Until
+                            </span>
+                            <select
+                                id="notification-quiet-end"
+                                aria-label="Quiet hours end"
+                            ></select>
+                        </label>
+
+                        <p data-i18n="settings_notifications_quiet_note">
+                            Priority and security alerts may still appear.
+                        </p>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </div>
+</section>

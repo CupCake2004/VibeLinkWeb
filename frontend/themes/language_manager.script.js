@@ -120,6 +120,9 @@ const LanguageProvider = {
             "al_no_saved_desc": "Messages you save will appear here.",
             "al_no_conv": "No recent conversations",
             "al_no_conv_all_desc": "Start a new chat to see activity here.",
+            "settings_accessibility_title": "Accessibility",
+"settings_accessibility_reset_confirm": "Restore all accessibility settings to their default values?",
+"settings_accessibility_defaults_restored_announcement": "Accessibility settings were restored to their default values.",
 
             "al_recent": "Recent",
             "al_this_year": "This year",
@@ -210,6 +213,25 @@ const LanguageProvider = {
             "verify_email_title": "Check Your Inbox!",
             "verify_email_desc": "We have sent a verification link to your email address. Please click the link to activate your account. Don't forget to check your SPAM folder.",
             "verify_email_btn": "I have verified my email",
+            "settings_accessibility_preview_profile": "Alex is feeling inspired",
+"settings_accessibility_preview_time": "Active a few moments ago",
+"settings_accessibility_preview_message": "Small interface changes can make every conversation easier to follow.",
+"settings_accessibility_preview_motion": "Motion",
+"settings_accessibility_preview_focus": "Focus",
+"settings_accessibility_preview_announcements": "Announcements",
+
+"settings_accessibility_interaction_description": "These options affect animation, keyboard focus and accessibility messages.",
+
+"settings_accessibility_theme_light_announcement": "Light theme enabled.",
+"settings_accessibility_theme_dark_announcement": "Dark theme enabled.",
+"settings_accessibility_font_saved_announcement": "Text size updated.",
+"settings_accessibility_contrast_saved_announcement": "Contrast updated.",
+"settings_accessibility_motion_enabled_announcement": "Reduced motion enabled.",
+"settings_accessibility_motion_disabled_announcement": "Reduced motion disabled.",
+"settings_accessibility_focus_enabled_announcement": "Strong focus indicators enabled.",
+"settings_accessibility_focus_disabled_announcement": "Strong focus indicators disabled.",
+"settings_accessibility_announcements_enabled": "Accessibility announcements enabled.",
+"settings_accessibility_announcements_disabled": "Accessibility announcements disabled.",
 
             "app_version": "Version 1.0.0 (Beta)",
             "about_description": "VibeLink is more than just a social network. It's a place to discover the vibe, connect with authentic people around the world, and share your true energy.",
@@ -390,10 +412,75 @@ const LanguageProvider = {
             "acc_motion": "Reduce Motion", "acc_motion_desc": "Stop animations",
             "acc_highlight": "Action Visibility", "acc_highlight_desc": "Highlight interactive elements",
             
-            "notif_title": "Notifications", "notif_desc": "Manage your alerts and emails.",
-            "notif_push": "Push Notifications", "notif_email": "Email Updates", "notif_marketing": "Marketing & Offers",
-            "notif_master_title": "Allow Notifications", "notif_master_desc": "Enable or pause all notifications.",
-            "notif_types_title": "Notification Types", "notif_messages": "New Messages", "notif_matches": "New Matches", "notif_updates": "App Updates",
+            "settings_notifications_eyebrow": "PREFERENCES",
+            "settings_notifications_title": "Notifications",
+            "settings_notifications_subtitle": "Choose the updates that deserve your attention and when VibeLink should stay quiet.",
+
+            "settings_notifications_status_loading": "Loading settings",
+            "settings_notifications_status_saving": "Saving changes",
+            "settings_notifications_status_saved": "All changes saved",
+            "settings_notifications_status_error": "Could not update",
+
+            "settings_notifications_syncing": "Syncing your preferences",
+            "settings_notifications_error_title": "We could not update notifications.",
+            "settings_notifications_retry": "Try again",
+
+            "settings_notifications_alerts_eyebrow": "VIBELINK ALERTS",
+            "settings_notifications_master_title": "Stay in the loop",
+            "settings_notifications_master_description": "Receive notifications about the people and conversations that matter to you.",
+            "settings_notifications_master_accessible": "Enable all VibeLink notifications",
+
+            "settings_notifications_receive_eyebrow": "WHAT YOU RECEIVE",
+            "settings_notifications_activity_title": "Activity",
+            "settings_notifications_activity_description": "Fine-tune individual moments without losing the important ones.",
+
+            "settings_notifications_messages_title": "Messages",
+            "settings_notifications_messages_description": "New direct messages and message requests.",
+
+            "settings_notifications_comments_title": "Comments and replies",
+            "settings_notifications_comments_description": "Replies, reactions and conversations around your content.",
+
+            "settings_notifications_connections_title": "Connections",
+            "settings_notifications_connections_description": "New follows, connection requests and profile activity.",
+
+            "settings_notifications_system_title": "VibeLink updates",
+            "settings_notifications_system_description": "Security notices, product changes and account updates.",
+
+            "settings_notifications_delivery_eyebrow": "DELIVERY",
+            "settings_notifications_delivery_title": "How it reaches you",
+
+            "settings_notifications_browser_title": "Browser notifications",
+            "settings_notifications_permission_button": "Allow in browser",
+
+            "settings_notifications_browser_insecure": "Browser notifications require HTTPS or localhost.",
+            "settings_notifications_browser_unsupported": "Browser notifications are not supported by this browser.",
+            "settings_notifications_browser_denied": "Notifications are blocked in your browser settings.",
+            "settings_notifications_browser_permission": "Allow browser permission before enabling this option.",
+            "settings_notifications_browser_granted": "Browser permission is granted.",
+
+            "settings_notifications_browser_unavailable": "Unavailable",
+            "settings_notifications_browser_blocked": "Blocked",
+            "settings_notifications_browser_permission_needed": "Permission needed",
+            "settings_notifications_browser_allowed": "Allowed",
+
+            "settings_notifications_vibration_title": "Vibration",
+            "settings_notifications_vibration_description": "Use subtle haptics for messages and important interactions on supported devices.",
+
+            "settings_notifications_quiet_eyebrow": "QUIET HOURS",
+            "settings_notifications_quiet_title": "Protect your offline time",
+            "settings_notifications_quiet_description": "Pause non-essential notifications on a schedule you control.",
+            "settings_notifications_quiet_from": "From",
+            "settings_notifications_quiet_until": "Until",
+            "settings_notifications_quiet_note": "Priority and security alerts may still appear.",
+            "settings_notifications_quiet_start_aria": "Quiet hours start",
+            "settings_notifications_quiet_end_aria": "Quiet hours end",
+
+            "settings_notifications_error_load": "Please check your connection and try again.",
+            "settings_notifications_error_save": "Your changes are visible, but they could not be saved.",
+            "settings_notifications_error_sign_in": "Sign in to manage notification preferences.",
+            "settings_notifications_error_permission_required": "Browser permission is required before enabling this option.",
+            "settings_notifications_error_permission_denied": "Permission was not granted. Change it in browser settings.",
+            "settings_notifications_error_permission_request": "The browser permission request could not be completed.",
             
             "emotions_title": "Preferred Emotions", "emotions_desc": "Select the emotions you want to track.",
             
@@ -492,7 +579,79 @@ const LanguageProvider = {
             "faq_q5": "Is the app free?",
             "faq_a5": "Yes, the core features of the app are completely free.",
             "faq_q6": "How can I delete my account?",
-            "faq_a6": "You can delete your account from the management section at the bottom of the settings."
+            "faq_a6": "You can delete your account from the management section at the bottom of the settings.",
+
+            "settings_accessibility_eyebrow": "YOUR EXPERIENCE",
+            "settings_accessibility_title": "Accessibility",
+            "settings_accessibility_subtitle": "Adjust the interface so VibeLink feels comfortable, legible and yours.",
+            "settings_accessibility_loading": "Preparing your controls",
+
+            "settings_accessibility_preview_aria": "Live accessibility preview",
+            "settings_accessibility_preview_title": "A calmer way to connect",
+            "settings_accessibility_preview_copy": "Your preferences update the entire VibeLink experience instantly.",
+            "settings_accessibility_preview_button": "Explore",
+            "settings_accessibility_preview_live": "Live preview",
+
+            "settings_accessibility_appearance_eyebrow": "APPEARANCE",
+            "settings_accessibility_appearance_title": "Set the tone",
+            "settings_accessibility_theme_group_aria": "Color theme",
+            "settings_accessibility_theme_light": "Light",
+            "settings_accessibility_theme_light_description": "Clear and bright",
+            "settings_accessibility_theme_dark": "Dark",
+            "settings_accessibility_theme_dark_description": "Easy on the eyes",
+
+            "settings_accessibility_readability_eyebrow": "READABILITY",
+            "settings_accessibility_readability_title": "Make it easier to read",
+
+            "settings_accessibility_font_title": "Text size",
+            "settings_accessibility_font_description": "Increase interface text without breaking the layout.",
+            "settings_accessibility_font_normal": "Normal",
+            "settings_accessibility_font_large": "Large",
+            "settings_accessibility_font_extra_large": "Extra large",
+            "settings_accessibility_font_aria": "Text size",
+
+            "settings_accessibility_contrast_title": "Contrast",
+            "settings_accessibility_contrast_description": "Increase separation between text and interface elements.",
+            "settings_accessibility_contrast_standard": "Standard",
+            "settings_accessibility_contrast_high": "High contrast",
+            "settings_accessibility_contrast_aria": "Contrast",
+
+            "settings_accessibility_motion_eyebrow": "MOTION AND FOCUS",
+            "settings_accessibility_motion_title": "Reduce visual noise",
+
+            "settings_accessibility_reduce_motion_title": "Reduce motion",
+            "settings_accessibility_reduce_motion_description": "Limit transitions and animated effects.",
+
+            "settings_accessibility_highlight_title": "Highlight interactive elements",
+            "settings_accessibility_highlight_description": "Add more visible focus around actions and controls.",
+
+            "settings_accessibility_reader_title": "Enhanced screen reader support",
+            "settings_accessibility_reader_description": "Improve announcements and accessibility metadata for assistive technology.",
+
+            "settings_accessibility_reset": "Restore default accessibility settings",
+            "settings_accessibility_reset_confirm": "Restore all accessibility settings to their defaults?",
+            "settings_accessibility_retry": "Retry",
+
+            "settings_accessibility_value_normal": "Normal",
+            "settings_accessibility_value_standard": "Standard",
+
+            "settings_accessibility_status_loading": "Loading preferences",
+            "settings_accessibility_status_ready": "Preferences ready",
+            "settings_accessibility_status_saving": "Saving preferences",
+            "settings_accessibility_status_saved": "Preferences saved",
+            "settings_accessibility_status_local": "Saved on this device",
+            "settings_accessibility_status_error": "Could not save",
+            "settings_accessibility_status_provider_error": "Theme system unavailable",
+
+            "settings_accessibility_error_provider": "Theme controls are not available yet. Please try again.",
+            "settings_accessibility_error_load": "Your local preferences are active, but Firebase could not be reached.",
+            "settings_accessibility_error_save": "Your changes are active on this device, but they could not be saved to Firebase.",
+
+            "settings_accessibility_announcement_saved": "Accessibility preference saved.",
+            "settings_accessibility_announcement_local": "Accessibility preference saved on this device.",
+            "settings_accessibility_reader_enabled_announcement": "Enhanced screen reader support enabled.",
+            "settings_accessibility_reader_disabled_announcement": "Enhanced screen reader support disabled.",
+            "settings_accessibility_defaults_restored_announcement": "Default accessibility settings restored.",
 
         },
         ro: {
@@ -882,10 +1041,75 @@ const LanguageProvider = {
             "acc_motion": "Reduce Mișcarea", "acc_motion_desc": "Oprește animațiile",
             "acc_highlight": "Evidențiere Acțiuni", "acc_highlight_desc": "Contur elemente active",
             
-            "notif_title": "Notificări", "notif_desc": "Gestionează alertele și email-urile.",
-            "notif_push": "Notificări Push", "notif_email": "Noutăți pe Email", "notif_marketing": "Marketing & Oferte",
-            "notif_master_title": "Permite Notificări", "notif_master_desc": "Activează sau pune pe pauză toate notificările.",
-            "notif_types_title": "Tipuri de notificări", "notif_messages": "Mesaje Noi", "notif_matches": "Match-uri Noi", "notif_updates": "Noutăți Aplicație",
+            "settings_notifications_eyebrow": "PREFERINȚE",
+            "settings_notifications_title": "Notificări",
+            "settings_notifications_subtitle": "Alege actualizările care merită atenția ta și intervalele în care VibeLink trebuie să rămână silențios.",
+
+            "settings_notifications_status_loading": "Se încarcă setările",
+            "settings_notifications_status_saving": "Se salvează modificările",
+            "settings_notifications_status_saved": "Toate modificările au fost salvate",
+            "settings_notifications_status_error": "Actualizarea a eșuat",
+
+            "settings_notifications_syncing": "Se sincronizează preferințele",
+            "settings_notifications_error_title": "Nu am putut actualiza notificările.",
+            "settings_notifications_retry": "Încearcă din nou",
+
+            "settings_notifications_alerts_eyebrow": "ALERTE VIBELINK",
+            "settings_notifications_master_title": "Rămâi la curent",
+            "settings_notifications_master_description": "Primește notificări despre persoanele și conversațiile importante pentru tine.",
+            "settings_notifications_master_accessible": "Activează toate notificările VibeLink",
+
+            "settings_notifications_receive_eyebrow": "CE PRIMEȘTI",
+            "settings_notifications_activity_title": "Activitate",
+            "settings_notifications_activity_description": "Alege separat fiecare tip de alertă fără să le pierzi pe cele importante.",
+
+            "settings_notifications_messages_title": "Mesaje",
+            "settings_notifications_messages_description": "Mesaje directe noi și solicitări de conversație.",
+
+            "settings_notifications_comments_title": "Comentarii și răspunsuri",
+            "settings_notifications_comments_description": "Răspunsuri, reacții și conversații legate de conținutul tău.",
+
+            "settings_notifications_connections_title": "Conexiuni",
+            "settings_notifications_connections_description": "Urmăritori noi, cereri de conectare și activitate pe profil.",
+
+            "settings_notifications_system_title": "Actualizări VibeLink",
+            "settings_notifications_system_description": "Alerte de securitate, modificări ale aplicației și actualizări ale contului.",
+
+            "settings_notifications_delivery_eyebrow": "LIVRARE",
+            "settings_notifications_delivery_title": "Cum ajung la tine",
+
+            "settings_notifications_browser_title": "Notificări în browser",
+            "settings_notifications_permission_button": "Permite în browser",
+
+            "settings_notifications_browser_insecure": "Notificările în browser necesită HTTPS sau localhost.",
+            "settings_notifications_browser_unsupported": "Acest browser nu acceptă notificări.",
+            "settings_notifications_browser_denied": "Notificările sunt blocate în setările browserului.",
+            "settings_notifications_browser_permission": "Acordă permisiunea browserului înainte de activarea acestei opțiuni.",
+            "settings_notifications_browser_granted": "Permisiunea browserului este acordată.",
+
+            "settings_notifications_browser_unavailable": "Indisponibil",
+            "settings_notifications_browser_blocked": "Blocat",
+            "settings_notifications_browser_permission_needed": "Permisiune necesară",
+            "settings_notifications_browser_allowed": "Permis",
+
+            "settings_notifications_vibration_title": "Vibrații",
+            "settings_notifications_vibration_description": "Folosește vibrații discrete pentru mesaje și interacțiuni importante pe dispozitivele compatibile.",
+
+            "settings_notifications_quiet_eyebrow": "ORE DE LINIȘTE",
+            "settings_notifications_quiet_title": "Protejează-ți timpul offline",
+            "settings_notifications_quiet_description": "Oprește notificările neesențiale într-un interval ales de tine.",
+            "settings_notifications_quiet_from": "De la",
+            "settings_notifications_quiet_until": "Până la",
+            "settings_notifications_quiet_note": "Alertele prioritare și cele de securitate pot fi afișate în continuare.",
+            "settings_notifications_quiet_start_aria": "Ora de început a intervalului de liniște",
+            "settings_notifications_quiet_end_aria": "Ora de sfârșit a intervalului de liniște",
+
+            "settings_notifications_error_load": "Verifică conexiunea și încearcă din nou.",
+            "settings_notifications_error_save": "Modificările sunt vizibile, dar nu au putut fi salvate.",
+            "settings_notifications_error_sign_in": "Autentifică-te pentru a administra preferințele de notificare.",
+            "settings_notifications_error_permission_required": "Permisiunea browserului este necesară înainte de activarea acestei opțiuni.",
+            "settings_notifications_error_permission_denied": "Permisiunea nu a fost acordată. Modific-o din setările browserului.",
+            "settings_notifications_error_permission_request": "Solicitarea permisiunii browserului nu a putut fi finalizată.",
             
             "emotions_title": "Emoții Preferate", "emotions_desc": "Selectează emoțiile pe care vrei să le urmărești.",
             
@@ -985,6 +1209,100 @@ const LanguageProvider = {
             "emo_Nervous": "Nervos", "emo_Upset": "Supărat", "emo_Manic": "Maniacal", "emo_Agitated": "Agitat", "emo_Irritated": "Iritat", "emo_Eager": "Nerăbdător", "emo_Jealous": "Gelos", "emo_Envy": "Invidios", "emo_Annoyed": "Deranjat", "emo_Resentment": "Resentiment", "emo_Contempt": "Dispreț", "emo_Disgust": "Dezgust", "emo_Tense": "Tensionat", "emo_Stressed": "Stresat", "emo_Agony": "Agonie",
             "emo_Surprised": "Surprins", "emo_Curious": "Curios", "emo_Shocked": "Șocat", "emo_Amazed": "Uimit", "emo_Dread": "Groază", "emo_Fear": "Frică", "emo_Confusion": "Confuzie", "emo_Astonishment": "Uimire",
             "emo_Neutral": "Neutru", "emo_Indifferent": "Indiferent", "emo_Romantic": "Romantic", "emo_Nostalgic": "Nostalgic", "emo_Bold": "Îndrăzneț", "emo_Proud": "Mândru", "emo_Brave": "Curajos", "emo_Admiring": "Admirativ", "emo_Respect": "Respect", "emo_Compassion": "Compasiune", "emo_Peace": "Pace", "emo_Trust": "Încredere", "emo_Depressed": "Deprimat",
+
+            "settings_accessibility_eyebrow": "EXPERIENȚA TA",
+            "settings_accessibility_title": "Accesibilitate",
+            "settings_accessibility_subtitle": "Ajustează interfața astfel încât VibeLink să fie confortabil, lizibil și potrivit pentru tine.",
+            "settings_accessibility_loading": "Se pregătesc opțiunile",
+
+            "settings_accessibility_preview_aria": "Previzualizare live a accesibilității",
+            "settings_accessibility_preview_title": "Un mod mai liniștit de a te conecta",
+            "settings_accessibility_preview_copy": "Preferințele tale actualizează instant întreaga experiență VibeLink.",
+            "settings_accessibility_preview_button": "Explorează",
+            "settings_accessibility_preview_live": "Previzualizare live",
+
+            "settings_accessibility_appearance_eyebrow": "ASPECT",
+            "settings_accessibility_appearance_title": "Alege atmosfera",
+            "settings_accessibility_theme_group_aria": "Tema de culoare",
+            "settings_accessibility_theme_light": "Luminoasă",
+            "settings_accessibility_theme_light_description": "Clar și luminos",
+            "settings_accessibility_theme_dark": "Întunecată",
+            "settings_accessibility_theme_dark_description": "Mai confortabilă pentru ochi",
+
+            "settings_accessibility_readability_eyebrow": "LIZIBILITATE",
+            "settings_accessibility_readability_title": "Fă interfața mai ușor de citit",
+
+            "settings_accessibility_font_title": "Dimensiunea textului",
+            "settings_accessibility_font_description": "Mărește textul interfeței fără să strici organizarea paginii.",
+            "settings_accessibility_font_normal": "Normal",
+            "settings_accessibility_font_large": "Mare",
+            "settings_accessibility_font_extra_large": "Foarte mare",
+            "settings_accessibility_font_aria": "Dimensiunea textului",
+            "settings_accessibility_preview_profile": "Alex se simte inspirat",
+"settings_accessibility_preview_time": "Activ acum câteva momente",
+"settings_accessibility_preview_message": "Micile modificări ale interfeței pot face fiecare conversație mai ușor de urmărit.",
+"settings_accessibility_preview_motion": "Mișcare",
+"settings_accessibility_preview_focus": "Focus",
+"settings_accessibility_preview_announcements": "Anunțuri",
+
+"settings_accessibility_interaction_description": "Aceste opțiuni controlează animațiile, focusul tastaturii și mesajele de accesibilitate.",
+
+"settings_accessibility_theme_light_announcement": "Tema luminoasă a fost activată.",
+"settings_accessibility_theme_dark_announcement": "Tema întunecată a fost activată.",
+"settings_accessibility_font_saved_announcement": "Dimensiunea textului a fost actualizată.",
+"settings_accessibility_contrast_saved_announcement": "Contrastul a fost actualizat.",
+"settings_accessibility_motion_enabled_announcement": "Reducerea mișcării a fost activată.",
+"settings_accessibility_motion_disabled_announcement": "Reducerea mișcării a fost dezactivată.",
+"settings_accessibility_focus_enabled_announcement": "Indicatorii de focus au fost activați.",
+"settings_accessibility_focus_disabled_announcement": "Indicatorii de focus au fost dezactivați.",
+"settings_accessibility_announcements_enabled": "Anunțurile de accesibilitate au fost activate.",
+"settings_accessibility_announcements_disabled": "Anunțurile de accesibilitate au fost dezactivate.",
+
+            "settings_accessibility_contrast_title": "Contrast",
+            "settings_accessibility_contrast_description": "Mărește diferența dintre text și elementele interfeței.",
+            "settings_accessibility_contrast_standard": "Standard",
+            "settings_accessibility_contrast_high": "Contrast ridicat",
+            "settings_accessibility_contrast_aria": "Contrast",
+
+            "settings_accessibility_motion_eyebrow": "MIȘCARE ȘI FOCUS",
+            "settings_accessibility_motion_title": "Redu zgomotul vizual",
+
+            "settings_accessibility_reduce_motion_title": "Reducerea mișcării",
+            "settings_accessibility_reduce_motion_description": "Limitează tranzițiile și efectele animate.",
+
+            "settings_accessibility_highlight_title": "Evidențierea elementelor interactive",
+            "settings_accessibility_highlight_description": "Adaugă un contur mai vizibil în jurul acțiunilor și controalelor.",
+
+            "settings_accessibility_reader_title": "Suport îmbunătățit pentru cititorul de ecran",
+            "settings_accessibility_reader_description": "Îmbunătățește anunțurile și informațiile de accesibilitate pentru tehnologiile asistive.",
+
+            "settings_accessibility_reset": "Restabilește setările implicite de accesibilitate",
+            "settings_accessibility_reset_confirm": "Restabilești toate setările de accesibilitate la valorile implicite?",
+            "settings_accessibility_retry": "Încearcă din nou",
+
+            "settings_accessibility_value_normal": "Normal",
+            "settings_accessibility_value_standard": "Standard",
+            "settings_accessibility_title": "Accesibilitate",
+"settings_accessibility_reset_confirm": "Restabilești toate setările de accesibilitate la valorile implicite?",
+"settings_accessibility_defaults_restored_announcement": "Setările de accesibilitate au fost restabilite la valorile implicite.",
+
+            "settings_accessibility_status_loading": "Se încarcă preferințele",
+            "settings_accessibility_status_ready": "Preferințele sunt pregătite",
+            "settings_accessibility_status_saving": "Se salvează preferințele",
+            "settings_accessibility_status_saved": "Preferințele au fost salvate",
+            "settings_accessibility_status_local": "Salvat pe acest dispozitiv",
+            "settings_accessibility_status_error": "Salvarea a eșuat",
+            "settings_accessibility_status_provider_error": "Sistemul de teme nu este disponibil",
+
+            "settings_accessibility_error_provider": "Controalele temei nu sunt disponibile momentan. Încearcă din nou.",
+            "settings_accessibility_error_load": "Preferințele locale sunt active, dar conexiunea cu Firebase nu a putut fi realizată.",
+            "settings_accessibility_error_save": "Modificările sunt active pe acest dispozitiv, dar nu au putut fi salvate în Firebase.",
+
+            "settings_accessibility_announcement_saved": "Preferința de accesibilitate a fost salvată.",
+            "settings_accessibility_announcement_local": "Preferința de accesibilitate a fost salvată pe acest dispozitiv.",
+            "settings_accessibility_reader_enabled_announcement": "Suportul îmbunătățit pentru cititorul de ecran a fost activat.",
+            "settings_accessibility_reader_disabled_announcement": "Suportul îmbunătățit pentru cititorul de ecran a fost dezactivat.",
+            "settings_accessibility_defaults_restored_announcement": "Setările implicite de accesibilitate au fost restabilite.",
 
         }
     },

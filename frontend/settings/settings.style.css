@@ -1,19 +1,8 @@
-@import url('../accessibility/accessibility.style.css');
-@import url('../language/language.style.css');
-@import url('../currency/currency.style.css');
-@import url('../time_management/time_management.style.css');
-
 :root {
     --app-contrast: 100%;
-    --card-bg: rgba(255, 255, 255, 0.1); 
-    --text-color-subtitle: rgba(255, 255, 255, 0.7);
-    --nav-icon-active: #4568DC; 
-    --nav-hover-bg: rgba(255, 255, 255, 0.15); 
-    --bg-gradient-start: #4568DC; 
-    --bg-gradient-end: #B06AB3;
-    --border-color: rgba(255, 255, 255, 0.2); 
-    --shadow-color: rgba(0, 0, 0, 0.15);
-    --input-bg: rgba(0, 0, 0, 0.3);
+    --text-color: var(--text-main);
+    --text-color-card: var(--text-main);
+    --text-color-subtitle: color-mix(in srgb, var(--text-main) 68%, transparent);
     --dynamic-card-padding: 22px;
 }
 
@@ -167,14 +156,14 @@
 }
 
 .settings-nav-item:hover { 
-    background-color: rgba(255, 255, 255, 0.2) !important; 
+    background-color: var(--nav-hover-bg) !important;
     transform: translateX(3px); 
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
 .settings-nav-item.active { 
-    background-color: rgba(255, 255, 255, 0.25) !important; 
-    border: 1px solid rgba(255, 255, 255, 0.5) !important;
+    background-color: var(--nav-hover-bg) !important;
+    border: 1px solid var(--border-color) !important;
     color: var(--text-main) !important;
 }
 .settings-nav-item.active i { color: var(--nav-icon-active) !important; }
@@ -211,7 +200,7 @@
 .input-wrapper { 
     background-color: var(--input-bg) !important; 
     border-radius: 10px; padding: 12px 15px; display: flex; align-items: center; 
-    border: 1px solid rgba(255, 255, 255, 0.2); 
+    border: 1px solid var(--border-color);
 }
 .input-wrapper input { 
     width: 100%; border: none; background: transparent !important; 

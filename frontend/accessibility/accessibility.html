@@ -1,108 +1,616 @@
-<div class="acc-header">
-    <h2 class="content-title" data-i18n="link_access">Accesibilitate</h2>
-    <p class="acc-desc" data-i18n="acc_desc">Personalizează experiența VibeLink.</p>
-</div>
+<section
+    class="accessibility-settings"
+    aria-labelledby="accessibility-title"
+>
+    <header class="accessibility-header">
+        <div class="accessibility-header__copy">
+            <span
+                class="accessibility-eyebrow"
+                data-i18n="settings_accessibility_eyebrow"
+            >
+                YOUR EXPERIENCE
+            </span>
 
-<div class="acc-container">
+            <h2
+                id="accessibility-title"
+                data-i18n="settings_accessibility_title"
+            >
+                Accessibility
+            </h2>
 
-    <div class="acc-card">
-        <div class="acc-row">
-            <div class="acc-icon-wrapper">
-                <i class="fa-solid fa-moon"></i>
+            <p data-i18n="settings_accessibility_subtitle">
+                Adjust how VibeLink looks, moves and responds to you.
+            </p>
+        </div>
+
+        <button
+            id="accessibility-reset"
+            class="accessibility-reset"
+            type="button"
+        >
+            <i
+                class="fa-solid fa-arrow-rotate-left"
+                aria-hidden="true"
+            ></i>
+
+            <span data-i18n="settings_accessibility_reset">
+                Restore defaults
+            </span>
+        </button>
+    </header>
+
+    <div class="accessibility-dashboard">
+        <section
+    id="accessibility-summary"
+    class="accessibility-summary"
+    aria-labelledby="accessibility-summary-title"
+>
+    <div class="accessibility-summary__accent"></div>
+
+    <header class="accessibility-summary__header">
+        <div class="accessibility-summary__avatar">
+            <img
+                id="accessibility-summary-avatar"
+                src=""
+                alt=""
+                hidden
+            >
+
+            <span
+                id="accessibility-summary-avatar-fallback"
+                aria-hidden="true"
+            >
+                <i class="fa-solid fa-user"></i>
+            </span>
+        </div>
+
+        <div class="accessibility-summary__identity">
+            <span
+                class="accessibility-summary__eyebrow"
+                data-i18n="settings_accessibility_summary_eyebrow"
+            >
+                YOUR ACCESSIBILITY
+            </span>
+
+            <h3
+                id="accessibility-summary-title"
+                data-i18n="settings_accessibility_summary_title"
+            >
+                Your accessibility setup
+            </h3>
+
+            <p id="accessibility-summary-user">
+                Your VibeLink profile
+            </p>
+        </div>
+    </header>
+
+    <div class="accessibility-summary__divider"></div>
+
+    <dl class="accessibility-summary__settings">
+        <div class="accessibility-summary__row">
+            <dt>
+                <span class="accessibility-summary__row-icon">
+                    <i
+                        class="fa-solid fa-text-height"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <span data-i18n="settings_accessibility_font_title">
+                    Text size
+                </span>
+            </dt>
+
+            <dd id="accessibility-summary-font">
+                Normal
+            </dd>
+        </div>
+
+        <div class="accessibility-summary__row">
+            <dt>
+                <span
+                    class="accessibility-summary__row-icon accessibility-summary__row-icon--contrast"
+                >
+                    <i
+                        class="fa-solid fa-circle-half-stroke"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <span data-i18n="settings_accessibility_contrast_title">
+                    Contrast
+                </span>
+            </dt>
+
+            <dd id="accessibility-summary-contrast">
+                Standard
+            </dd>
+        </div>
+
+        <div class="accessibility-summary__row">
+            <dt>
+                <span
+                    class="accessibility-summary__row-icon accessibility-summary__row-icon--theme"
+                >
+                    <i
+                        id="accessibility-summary-theme-icon"
+                        class="fa-solid fa-sun"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <span data-i18n="settings_accessibility_summary_theme">
+                    Theme
+                </span>
+            </dt>
+
+            <dd id="accessibility-summary-theme">
+                Light
+            </dd>
+        </div>
+    </dl>
+
+    <div class="accessibility-summary__divider"></div>
+
+    <div class="accessibility-summary__features">
+        <div class="accessibility-summary__feature">
+            <span class="accessibility-summary__feature-label">
+                <i
+                    class="fa-solid fa-person-walking"
+                    aria-hidden="true"
+                ></i>
+
+                <span
+                    data-i18n="settings_accessibility_summary_motion"
+                >
+                    Motion
+                </span>
+            </span>
+
+            <span
+                id="accessibility-summary-motion"
+                class="accessibility-summary__state"
+                data-enabled="false"
+            >
+                Off
+            </span>
+        </div>
+
+        <div class="accessibility-summary__feature">
+            <span class="accessibility-summary__feature-label">
+                <i
+                    class="fa-regular fa-eye"
+                    aria-hidden="true"
+                ></i>
+
+                <span
+                    data-i18n="settings_accessibility_summary_focus"
+                >
+                    Focus
+                </span>
+            </span>
+
+            <span
+                id="accessibility-summary-focus"
+                class="accessibility-summary__state"
+                data-enabled="false"
+            >
+                Off
+            </span>
+        </div>
+
+        <div class="accessibility-summary__feature">
+            <span class="accessibility-summary__feature-label">
+                <i
+                    class="fa-solid fa-volume-high"
+                    aria-hidden="true"
+                ></i>
+
+                <span
+                    data-i18n="settings_accessibility_summary_announcements"
+                >
+                    Announcements
+                </span>
+            </span>
+
+            <span
+                id="accessibility-summary-announcements"
+                class="accessibility-summary__state"
+                data-enabled="false"
+            >
+                Off
+            </span>
+        </div>
+    </div>
+</section>
+
+        <div class="accessibility-visual-controls">
+            <section
+                class="accessibility-card accessibility-card--theme"
+                aria-labelledby="accessibility-theme-heading"
+            >
+                <div class="accessibility-card__heading">
+                    <span
+                        data-i18n="settings_accessibility_appearance_eyebrow"
+                    >
+                        APPEARANCE
+                    </span>
+
+                    <h3
+                        id="accessibility-theme-heading"
+                        data-i18n="settings_accessibility_appearance_title"
+                    >
+                        Choose your theme
+                    </h3>
+                </div>
+
+                <div
+                    class="accessibility-theme-options"
+                    role="radiogroup"
+                    aria-label="Application theme"
+                >
+                    <button
+                        class="accessibility-theme-option"
+                        type="button"
+                        data-theme-choice="light"
+                        role="radio"
+                        aria-checked="false"
+                    >
+                        <span class="accessibility-theme-option__icon">
+                            <i
+                                class="fa-solid fa-sun"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
+
+                        <span class="accessibility-theme-option__copy">
+                            <strong
+                                data-i18n="settings_accessibility_theme_light"
+                            >
+                                Light
+                            </strong>
+
+                            <small
+                                data-i18n="settings_accessibility_theme_light_description"
+                            >
+                                Clear and bright
+                            </small>
+                        </span>
+
+                        <span
+                            class="accessibility-theme-option__check"
+                            aria-hidden="true"
+                        >
+                            <i class="fa-solid fa-check"></i>
+                        </span>
+                    </button>
+
+                    <button
+                        class="accessibility-theme-option"
+                        type="button"
+                        data-theme-choice="dark"
+                        role="radio"
+                        aria-checked="false"
+                    >
+                        <span class="accessibility-theme-option__icon">
+                            <i
+                                class="fa-solid fa-moon"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
+
+                        <span class="accessibility-theme-option__copy">
+                            <strong
+                                data-i18n="settings_accessibility_theme_dark"
+                            >
+                                Dark
+                            </strong>
+
+                            <small
+                                data-i18n="settings_accessibility_theme_dark_description"
+                            >
+                                Easier on the eyes
+                            </small>
+                        </span>
+
+                        <span
+                            class="accessibility-theme-option__check"
+                            aria-hidden="true"
+                        >
+                            <i class="fa-solid fa-check"></i>
+                        </span>
+                    </button>
+                </div>
+            </section>
+
+            <section
+                class="accessibility-card accessibility-card--range"
+                aria-labelledby="accessibility-font-heading"
+            >
+                <div class="accessibility-range-header">
+                    <div class="accessibility-range-title">
+                        <span class="accessibility-control-icon">
+                            <i
+                                class="fa-solid fa-text-height"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
+
+                        <div>
+                            <h3
+                                id="accessibility-font-heading"
+                                data-i18n="settings_accessibility_font_title"
+                            >
+                                Text size
+                            </h3>
+
+                            <p
+                                data-i18n="settings_accessibility_font_description"
+                            >
+                                Make interface text easier to read.
+                            </p>
+                        </div>
+                    </div>
+
+                    <output
+                        id="accessibility-font-value"
+                        for="accessibility-font-size"
+                    >
+                        Normal
+                    </output>
+                </div>
+
+                <input
+                    id="accessibility-font-size"
+                    class="accessibility-range"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="10"
+                    value="0"
+                    aria-label="Text size"
+                >
+
+                <div
+                    class="accessibility-range-labels"
+                    aria-hidden="true"
+                >
+                    <span data-i18n="settings_accessibility_font_normal">
+                        Normal
+                    </span>
+
+                    <span
+                        data-i18n="settings_accessibility_font_extra_large"
+                    >
+                        Larger
+                    </span>
+                </div>
+            </section>
+
+            <section
+                class="accessibility-card accessibility-card--range"
+                aria-labelledby="accessibility-contrast-heading"
+            >
+                <div class="accessibility-range-header">
+                    <div class="accessibility-range-title">
+                        <span
+                            class="accessibility-control-icon accessibility-control-icon--contrast"
+                        >
+                            <i
+                                class="fa-solid fa-circle-half-stroke"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
+
+                        <div>
+                            <h3
+                                id="accessibility-contrast-heading"
+                                data-i18n="settings_accessibility_contrast_title"
+                            >
+                                Contrast
+                            </h3>
+
+                            <p
+                                data-i18n="settings_accessibility_contrast_description"
+                            >
+                                Increase separation between interface
+                                elements.
+                            </p>
+                        </div>
+                    </div>
+
+                    <output
+                        id="accessibility-contrast-value"
+                        for="accessibility-contrast"
+                    >
+                        Standard
+                    </output>
+                </div>
+
+                <input
+                    id="accessibility-contrast"
+                    class="accessibility-range"
+                    type="range"
+                    min="0"
+                    max="50"
+                    step="5"
+                    value="0"
+                    aria-label="Contrast"
+                >
+
+                <div
+                    class="accessibility-range-labels"
+                    aria-hidden="true"
+                >
+                    <span
+                        data-i18n="settings_accessibility_contrast_standard"
+                    >
+                        Standard
+                    </span>
+
+                    <span
+                        data-i18n="settings_accessibility_contrast_high"
+                    >
+                        Strong
+                    </span>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section
+        class="accessibility-comfort"
+        aria-labelledby="accessibility-comfort-heading"
+    >
+        <div class="accessibility-section-heading">
+            <div>
+                <span
+                    class="accessibility-eyebrow"
+                    data-i18n="settings_accessibility_motion_eyebrow"
+                >
+                    COMFORT AND INTERACTION
+                </span>
+
+                <h3
+                    id="accessibility-comfort-heading"
+                    data-i18n="settings_accessibility_motion_title"
+                >
+                    Make interactions easier to follow
+                </h3>
             </div>
-            <div class="acc-info">
-                <span class="acc-title" data-i18n="acc_dark_mode">Mod Întunecat</span>
-                <span class="acc-subtitle" data-i18n="acc_dark_desc">Activează o schemă de culori mai închisă</span>
-            </div>
-            <label class="switch">
-                <input type="checkbox" id="acc-dark-mode-toggle">
-                <span class="slider round"></span>
+
+            <p
+                data-i18n="settings_accessibility_interaction_description"
+            >
+                These options affect animation, keyboard focus and
+                accessibility messages.
+            </p>
+        </div>
+
+        <div class="accessibility-comfort-grid">
+            <label
+                class="accessibility-feature-card"
+                for="accessibility-reduce-motion"
+            >
+                <span
+                    class="accessibility-feature-card__icon accessibility-feature-card__icon--motion"
+                >
+                    <i
+                        class="fa-solid fa-person-walking"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <span class="accessibility-feature-card__copy">
+                    <strong
+                        data-i18n="settings_accessibility_reduce_motion_title"
+                    >
+                        Reduce motion
+                    </strong>
+
+                    <small
+                        data-i18n="settings_accessibility_reduce_motion_description"
+                    >
+                        Limit transitions, movement and animated effects.
+                    </small>
+                </span>
+
+                <span class="accessibility-switch">
+                    <input
+                        id="accessibility-reduce-motion"
+                        type="checkbox"
+                        role="switch"
+                    >
+
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+
+            <label
+                class="accessibility-feature-card"
+                for="accessibility-highlight"
+            >
+                <span
+                    class="accessibility-feature-card__icon accessibility-feature-card__icon--focus"
+                >
+                    <i
+                        class="fa-regular fa-eye"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <span class="accessibility-feature-card__copy">
+                    <strong
+                        data-i18n="settings_accessibility_highlight_title"
+                    >
+                        Strong focus indicators
+                    </strong>
+
+                    <small
+                        data-i18n="settings_accessibility_highlight_description"
+                    >
+                        Make selected buttons, links and controls easier
+                        to identify.
+                    </small>
+                </span>
+
+                <span class="accessibility-switch">
+                    <input
+                        id="accessibility-highlight"
+                        type="checkbox"
+                        role="switch"
+                    >
+
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+
+            <label
+                class="accessibility-feature-card"
+                for="accessibility-reader"
+            >
+                <span
+                    class="accessibility-feature-card__icon accessibility-feature-card__icon--announcements"
+                >
+                    <i
+                        class="fa-solid fa-volume-high"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <span class="accessibility-feature-card__copy">
+                    <strong
+                        data-i18n="settings_accessibility_reader_title"
+                    >
+                        Accessibility announcements
+                    </strong>
+
+                    <small
+                        data-i18n="settings_accessibility_reader_description"
+                    >
+                        Announce important changes for assistive
+                        technologies.
+                    </small>
+                </span>
+
+                <span class="accessibility-switch">
+                    <input
+                        id="accessibility-reader"
+                        type="checkbox"
+                        role="switch"
+                    >
+
+                    <span aria-hidden="true"></span>
+                </span>
             </label>
         </div>
-    </div>
+    </section>
 
-    <div class="acc-card">
-        <div class="acc-row">
-            <div class="acc-icon-wrapper">
-                <i class="fa-solid fa-volume-high"></i>
-            </div>
-            <div class="acc-info">
-                <span class="acc-title" data-i18n="acc_screen_reader">Cititor de Ecran</span>
-                <span class="acc-subtitle" data-i18n="acc_reader_desc">Activează suportul pentru cititoarele de ecran</span>
-            </div>
-            <label class="switch">
-                <input type="checkbox" id="acc-screen-reader">
-                <span class="slider round"></span>
-            </label>
-        </div>
-    </div>
-
-    <div class="acc-card">
-        <div class="acc-col">
-            <div class="acc-row-header">
-                <div class="acc-icon-wrapper">
-                    <i class="fa-solid fa-text-height"></i>
-                </div>
-                <div class="acc-info">
-                    <span class="acc-title" data-i18n="acc_font_size">Mărimea Fontului</span>
-                    <span class="acc-subtitle" data-i18n="acc_font_desc">Ajustează mărimea textului</span>
-                </div>
-            </div>
-            <div class="slider-container">
-                <input type="range" min="0" max="100" value="0" class="range-slider" id="font-size-slider">
-                <span class="slider-value" id="font-size-value">Normal</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="acc-card">
-        <div class="acc-col">
-            <div class="acc-row-header">
-                <div class="acc-icon-wrapper">
-                    <i class="fa-solid fa-circle-half-stroke"></i>
-                </div>
-                <div class="acc-info">
-                    <span class="acc-title" data-i18n="acc_contrast">Mod Contrast Ridicat</span>
-                    <span class="acc-subtitle" data-i18n="acc_contrast_desc">Crește contrastul culorilor</span>
-                </div>
-            </div>
-            <div class="slider-container">
-                <input type="range" min="0" max="50" value="0" class="range-slider" id="contrast-slider">
-                <span class="slider-value" id="contrast-value">Normal</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="acc-card">
-        <div class="acc-row">
-            <div class="acc-icon-wrapper">
-                <i class="fa-solid fa-person-running"></i>
-            </div>
-            <div class="acc-info">
-                <span class="acc-title" data-i18n="acc_motion">Reduce Mișcarea</span>
-                <span class="acc-subtitle" data-i18n="acc_motion_desc">Oprește animațiile și tranzițiile</span>
-            </div>
-            <label class="switch">
-                <input type="checkbox" id="acc-reduce-motion">
-                <span class="slider round"></span>
-            </label>
-        </div>
-    </div>
-
-    <div class="acc-card">
-        <div class="acc-row">
-            <div class="acc-icon-wrapper">
-                <i class="fa-regular fa-eye"></i>
-            </div>
-            <div class="acc-info">
-                <span class="acc-title" data-i18n="acc_highlight">Vizibilitatea Acțiunii</span>
-                <span class="acc-subtitle" data-i18n="acc_highlight_desc">Evidențiază elementele interactive</span>
-            </div>
-            <label class="switch">
-                <input type="checkbox" id="acc-highlight-actions">
-                <span class="slider round"></span>
-            </label>
-        </div>
-    </div>
-
-</div>
+    <div
+        id="accessibility-announcer"
+        class="accessibility-sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
+</section>

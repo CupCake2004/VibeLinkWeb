@@ -178,7 +178,7 @@ function renderContentItem(item) {
     if(item.element.tagName === 'BUTTON') iconClass = 'fa-solid fa-hand-pointer';
     if(item.element.tagName.startsWith('H')) iconClass = 'fa-solid fa-heading';
     
-    el.innerHTML = `<div style="width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; margin-right:15px; border:1px solid rgba(255,255,255,0.2); flex-shrink:0;"><i class="${iconClass}" style="color:#fff; font-size:16px;"></i></div><div class="result-info"><span class="result-name" style="font-size: 13px;">${item.text}</span><span class="result-email">Găsit în: ${item.location}</span></div>`;
+    el.innerHTML = `<div style="width:40px; height:40px; border-radius:50%; background:color-mix(in srgb, var(--text-main) 10%, transparent); display:flex; align-items:center; justify-content:center; margin-right:15px; border:1px solid var(--border-color); flex-shrink:0;"><i class="${iconClass}" style="color:var(--nav-icon-active); font-size:16px;"></i></div><div class="result-info"><span class="result-name" style="font-size: 13px;">${item.text}</span><span class="result-email">Găsit în: ${item.location}</span></div>`;
     resultsContainer.appendChild(el);
 }
 
