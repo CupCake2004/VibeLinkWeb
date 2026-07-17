@@ -1,58 +1,184 @@
-<div class="al-container">
-    <div class="al-sidebar">
-        <h2 class="al-main-title" data-i18n="al_main_title">Activitatea ta</h2>
-        <div class="al-nav-item active" data-target="conversations">
-            <i class="fa-solid fa-comments"></i>
-            <div class="al-nav-text">
-                <span class="al-item-title" data-i18n="al_conv_title">Conversații și mesaje</span>
-                <span class="al-item-desc" data-i18n="al_conv_desc">Istoricul chat-urilor și mesajele.</span>
-            </div>
-        </div>
-        <div class="al-nav-item" data-target="account">
-            <i class="fa-solid fa-user-gear"></i>
-            <div class="al-nav-text">
-                <span class="al-item-title" data-i18n="al_acc_title">Istoricul contului</span>
-                <span class="al-item-desc" data-i18n="al_acc_desc">Schimbările aduse profilului.</span>
-            </div>
-        </div>
-        <div class="al-nav-item" data-target="security">
-            <i class="fa-solid fa-shield-halved"></i>
-            <div class="al-nav-text">
-                <span class="al-item-title" data-i18n="al_sec_title">Securitate și conectări</span>
-                <span class="al-item-desc" data-i18n="al_sec_desc">Dispozitivele de conectare.</span>
-            </div>
-        </div>
-    </div>
-    
-    <div class="al-content">
-        <div class="al-section active" id="sec-conversations">
-            <div class="al-section-header">
-                <h3 data-i18n="al_conv_title">Conversații și mesaje</h3>
-                <div class="al-filters">
-                    <button class="al-filter-btn active" data-filter="all" data-i18n="al_filter_all">Toate</button>
-                    <button class="al-filter-btn" data-filter="saved" data-i18n="al_filter_saved">Salvate</button>
+<section class="al-container">
+    <aside class="al-sidebar">
+        <h2
+            class="al-main-title"
+            data-i18n="al_main_title"
+        >
+            Activitatea ta
+        </h2>
+
+        <nav
+            class="al-navigation"
+            role="tablist"
+            aria-label="Secțiunile activității"
+            data-i18n-aria-label="al_navigation_label"
+        >
+            <button
+                class="al-nav-item active"
+                type="button"
+                role="tab"
+                data-target="conversations"
+                aria-controls="sec-conversations"
+                aria-selected="true"
+            >
+                <span
+                    class="al-nav-icon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-comments"></i>
+                </span>
+
+                <span class="al-nav-text">
+                    <span
+                        class="al-item-title"
+                        data-i18n="al_conv_title"
+                    >
+                        Conversații și mesaje
+                    </span>
+
+                    <span
+                        class="al-item-desc"
+                        data-i18n="al_conv_desc"
+                    >
+                        Istoricul chat-urilor și mesajele.
+                    </span>
+                </span>
+
+                <i
+                    class="fa-solid fa-chevron-right al-nav-chevron"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <button
+                class="al-nav-item"
+                type="button"
+                role="tab"
+                data-target="account"
+                aria-controls="sec-account"
+                aria-selected="false"
+                tabindex="-1"
+            >
+                <span
+                    class="al-nav-icon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-user-gear"></i>
+                </span>
+
+                <span class="al-nav-text">
+                    <span
+                        class="al-item-title"
+                        data-i18n="al_acc_title"
+                    >
+                        Istoricul contului
+                    </span>
+
+                    <span
+                        class="al-item-desc"
+                        data-i18n="al_acc_desc"
+                    >
+                        Schimbările aduse profilului.
+                    </span>
+                </span>
+
+                <i
+                    class="fa-solid fa-chevron-right al-nav-chevron"
+                    aria-hidden="true"
+                ></i>
+            </button>
+        </nav>
+    </aside>
+
+    <main class="al-content">
+        <section
+            class="al-section active"
+            id="sec-conversations"
+            role="tabpanel"
+            aria-labelledby="al-tab-conversations"
+        >
+            <header class="al-section-header">
+                <div>
+                    <span
+                        class="al-section-eyebrow"
+                        data-i18n="al_activity_eyebrow"
+                    >
+                        ACTIVITATE
+                    </span>
+
+                    <h3 data-i18n="al_conv_title">
+                        Conversații și mesaje
+                    </h3>
                 </div>
-            </div>
-            <div class="al-timeline" id="timeline-conversations">
-            </div>
-        </div>
 
-        <div class="al-section" id="sec-account">
-            <div class="al-section-header">
-                <h3 data-i18n="al_acc_title">Istoricul contului</h3>
-                <span class="al-header-subtitle" data-i18n="al_acc_subtitle">Revizuiește schimbările făcute contului tău de la creare.</span>
-            </div>
-            <div class="al-timeline" id="timeline-account">
-            </div>
-        </div>
+                <div
+                    class="al-filters"
+                    role="group"
+                    aria-label="Filtre conversații"
+                    data-i18n-aria-label="al_filters_label"
+                >
+                    <button
+                        class="al-filter-btn active"
+                        type="button"
+                        data-filter="all"
+                        aria-pressed="true"
+                        data-i18n="al_filter_all"
+                    >
+                        Toate
+                    </button>
 
-        <div class="al-section" id="sec-security">
-            <div class="al-section-header">
-                <h3 data-i18n="al_sec_title">Securitate și conectări</h3>
-                <span class="al-header-subtitle" data-i18n="al_sec_subtitle">Aceste înregistrări de securitate sunt permanente.</span>
-            </div>
-            <div class="al-timeline" id="timeline-security">
-            </div>
-        </div>
-    </div>
-</div>
+                    <button
+                        class="al-filter-btn"
+                        type="button"
+                        data-filter="saved"
+                        aria-pressed="false"
+                        data-i18n="al_filter_saved"
+                    >
+                        Salvate
+                    </button>
+                </div>
+            </header>
+
+            <div
+                class="al-timeline"
+                id="timeline-conversations"
+                aria-live="polite"
+            ></div>
+        </section>
+
+        <section
+            class="al-section"
+            id="sec-account"
+            role="tabpanel"
+            hidden
+        >
+            <header class="al-section-header">
+                <div>
+                    <span
+                        class="al-section-eyebrow"
+                        data-i18n="al_activity_eyebrow"
+                    >
+                        ACTIVITATE
+                    </span>
+
+                    <h3 data-i18n="al_acc_title">
+                        Istoricul contului
+                    </h3>
+
+                    <p
+                        class="al-header-subtitle"
+                        data-i18n="al_acc_subtitle"
+                    >
+                        Revizuiește schimbările făcute contului tău de la creare.
+                    </p>
+                </div>
+            </header>
+
+            <div
+                class="al-timeline"
+                id="timeline-account"
+                aria-live="polite"
+            ></div>
+        </section>
+    </main>
+</section>

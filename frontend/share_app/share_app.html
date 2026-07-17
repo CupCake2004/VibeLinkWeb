@@ -1,1 +1,142 @@
-<div class="share-page"><header class="share-header"><div class="share-header__icon"><i class="fa-solid fa-share-nodes"></i></div><div><h2>Distribuie VibeLink</h2><p>Invita oamenii cu care vrei sa construiesti conexiuni autentice.</p></div></header><section class="share-card"><div class="share-row"><i class="fa-solid fa-link"></i><span class="share-copy"><strong>Link de invitatie</strong><span id="share-link-value">Se pregateste linkul...</span></span><button id="share-copy-button" class="share-action" type="button">Copiaza</button></div><div class="share-row"><i class="fa-solid fa-paper-plane"></i><span class="share-copy"><strong>Trimite o invitatie</strong><span>Alege aplicatia prin care vrei sa distribui.</span></span><button id="share-native-button" class="share-action share-action--primary" type="button">Distribuie</button></div></section><p id="share-status" class="share-status" role="status"></p></div>
+<section
+    class="share-app-settings"
+    aria-labelledby="share-app-title"
+>
+    <header class="share-app-header">
+        <span
+            class="share-app-eyebrow"
+            data-i18n="settings_share_app_eyebrow"
+        >
+            INVITE
+        </span>
+
+        <h2
+            id="share-app-title"
+            data-i18n="settings_share_app_title"
+        >
+            Share VibeLink
+        </h2>
+
+        <p data-i18n="settings_share_app_subtitle">
+            Invite the people you want to connect with on VibeLink.
+        </p>
+    </header>
+
+    <section
+        class="share-app-card"
+        aria-labelledby="share-app-card-title"
+    >
+        <div class="share-app-intro">
+            <span
+                class="share-app-intro__icon"
+                aria-hidden="true"
+            >
+                <i class="fa-solid fa-user-plus"></i>
+            </span>
+
+            <div>
+                <span
+                    class="share-app-eyebrow"
+                    data-i18n="settings_share_app_card_eyebrow"
+                >
+                    YOUR INVITATION
+                </span>
+
+                <h3
+                    id="share-app-card-title"
+                    data-i18n="settings_share_app_card_title"
+                >
+                    Bring your people closer
+                </h3>
+
+                <p data-i18n="settings_share_app_card_description">
+                    Copy your invitation link or share it directly through another app.
+                </p>
+            </div>
+        </div>
+
+        <div class="share-app-link">
+            <label
+                for="share-link-value"
+                data-i18n="settings_share_app_link_label"
+            >
+                Invitation link
+            </label>
+
+            <div class="share-app-link__control">
+                <i
+                    class="fa-solid fa-link"
+                    aria-hidden="true"
+                ></i>
+
+                <input
+                    id="share-link-value"
+                    type="text"
+                    readonly
+                    spellcheck="false"
+                    autocomplete="off"
+                    aria-label="Invitation link"
+                    data-i18n-aria-label="settings_share_app_link_label"
+                >
+
+                <button
+                    id="share-copy-button"
+                    class="share-app-copy"
+                    type="button"
+                >
+                    <i
+                        class="fa-regular fa-copy"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span data-i18n="settings_share_app_copy">
+                        Copy
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <button
+            id="share-native-button"
+            class="share-app-submit"
+            type="button"
+        >
+            <span class="share-app-submit__idle">
+                <i
+                    class="fa-solid fa-share-nodes"
+                    aria-hidden="true"
+                ></i>
+
+                <span data-i18n="settings_share_app_share">
+                    Share VibeLink
+                </span>
+            </span>
+
+            <span class="share-app-submit__loading">
+                <i
+                    class="fa-solid fa-spinner"
+                    aria-hidden="true"
+                ></i>
+
+                <span data-i18n="settings_share_app_sharing">
+                    Preparing invitation
+                </span>
+            </span>
+        </button>
+
+        <div
+            id="share-status"
+            class="share-app-status"
+            role="status"
+            aria-live="polite"
+            hidden
+        >
+            <i
+                class="fa-solid fa-circle-check"
+                aria-hidden="true"
+            ></i>
+
+            <span id="share-status-text"></span>
+        </div>
+    </section>
+</section>

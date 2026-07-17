@@ -1,107 +1,614 @@
-<div class="security-dashboard-wrapper">
-    
-    <div class="security-header-nav">
-        <i class="fa-solid fa-arrow-left back-button" id="btn-back-security"></i>
-        <div class="header-text">
-            <h2 data-i18n="security_title">Centru de Securitate</h2>
-            <p class="subtitle" data-i18n="sec_subtitle">Monitorizare Activă & Protecție</p>
-        </div>
-    </div>
+<section
+    class="security-center"
+    aria-labelledby="security-center-title"
+>
+    <header class="security-center__header">
+        <button
+            id="btn-back-security"
+            class="security-back-button"
+            type="button"
+            data-i18n-aria-label="common_back"
+            aria-label="Back"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-    <div id="guest-view" class="panel" style="display: none; flex-direction: column; align-items: center; justify-content: center; margin: 40px auto; max-width: 550px; min-height: 420px; text-align: center; border: 1px solid var(--border-color); background: var(--card-bg);">
-        
-        <div class="lock-icon-container" style="position: relative; margin-bottom: 30px;">
-            <div style="width: 90px; height: 90px; background: rgba(231, 76, 60, 0.1); border-radius: 50%; display:flex; align-items:center; justify-content:center; margin: 0 auto;">
-                <i class="fa-solid fa-shield-halved" style="font-size: 40px; color: var(--status-danger);"></i>
-            </div>
+        <div class="security-center__header-copy">
+            <span
+                class="security-eyebrow"
+                data-i18n="sec_account_protection"
+            >
+                ACCOUNT PROTECTION
+            </span>
+
+            <h2
+                id="security-center-title"
+                data-i18n="security_title"
+            >
+                Security Center
+            </h2>
+
+            <p data-i18n="sec_subtitle">
+                Active monitoring and protection for the web application
+            </p>
         </div>
 
-        <h3 style="border: none; font-size: 20px; color: var(--text-color-card); margin-bottom: 15px; letter-spacing: 1px; text-transform: uppercase;">IDENTITATE NECONFIRMATĂ</h3>
-        
-        <p style="color: var(--text-color-subtitle); font-size: 14px; margin-bottom: 35px; line-height: 1.6; max-width: 90%;">
-            Accesul la <b>Jurnalul de Activitate</b>, <b>Diagnosticul de Sistem</b> și <b>Criptarea Datelor</b> este restricționat pentru sesiunile anonime. 
-            <br><br>
-            Pentru a activa protocoalele de securitate și a vizualiza scorul de protecție, este necesară autentificarea unui cont valid.
+        <div
+            id="security-live-status"
+            class="security-live-status"
+            data-state="loading"
+            aria-live="polite"
+        >
+            <span
+                class="security-live-status__dot"
+                aria-hidden="true"
+            ></span>
+
+            <span id="security-live-status-text">
+                Checking session
+            </span>
+        </div>
+    </header>
+
+    <section
+        id="guest-view"
+        class="security-guest"
+        hidden
+        aria-labelledby="security-guest-title"
+    >
+        <div class="security-guest__icon">
+            <i
+                class="fa-solid fa-shield-halved"
+                aria-hidden="true"
+            ></i>
+        </div>
+
+        <span
+            class="security-eyebrow"
+            data-i18n="sec_restricted_area"
+        >
+            RESTRICTED AREA
+        </span>
+
+        <h3
+            id="security-guest-title"
+            data-i18n="sec_signin_required"
+        >
+            Sign-in required
+        </h3>
+
+        <p data-i18n="sec_guest_description">
+            Sign in to inspect your web session, connection,
+            security configuration and account diagnostic.
         </p>
 
-        <div class="scan-controls" style="width: 100%; display: flex; justify-content: center;">
-            <button id="btn-guest-redirect" style="background: linear-gradient(135deg, var(--status-danger), #c0392b); border: none; box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3); width: auto; padding: 14px 40px;">
-                <i class="fa-solid fa-fingerprint"></i> &nbsp; AUTENTIFICARE SECURIZATĂ
+        <button
+            id="btn-guest-redirect"
+            class="security-primary-button security-primary-button--danger"
+            type="button"
+        >
+            <i
+                class="fa-solid fa-fingerprint"
+                aria-hidden="true"
+            ></i>
+
+            <span data-i18n="sec_secure_signin">
+                Secure sign-in
+            </span>
+        </button>
+    </section>
+
+    <div
+        id="auth-view"
+        class="security-auth-view"
+        hidden
+    >
+        <div class="security-dashboard-grid">
+            <section
+                class="security-panel security-score-panel"
+                aria-labelledby="security-score-title"
+            >
+                <header class="security-panel__header">
+                    <div>
+                        <span
+                            class="security-eyebrow"
+                            data-i18n="sec_overview_eyebrow"
+                        >
+                            SECURITY OVERVIEW
+                        </span>
+
+                        <h3
+                            id="security-score-title"
+                            data-i18n="sec_score_title"
+                        >
+                            Security score
+                        </h3>
+                    </div>
+
+                    <div class="security-tooltip">
+                        <button
+                            class="security-info-button"
+                            type="button"
+                            data-i18n-aria-label="sec_score_explanation"
+                            aria-describedby="security-score-tooltip"
+                            aria-label="Security score information"
+                        >
+                            <i
+                                class="fa-solid fa-circle-info"
+                                aria-hidden="true"
+                            ></i>
+                        </button>
+
+                        <div
+                            id="security-score-tooltip"
+                            class="security-tooltip__content"
+                            role="tooltip"
+                            data-i18n="sec_score_explanation"
+                        >
+                            The score checks your web session, secure transport,
+                            browser context and Firebase access.
+                        </div>
+                    </div>
+                </header>
+
+                <div class="security-score-content">
+                    <div
+                        id="security-score-ring"
+                        class="security-score-ring"
+                        style="--security-score: 0"
+                    >
+                        <div class="security-score-ring__inner">
+                            <strong id="security-score-display">
+                                --%
+                            </strong>
+
+                            <span id="security-score-label">
+                                NOT EVALUATED
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="security-score-details">
+                        <div>
+                            <span data-i18n="sec_last_assessment">
+                                Last assessment
+                            </span>
+
+                            <strong id="security-last-scan">
+                                —
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span data-i18n="sec_passed_checks">
+                                Passed checks
+                            </span>
+
+                            <strong id="security-passed-checks">
+                                — / 6
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+                <p
+                    class="security-card-note"
+                    data-i18n="sec_score_saved_note"
+                >
+                    The result remains saved until the next assessment.
+                </p>
+            </section>
+
+            <section
+                class="security-panel security-session-panel"
+                aria-labelledby="security-session-title"
+            >
+                <header class="security-panel__header">
+                    <div>
+                        <span
+                            class="security-eyebrow"
+                            data-i18n="sec_web_session_eyebrow"
+                        >
+                            WEB SESSION
+                        </span>
+
+                        <h3
+                            id="security-session-title"
+                            data-i18n="sec_current_session"
+                        >
+                            Current session
+                        </h3>
+                    </div>
+
+                    <span
+                        id="security-session-badge"
+                        class="security-status-badge"
+                        data-state="pending"
+                    >
+                        —
+                    </span>
+                </header>
+
+                <div class="security-session-visual">
+                    <span class="security-session-visual__icon">
+                        <i
+                            class="fa-solid fa-window-maximize"
+                            aria-hidden="true"
+                        ></i>
+                    </span>
+
+                    <div>
+                        <strong data-i18n="sec_authenticated_web_session">
+                            Authenticated web session
+                        </strong>
+
+                        <span
+                            id="security-session-description"
+                            data-i18n="sec_active_session_description"
+                        >
+                            Firebase Authentication confirms this browser session.
+                        </span>
+                    </div>
+                </div>
+
+                <dl class="security-session-facts">
+                    <div>
+                        <dt data-i18n="sec_auth_method">
+                            Firebase method
+                        </dt>
+
+                        <dd id="security-session-provider">
+                            —
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt data-i18n="sec_last_signin">
+                            Last sign-in
+                        </dt>
+
+                        <dd id="security-session-signin">
+                            —
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt data-i18n="sec_session_identifier">
+                            Session identifier
+                        </dt>
+
+                        <dd id="security-session-id">
+                            —
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt data-i18n="sec_browser_context">
+                            Browser context
+                        </dt>
+
+                        <dd id="security-session-context">
+                            —
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section
+                class="security-panel security-diagnostic-panel"
+                aria-labelledby="security-diagnostic-title"
+            >
+                <header class="security-panel__header">
+                    <div>
+                        <span
+                            class="security-eyebrow"
+                            data-i18n="sec_live_assessment"
+                        >
+                            LIVE ASSESSMENT
+                        </span>
+
+                        <h3
+                            id="security-diagnostic-title"
+                            data-i18n="sec_diag_title"
+                        >
+                            Diagnostic
+                        </h3>
+                    </div>
+
+                    <span
+                        id="scan-percentage"
+                        class="security-progress-value"
+                    >
+                        0%
+                    </span>
+                </header>
+
+                <p
+                    class="security-panel-description"
+                    data-i18n="sec_diagnostic_description"
+                >
+                    Checks the security elements available to the web application.
+                </p>
+
+                <div class="security-progress">
+                    <div class="security-progress__header">
+                        <span
+                            id="scan-status-text"
+                            data-i18n="sec_state_standby"
+                        >
+                            STANDBY
+                        </span>
+
+                        <span id="security-current-check">
+                            —
+                        </span>
+                    </div>
+
+                    <div
+                        id="security-progress-track"
+                        class="security-progress__track"
+                        role="progressbar"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="0"
+                    >
+                        <div
+                            id="scan-progress-bar"
+                            class="security-progress__fill"
+                        ></div>
+                    </div>
+                </div>
+
+                <button
+                    id="btn-start-complex-scan"
+                    class="security-primary-button"
+                    type="button"
+                >
+                    <i
+                        class="fa-solid fa-shield-virus"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span data-i18n="sec_btn_start">
+                        Start diagnostic
+                    </span>
+                </button>
+
+                <div class="security-diagnostic-footer">
+                    <span>
+                        <i
+                            class="fa-solid fa-gauge-high"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="sec_latency">
+                            Latency
+                        </span>
+
+                        <strong id="ping-val">
+                            —
+                        </strong>
+                    </span>
+
+                    <span>
+                        <i
+                            class="fa-solid fa-database"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span>Firebase</span>
+
+                        <strong
+                            id="security-db-state"
+                            data-state="pending"
+                        >
+                            —
+                        </strong>
+                    </span>
+                </div>
+            </section>
+
+            <section
+                class="security-panel security-modules-panel"
+                aria-labelledby="security-modules-title"
+            >
+                <header class="security-panel__header">
+                    <div>
+                        <span
+                            class="security-eyebrow"
+                            data-i18n="sec_configuration_checks"
+                        >
+                            CONFIGURATION CHECKS
+                        </span>
+
+                        <h3
+                            id="security-modules-title"
+                            data-i18n="sec_mods_title"
+                        >
+                            Module status
+                        </h3>
+                    </div>
+                </header>
+
+                <ul
+                    id="security-check-list"
+                    class="security-check-list"
+                ></ul>
+            </section>
+
+            <section
+                class="security-panel security-fingerprint-panel"
+                aria-labelledby="security-fingerprint-title"
+            >
+                <header class="security-panel__header">
+                    <div>
+                        <span
+                            class="security-eyebrow"
+                            data-i18n="sec_web_profile"
+                        >
+                            WEB TECHNICAL PROFILE
+                        </span>
+
+                        <h3
+                            id="security-fingerprint-title"
+                            data-i18n="sec_finger_title"
+                        >
+                            Digital fingerprint
+                        </h3>
+                    </div>
+                </header>
+
+                <ul
+                    id="system-info-list"
+                    class="security-fingerprint-list"
+                ></ul>
+            </section>
+
+            <section
+                class="security-panel security-network-panel"
+                aria-labelledby="security-network-title"
+            >
+                <header class="security-panel__header">
+                    <div>
+                        <span
+                            class="security-eyebrow"
+                            data-i18n="sec_connection_health"
+                        >
+                            CONNECTION HEALTH
+                        </span>
+
+                        <h3
+                            id="security-network-title"
+                            data-i18n="sec_net_title"
+                        >
+                            Web connection
+                        </h3>
+                    </div>
+
+                    <div class="security-network-header-actions">
+                        <span
+                            id="net-status"
+                            class="security-status-badge"
+                            data-state="pending"
+                        >
+                            —
+                        </span>
+
+                        <div class="security-tooltip">
+                            <button
+                                class="security-info-button"
+                                type="button"
+                                data-i18n-aria-label="sec_network_explanation"
+                                aria-describedby="security-network-tooltip"
+                                aria-label="Network information"
+                            >
+                                <i
+                                    class="fa-solid fa-circle-info"
+                                    aria-hidden="true"
+                                ></i>
+                            </button>
+
+                            <div
+                                id="security-network-tooltip"
+                                class="security-tooltip__content"
+                                role="tooltip"
+                                data-i18n="sec_network_explanation"
+                            >
+                                A web page cannot reliably identify the
+                                Wi-Fi generation used by the computer.
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="security-chart-wrapper">
+                    <canvas
+                        id="realTimeChart"
+                        width="560"
+                        height="110"
+                    ></canvas>
+                </div>
+
+                <dl class="security-network-facts">
+                    <div>
+                        <dt data-i18n="sec_reported_type">
+                            Reported type
+                        </dt>
+
+                        <dd id="security-network-transport">
+                            —
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt data-i18n="sec_estimated_quality">
+                            Estimated quality
+                        </dt>
+
+                        <dd id="security-network-quality">
+                            —
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt data-i18n="sec_estimated_speed">
+                            Estimated speed
+                        </dt>
+
+                        <dd id="security-network-downlink">
+                            —
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt data-i18n="sec_measured_latency">
+                            Measured latency
+                        </dt>
+
+                        <dd id="security-network-latency">
+                            —
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+        </div>
+
+        <div
+            id="security-error-banner"
+            class="security-error-banner"
+            role="alert"
+            hidden
+        >
+            <i
+                class="fa-solid fa-triangle-exclamation"
+                aria-hidden="true"
+            ></i>
+
+            <span id="security-error-message">
+                —
+            </span>
+
+            <button
+                id="security-error-close"
+                type="button"
+                data-i18n-aria-label="common_close"
+                aria-label="Close"
+            >
+                <i
+                    class="fa-solid fa-xmark"
+                    aria-hidden="true"
+                ></i>
             </button>
         </div>
-        
-        <div class="protocol-footer">
-            <i class="fa-solid fa-shield-cat"></i> VibeLink Security Protocol v3.0
-        </div>
     </div>
 
-    <div id="auth-view" style="display: none; width: 100%; flex-direction: column; gap: 15px;">
-        
-        <section class="top-section">
-            <div class="panel status-panel">
-                <h3 data-i18n="sec_score_title">SCOR SECURITATE</h3>
-                <div class="circular-progress-container">
-                    <canvas id="circularProgress" width="160" height="160"></canvas>
-                    <div class="percentage">
-                        <span class="number" id="security-score-display">--%</span>
-                        <span class="label" id="security-score-label" data-i18n="sec_label_none">NEVALUAT</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel events-panel">
-                <h3 data-i18n="sec_log_title">JURNAL ACTIVITATE</h3>
-                <ul class="event-list" id="real-activity-list">
-                    <li style="justify-content:center; color: var(--text-color-subtitle); padding: 20px;">
-                        <i class="fa-solid fa-spinner fa-spin"></i> Sincronizare date...
-                    </li>
-                </ul>
-            </div>
-        </section>
-
-        <section class="bottom-section">
-            <div class="panel active-scan">
-                <h3 data-i18n="sec_diag_title">DIAGNOSTIC SISTEM</h3>
-                <div class="scan-ui">
-                    <div class="progress-label">
-                        <span id="scan-status-text" data-i18n="sec_state_standby">STANDBY</span>
-                        <span id="scan-percentage">0%</span>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div class="progress-bar-fill" id="scan-progress-bar" style="width: 0%;"></div>
-                    </div>
-                    <div class="scan-controls">
-                        <button id="btn-start-complex-scan">
-                            <span data-i18n="sec_btn_start">INIȚIERE DIAGNOSTIC</span>
-                        </button>
-                    </div>
-                    <div class="scan-info-grid">
-                        <div class="info-item"><i class="fa-solid fa-wifi"></i> PING: <span class="val" id="ping-val">...</span></div>
-                        <div class="info-item"><i class="fa-solid fa-database"></i> DB: <span class="val" style="color:var(--status-safe)">ONLINE</span></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel vulnerabilities">
-                <h3 data-i18n="sec_finger_title">AMPRENTĂ DIGITALĂ</h3>
-                <ul class="vuln-list" id="system-info-list"></ul>
-            </div>
-
-            <div class="panel real-time">
-                <h3 data-i18n="sec_net_title">LATENȚĂ REȚEA (ms)</h3>
-                <div class="chart-wrapper">
-                    <canvas id="realTimeChart" width="250" height="100"></canvas>
-                </div>
-                <div class="mini-stats">
-                    <span><span data-i18n="sec_net_conn">CONEXIUNE:</span> <b id="net-status" style="color:var(--status-safe)" data-i18n="sec_net_active">ACTIVĂ</b></span>
-                    <span><span data-i18n="sec_net_proto">PROTOCOL:</span> <b>HTTPS</b></span>
-                </div>
-            </div>
-
-            <div class="panel alerts">
-                <h3 data-i18n="sec_mods_title">STARE MODULE</h3>
-                <ul class="alert-list" id="recommendations-list"></ul>
-            </div>
-        </section>
-    </div>
-</div>
+    <div
+        id="security-announcer"
+        class="security-sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
+</section>

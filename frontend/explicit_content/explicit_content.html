@@ -1,11 +1,384 @@
-<section class="content-safety" aria-labelledby="content-safety-title">
-    <header class="content-safety__header"><div><span>CONTENT PREFERENCES</span><h2 id="content-safety-title">Sensitive content</h2><p>Set the level of protection that feels right for your VibeLink experience.</p></div><div id="content-safety-status" class="content-safety-status" aria-live="polite"><i class="fa-solid fa-shield-halved"></i><b>Loading protection</b></div></header>
-    <div id="content-safety-loading" class="content-safety-loading"><i class="fa-solid fa-circle-notch fa-spin"></i><span>Checking your content preferences</span></div>
-    <div id="content-safety-content" hidden>
-        <section class="content-safety-hero"><div class="content-safety-hero__shield"><i class="fa-solid fa-shield-heart"></i></div><div class="content-safety-hero__copy"><span>SMART PROTECTION</span><h3>Filter sensitive media</h3><p id="content-safety-summary">Images that may contain sensitive content stay visible without filtering.</p></div><label class="content-safety-switch" for="content-safety-enabled"><input id="content-safety-enabled" type="checkbox" role="switch"><span><b></b></span></label></section>
-        <section class="content-safety-explainer"><div class="content-safety-explainer__visual content-safety-explainer__visual--filtered"><div class="content-safety-explainer__bar"><i></i><i></i><i></i></div><div class="content-safety-explainer__media"><span><i class="fa-solid fa-eye-slash"></i> Protected preview</span></div><p>When protection is on</p></div><div class="content-safety-explainer__copy"><span>HOW IT WORKS</span><h3>You stay in control</h3><p>Potentially sensitive images are either softened or hidden. You can change this at any time.</p></div></section>
-        <section class="content-safety-section"><div class="content-safety-section__heading"><span>PROTECTION LEVEL</span><h3>Choose how VibeLink handles flagged media</h3></div><div id="content-safety-levels" class="content-safety-levels"><button class="content-safety-level" data-level="medium" type="button"><span class="content-safety-level__icon"><i class="fa-solid fa-droplet"></i></span><span class="content-safety-level__copy"><strong>Blur previews</strong><small>Show a softened preview, then let me decide whether to view it.</small></span><span class="content-safety-radio"><i class="fa-solid fa-check"></i></span></button><button class="content-safety-level" data-level="strict" type="button"><span class="content-safety-level__icon content-safety-level__icon--strict"><i class="fa-solid fa-lock"></i></span><span class="content-safety-level__copy"><strong>Hide sensitive media</strong><small>Keep flagged media hidden until I explicitly change this setting.</small></span><span class="content-safety-radio"><i class="fa-solid fa-check"></i></span></button></div><p id="content-safety-level-note" class="content-safety-note">Turn on filtering to choose a protection level.</p></section>
-        <section class="content-safety-section"><div class="content-safety-data"><i class="fa-solid fa-circle-info"></i><p>VibeLink uses automated signals to identify potentially sensitive media. This setting changes what you see, not what other people can post.</p></div></section>
+<section
+    class="content-safety"
+    aria-labelledby="content-safety-title"
+>
+    <header class="content-safety__header">
+        <div class="content-safety__header-copy">
+            <span
+                class="content-safety__eyebrow"
+                data-i18n="cat_preferences"
+            >
+                PREFERENCES
+            </span>
+
+            <h2
+                id="content-safety-title"
+                data-i18n="explicit_title"
+            >
+                Sensitive content
+            </h2>
+
+            <p data-i18n="explicit_desc">
+                Choose how VibeLink handles media that may contain sensitive content.
+            </p>
+        </div>
+
+        <button
+            id="content-safety-reset"
+            class="content-safety-reset"
+            type="button"
+        >
+            <i
+                class="fa-solid fa-arrow-rotate-left"
+                aria-hidden="true"
+            ></i>
+
+            <span data-content-copy="reset">
+                Restore defaults
+            </span>
+        </button>
+    </header>
+
+    <div
+        id="content-safety-content"
+        class="content-safety-content"
+        aria-busy="false"
+    >
+        <div class="content-safety-dashboard">
+            <section
+                class="content-safety-main-card"
+                aria-labelledby="content-safety-protection-title"
+            >
+                <div class="content-safety-main-card__top">
+                    <div class="content-safety-shield">
+                        <i
+                            id="content-safety-shield-icon"
+                            class="fa-solid fa-shield-heart"
+                            aria-hidden="true"
+                        ></i>
+                    </div>
+
+                    <div class="content-safety-main-card__heading">
+                        <span data-i18n="explicit_toggle_title">
+                            Filter sensitive media
+                        </span>
+
+                        <h3 id="content-safety-protection-title">
+                            <span
+                                id="content-safety-state-label"
+                                data-content-copy="protectionOff"
+                            >
+                                Protection off
+                            </span>
+                        </h3>
+                    </div>
+
+                    <label
+                        class="content-safety-switch"
+                        for="content-safety-enabled"
+                    >
+                        <input
+                            id="content-safety-enabled"
+                            type="checkbox"
+                            role="switch"
+                            aria-checked="false"
+                        >
+
+                        <span
+                            class="content-safety-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span class="content-safety-switch__thumb"></span>
+                        </span>
+                    </label>
+                </div>
+
+                <p
+                    class="content-safety-main-card__description"
+                    data-i18n="explicit_toggle_desc"
+                >
+                    Blur or hide images that are identified as potentially sensitive.
+                </p>
+
+                <div class="content-safety-current">
+                    <span class="content-safety-current__label">
+                        <i
+                            class="fa-solid fa-sliders"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="explicit_options_title">
+                            Protection level
+                        </span>
+                    </span>
+
+                    <strong id="content-safety-current-level">
+                        Off
+                    </strong>
+                </div>
+
+                <div class="content-safety-summary">
+                    <i
+                        id="content-safety-summary-icon"
+                        class="fa-regular fa-eye"
+                        aria-hidden="true"
+                    ></i>
+
+                    <p
+                        id="content-safety-summary"
+                        data-content-copy="summaryOff"
+                    >
+                        Flagged media remains visible.
+                    </p>
+                </div>
+            </section>
+
+            <section
+                class="content-safety-preview-card"
+                aria-labelledby="content-safety-preview-title"
+            >
+                <div class="content-safety-preview-card__heading">
+                    <div class="content-safety-preview-card__title">
+                        <span
+                            class="content-safety__eyebrow"
+                            data-i18n="explicit_examples_title"
+                        >
+                            Protected media preview
+                        </span>
+
+                        <h3 id="content-safety-preview-title">
+                            <span
+                                id="content-safety-preview-heading"
+                                data-content-copy="previewHeading"
+                            >
+                                See how protected media appears
+                            </span>
+                        </h3>
+                    </div>
+
+                    <div class="content-safety-preview-meta">
+                        <span
+                            id="content-safety-preview-badge"
+                            class="content-safety-preview-badge"
+                            data-state="off"
+                        >
+                            Off
+                        </span>
+
+                        <div class="content-safety-tooltip">
+                            <button
+                                class="content-safety-info-button"
+                                type="button"
+                                aria-describedby="content-safety-tooltip-text"
+                            >
+                                <i
+                                    class="fa-solid fa-circle-info"
+                                    aria-hidden="true"
+                                ></i>
+                            </button>
+
+                            <div
+                                id="content-safety-tooltip-text"
+                                class="content-safety-tooltip__text"
+                                role="tooltip"
+                                data-content-copy="information"
+                            >
+                                Automated signals can make mistakes. This preference
+                                changes what you see, not what other people can upload.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    id="content-safety-preview"
+                    class="content-safety-preview"
+                    data-mode="off"
+                    aria-hidden="true"
+                >
+                    <div class="content-safety-preview__media">
+                        <span
+                            class="content-safety-preview__shape content-safety-preview__shape--one"
+                        ></span>
+
+                        <span
+                            class="content-safety-preview__shape content-safety-preview__shape--two"
+                        ></span>
+
+                        <span
+                            class="content-safety-preview__shape content-safety-preview__shape--three"
+                        ></span>
+
+                        <div class="content-safety-preview__figure">
+                            <i class="fa-solid fa-image"></i>
+                        </div>
+                    </div>
+
+                    <div class="content-safety-preview__overlay">
+                        <span class="content-safety-preview__overlay-icon">
+                            <i
+                                id="content-safety-preview-icon"
+                                class="fa-regular fa-eye"
+                            ></i>
+                        </span>
+
+                        <strong data-i18n="explicit_hidden_label">
+                            Sensitive media
+                        </strong>
+                    </div>
+                </div>
+
+                <p
+                    id="content-safety-preview-copy"
+                    class="content-safety-preview-copy"
+                    data-content-copy="previewOff"
+                >
+                    Sensitive media is shown normally.
+                </p>
+            </section>
+        </div>
+
+        <section
+            class="content-safety-level-section"
+            aria-labelledby="content-safety-level-title"
+        >
+            <div class="content-safety-level-section__heading">
+                <div>
+                    <span
+                        class="content-safety__eyebrow"
+                        data-i18n="explicit_options_title"
+                    >
+                        Protection level
+                    </span>
+
+                    <h3
+                        id="content-safety-level-title"
+                        data-content-copy="levelHeading"
+                    >
+                        Choose what happens to flagged images
+                    </h3>
+                </div>
+
+                <p
+                    id="content-safety-level-note"
+                    data-content-copy="levelNoteOff"
+                >
+                    Turn on protection to choose a level.
+                </p>
+            </div>
+
+            <div
+                id="content-safety-levels"
+                class="content-safety-levels"
+                role="radiogroup"
+                aria-label="Protection level"
+            >
+                <button
+                    class="content-safety-level"
+                    data-level="medium"
+                    type="button"
+                    role="radio"
+                    aria-checked="false"
+                >
+                    <span class="content-safety-level__icon">
+                        <i
+                            class="fa-solid fa-droplet"
+                            aria-hidden="true"
+                        ></i>
+                    </span>
+
+                    <span class="content-safety-level__copy">
+                        <strong data-i18n="explicit_caption_on">
+                            Blur previews
+                        </strong>
+
+                        <small data-content-copy="blurDescription">
+                            Soften flagged images while keeping the post visible.
+                        </small>
+                    </span>
+
+                    <span
+                        class="content-safety-level__radio"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-check"></i>
+                    </span>
+                </button>
+
+                <button
+                    class="content-safety-level"
+                    data-level="strict"
+                    type="button"
+                    role="radio"
+                    aria-checked="false"
+                >
+                    <span
+                        class="content-safety-level__icon content-safety-level__icon--strict"
+                    >
+                        <i
+                            class="fa-solid fa-lock"
+                            aria-hidden="true"
+                        ></i>
+                    </span>
+
+                    <span class="content-safety-level__copy">
+                        <strong data-i18n="explicit_caption_off">
+                            Hide sensitive media
+                        </strong>
+
+                        <small data-content-copy="strictDescription">
+                            Replace flagged media with a protected placeholder.
+                        </small>
+                    </span>
+
+                    <span
+                        class="content-safety-level__radio"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-check"></i>
+                    </span>
+                </button>
+            </div>
+        </section>
     </div>
-    <div id="content-safety-error" class="content-safety-error" role="alert" hidden><i class="fa-solid fa-triangle-exclamation"></i><div><strong>Content preferences are unavailable.</strong><span id="content-safety-error-copy">Please try again in a moment.</span></div><button id="content-safety-retry" type="button">Retry</button></div>
+
+    <div
+        id="content-safety-error"
+        class="content-safety-error"
+        role="alert"
+        hidden
+    >
+        <i
+            class="fa-solid fa-triangle-exclamation"
+            aria-hidden="true"
+        ></i>
+
+        <div class="content-safety-error__copy">
+            <strong data-content-copy="errorTitle">
+                Content preferences are unavailable
+            </strong>
+
+            <span
+                id="content-safety-error-copy"
+                data-content-copy="errorLoad"
+            >
+                Your saved preference could not be loaded.
+            </span>
+        </div>
+
+        <button
+            id="content-safety-retry"
+            type="button"
+            data-content-copy="retry"
+        >
+            Retry
+        </button>
+    </div>
+
+    <div
+        id="content-safety-announcer"
+        class="content-safety-sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
 </section>

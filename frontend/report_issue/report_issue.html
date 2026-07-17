@@ -1,1 +1,432 @@
-<div class="report-page"><header class="report-header"><div class="report-header__icon"><i class="fa-solid fa-bug"></i></div><div><h2>Raporteaza o problema</h2><p>Spune-ne ce nu functioneaza. Detaliile bune ne ajuta sa rezolvam mai repede.</p></div></header><form id="issue-report-form" class="report-form"><label class="report-field"><span>Categoria problemei</span><select id="issue-category" required><option value="">Alege categoria</option><option value="account">Cont</option><option value="content">Continut</option><option value="notifications">Notificari</option><option value="performance">Performanta</option><option value="other">Altceva</option></select></label><label class="report-field"><span>Descrie problema</span><textarea id="issue-description" maxlength="2000" required placeholder="Ce s-a intamplat si ce asteptai sa se intample?"></textarea></label><label class="report-check"><input id="issue-include-device" type="checkbox" checked><span>Include informatii tehnice de baza despre sesiunea curenta.</span></label><button class="report-submit" type="submit">Trimite raportul</button><p id="issue-report-status" class="report-status" role="status"></p></form></div>
+<section
+    class="report-issue-settings"
+    aria-labelledby="report-issue-title"
+>
+    <header class="report-issue-header">
+        <span
+            class="report-issue-eyebrow"
+            data-i18n="settings_report_issue_eyebrow"
+        >
+            SUPPORT
+        </span>
+
+        <h2
+            id="report-issue-title"
+            data-i18n="settings_report_issue_title"
+        >
+            Report a problem
+        </h2>
+
+        <p data-i18n="settings_report_issue_subtitle">
+            Describe the problem and add any evidence that can help us investigate it.
+        </p>
+    </header>
+
+    <form
+        id="issue-report-form"
+        class="report-issue-form"
+        novalidate
+    >
+        <section
+            class="report-issue-card"
+            aria-labelledby="report-details-title"
+        >
+            <header class="report-issue-card__header">
+                <span
+                    class="report-issue-card__icon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-bug"></i>
+                </span>
+
+                <div>
+                    <span
+                        class="report-issue-eyebrow"
+                        data-i18n="settings_report_issue_details_eyebrow"
+                    >
+                        PROBLEM DETAILS
+                    </span>
+
+                    <h3
+                        id="report-details-title"
+                        data-i18n="settings_report_issue_details_title"
+                    >
+                        What is not working?
+                    </h3>
+
+                    <p data-i18n="settings_report_issue_details_description">
+                        Choose the closest options and describe what happened.
+                    </p>
+                </div>
+            </header>
+
+            <div class="report-issue-grid">
+                <label class="report-issue-field">
+                    <span class="report-issue-field__label">
+                        <span data-i18n="settings_report_issue_category_label">
+                            Problem category
+                        </span>
+
+                        <b aria-hidden="true">*</b>
+                    </span>
+
+                    <span class="report-issue-select">
+                        <i
+                            class="fa-solid fa-layer-group"
+                            aria-hidden="true"
+                        ></i>
+
+                        <select
+                            id="issue-category"
+                            name="category"
+                            required
+                        >
+                            <option
+                                value=""
+                                selected
+                                disabled
+                                data-i18n="settings_report_issue_category_placeholder"
+                            >
+                                Choose a category
+                            </option>
+
+                            <option
+                                value="account"
+                                data-i18n="settings_report_issue_category_account"
+                            >
+                                Account and login
+                            </option>
+
+                            <option
+                                value="profile"
+                                data-i18n="settings_report_issue_category_profile"
+                            >
+                                Profile and settings
+                            </option>
+
+                            <option
+                                value="messages"
+                                data-i18n="settings_report_issue_category_messages"
+                            >
+                                Messages and chat
+                            </option>
+
+                            <option
+                                value="content"
+                                data-i18n="settings_report_issue_category_content"
+                            >
+                                Content and feed
+                            </option>
+
+                            <option
+                                value="notifications"
+                                data-i18n="settings_report_issue_category_notifications"
+                            >
+                                Notifications
+                            </option>
+
+                            <option
+                                value="privacy"
+                                data-i18n="settings_report_issue_category_privacy"
+                            >
+                                Privacy and safety
+                            </option>
+
+                            <option
+                                value="payments"
+                                data-i18n="settings_report_issue_category_payments"
+                            >
+                                Premium and payments
+                            </option>
+
+                            <option
+                                value="performance"
+                                data-i18n="settings_report_issue_category_performance"
+                            >
+                                Performance and loading
+                            </option>
+
+                            <option
+                                value="accessibility"
+                                data-i18n="settings_report_issue_category_accessibility"
+                            >
+                                Accessibility
+                            </option>
+
+                            <option
+                                value="other"
+                                data-i18n="settings_report_issue_category_other"
+                            >
+                                Something else
+                            </option>
+                        </select>
+
+                        <i
+                            class="fa-solid fa-chevron-down"
+                            aria-hidden="true"
+                        ></i>
+                    </span>
+                </label>
+
+                <label class="report-issue-field">
+                    <span class="report-issue-field__label">
+                        <span data-i18n="settings_report_issue_frequency_label">
+                            How often does it happen?
+                        </span>
+
+                        <b aria-hidden="true">*</b>
+                    </span>
+
+                    <span class="report-issue-select">
+                        <i
+                            class="fa-solid fa-repeat"
+                            aria-hidden="true"
+                        ></i>
+
+                        <select
+                            id="issue-frequency"
+                            name="frequency"
+                            required
+                        >
+                            <option
+                                value=""
+                                selected
+                                disabled
+                                data-i18n="settings_report_issue_frequency_placeholder"
+                            >
+                                Choose the frequency
+                            </option>
+
+                            <option
+                                value="once"
+                                data-i18n="settings_report_issue_frequency_once"
+                            >
+                                It happened once
+                            </option>
+
+                            <option
+                                value="sometimes"
+                                data-i18n="settings_report_issue_frequency_sometimes"
+                            >
+                                It happens sometimes
+                            </option>
+
+                            <option
+                                value="often"
+                                data-i18n="settings_report_issue_frequency_often"
+                            >
+                                It happens often
+                            </option>
+
+                            <option
+                                value="always"
+                                data-i18n="settings_report_issue_frequency_always"
+                            >
+                                It happens every time
+                            </option>
+                        </select>
+
+                        <i
+                            class="fa-solid fa-chevron-down"
+                            aria-hidden="true"
+                        ></i>
+                    </span>
+                </label>
+            </div>
+
+            <label class="report-issue-field report-issue-field--description">
+                <span class="report-issue-field__label">
+                    <span data-i18n="settings_report_issue_description_label">
+                        Describe the problem
+                    </span>
+
+                    <b aria-hidden="true">*</b>
+                </span>
+
+                <textarea
+                    id="issue-description"
+                    name="description"
+                    minlength="20"
+                    maxlength="2000"
+                    required
+                    data-counter
+                    data-i18n-placeholder="settings_report_issue_description_placeholder"
+                    placeholder="Tell us what happened and what you were trying to do."
+                ></textarea>
+
+                <span class="report-issue-field__footer">
+                    <small data-i18n="settings_report_issue_description_hint">
+                        Include the details that are relevant to the problem.
+                    </small>
+
+                    <output
+                        data-counter-output="issue-description"
+                        for="issue-description"
+                    >
+                        0 / 2000
+                    </output>
+                </span>
+            </label>
+        </section>
+
+        <section
+            class="report-issue-card"
+            aria-labelledby="report-evidence-title"
+        >
+            <header class="report-issue-card__header">
+                <span
+                    class="report-issue-card__icon report-issue-card__icon--evidence"
+                    aria-hidden="true"
+                >
+                    <i class="fa-regular fa-image"></i>
+                </span>
+
+                <div>
+                    <span
+                        class="report-issue-eyebrow"
+                        data-i18n="settings_report_issue_evidence_eyebrow"
+                    >
+                        EVIDENCE
+                    </span>
+
+                    <h3
+                        id="report-evidence-title"
+                        data-i18n="settings_report_issue_evidence_title"
+                    >
+                        Screenshots and technical details
+                    </h3>
+
+                    <p data-i18n="settings_report_issue_evidence_description">
+                        This information is optional, but it can help us identify the cause.
+                    </p>
+                </div>
+            </header>
+
+            <div class="report-issue-upload">
+                <input
+                    id="issue-attachments"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                >
+
+                <label
+                    class="report-issue-upload__area"
+                    for="issue-attachments"
+                >
+                    <span
+                        class="report-issue-upload__icon"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </span>
+
+                    <span class="report-issue-upload__copy">
+                        <strong data-i18n="settings_report_issue_upload_title">
+                            Add screenshots
+                        </strong>
+
+                        <small data-i18n="settings_report_issue_upload_description">
+                            PNG, JPG or WEBP · maximum 3 files · 5 MB per file
+                        </small>
+                    </span>
+
+                    <span
+                        class="report-issue-upload__button"
+                        data-i18n="settings_report_issue_upload_button"
+                    >
+                        Choose files
+                    </span>
+                </label>
+
+                <div
+                    id="issue-attachment-list"
+                    class="report-issue-attachment-list"
+                    aria-live="polite"
+                    hidden
+                ></div>
+            </div>
+
+            <label
+                class="report-issue-check"
+                for="issue-include-device"
+            >
+                <input
+                    id="issue-include-device"
+                    name="includeDevice"
+                    type="checkbox"
+                    checked
+                >
+
+                <span
+                    class="report-issue-check__box"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-check"></i>
+                </span>
+
+                <span
+                    class="report-issue-check__icon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-laptop-code"></i>
+                </span>
+
+                <span class="report-issue-check__copy">
+                    <strong data-i18n="settings_report_issue_diagnostics_title">
+                        Include technical information
+                    </strong>
+
+                    <small data-i18n="settings_report_issue_diagnostics_description">
+                        Sends the app version, page, browser, platform, language and screen size.
+                    </small>
+                </span>
+            </label>
+        </section>
+
+        <div
+            id="issue-report-status"
+            class="report-issue-status"
+            role="status"
+            aria-live="polite"
+            hidden
+        >
+            <i
+                class="fa-solid fa-circle-info"
+                aria-hidden="true"
+            ></i>
+
+            <span id="issue-report-status-text"></span>
+        </div>
+
+        <div class="report-issue-actions">
+            <button
+                id="issue-report-submit"
+                class="report-issue-submit"
+                type="submit"
+            >
+                <span class="report-issue-submit__idle">
+                    <span data-i18n="settings_report_issue_submit">
+                        Send report
+                    </span>
+
+                    <i
+                        class="fa-solid fa-arrow-right"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <span class="report-issue-submit__loading">
+                    <i
+                        class="fa-solid fa-spinner"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span data-i18n="settings_report_issue_submitting">
+                        Sending report
+                    </span>
+                </span>
+            </button>
+        </div>
+    </form>
+</section>

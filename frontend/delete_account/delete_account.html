@@ -1,141 +1,382 @@
-<section class="account-deletion" aria-labelledby="delete-account-title">
+<section
+  class="account-deletion"
+  aria-labelledby="delete-account-title"
+>
   <header class="account-deletion__header">
     <div class="account-deletion__header-copy">
-      <span class="account-deletion__eyebrow">ACCOUNT MANAGEMENT</span>
-      <h2 id="delete-account-title">Delete account</h2>
-      <p>Review the process, keep anything you need, then submit a protected deletion request.</p>
+      <span
+        class="account-deletion__eyebrow"
+        data-i18n="delete_account_eyebrow"
+      >
+        ACCOUNT MANAGEMENT
+      </span>
+
+      <h2
+        id="delete-account-title"
+        data-i18n="delete_account_title"
+      >
+        Delete account
+      </h2>
+
+      <p data-i18n="delete_account_description">
+        Review the process, keep anything you need, then submit a protected deletion request.
+      </p>
     </div>
 
-    <span class="account-deletion__window" aria-label="30-day cancellation window">
-      <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-      <span>30-day window</span>
+    <span
+      class="account-deletion__window"
+      data-i18n-aria-label="delete_account_window_aria"
+      aria-label="30-day cancellation window"
+    >
+      <i
+        class="fa-solid fa-clock-rotate-left"
+        aria-hidden="true"
+      ></i>
+
+      <span data-i18n="delete_account_window">
+        30-day window
+      </span>
     </span>
   </header>
 
-  <div id="delete-account-error" class="account-deletion__feedback account-deletion__feedback--error" role="alert" hidden></div>
-  <div id="delete-account-success" class="account-deletion__feedback account-deletion__feedback--success" role="status" hidden></div>
+  <div
+    id="delete-account-error"
+    class="account-deletion__feedback account-deletion__feedback--error"
+    role="alert"
+    hidden
+  ></div>
+
+  <div
+    id="delete-account-success"
+    class="account-deletion__feedback account-deletion__feedback--success"
+    role="status"
+    aria-live="polite"
+    hidden
+  ></div>
 
   <div class="account-deletion__dashboard">
-    <section class="account-deletion__journey" aria-labelledby="delete-account-journey-title">
+    <section
+      class="account-deletion__journey"
+      aria-labelledby="delete-account-journey-title"
+    >
       <div class="account-deletion__journey-header">
-        <span class="account-deletion__journey-icon" aria-hidden="true">
+        <span
+          class="account-deletion__journey-icon"
+          aria-hidden="true"
+        >
           <i class="fa-solid fa-user-shield"></i>
         </span>
+
         <div>
-          <span class="account-deletion__section-label">YOUR DELETION PLAN</span>
-          <h3 id="delete-account-journey-title">Nothing happens by accident</h3>
+          <span
+            class="account-deletion__section-label"
+            data-i18n="delete_account_plan_label"
+          >
+            YOUR DELETION PLAN
+          </span>
+
+          <h3
+            id="delete-account-journey-title"
+            data-i18n="delete_account_plan_title"
+          >
+            Nothing happens by accident
+          </h3>
         </div>
       </div>
 
-      <div class="account-deletion__steps" aria-label="Deletion process">
-        <div class="account-deletion__step account-deletion__step--current">
-          <span class="account-deletion__step-number">1</span>
+      <div
+        class="account-deletion__steps"
+        data-i18n-aria-label="delete_account_process_aria"
+        aria-label="Deletion process"
+      >
+        <div
+          class="account-deletion__step account-deletion__step--current"
+          data-delete-step="request"
+        >
+          <span class="account-deletion__step-number">
+            1
+          </span>
+
           <div>
-            <strong>Submit request</strong>
-            <span>Your account is marked for review.</span>
+            <strong data-i18n="delete_account_step_request_title">
+              Submit request
+            </strong>
+
+            <span data-i18n="delete_account_step_request_description">
+              Your protected request is saved.
+            </span>
           </div>
         </div>
 
-        <div class="account-deletion__step-line" aria-hidden="true"></div>
+        <div
+          class="account-deletion__step-line"
+          aria-hidden="true"
+        ></div>
 
-        <div class="account-deletion__step">
-          <span class="account-deletion__step-number">2</span>
+        <div
+          class="account-deletion__step"
+          data-delete-step="window"
+        >
+          <span class="account-deletion__step-number">
+            2
+          </span>
+
           <div>
-            <strong>Keep your window</strong>
-            <span>Cancel any time during 30 days.</span>
+            <strong data-i18n="delete_account_step_window_title">
+              Cancellation window
+            </strong>
+
+            <span data-i18n="delete_account_step_window_description">
+              Cancel your request during the next 30 days.
+            </span>
           </div>
         </div>
 
-        <div class="account-deletion__step-line" aria-hidden="true"></div>
+        <div
+          class="account-deletion__step-line"
+          aria-hidden="true"
+        ></div>
 
-        <div class="account-deletion__step">
-          <span class="account-deletion__step-number">3</span>
+        <div
+          class="account-deletion__step"
+          data-delete-step="removal"
+        >
+          <span class="account-deletion__step-number">
+            3
+          </span>
+
           <div>
-            <strong>Permanent removal</strong>
-            <span>Deletion starts after verification.</span>
+            <strong data-i18n="delete_account_step_removal_title">
+              Permanent removal
+            </strong>
+
+            <span data-i18n="delete_account_step_removal_description">
+              Deletion begins after the deadline and final verification.
+            </span>
           </div>
         </div>
       </div>
 
       <div class="account-deletion__export">
         <div class="account-deletion__export-copy">
-          <span class="account-deletion__export-icon" aria-hidden="true">
+          <span
+            class="account-deletion__export-icon"
+            aria-hidden="true"
+          >
             <i class="fa-solid fa-box-archive"></i>
           </span>
+
           <div>
-            <strong>Keep a copy first</strong>
-            <p>Request an export of your account data before continuing.</p>
+            <strong data-i18n="delete_account_export_title">
+              Keep a copy first
+            </strong>
+
+            <p data-i18n="delete_account_export_description">
+              Request an export of your account data before continuing.
+            </p>
           </div>
         </div>
 
-        <button id="delete-account-export-button" class="account-deletion__secondary-button" type="button">
-          <i class="fa-solid fa-download" aria-hidden="true"></i>
-          <span>Export data</span>
+        <button
+          id="delete-account-export-button"
+          class="account-deletion__secondary-button"
+          type="button"
+        >
+          <i
+            class="fa-solid fa-download"
+            aria-hidden="true"
+          ></i>
+
+          <span data-i18n="delete_account_export_button">
+            Export data
+          </span>
         </button>
       </div>
     </section>
 
-    <aside class="account-deletion__impact" aria-labelledby="delete-account-impact-title">
-      <span class="account-deletion__section-label">WHAT WILL CHANGE</span>
-      <h3 id="delete-account-impact-title">Your account data</h3>
+    <aside
+      class="account-deletion__impact"
+      aria-labelledby="delete-account-impact-title"
+    >
+      <span
+        class="account-deletion__section-label"
+        data-i18n="delete_account_impact_label"
+      >
+        WHAT WILL CHANGE
+      </span>
+
+      <h3
+        id="delete-account-impact-title"
+        data-i18n="delete_account_impact_title"
+      >
+        Your account data
+      </h3>
 
       <ul class="account-deletion__impact-list">
         <li>
-          <i class="fa-solid fa-user" aria-hidden="true"></i>
-          <span>Profile and account access</span>
+          <i
+            class="fa-solid fa-user"
+            aria-hidden="true"
+          ></i>
+
+          <span data-i18n="delete_account_impact_profile">
+            Profile and account access
+          </span>
         </li>
+
         <li>
-          <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
-          <span>Saved content and preferences</span>
+          <i
+            class="fa-solid fa-bookmark"
+            aria-hidden="true"
+          ></i>
+
+          <span data-i18n="delete_account_impact_saved">
+            Saved content and preferences
+          </span>
         </li>
+
         <li>
-          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-          <span>Personal settings and history</span>
+          <i
+            class="fa-solid fa-sliders"
+            aria-hidden="true"
+          ></i>
+
+          <span data-i18n="delete_account_impact_settings">
+            Personal settings and account history
+          </span>
         </li>
       </ul>
 
-      <p class="account-deletion__impact-note">
-        A pending request can be cancelled from this screen before deletion is scheduled.
+      <p
+        class="account-deletion__impact-note"
+        data-i18n="delete_account_impact_note"
+      >
+        You can cancel a pending request from this screen during the cancellation period.
       </p>
     </aside>
   </div>
 
-  <section id="delete-account-active-request" class="account-deletion__active-request" aria-live="polite" hidden></section>
+  <section
+    id="delete-account-active-request"
+    class="account-deletion__active-request"
+    aria-live="polite"
+    hidden
+  ></section>
 
-  <form id="delete-account-form" class="account-deletion__confirmation" novalidate>
+  <form
+    id="delete-account-form"
+    class="account-deletion__confirmation"
+    novalidate
+  >
     <div class="account-deletion__confirmation-header">
-      <span class="account-deletion__confirmation-icon" aria-hidden="true">
+      <span
+        class="account-deletion__confirmation-icon"
+        aria-hidden="true"
+      >
         <i class="fa-solid fa-shield-halved"></i>
       </span>
 
       <div>
-        <span class="account-deletion__section-label">FINAL CONFIRMATION</span>
-        <h3>Confirm your request</h3>
-        <p>These two checks prevent an accidental deletion request.</p>
+        <span
+          class="account-deletion__section-label"
+          data-i18n="delete_account_confirmation_label"
+        >
+          FINAL CONFIRMATION
+        </span>
+
+        <h3 data-i18n="delete_account_confirmation_title">
+          Confirm your request
+        </h3>
+
+        <p data-i18n="delete_account_confirmation_description">
+          These two checks prevent an accidental deletion request.
+        </p>
       </div>
     </div>
 
     <div class="account-deletion__confirmation-controls">
-      <label class="account-deletion__acknowledgement" for="delete-account-acknowledgement">
-        <input id="delete-account-acknowledgement" name="acknowledgement" type="checkbox">
-        <span class="account-deletion__checkmark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
-        <span>I understand that my account and associated data may be permanently deleted after the cancellation period.</span>
+      <label
+        class="account-deletion__acknowledgement"
+        for="delete-account-acknowledgement"
+      >
+        <input
+          id="delete-account-acknowledgement"
+          name="acknowledgement"
+          type="checkbox"
+        >
+
+        <span
+          class="account-deletion__checkmark"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-check"></i>
+        </span>
+
+        <span data-i18n="delete_account_acknowledgement">
+          I understand that my account and associated data may be permanently deleted after the cancellation period.
+        </span>
       </label>
 
       <div class="account-deletion__field">
-        <label for="delete-account-typed-confirmation">Type <strong>DELETE</strong> to enable the request</label>
-        <input id="delete-account-typed-confirmation" name="typedConfirmation" type="text" autocomplete="off" spellcheck="false" maxlength="6" placeholder="DELETE">
+        <label for="delete-account-typed-confirmation">
+          <span data-i18n="delete_account_type_prefix">
+            Type
+          </span>
+
+          <strong>DELETE</strong>
+
+          <span data-i18n="delete_account_type_suffix">
+            to enable the request
+          </span>
+        </label>
+
+        <input
+          id="delete-account-typed-confirmation"
+          name="typedConfirmation"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="6"
+          placeholder="DELETE"
+        >
       </div>
     </div>
 
-    <div id="delete-account-form-error" class="account-deletion__form-error" role="alert" hidden></div>
+    <div
+      id="delete-account-form-error"
+      class="account-deletion__form-error"
+      role="alert"
+      hidden
+    ></div>
 
     <div class="account-deletion__form-actions">
-      <button id="delete-account-submit" class="account-deletion__danger-button" type="submit" disabled>
-        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-        <span>Request account deletion</span>
+      <button
+        id="delete-account-submit"
+        class="account-deletion__danger-button"
+        type="submit"
+        disabled
+      >
+        <i
+          class="fa-solid fa-trash-can"
+          aria-hidden="true"
+        ></i>
+
+        <span data-i18n="delete_account_submit">
+          Request account deletion
+        </span>
       </button>
-      <span>Submitting starts a request. It does not delete your account immediately.</span>
+
+      <span data-i18n="delete_account_submit_note">
+        Submitting creates a request. It does not delete your account immediately.
+      </span>
     </div>
   </form>
+
+  <div
+    id="delete-account-announcer"
+    aria-live="polite"
+    aria-atomic="true"
+    hidden
+  ></div>
 </section>

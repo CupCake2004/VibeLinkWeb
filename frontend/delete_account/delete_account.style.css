@@ -1,34 +1,76 @@
 .account-deletion {
-  width: min(100%, 960px);
+  --deletion-surface:
+    var(--card-bg);
+
+  --deletion-text:
+    var(--text-main);
+
+  --deletion-muted:
+    var(--text-color-subtitle, var(--text-main));
+
+  --deletion-accent:
+    var(--nav-icon-active);
+
+  --deletion-border:
+    var(--border-color);
+
+  --deletion-danger:
+    var(--status-danger, #e05260);
+
+  --deletion-success:
+    var(--status-safe, #2dbf75);
+
+  --deletion-radius-large: 18px;
+  --deletion-radius-medium: 13px;
+  --deletion-radius-small: 10px;
+
+  width: min(100%, 1000px);
   margin: 0 auto;
-  padding: 30px clamp(18px, 4vw, 42px) 52px;
-  color: var(--text-main);
+  padding: 24px clamp(16px, 3vw, 34px) 48px;
+  color: var(--deletion-text);
 }
+
+.account-deletion *,
+.account-deletion *::before,
+.account-deletion *::after {
+  box-sizing: border-box;
+}
+
+.account-deletion [hidden] {
+  display: none !important;
+}
+
+
+/* =========================================================
+   HEADER
+   ========================================================= */
 
 .account-deletion__header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  padding-bottom: 26px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 7px 2px 23px;
+  border-bottom: 1px solid var(--deletion-border);
 }
 
 .account-deletion__header-copy {
-  max-width: 660px;
+  max-width: 670px;
 }
 
 .account-deletion__eyebrow,
 .account-deletion__section-label {
   display: block;
-  color: var(--nav-icon-active);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  color: var(--deletion-accent);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .account-deletion__eyebrow {
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
 .account-deletion__header h2,
@@ -38,16 +80,18 @@
 }
 
 .account-deletion__header h2 {
-  font-size: clamp(1.8rem, 3vw, 2.3rem);
-  line-height: 1.12;
+  color: var(--deletion-text);
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  line-height: 1.15;
 }
 
 .account-deletion__header p {
-  margin-top: 11px;
-  color: var(--text-main);
-  font-size: 0.94rem;
-  line-height: 1.6;
-  opacity: 0.7;
+  max-width: 630px;
+  margin-top: 9px;
+  color: var(--deletion-muted);
+  font-size: 0.86rem;
+  line-height: 1.58;
+  opacity: 0.72;
 }
 
 .account-deletion__window {
@@ -55,150 +99,359 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
-  border: 1px solid var(--border-color);
-  border-radius: 17px;
-  padding: 0 11px;
-  color: var(--nav-icon-active);
-  font-size: 0.78rem;
-  font-weight: 700;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 25%,
+      var(--deletion-border)
+    );
+  border-radius: 999px;
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 7%,
+      transparent
+    );
+  color: var(--deletion-accent);
+  box-shadow:
+    0 7px 18px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 8%,
+      transparent
+    );
+  font-size: 0.73rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
+
+.account-deletion__window i {
+  color: inherit;
+}
+
+
+/* =========================================================
+   FEEDBACK
+   ========================================================= */
 
 .account-deletion__feedback {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin-top: 18px;
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--nav-icon-active);
-  border-radius: 8px;
+  gap: 10px;
+  margin-top: 16px;
   padding: 13px 15px;
-  background: color-mix(in srgb, var(--nav-icon-active) 7%, transparent);
-  color: var(--text-main);
-  font-size: 0.88rem;
+  border: 1px solid var(--deletion-border);
+  border-radius: var(--deletion-radius-medium);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 7%,
+      var(--deletion-surface)
+    );
+  color: var(--deletion-text);
+  box-shadow: 0 8px 22px var(--shadow-color);
+  font-size: 0.82rem;
   line-height: 1.45;
 }
 
-.account-deletion__feedback[hidden],
-.account-deletion__active-request[hidden] {
-  display: none !important;
+.account-deletion__feedback i {
+  color: var(--deletion-danger);
 }
 
 .account-deletion__feedback--success {
-  border-left-color: var(--nav-icon-active);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-success) 8%,
+      var(--deletion-surface)
+    );
 }
+
+.account-deletion__feedback--success i {
+  color: var(--deletion-success);
+}
+
+
+/* =========================================================
+   DASHBOARD
+   ========================================================= */
 
 .account-deletion__dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(250px, 0.8fr);
-  gap: 18px;
-  margin-top: 28px;
+  grid-template-columns:
+    minmax(0, 1.55fr)
+    minmax(250px, 0.82fr);
+  gap: 14px;
+  margin-top: 21px;
 }
+
+
+/* =========================================================
+   MAIN PANELS
+   ========================================================= */
 
 .account-deletion__journey,
 .account-deletion__impact,
 .account-deletion__confirmation,
 .account-deletion__active-request {
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--card-bg);
-  box-shadow: 0 8px 24px var(--shadow-color);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--deletion-border);
+  border-radius: var(--deletion-radius-large);
+  background: var(--deletion-surface);
+  box-shadow:
+    0 10px 28px var(--shadow-color);
+}
+
+.account-deletion__journey::before,
+.account-deletion__impact::before,
+.account-deletion__confirmation::before,
+.account-deletion__active-request::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 15%;
+  left: 15%;
+  height: 1px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      color-mix(
+        in srgb,
+        var(--deletion-accent) 30%,
+        transparent
+      ),
+      transparent
+    );
+  pointer-events: none;
 }
 
 .account-deletion__journey {
   min-width: 0;
-  padding: 23px;
+  padding: 19px;
 }
+
+.account-deletion__impact {
+  padding: 19px;
+}
+
+.account-deletion__confirmation {
+  margin-top: 14px;
+  padding: 20px;
+}
+
+
+/* =========================================================
+   PANEL HEADERS
+   ========================================================= */
 
 .account-deletion__journey-header,
 .account-deletion__confirmation-header {
   display: flex;
   align-items: flex-start;
-  gap: 13px;
+  gap: 12px;
 }
 
 .account-deletion__journey-icon,
 .account-deletion__confirmation-icon {
   display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 41px;
+  height: 41px;
+  flex: 0 0 41px;
   place-items: center;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--nav-icon-active) 14%, transparent);
-  color: var(--nav-icon-active);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 18%,
+      transparent
+    );
+  border-radius: 12px;
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 13%,
+      transparent
+    );
+  color: var(--deletion-accent);
+  box-shadow:
+    0 7px 16px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 9%,
+      transparent
+    );
+}
+
+.account-deletion__journey-icon i,
+.account-deletion__confirmation-icon i {
+  color: inherit;
 }
 
 .account-deletion__journey-header h3,
 .account-deletion__impact h3,
 .account-deletion__confirmation h3 {
-  margin-top: 5px;
-  font-size: 1.08rem;
+  margin-top: 4px;
+  color: var(--deletion-text);
+  font-size: 1rem;
   line-height: 1.3;
 }
 
+
+/* =========================================================
+   DELETION JOURNEY
+   ========================================================= */
+
 .account-deletion__steps {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-  margin-top: 26px;
+  grid-template-columns:
+    minmax(0, 1fr)
+    18px
+    minmax(0, 1fr)
+    18px
+    minmax(0, 1fr);
+  align-items: stretch;
+  gap: 7px;
+  margin-top: 20px;
 }
 
 .account-deletion__step {
   min-width: 0;
+  padding: 11px;
+  border: 1px solid transparent;
+  border-radius: var(--deletion-radius-medium);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-text) 2.5%,
+      transparent
+    );
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.account-deletion__step--current {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 30%,
+      var(--deletion-border)
+    );
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 8%,
+      transparent
+    );
+  box-shadow:
+    0 8px 18px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 8%,
+      transparent
+    );
+  transform: translateY(-2px);
 }
 
 .account-deletion__step-number {
   display: grid;
-  width: 28px;
-  height: 28px;
-  margin-bottom: 11px;
+  width: 29px;
+  height: 29px;
+  margin-bottom: 10px;
   place-items: center;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--deletion-border);
   border-radius: 50%;
-  color: var(--text-main);
-  font-size: 0.75rem;
-  font-weight: 800;
+  background: var(--deletion-surface);
+  color: var(--deletion-muted);
+  font-size: 0.7rem;
+  font-weight: 850;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.account-deletion__step--current .account-deletion__step-number {
-  border-color: var(--nav-icon-active);
-  background: var(--nav-icon-active);
-  color: var(--card-bg);
+.account-deletion__step--current
+.account-deletion__step-number {
+  border-color: var(--deletion-accent);
+  background: var(--deletion-accent);
+  color: #ffffff;
+  box-shadow:
+    0 5px 14px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 28%,
+      transparent
+    );
 }
 
 .account-deletion__step strong,
-.account-deletion__step span:not(.account-deletion__step-number) {
+.account-deletion__step span:not(
+  .account-deletion__step-number
+) {
   display: block;
 }
 
 .account-deletion__step strong {
-  font-size: 0.83rem;
+  color: var(--deletion-text);
+  font-size: 0.78rem;
   line-height: 1.35;
 }
 
-.account-deletion__step span:not(.account-deletion__step-number) {
-  margin-top: 5px;
-  font-size: 0.76rem;
-  line-height: 1.45;
-  opacity: 0.64;
+.account-deletion__step span:not(
+  .account-deletion__step-number
+) {
+  margin-top: 4px;
+  color: var(--deletion-muted);
+  font-size: 0.7rem;
+  line-height: 1.43;
+  opacity: 0.68;
 }
 
 .account-deletion__step-line {
-  height: 1px;
-  margin-top: 14px;
-  background: var(--border-color);
+  align-self: center;
+  height: 2px;
+  margin-top: -20px;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      90deg,
+      var(--deletion-border),
+      color-mix(
+        in srgb,
+        var(--deletion-accent) 32%,
+        var(--deletion-border)
+      ),
+      var(--deletion-border)
+    );
 }
+
+
+/* =========================================================
+   EXPORT AREA
+   ========================================================= */
 
 .account-deletion__export {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 25px;
-  border-top: 1px solid var(--border-color);
-  padding-top: 18px;
+  gap: 14px;
+  margin-top: 19px;
+  padding: 14px;
+  border: 1px solid var(--deletion-border);
+  border-radius: var(--deletion-radius-medium);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 4%,
+      transparent
+    );
 }
 
 .account-deletion__export-copy {
@@ -210,70 +463,176 @@
 
 .account-deletion__export-icon {
   display: grid;
-  width: 31px;
-  height: 31px;
-  flex: 0 0 31px;
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
   place-items: center;
-  color: var(--nav-icon-active);
+  border-radius: 10px;
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 12%,
+      transparent
+    );
+  color: var(--deletion-accent);
+}
+
+.account-deletion__export-icon i {
+  color: inherit;
 }
 
 .account-deletion__export-copy strong {
   display: block;
-  font-size: 0.86rem;
+  color: var(--deletion-text);
+  font-size: 0.79rem;
 }
 
 .account-deletion__export-copy p {
-  margin-top: 4px;
-  font-size: 0.76rem;
+  margin-top: 3px;
+  color: var(--deletion-muted);
+  font-size: 0.7rem;
   line-height: 1.42;
-  opacity: 0.65;
+  opacity: 0.67;
 }
+
+
+/* =========================================================
+   BUTTONS
+   ========================================================= */
 
 .account-deletion__secondary-button,
 .account-deletion__danger-button,
 .account-deletion__cancel-button {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 39px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 7px;
-  padding: 0 13px;
+  padding: 0 15px;
+  border: 1px solid var(--deletion-border);
+  border-radius: 11px;
   background: transparent;
-  color: var(--text-main);
+  color: var(--deletion-text);
   font: inherit;
-  font-size: 0.84rem;
-  font-weight: 750;
+  font-size: 0.76rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease, opacity 160ms ease, transform 160ms ease;
+  transition:
+    background-color 170ms ease,
+    border-color 170ms ease,
+    color 170ms ease,
+    box-shadow 170ms ease,
+    opacity 170ms ease,
+    transform 170ms ease;
 }
 
 .account-deletion__secondary-button {
   flex: 0 0 auto;
+  background: var(--deletion-surface);
 }
 
 .account-deletion__secondary-button i,
 .account-deletion__cancel-button i {
-  color: var(--nav-icon-active);
+  color: var(--deletion-accent);
 }
 
 .account-deletion__secondary-button:hover,
 .account-deletion__secondary-button:focus-visible,
 .account-deletion__cancel-button:hover,
 .account-deletion__cancel-button:focus-visible {
-  border-color: var(--nav-icon-active);
-  background: color-mix(in srgb, var(--nav-icon-active) 10%, transparent);
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 55%,
+      var(--deletion-border)
+    );
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 10%,
+      transparent
+    );
+  box-shadow:
+    0 7px 17px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 9%,
+      transparent
+    );
+  transform: translateY(-1px);
 }
 
-.account-deletion__impact {
-  padding: 23px;
+.account-deletion__danger-button {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 58%,
+      var(--deletion-border)
+    );
+  background: var(--deletion-danger);
+  color: #ffffff;
+  box-shadow:
+    0 8px 20px
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 23%,
+      transparent
+    );
 }
+
+.account-deletion__danger-button i {
+  color: inherit;
+}
+
+.account-deletion__danger-button:hover:not(:disabled),
+.account-deletion__danger-button:focus-visible:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 10px 24px
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 28%,
+      transparent
+    );
+  transform: translateY(-1px);
+}
+
+.account-deletion__danger-button:disabled,
+.account-deletion__secondary-button:disabled,
+.account-deletion__cancel-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  transform: none;
+  box-shadow: none;
+}
+
+.account-deletion__secondary-button:active:not(:disabled),
+.account-deletion__danger-button:active:not(:disabled),
+.account-deletion__cancel-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.account-deletion__secondary-button:focus-visible,
+.account-deletion__danger-button:focus-visible,
+.account-deletion__cancel-button:focus-visible {
+  outline: 3px solid
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 30%,
+      transparent
+    );
+  outline-offset: 2px;
+}
+
+
+/* =========================================================
+   IMPACT PANEL
+   ========================================================= */
 
 .account-deletion__impact-list {
   display: grid;
-  gap: 13px;
-  margin: 24px 0 0;
+  gap: 9px;
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -282,58 +641,113 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.82rem;
+  min-height: 40px;
+  padding: 8px 9px;
+  border-radius: var(--deletion-radius-small);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-text) 2.7%,
+      transparent
+    );
+  color: var(--deletion-text);
+  font-size: 0.76rem;
   line-height: 1.35;
 }
 
 .account-deletion__impact-list i {
-  width: 18px;
-  color: var(--nav-icon-active);
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 9px;
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 11%,
+      transparent
+    );
+  color: var(--deletion-accent);
   text-align: center;
 }
 
 .account-deletion__impact-note {
-  margin-top: 24px;
-  border-top: 1px solid var(--border-color);
-  padding-top: 15px;
-  font-size: 0.78rem;
+  margin-top: 18px;
+  padding: 12px;
+  border: 1px solid var(--deletion-border);
+  border-radius: var(--deletion-radius-small);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 4%,
+      transparent
+    );
+  color: var(--deletion-muted);
+  font-size: 0.71rem;
+  line-height: 1.5;
+  opacity: 0.72;
+}
+
+
+/* =========================================================
+   CONFIRMATION FORM
+   ========================================================= */
+
+.account-deletion__confirmation-header p {
+  margin-top: 5px;
+  color: var(--deletion-muted);
+  font-size: 0.77rem;
   line-height: 1.5;
   opacity: 0.68;
 }
 
-.account-deletion__confirmation,
-.account-deletion__active-request {
-  margin-top: 18px;
-}
-
-.account-deletion__confirmation {
-  padding: 23px;
-}
-
-.account-deletion__confirmation-header p {
-  margin-top: 6px;
-  font-size: 0.84rem;
-  line-height: 1.5;
-  opacity: 0.67;
-}
-
 .account-deletion__confirmation-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.56fr);
-  gap: 22px;
-  margin-top: 25px;
-  border-top: 1px solid var(--border-color);
-  padding-top: 21px;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(220px, 0.56fr);
+  gap: 16px;
+  margin-top: 19px;
+  padding-top: 18px;
+  border-top: 1px solid var(--deletion-border);
 }
 
 .account-deletion__acknowledgement {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
-  color: var(--text-main);
-  font-size: 0.88rem;
-  line-height: 1.55;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--deletion-border);
+  border-radius: var(--deletion-radius-medium);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-text) 2.3%,
+      transparent
+    );
+  color: var(--deletion-text);
+  font-size: 0.78rem;
+  line-height: 1.53;
   cursor: pointer;
+  transition:
+    border-color 170ms ease,
+    background-color 170ms ease;
+}
+
+.account-deletion__acknowledgement:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 30%,
+      var(--deletion-border)
+    );
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 5%,
+      transparent
+    );
 }
 
 .account-deletion__acknowledgement input {
@@ -345,119 +759,225 @@
 
 .account-deletion__checkmark {
   display: grid;
-  width: 19px;
-  height: 19px;
-  flex: 0 0 19px;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
   margin-top: 1px;
   place-items: center;
-  border: 1px solid var(--border-color);
-  border-radius: 5px;
+  border: 1px solid var(--deletion-border);
+  border-radius: 7px;
+  background: var(--deletion-surface);
   color: transparent;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .account-deletion__checkmark i {
-  font-size: 0.65rem;
+  color: inherit;
+  font-size: 0.64rem;
 }
 
-.account-deletion__acknowledgement input:checked + .account-deletion__checkmark {
-  border-color: var(--nav-icon-active);
-  background: var(--nav-icon-active);
-  color: var(--card-bg);
+.account-deletion__acknowledgement input:checked
++ .account-deletion__checkmark {
+  border-color: var(--deletion-accent);
+  background: var(--deletion-accent);
+  color: #ffffff;
+  box-shadow:
+    0 5px 12px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 25%,
+      transparent
+    );
 }
 
-.account-deletion__acknowledgement input:focus-visible + .account-deletion__checkmark {
-  outline: 3px solid color-mix(in srgb, var(--nav-icon-active) 40%, transparent);
+.account-deletion__acknowledgement input:focus-visible
++ .account-deletion__checkmark {
+  outline: 3px solid
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 32%,
+      transparent
+    );
   outline-offset: 2px;
+}
+
+.account-deletion__field {
+  padding: 12px;
+  border: 1px solid var(--deletion-border);
+  border-radius: var(--deletion-radius-medium);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-text) 2.3%,
+      transparent
+    );
 }
 
 .account-deletion__field label {
   display: block;
-  font-size: 0.83rem;
-  font-weight: 700;
+  color: var(--deletion-text);
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1.4;
 }
 
 .account-deletion__field strong {
-  color: var(--nav-icon-active);
-  letter-spacing: 0.05em;
+  color: var(--deletion-danger);
+  letter-spacing: 0.06em;
 }
 
 .account-deletion__field input {
-  box-sizing: border-box;
   width: 100%;
-  height: 43px;
+  height: 42px;
   margin-top: 9px;
-  border: 1px solid var(--border-color);
-  border-radius: 7px;
-  padding: 0 12px;
+  padding: 0 13px;
+  border: 1px solid var(--deletion-border);
+  border-radius: 11px;
   background: var(--input-bg);
-  color: var(--text-main);
+  color: var(--deletion-text);
   font: inherit;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
   outline: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    border-color 170ms ease,
+    box-shadow 170ms ease,
+    background-color 170ms ease;
+}
+
+.account-deletion__field input::placeholder {
+  color: var(--deletion-muted);
+  opacity: 0.45;
 }
 
 .account-deletion__field input:focus {
-  border-color: var(--nav-icon-active);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nav-icon-active) 18%, transparent);
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 65%,
+      var(--deletion-border)
+    );
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 3%,
+      var(--input-bg)
+    );
+  box-shadow:
+    0 0 0 3px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 15%,
+      transparent
+    );
 }
 
 .account-deletion__form-error {
-  margin-top: 18px;
-  border-left: 3px solid var(--nav-icon-active);
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--nav-icon-active) 8%, transparent);
-  font-size: 0.84rem;
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 30%,
+      var(--deletion-border)
+    );
+  border-radius: var(--deletion-radius-small);
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 7%,
+      transparent
+    );
+  color: var(--deletion-text);
+  font-size: 0.76rem;
   line-height: 1.45;
 }
 
 .account-deletion__form-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-top: 22px;
-}
-
-.account-deletion__danger-button {
-  border-color: var(--nav-icon-active);
-  background: var(--nav-icon-active);
-  color: var(--card-bg);
-}
-
-.account-deletion__danger-button:hover:not(:disabled),
-.account-deletion__danger-button:focus-visible:not(:disabled) {
-  opacity: 0.84;
-}
-
-.account-deletion__danger-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.42;
+  gap: 13px;
+  margin-top: 17px;
 }
 
 .account-deletion__form-actions > span {
-  max-width: 340px;
-  color: var(--text-main);
-  font-size: 0.78rem;
+  max-width: 360px;
+  color: var(--deletion-muted);
+  font-size: 0.7rem;
   line-height: 1.45;
-  opacity: 0.65;
+  opacity: 0.67;
 }
+
+
+/* =========================================================
+   ACTIVE REQUEST
+   ========================================================= */
 
 .account-deletion__active-request {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns:
+    auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 19px 21px;
+  gap: 13px;
+  margin-top: 14px;
+  padding: 17px 19px;
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 28%,
+      var(--deletion-border)
+    );
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(
+        in srgb,
+        var(--deletion-accent) 7%,
+        var(--deletion-surface)
+      ),
+      var(--deletion-surface)
+    );
 }
 
 .account-deletion__request-state-icon {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 43px;
+  height: 43px;
   place-items: center;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--nav-icon-active) 14%, transparent);
-  color: var(--nav-icon-active);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 18%,
+      transparent
+    );
+  border-radius: 13px;
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 14%,
+      transparent
+    );
+  color: var(--deletion-accent);
+  box-shadow:
+    0 7px 16px
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 10%,
+      transparent
+    );
+}
+
+.account-deletion__request-state-icon i {
+  color: inherit;
+}
+
+.account-deletion__active-request-copy {
+  min-width: 0;
 }
 
 .account-deletion__active-request-copy strong,
@@ -466,69 +986,199 @@
 }
 
 .account-deletion__active-request-copy strong {
-  font-size: 0.91rem;
+  color: var(--deletion-text);
+  font-size: 0.84rem;
 }
 
 .account-deletion__active-request-copy p {
   margin-top: 4px;
-  font-size: 0.81rem;
-  line-height: 1.45;
-  opacity: 0.67;
+  color: var(--deletion-muted);
+  font-size: 0.73rem;
+  line-height: 1.47;
+  opacity: 0.7;
 }
 
-.account-deletion__secondary-button:active,
-.account-deletion__danger-button:active:not(:disabled),
-.account-deletion__cancel-button:active {
-  transform: translateY(1px);
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+
+.account-deletion-toast {
+  position: fixed;
+  z-index: 100000;
+  right: 22px;
+  bottom: 22px;
+  display: grid;
+  grid-template-columns:
+    auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  width: min(360px, calc(100vw - 32px));
+  min-height: 64px;
+  padding: 12px 13px;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--deletion-success) 30%,
+      var(--deletion-border)
+    );
+  border-radius: 15px;
+  background: var(--deletion-surface);
+  color: var(--deletion-text);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.24);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px) scale(0.97);
+  pointer-events: none;
+  transition:
+    opacity 190ms ease,
+    visibility 190ms ease,
+    transform 190ms ease;
 }
 
-.account-deletion__secondary-button:focus-visible,
-.account-deletion__danger-button:focus-visible,
-.account-deletion__cancel-button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--nav-icon-active) 38%, transparent);
-  outline-offset: 2px;
+.account-deletion-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
 }
 
-@media (max-width: 760px) {
+.account-deletion-toast[data-type="error"] {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 40%,
+      var(--deletion-border)
+    );
+}
+
+.account-deletion-toast__icon {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 11px;
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-success) 13%,
+      transparent
+    );
+  color: var(--deletion-success);
+}
+
+.account-deletion-toast[data-type="error"]
+.account-deletion-toast__icon {
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-danger) 13%,
+      transparent
+    );
+  color: var(--deletion-danger);
+}
+
+.account-deletion-toast__icon i {
+  color: inherit;
+}
+
+.account-deletion-toast__copy {
+  min-width: 0;
+}
+
+.account-deletion-toast__copy strong,
+.account-deletion-toast__copy span {
+  display: block;
+}
+
+.account-deletion-toast__copy strong {
+  color: var(--deletion-text);
+  font-size: 0.8rem;
+}
+
+.account-deletion-toast__copy span {
+  margin-top: 3px;
+  color: var(--deletion-muted);
+  font-size: 0.71rem;
+  line-height: 1.42;
+  opacity: 0.72;
+}
+
+.account-deletion-toast__close {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--deletion-muted);
+  cursor: pointer;
+}
+
+.account-deletion-toast__close:hover {
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-text) 7%,
+      transparent
+    );
+  color: var(--deletion-text);
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 800px) {
   .account-deletion__dashboard,
   .account-deletion__confirmation-controls {
     grid-template-columns: 1fr;
   }
 
   .account-deletion__impact-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
   }
 
   .account-deletion__impact-list li {
+    min-height: 0;
     align-items: flex-start;
     flex-direction: column;
-    gap: 7px;
-  }
-
-  .account-deletion__impact-list i {
-    text-align: left;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .account-deletion {
-    padding-top: 22px;
+    padding:
+      18px 14px 34px;
   }
 
   .account-deletion__header {
     align-items: flex-start;
     flex-direction: column;
+    gap: 15px;
+  }
+
+  .account-deletion__window {
+    align-self: flex-start;
   }
 
   .account-deletion__steps {
     grid-template-columns: 1fr;
-    gap: 15px;
+    gap: 9px;
   }
 
   .account-deletion__step {
     display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 11px;
+    grid-template-columns:
+      31px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    padding: 11px;
   }
 
   .account-deletion__step-number {
@@ -541,7 +1191,7 @@
 
   .account-deletion__export,
   .account-deletion__form-actions {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
   }
 
@@ -560,11 +1210,64 @@
   }
 
   .account-deletion__active-request {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns:
+      auto minmax(0, 1fr);
   }
 
   .account-deletion__cancel-button {
     grid-column: 2;
     justify-self: start;
   }
+
+  .account-deletion-toast {
+    right: 16px;
+    bottom: 16px;
+    width: calc(100vw - 32px);
+  }
+}
+
+@media (max-width: 410px) {
+  .account-deletion__journey,
+  .account-deletion__impact,
+  .account-deletion__confirmation {
+    padding: 16px;
+  }
+
+  .account-deletion__journey-header,
+  .account-deletion__confirmation-header {
+    gap: 10px;
+  }
+
+  .account-deletion__journey-icon,
+  .account-deletion__confirmation-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+}
+
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .account-deletion *,
+  .account-deletion *::before,
+  .account-deletion *::after,
+  .account-deletion-toast {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body.reduce-motion .account-deletion *,
+body.reduce-motion .account-deletion *::before,
+body.reduce-motion .account-deletion *::after,
+body.reduce-motion .account-deletion-toast {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

@@ -1,1 +1,438 @@
-<div class="add-account-page"><header class="add-account-header"><div class="add-account-header__icon"><i class="fa-solid fa-user-plus"></i></div><div><h2>Adauga un cont</h2><p>Conecteaza un al doilea cont si schimba rapid intre ele.</p></div></header><section class="add-account-list"><div class="add-account-row"><i class="fa-solid fa-right-to-bracket"></i><span class="add-account-copy"><strong>Conecteaza-te la un cont existent</strong><span>Foloseste adresa de email sau metoda ta de autentificare.</span></span><button id="add-account-login" class="add-account-action add-account-action--primary" type="button">Conectare</button></div><div class="add-account-row"><i class="fa-regular fa-user"></i><span class="add-account-copy"><strong>Creeaza un cont nou</strong><span>Porneste un profil nou VibeLink.</span></span><button id="add-account-create" class="add-account-action" type="button">Creeaza</button></div></section><p id="add-account-status" class="add-account-status" role="status"></p></div>
+<section
+    class="add-account-page"
+    aria-labelledby="add-account-title"
+>
+    <header class="add-account-header">
+        <span
+            class="add-account-eyebrow"
+            data-i18n="settings_add_account_eyebrow"
+        >
+            ACCOUNTS
+        </span>
+
+        <h2
+            id="add-account-title"
+            data-i18n="settings_add_account_title"
+        >
+            Add another account
+        </h2>
+
+        <p data-i18n="settings_add_account_subtitle">
+            Connect an existing account or create a new VibeLink profile.
+        </p>
+    </header>
+
+    <div class="add-account-actions">
+        <button
+            id="add-account-login"
+            class="add-account-option"
+            type="button"
+            data-account-mode="login"
+        >
+            <span
+                class="add-account-option__icon"
+                aria-hidden="true"
+            >
+                <i class="fa-solid fa-right-to-bracket"></i>
+            </span>
+
+            <span class="add-account-option__copy">
+                <strong data-i18n="settings_add_account_existing_title">
+                    Connect an existing account
+                </strong>
+
+                <small data-i18n="settings_add_account_existing_description">
+                    Use the email address and password of the account.
+                </small>
+            </span>
+
+            <span
+                class="add-account-option__arrow"
+                aria-hidden="true"
+            >
+                <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </button>
+
+        <span
+            class="add-account-separator"
+            aria-hidden="true"
+        ></span>
+
+        <button
+            id="add-account-create"
+            class="add-account-option"
+            type="button"
+            data-account-mode="create"
+        >
+            <span
+                class="add-account-option__icon add-account-option__icon--create"
+                aria-hidden="true"
+            >
+                <i class="fa-solid fa-user-plus"></i>
+            </span>
+
+            <span class="add-account-option__copy">
+                <strong data-i18n="settings_add_account_create_title">
+                    Create a new account
+                </strong>
+
+                <small data-i18n="settings_add_account_create_description">
+                    Start a separate VibeLink profile.
+                </small>
+            </span>
+
+            <span
+                class="add-account-option__arrow"
+                aria-hidden="true"
+            >
+                <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </button>
+    </div>
+
+    <p
+        id="add-account-page-status"
+        class="add-account-page-status"
+        role="status"
+        aria-live="polite"
+        hidden
+    ></p>
+
+    <div
+        id="add-account-modal"
+        class="add-account-modal"
+        hidden
+    >
+        <button
+            class="add-account-modal__backdrop"
+            type="button"
+            data-close-add-account
+            aria-label="Close"
+            data-i18n-aria-label="settings_add_account_close"
+        ></button>
+
+        <section
+            class="add-account-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-account-dialog-title"
+        >
+            <header class="add-account-dialog__header">
+                <span
+                    class="add-account-dialog__icon"
+                    aria-hidden="true"
+                >
+                    <i
+                        id="add-account-dialog-icon"
+                        class="fa-solid fa-right-to-bracket"
+                    ></i>
+                </span>
+
+                <div>
+                    <span
+                        class="add-account-eyebrow"
+                        data-i18n="settings_add_account_modal_eyebrow"
+                    >
+                        VIBELINK ACCOUNT
+                    </span>
+
+                    <h3 id="add-account-dialog-title"></h3>
+                </div>
+
+                <button
+                    id="add-account-modal-close"
+                    class="add-account-dialog__close"
+                    type="button"
+                    data-close-add-account
+                    aria-label="Close"
+                    data-i18n-aria-label="settings_add_account_close"
+                >
+                    <i
+                        class="fa-solid fa-xmark"
+                        aria-hidden="true"
+                    ></i>
+                </button>
+            </header>
+
+            <form
+                id="add-existing-account-form"
+                class="add-account-form"
+                data-account-form="login"
+                hidden
+            >
+                <p
+                    class="add-account-form__description"
+                    data-i18n="settings_add_account_existing_form_description"
+                >
+                    Enter the login details for the account you want to add.
+                </p>
+
+                <label class="add-account-field">
+                    <span data-i18n="settings_add_account_email_label">
+                        Email address
+                    </span>
+
+                    <span class="add-account-field__control">
+                        <i
+                            class="fa-regular fa-envelope"
+                            aria-hidden="true"
+                        ></i>
+
+                        <input
+                            id="add-existing-email"
+                            name="email"
+                            type="email"
+                            maxlength="254"
+                            autocomplete="username"
+                            required
+                            data-i18n-placeholder="settings_add_account_email_placeholder"
+                            placeholder="name@example.com"
+                        >
+                    </span>
+                </label>
+
+                <label class="add-account-field">
+                    <span data-i18n="settings_add_account_password_label">
+                        Password
+                    </span>
+
+                    <span class="add-account-field__control">
+                        <i
+                            class="fa-solid fa-lock"
+                            aria-hidden="true"
+                        ></i>
+
+                        <input
+                            id="add-existing-password"
+                            name="password"
+                            type="password"
+                            minlength="6"
+                            maxlength="128"
+                            autocomplete="current-password"
+                            required
+                            data-i18n-placeholder="settings_add_account_password_placeholder"
+                            placeholder="Enter the account password"
+                        >
+                    </span>
+                </label>
+
+                <button
+                    class="add-account-submit"
+                    type="submit"
+                >
+                    <span class="add-account-submit__idle">
+                        <i
+                            class="fa-solid fa-link"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="settings_add_account_existing_submit">
+                            Add account
+                        </span>
+                    </span>
+
+                    <span class="add-account-submit__loading">
+                        <i
+                            class="fa-solid fa-spinner"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="settings_add_account_adding">
+                            Adding account
+                        </span>
+                    </span>
+                </button>
+            </form>
+
+            <form
+                id="create-account-form"
+                class="add-account-form"
+                data-account-form="create"
+                hidden
+            >
+                <p
+                    class="add-account-form__description"
+                    data-i18n="settings_add_account_create_form_description"
+                >
+                    Create a separate profile without disconnecting your current account.
+                </p>
+
+                <label class="add-account-field">
+                    <span data-i18n="settings_add_account_name_label">
+                        Display name
+                    </span>
+
+                    <span class="add-account-field__control">
+                        <i
+                            class="fa-regular fa-user"
+                            aria-hidden="true"
+                        ></i>
+
+                        <input
+                            id="create-account-name"
+                            name="displayName"
+                            type="text"
+                            minlength="2"
+                            maxlength="50"
+                            autocomplete="name"
+                            required
+                            data-i18n-placeholder="settings_add_account_name_placeholder"
+                            placeholder="Your name"
+                        >
+                    </span>
+                </label>
+
+                <label class="add-account-field">
+                    <span data-i18n="settings_add_account_email_label">
+                        Email address
+                    </span>
+
+                    <span class="add-account-field__control">
+                        <i
+                            class="fa-regular fa-envelope"
+                            aria-hidden="true"
+                        ></i>
+
+                        <input
+                            id="create-account-email"
+                            name="email"
+                            type="email"
+                            maxlength="254"
+                            autocomplete="email"
+                            required
+                            data-i18n-placeholder="settings_add_account_email_placeholder"
+                            placeholder="name@example.com"
+                        >
+                    </span>
+                </label>
+
+                <div class="add-account-form__grid">
+                    <label class="add-account-field">
+                        <span data-i18n="settings_add_account_password_label">
+                            Password
+                        </span>
+
+                        <span class="add-account-field__control">
+                            <i
+                                class="fa-solid fa-lock"
+                                aria-hidden="true"
+                            ></i>
+
+                            <input
+                                id="create-account-password"
+                                name="password"
+                                type="password"
+                                minlength="6"
+                                maxlength="128"
+                                autocomplete="new-password"
+                                required
+                                data-i18n-placeholder="settings_add_account_new_password_placeholder"
+                                placeholder="Minimum 6 characters"
+                            >
+                        </span>
+                    </label>
+
+                    <label class="add-account-field">
+                        <span data-i18n="settings_add_account_confirm_label">
+                            Confirm password
+                        </span>
+
+                        <span class="add-account-field__control">
+                            <i
+                                class="fa-solid fa-shield-halved"
+                                aria-hidden="true"
+                            ></i>
+
+                            <input
+                                id="create-account-confirm"
+                                name="confirmPassword"
+                                type="password"
+                                minlength="6"
+                                maxlength="128"
+                                autocomplete="new-password"
+                                required
+                                data-i18n-placeholder="settings_add_account_confirm_placeholder"
+                                placeholder="Repeat the password"
+                            >
+                        </span>
+                    </label>
+                </div>
+
+                <button
+                    class="add-account-submit"
+                    type="submit"
+                >
+                    <span class="add-account-submit__idle">
+                        <i
+                            class="fa-solid fa-user-plus"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="settings_add_account_create_submit">
+                            Create account
+                        </span>
+                    </span>
+
+                    <span class="add-account-submit__loading">
+                        <i
+                            class="fa-solid fa-spinner"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="settings_add_account_creating">
+                            Creating account
+                        </span>
+                    </span>
+                </button>
+            </form>
+
+            <div
+                id="add-account-form-status"
+                class="add-account-form-status"
+                role="status"
+                aria-live="polite"
+                hidden
+            >
+                <i
+                    class="fa-solid fa-circle-info"
+                    aria-hidden="true"
+                ></i>
+
+                <span id="add-account-form-status-text"></span>
+            </div>
+        </section>
+    </div>
+
+    <div
+        id="add-account-toast"
+        class="add-account-toast"
+        role="status"
+        aria-live="polite"
+        hidden
+    >
+        <span
+            class="add-account-toast__icon"
+            aria-hidden="true"
+        >
+            <i class="fa-solid fa-circle-check"></i>
+        </span>
+
+        <span class="add-account-toast__copy">
+            <strong id="add-account-toast-title"></strong>
+            <small id="add-account-toast-description"></small>
+        </span>
+
+        <button
+            id="add-account-toast-close"
+            type="button"
+            aria-label="Close"
+            data-i18n-aria-label="settings_add_account_close"
+        >
+            <i
+                class="fa-solid fa-xmark"
+                aria-hidden="true"
+            ></i>
+        </button>
+    </div>
+</section>

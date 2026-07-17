@@ -1,253 +1,1197 @@
-window.initActivityLog = async function() {
-    const navItems = document.querySelectorAll('.al-nav-item');
-    const sections = document.querySelectorAll('.al-section');
-    const filterBtns = document.querySelectorAll('.al-filter-btn');
+let activityCurrentUser = null;
+let activityAuth = null;
+let activityDb = null;
+let activityAuthModule = null;
+let activityFirestoreModule = null;
 
-    navItems.forEach(item => {
-        item.addEventListener('click', () => {
-            navItems.forEach(nav => nav.classList.remove('active'));
-            sections.forEach(sec => sec.classList.remove('active'));
+let activityFirebasePromise = null;
+let activityAuthUnsubscribe = null;
+let activityLogsUnsubscribe = null;
+let activityEventController = null;
 
-            item.classList.add('active');
-            const target = item.dataset.target;
-            const targetSection = document.getElementById(`sec-${target}`);
-            if (targetSection) {
-                targetSection.classList.add('active');
-            }
-        });
-    });
+let activityLogs = [];
+let activityLoading = true;
+let activityLoadError = false;
 
-    filterBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            filterBtns.forEach(f => f.classList.remove('active'));
-            btn.classList.add('active');
-            
-            const filterType = btn.dataset.filter;
-            window.renderConversations(filterType);
-        });
-    });
 
-    window.renderConversations('all');
+function getActivityElement(id) {
+    return document.getElementById(id);
+}
 
-    try {
-        const firebaseModule = await import('../login/firebase-config.js');
-        const auth = firebaseModule.auth;
 
-        auth.onAuthStateChanged((user) => {
-            if (user) {
-                window.renderAccountHistory(user);
-                window.renderSecurityLogs(user);
-            } else {
-                window.renderAccountHistory(null);
-                window.renderSecurityLogs(null);
-            }
-        });
-    } catch (e) {
-        console.error(e);
-        window.renderAccountHistory(null);
-        window.renderSecurityLogs(null);
-    }
-};
+function getActivityRoot() {
+    return document.querySelector(
+        '.al-container'
+    );
+}
 
-window.logActivity = function(category, iconClass, textKey, metaTextKey, metaStrongText, targetModule = null) {
-    try {
-        const logs = JSON.parse(localStorage.getItem('vibelink_logs')) || [];
-        logs.unshift({
-            id: Date.now(),
-            category: category,
-            iconClass: iconClass,
-            textKey: textKey,
-            metaTextKey: metaTextKey,
-            metaStrongText: metaStrongText,
-            targetModule: targetModule,
-            timestamp: new Date().toISOString()
-        });
-        localStorage.setItem('vibelink_logs', JSON.stringify(logs));
-        
-        if (typeof window.renderAccountHistory === 'function') {
-            const authModule = window.auth || null;
-            window.renderAccountHistory(authModule ? authModule.currentUser : null);
+
+function translateActivity(
+    key,
+    replacements = {}
+) {
+    let value =
+        window.LanguageProvider?.getText?.(key) ||
+        key;
+
+    Object.entries(replacements).forEach(
+        ([name, replacement]) => {
+            value = value.replaceAll(
+                `{${name}}`,
+                String(replacement)
+            );
         }
-    } catch (e) {
-        console.error(e);
-    }
-};
+    );
 
-window.renderConversations = function(filter) {
-    const container = document.getElementById('timeline-conversations');
-    if (!container) return;
+    return value;
+}
+
+
+function translateActivityPage() {
+    window.LanguageProvider?.translatePage?.();
+
+    document
+        .querySelectorAll(
+            '.al-container [data-i18n-aria-label]'
+        )
+        .forEach((element) => {
+            element.setAttribute(
+                'aria-label',
+                translateActivity(
+                    element.dataset.i18nAriaLabel
+                )
+            );
+        });
+}
+
+
+function createTranslatedElement(
+    tagName,
+    translationKey,
+    className = ''
+) {
+    const element =
+        document.createElement(tagName);
+
+    if (className) {
+        element.className = className;
+    }
+
+    element.dataset.i18n =
+        translationKey;
+
+    element.textContent =
+        translateActivity(
+            translationKey
+        );
+
+    return element;
+}
+
+
+async function loadActivityFirebase() {
+    if (activityFirebasePromise) {
+        return activityFirebasePromise;
+    }
+
+    activityFirebasePromise =
+        Promise.all([
+            import(
+                '../login/firebase-config.js'
+            ),
+
+            import(
+                'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js'
+            ),
+
+            import(
+                'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js'
+            )
+        ])
+            .then(([
+                firebaseConfigModule,
+                firebaseAuthModule,
+                firebaseFirestoreModule
+            ]) => {
+                activityAuth =
+                    firebaseConfigModule.auth;
+
+                activityDb =
+                    firebaseConfigModule.db;
+
+                activityAuthModule =
+                    firebaseAuthModule;
+
+                activityFirestoreModule =
+                    firebaseFirestoreModule;
+
+                return {
+                    auth: activityAuth,
+                    db: activityDb,
+                    authModule:
+                        activityAuthModule,
+                    firestoreModule:
+                        activityFirestoreModule
+                };
+            })
+            .catch((error) => {
+                activityFirebasePromise =
+                    null;
+
+                throw error;
+            });
+
+    return activityFirebasePromise;
+}
+
+
+function activateActivitySection(target) {
+    const root =
+        getActivityRoot();
+
+    if (!root) {
+        return;
+    }
+
+    const navigationItems =
+        root.querySelectorAll(
+            '.al-nav-item'
+        );
+
+    const sections =
+        root.querySelectorAll(
+            '.al-section'
+        );
+
+    navigationItems.forEach((item) => {
+        const active =
+            item.dataset.target ===
+            target;
+
+        item.classList.toggle(
+            'active',
+            active
+        );
+
+        item.setAttribute(
+            'aria-selected',
+            String(active)
+        );
+
+        item.tabIndex =
+            active
+                ? 0
+                : -1;
+    });
+
+    sections.forEach((section) => {
+        const active =
+            section.id ===
+            `sec-${target}`;
+
+        section.classList.toggle(
+            'active',
+            active
+        );
+
+        section.hidden =
+            !active;
+    });
+}
+
+
+function setConversationFilter(filter) {
+    const root =
+        getActivityRoot();
+
+    if (!root) {
+        return;
+    }
+
+    root
+        .querySelectorAll(
+            '.al-filter-btn'
+        )
+        .forEach((button) => {
+            const active =
+                button.dataset.filter ===
+                filter;
+
+            button.classList.toggle(
+                'active',
+                active
+            );
+
+            button.setAttribute(
+                'aria-pressed',
+                String(active)
+            );
+        });
+
+    window.renderConversations(filter);
+}
+
+
+function createEmptyState(
+    iconClass,
+    titleKey,
+    descriptionKey
+) {
+    const card =
+        document.createElement('div');
+
+    const iconContainer =
+        document.createElement('span');
+
+    const icon =
+        document.createElement('i');
+
+    const title =
+        createTranslatedElement(
+            'h4',
+            titleKey
+        );
+
+    const description =
+        createTranslatedElement(
+            'p',
+            descriptionKey
+        );
+
+    card.className =
+        'al-empty-card';
+
+    iconContainer.className =
+        'al-empty-icon';
+
+    iconContainer.setAttribute(
+        'aria-hidden',
+        'true'
+    );
+
+    icon.className =
+        `fa-solid ${iconClass}`;
+
+    iconContainer.appendChild(icon);
+
+    card.append(
+        iconContainer,
+        title,
+        description
+    );
+
+    return card;
+}
+
+
+function getSafeTranslationKey(
+    key,
+    fallback
+) {
+    const value =
+        String(key || '');
+
+    return /^[a-zA-Z0-9_.-]+$/.test(value)
+        ? value
+        : fallback;
+}
+
+
+function getSafeIconClasses(iconClasses) {
+    const classes =
+        String(iconClasses || '')
+            .split(/\s+/)
+            .filter((className) =>
+                /^fa-[a-z0-9-]+$/i.test(
+                    className
+                )
+            );
+
+    if (!classes.length) {
+        return [
+            'fa-solid',
+            'fa-clock-rotate-left'
+        ];
+    }
+
+    const hasStyle =
+        classes.some((className) =>
+            [
+                'fa-solid',
+                'fa-regular',
+                'fa-brands'
+            ].includes(className)
+        );
+
+    if (!hasStyle) {
+        classes.unshift(
+            'fa-solid'
+        );
+    }
+
+    return classes;
+}
+
+
+function createGroupTitle(
+    translationKey
+) {
+    return createTranslatedElement(
+        'div',
+        translationKey,
+        'al-group-title'
+    );
+}
+
+
+function createActivityCard(
+    log,
+    clickable = true
+) {
+    const targetModule =
+        String(
+            log?.targetModule ||
+            ''
+        );
+
+    const canOpen =
+        clickable &&
+        targetModule &&
+        /^[a-zA-Z0-9_-]+$/.test(
+            targetModule
+        );
+
+    const card =
+        document.createElement(
+            canOpen
+                ? 'button'
+                : 'div'
+        );
+
+    const left =
+        document.createElement('div');
+
+    const iconContainer =
+        document.createElement('span');
+
+    const icon =
+        document.createElement('i');
+
+    const details =
+        document.createElement('span');
+
+    const titleKey =
+        getSafeTranslationKey(
+            log?.textKey,
+            'al_account_updated'
+        );
+
+    const metaKey =
+        getSafeTranslationKey(
+            log?.metaTextKey,
+            'al_account_updated_desc'
+        );
+
+    const title =
+        createTranslatedElement(
+            'span',
+            titleKey,
+            'al-log-text'
+        );
+
+    const meta =
+        document.createElement('span');
+
+    const metaLabel =
+        createTranslatedElement(
+            'span',
+            metaKey
+        );
+
+    const metaValue =
+        document.createElement('strong');
+
+    card.className =
+        'al-log-card';
+
+    left.className =
+        'al-log-left';
+
+    iconContainer.className =
+        'al-log-icon';
+
+    iconContainer.setAttribute(
+        'aria-hidden',
+        'true'
+    );
+
+    icon.className =
+        getSafeIconClasses(
+            log?.iconClass
+        ).join(' ');
+
+    details.className =
+        'al-log-details';
+
+    meta.className =
+        'al-log-meta';
+
+    metaValue.textContent =
+        String(
+            log?.metaStrongText ||
+            ''
+        );
+
+    meta.append(
+        metaLabel,
+        document.createTextNode(' '),
+        metaValue,
+        document.createTextNode('.')
+    );
+
+    iconContainer.appendChild(icon);
+
+    details.append(
+        title,
+        meta
+    );
+
+    left.append(
+        iconContainer,
+        details
+    );
+
+    card.appendChild(left);
+
+    if (canOpen) {
+        const chevron =
+            document.createElement('i');
+
+        card.type = 'button';
+
+        card.dataset.targetModule =
+            targetModule;
+
+        chevron.className =
+            'fa-solid fa-chevron-right al-chevron';
+
+        chevron.setAttribute(
+            'aria-hidden',
+            'true'
+        );
+
+        card.appendChild(chevron);
+    }
+
+    return card;
+}
+
+
+function formatAccountDate(user) {
+    const creationTime =
+        user?.metadata?.creationTime;
+
+    if (!creationTime) {
+        return translateActivity(
+            'al_unknown_date'
+        );
+    }
+
+    const date =
+        new Date(creationTime);
+
+    if (
+        Number.isNaN(
+            date.getTime()
+        )
+    ) {
+        return translateActivity(
+            'al_unknown_date'
+        );
+    }
+
+    const selectedLanguage =
+        window.LanguageProvider
+            ?.currentLang ||
+        navigator.language ||
+        'ro';
+
+    return new Intl.DateTimeFormat(
+        selectedLanguage,
+        {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        }
+    ).format(date);
+}
+
+
+function createAccountCreationCard(user) {
+    return createActivityCard(
+        {
+            iconClass:
+                'fa-solid fa-user-plus',
+
+            textKey:
+                'al_acc_created',
+
+            metaTextKey:
+                'al_acc_created_desc',
+
+            metaStrongText:
+                formatAccountDate(user)
+        },
+        false
+    );
+}
+
+
+function renderActivityState(
+    container,
+    icon,
+    titleKey,
+    descriptionKey
+) {
+    container.replaceChildren(
+        createEmptyState(
+            icon,
+            titleKey,
+            descriptionKey
+        )
+    );
+
+    translateActivityPage();
+}
+
+
+window.renderConversations =
+function renderConversations(
+    filter = 'all'
+) {
+    const container =
+        getActivityElement(
+            'timeline-conversations'
+        );
+
+    if (!container) {
+        return;
+    }
+
+    if (activityLoading) {
+        renderActivityState(
+            container,
+            'fa-spinner fa-spin',
+            'al_loading_title',
+            'al_loading_desc'
+        );
+
+        return;
+    }
+
+    if (!activityCurrentUser) {
+        renderActivityState(
+            container,
+            'fa-user-lock',
+            'al_sign_in_title',
+            'al_sign_in_desc'
+        );
+
+        return;
+    }
+
+    if (activityLoadError) {
+        renderActivityState(
+            container,
+            'fa-triangle-exclamation',
+            'al_error_title',
+            'al_error_desc'
+        );
+
+        return;
+    }
+
+    let conversationLogs =
+        activityLogs.filter(
+            (log) =>
+                log.category ===
+                'conversation'
+        );
 
     if (filter === 'saved') {
-        container.innerHTML = `
-            <div class="al-empty-card">
-                <i class="fa-solid fa-bookmark"></i>
-                <h4 data-i18n="al_no_saved_conv"></h4>
-                <p data-i18n="al_no_saved_desc"></p>
-            </div>
-        `;
-    } else {
-        container.innerHTML = `
-            <div class="al-empty-card">
-                <i class="fa-solid fa-message"></i>
-                <h4 data-i18n="al_no_conv"></h4>
-                <p data-i18n="al_no_conv_all_desc"></p>
-            </div>
-        `;
+        conversationLogs =
+            conversationLogs.filter(
+                (log) =>
+                    log.saved === true
+            );
     }
 
-    if (window.LanguageProvider) window.LanguageProvider.translatePage();
-};
+    container.replaceChildren();
 
-window.renderAccountHistory = function(user) {
-    const container = document.getElementById('timeline-account');
-    if (!container) return;
-
-    let creationText = "";
-    if (user && user.metadata && user.metadata.creationTime) {
-        const date = new Date(user.metadata.creationTime);
-        creationText = date.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
-    }
-
-    let htmlContent = '';
-
-    try {
-        const logs = JSON.parse(localStorage.getItem('vibelink_logs')) || [];
-        const accountLogs = logs.filter(l => l.category === 'account');
-
-        if (accountLogs.length > 0) {
-            htmlContent += `<div class="al-group-title" data-i18n="al_recent"></div>`;
-            accountLogs.forEach(log => {
-                const moduleTarget = log.targetModule || 'edit_profile';
-                const clickAttr = `onclick="window.switchTab(event, '${moduleTarget}')"`;
-                const clickClass = 'clickable';
-                
-                htmlContent += `
-                    <div class="al-log-card ${clickClass}" ${clickAttr}>
-                        <div class="al-log-left">
-                            <div class="al-log-icon"><i class="fa-solid ${log.iconClass}"></i></div>
-                            <div class="al-log-details">
-                                <span class="al-log-text" data-i18n="${log.textKey}"></span>
-                                <span class="al-log-meta"><span data-i18n="${log.metaTextKey}"></span> <strong>${log.metaStrongText}</strong>.</span>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right al-chevron"></i>
-                    </div>
-                `;
-            });
+    if (!conversationLogs.length) {
+        if (filter === 'saved') {
+            container.appendChild(
+                createEmptyState(
+                    'fa-bookmark',
+                    'al_no_saved_conv',
+                    'al_no_saved_desc'
+                )
+            );
+        } else {
+            container.appendChild(
+                createEmptyState(
+                    'fa-message',
+                    'al_no_conv',
+                    'al_no_conv_all_desc'
+                )
+            );
         }
-    } catch (e) {
-        console.error(e);
+
+        translateActivityPage();
+        return;
     }
 
-    htmlContent += `
-        <div class="al-group-title" data-i18n="al_earlier"></div>
+    container.appendChild(
+        createGroupTitle(
+            'al_recent'
+        )
+    );
 
-        <div class="al-log-card">
-            <div class="al-log-left">
-                <div class="al-log-icon"><i class="fa-solid fa-user-plus"></i></div>
-                <div class="al-log-details">
-                    <span class="al-log-text" data-i18n="al_acc_created"></span>
-                    <span class="al-log-meta"><span data-i18n="al_acc_created_desc"></span> <strong>${creationText}</strong>.</span>
-                </div>
-            </div>
-        </div>
-    `;
-    
-    container.innerHTML = htmlContent;
-    if (window.LanguageProvider) window.LanguageProvider.translatePage();
-};
-
-window.renderSecurityLogs = async function(user) {
-    const container = document.getElementById('timeline-security');
-    if (!container) return;
-
-    let lastSignIn = "Acum";
-    if (user && user.metadata && user.metadata.lastSignInTime) {
-        const d = new Date(user.metadata.lastSignInTime);
-        lastSignIn = d.toLocaleDateString('ro-RO') + " " + d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
-    }
-
-    const ua = navigator.userAgent;
-    let browser = "Browser";
-    let os = "Device";
-
-    if (ua.includes("Chrome")) browser = "Chrome";
-    else if (ua.includes("Safari") && !ua.includes("Chrome")) browser = "Safari";
-    else if (ua.includes("Firefox")) browser = "Firefox";
-    else if (ua.includes("Edg")) browser = "Edge";
-
-    if (ua.includes("Windows")) os = "Windows";
-    else if (ua.includes("Mac")) os = "MacOS";
-    else if (ua.includes("iPhone")) os = "iPhone";
-    else if (ua.includes("Android")) os = "Android";
-
-    let iconClass = "fa-desktop";
-    if (os === "Windows") iconClass = "fa-windows fa-brands";
-    if (os === "MacOS" || os === "iPhone") iconClass = "fa-apple fa-brands";
-    if (os === "Android") iconClass = "fa-android fa-brands";
-
-    let locationData = "Unknown Location";
-    try {
-        const response = await fetch('https://get.geojs.io/v1/ip/geo.json');
-        if (response.ok) {
-            const data = await response.json();
-            locationData = `${data.city}, ${data.country}`;
-        }
-    } catch (err) {
-        console.error(err);
-    }
-
-    let htmlContent = `
-        <div class="al-group-title" data-i18n="al_active_sessions"></div>
-        
-        <div class="al-log-card">
-            <div class="al-log-left">
-                <div class="al-log-icon"><i class="fa-solid ${iconClass}"></i></div>
-                <div class="al-log-details">
-                    <span class="al-log-text"><span data-i18n="al_connected_from"></span> ${os} (${browser})</span>
-                    <span class="al-log-meta">${lastSignIn} | ${locationData} | <span data-i18n="al_current_device"></span></span>
-                </div>
-            </div>
-        </div>
-    `;
-
-    try {
-        const logs = JSON.parse(localStorage.getItem('vibelink_logs')) || [];
-        const securityLogs = logs.filter(l => l.category === 'security');
-
-        if (securityLogs.length > 0) {
-            htmlContent += `<div class="al-group-title" data-i18n="al_earlier"></div>`;
-            securityLogs.forEach(log => {
-                const moduleTarget = log.targetModule || 'edit_profile';
-                const clickAttr = `onclick="window.switchTab(event, '${moduleTarget}')"`;
-                const clickClass = 'clickable';
-
-                htmlContent += `
-                    <div class="al-log-card ${clickClass}" ${clickAttr}>
-                        <div class="al-log-left">
-                            <div class="al-log-icon"><i class="fa-solid ${log.iconClass}"></i></div>
-                            <div class="al-log-details">
-                                <span class="al-log-text" data-i18n="${log.textKey}"></span>
-                                <span class="al-log-meta"><span data-i18n="${log.metaTextKey}"></span> <strong>${log.metaStrongText}</strong>.</span>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right al-chevron"></i>
-                    </div>
-                `;
-            });
-        }
-    } catch (e) {
-        console.error(e);
-    }
-
-    container.innerHTML = htmlContent;
-    if (window.LanguageProvider) window.LanguageProvider.translatePage();
-};
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        if (typeof window.initActivityLog === 'function') window.initActivityLog();
+    conversationLogs.forEach((log) => {
+        container.appendChild(
+            createActivityCard(log)
+        );
     });
+
+    translateActivityPage();
+};
+
+
+window.renderAccountHistory =
+function renderAccountHistory(user) {
+    const container =
+        getActivityElement(
+            'timeline-account'
+        );
+
+    if (!container) {
+        return;
+    }
+
+    if (activityLoading) {
+        renderActivityState(
+            container,
+            'fa-spinner fa-spin',
+            'al_loading_title',
+            'al_loading_desc'
+        );
+
+        return;
+    }
+
+    if (!user) {
+        renderActivityState(
+            container,
+            'fa-user-lock',
+            'al_sign_in_title',
+            'al_sign_in_desc'
+        );
+
+        return;
+    }
+
+    if (activityLoadError) {
+        renderActivityState(
+            container,
+            'fa-triangle-exclamation',
+            'al_error_title',
+            'al_error_desc'
+        );
+
+        return;
+    }
+
+    const accountLogs =
+        activityLogs.filter(
+            (log) =>
+                log.category ===
+                'account'
+        );
+
+    container.replaceChildren();
+
+    if (accountLogs.length) {
+        container.appendChild(
+            createGroupTitle(
+                'al_recent'
+            )
+        );
+
+        accountLogs.forEach((log) => {
+            container.appendChild(
+                createActivityCard(log)
+            );
+        });
+    }
+
+    container.appendChild(
+        createGroupTitle(
+            'al_earlier'
+        )
+    );
+
+    container.appendChild(
+        createAccountCreationCard(
+            user
+        )
+    );
+
+    translateActivityPage();
+};
+
+
+function renderAllActivity() {
+    const activeFilter =
+        getActivityRoot()
+            ?.querySelector(
+                '.al-filter-btn.active'
+            )
+            ?.dataset.filter ||
+        'all';
+
+    window.renderConversations(
+        activeFilter
+    );
+
+    window.renderAccountHistory(
+        activityCurrentUser
+    );
+}
+
+
+function stopActivityLogsListener() {
+    activityLogsUnsubscribe?.();
+    activityLogsUnsubscribe = null;
+}
+
+
+function subscribeToActivityLogs(user) {
+    stopActivityLogsListener();
+
+    activityCurrentUser = user;
+    activityLogs = [];
+    activityLoadError = false;
+
+    if (!user || !activityDb) {
+        activityLoading = false;
+        renderAllActivity();
+        return;
+    }
+
+    activityLoading = true;
+    renderAllActivity();
+
+    const {
+        collection,
+        limit,
+        onSnapshot,
+        orderBy,
+        query
+    } = activityFirestoreModule;
+
+    const activityQuery =
+        query(
+            collection(
+                activityDb,
+                'users',
+                user.uid,
+                'activity_logs'
+            ),
+            orderBy(
+                'createdAt',
+                'desc'
+            ),
+            limit(100)
+        );
+
+    activityLogsUnsubscribe =
+        onSnapshot(
+            activityQuery,
+            (snapshot) => {
+                activityLogs =
+                    snapshot.docs.map(
+                        (documentSnapshot) => ({
+                            id:
+                                documentSnapshot.id,
+
+                            ...documentSnapshot.data()
+                        })
+                    );
+
+                activityLoading = false;
+                activityLoadError = false;
+
+                renderAllActivity();
+            },
+            (error) => {
+                console.error(
+                    'Activity history could not be loaded:',
+                    error
+                );
+
+                activityLogs = [];
+                activityLoading = false;
+                activityLoadError = true;
+
+                renderAllActivity();
+            }
+        );
+}
+
+
+window.logActivity =
+async function logActivity(
+    category,
+    iconClass,
+    textKey,
+    metaTextKey,
+    metaStrongText,
+    targetModule = null,
+    options = {}
+) {
+    try {
+        await loadActivityFirebase();
+
+        const user =
+            activityAuth?.currentUser;
+
+        if (!user) {
+            console.warn(
+                'Activity was not saved because the user is not authenticated.'
+            );
+
+            return false;
+        }
+
+        const allowedCategories = [
+            'account',
+            'conversation'
+        ];
+
+        if (
+            !allowedCategories.includes(
+                category
+            )
+        ) {
+            console.warn(
+                `Unsupported activity category: ${category}`
+            );
+
+            return false;
+        }
+
+        const safeIconClass =
+            getSafeIconClasses(
+                iconClass
+            )
+                .join(' ')
+                .slice(0, 80);
+
+        const safeTextKey =
+            getSafeTranslationKey(
+                textKey,
+                'al_account_updated'
+            )
+                .slice(0, 100);
+
+        const safeMetaTextKey =
+            getSafeTranslationKey(
+                metaTextKey,
+                'al_account_updated_desc'
+            )
+                .slice(0, 100);
+
+        const safeMetaStrongText =
+            String(
+                metaStrongText ||
+                ''
+            )
+                .trim()
+                .slice(0, 300);
+
+        const safeTargetModule =
+            targetModule &&
+            /^[a-zA-Z0-9_-]+$/.test(
+                String(targetModule)
+            )
+                ? String(targetModule)
+                    .slice(0, 80)
+                : null;
+
+        await activityFirestoreModule.addDoc(
+            activityFirestoreModule.collection(
+                activityDb,
+                'users',
+                user.uid,
+                'activity_logs'
+            ),
+            {
+                category,
+                iconClass:
+                    safeIconClass,
+
+                textKey:
+                    safeTextKey,
+
+                metaTextKey:
+                    safeMetaTextKey,
+
+                metaStrongText:
+                    safeMetaStrongText,
+
+                targetModule:
+                    safeTargetModule,
+
+                saved:
+                    options?.saved ===
+                    true,
+
+                createdAt:
+                    activityFirestoreModule
+                        .serverTimestamp()
+            }
+        );
+
+        return true;
+    } catch (error) {
+        console.error(
+            'Activity could not be saved in Firebase:',
+            error
+        );
+
+        return false;
+    }
+};
+
+
+function handleActivityClick(event) {
+    const navigationItem =
+        event.target.closest(
+            '.al-nav-item'
+        );
+
+    if (navigationItem) {
+        activateActivitySection(
+            navigationItem.dataset.target
+        );
+
+        return;
+    }
+
+    const filterButton =
+        event.target.closest(
+            '.al-filter-btn'
+        );
+
+    if (filterButton) {
+        setConversationFilter(
+            filterButton.dataset.filter
+        );
+
+        return;
+    }
+
+    const activityCard =
+        event.target.closest(
+            '[data-target-module]'
+        );
+
+    if (
+        activityCard &&
+        typeof window.switchTab ===
+            'function'
+    ) {
+        window.switchTab(
+            event,
+            activityCard.dataset
+                .targetModule
+        );
+    }
+}
+
+
+function handleNavigationKeydown(event) {
+    const currentItem =
+        event.target.closest(
+            '.al-nav-item'
+        );
+
+    if (!currentItem) {
+        return;
+    }
+
+    const items =
+        Array.from(
+            getActivityRoot()
+                ?.querySelectorAll(
+                    '.al-nav-item'
+                ) ||
+            []
+        );
+
+    const currentIndex =
+        items.indexOf(currentItem);
+
+    if (currentIndex < 0) {
+        return;
+    }
+
+    let nextIndex = null;
+
+    if (
+        event.key ===
+            'ArrowDown' ||
+        event.key ===
+            'ArrowRight'
+    ) {
+        nextIndex =
+            (currentIndex + 1) %
+            items.length;
+    }
+
+    if (
+        event.key ===
+            'ArrowUp' ||
+        event.key ===
+            'ArrowLeft'
+    ) {
+        nextIndex =
+            (
+                currentIndex -
+                1 +
+                items.length
+            ) %
+            items.length;
+    }
+
+    if (nextIndex === null) {
+        return;
+    }
+
+    event.preventDefault();
+
+    const nextItem =
+        items[nextIndex];
+
+    nextItem.focus();
+
+    activateActivitySection(
+        nextItem.dataset.target
+    );
+}
+
+
+window.destroyActivityLog =
+function destroyActivityLog() {
+    activityEventController?.abort();
+    activityEventController = null;
+
+    activityAuthUnsubscribe?.();
+    activityAuthUnsubscribe = null;
+
+    stopActivityLogsListener();
+
+    activityCurrentUser = null;
+    activityLogs = [];
+    activityLoading = true;
+    activityLoadError = false;
+
+    const root =
+        getActivityRoot();
+
+    root?.removeAttribute(
+        'data-ready'
+    );
+};
+
+
+window.initActivityLog =
+async function initActivityLog() {
+    const root =
+        getActivityRoot();
+
+    if (
+        !root ||
+        root.dataset.ready ===
+            'true'
+    ) {
+        return;
+    }
+
+    root.dataset.ready = 'true';
+
+    activityEventController =
+        new AbortController();
+
+    const { signal } =
+        activityEventController;
+
+    activityLoading = true;
+    translateActivityPage();
+    setConversationFilter('all');
+    renderAllActivity();
+
+    root.addEventListener(
+        'click',
+        handleActivityClick,
+        { signal }
+    );
+
+    root.addEventListener(
+        'keydown',
+        handleNavigationKeydown,
+        { signal }
+    );
+
+    try {
+        await loadActivityFirebase();
+
+        activityAuthUnsubscribe =
+            activityAuthModule
+                .onAuthStateChanged(
+                    activityAuth,
+                    (user) => {
+                        subscribeToActivityLogs(
+                            user
+                        );
+                    }
+                );
+    } catch (error) {
+        console.error(
+            'Firebase activity history could not be initialized:',
+            error
+        );
+
+        activityCurrentUser = null;
+        activityLoading = false;
+        activityLoadError = true;
+
+        renderAllActivity();
+    }
+};
+
+
+if (
+    document.readyState ===
+    'loading'
+) {
+    document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+            window.initActivityLog?.();
+        },
+        { once: true }
+    );
 } else {
-    if (typeof window.initActivityLog === 'function') window.initActivityLog();
+    window.initActivityLog?.();
 }

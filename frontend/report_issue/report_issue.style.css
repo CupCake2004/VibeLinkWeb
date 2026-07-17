@@ -1,1 +1,599 @@
-.report-page { max-width:720px; margin:0 auto; color:var(--text-main); }.report-header { display:flex; gap:14px; margin-bottom:26px; }.report-header__icon { width:42px; height:42px; display:grid; place-items:center; color:var(--nav-icon-active); border:1px solid var(--border-color); border-radius:8px; }.report-header h2 { margin:0; font-size:24px; }.report-header p { margin:6px 0 0; opacity:.7; }.report-form { padding:22px; border:1px solid var(--border-color); border-radius:8px; background:var(--card-bg); }.report-field { display:block; margin-bottom:18px; }.report-field span { display:block; margin-bottom:8px; font-size:13px; font-weight:700; }.report-field select,.report-field textarea { width:100%; box-sizing:border-box; padding:11px 12px; border:1px solid var(--border-color); border-radius:6px; background:var(--input-bg); color:var(--text-main); font:inherit; }.report-field textarea { min-height:130px; resize:vertical; }.report-check { display:flex; gap:9px; align-items:flex-start; margin-bottom:18px; font-size:13px; line-height:1.4; opacity:.8; }.report-submit { padding:10px 15px; border:0; border-radius:6px; background:var(--nav-icon-active); color:#fff; font:inherit; font-weight:700; cursor:pointer; }.report-status { min-height:20px; margin:12px 0 0; font-size:13px; }.report-status.error { color:#dc3545; }
+.report-issue-settings {
+    --report-accent: var(--nav-icon-active);
+    --report-success: #169b70;
+    --report-danger: #dc4c64;
+
+    width: min(900px, 100%);
+    margin: 0 auto;
+    padding: 8px 0 52px;
+    color: var(--text-main);
+}
+
+.report-issue-settings *,
+.report-issue-settings *::before,
+.report-issue-settings *::after {
+    box-sizing: border-box;
+}
+
+.report-issue-settings h2,
+.report-issue-settings h3,
+.report-issue-settings p {
+    margin-top: 0;
+}
+
+.report-issue-header {
+    margin-bottom: 24px;
+}
+
+.report-issue-eyebrow {
+    display: block;
+    color: var(--report-accent);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    line-height: 1.3;
+}
+
+.report-issue-header h2 {
+    margin: 6px 0 8px;
+    font-size: clamp(26px, 4vw, 34px);
+    line-height: 1.15;
+}
+
+.report-issue-header p {
+    max-width: 650px;
+    margin-bottom: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    opacity: 0.72;
+}
+
+.report-issue-form {
+    display: grid;
+    gap: 18px;
+}
+
+.report-issue-card {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    background: var(--card-bg);
+    box-shadow: 0 12px 30px var(--shadow-color);
+}
+
+.report-issue-card__header {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+    padding-bottom: 19px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.report-issue-card__icon {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 14px 6px 14px 14px;
+    background: color-mix(
+        in srgb,
+        var(--report-accent) 11%,
+        var(--input-bg)
+    );
+    color: var(--report-accent);
+    font-size: 18px;
+}
+
+.report-issue-card__icon--evidence {
+    background: color-mix(
+        in srgb,
+        #8a61d2 11%,
+        var(--input-bg)
+    );
+    color: #8a61d2;
+}
+
+.report-issue-card__header h3 {
+    margin: 4px 0;
+    font-size: 18px;
+    line-height: 1.35;
+}
+
+.report-issue-card__header p {
+    max-width: 620px;
+    margin-bottom: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    opacity: 0.68;
+}
+
+.report-issue-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.report-issue-field {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.report-issue-field__label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.report-issue-field__label b {
+    color: var(--report-danger);
+}
+
+.report-issue-select {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.report-issue-select > i:first-child {
+    position: absolute;
+    left: 13px;
+    z-index: 1;
+    color: var(--report-accent);
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.report-issue-select > i:last-child {
+    position: absolute;
+    right: 13px;
+    color: var(--text-main);
+    font-size: 11px;
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.report-issue-select select,
+.report-issue-field textarea {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    outline: none;
+    background: var(--input-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 13px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.report-issue-select select {
+    min-height: 46px;
+    padding: 0 38px;
+    appearance: none;
+    cursor: pointer;
+}
+
+.report-issue-field textarea {
+    min-height: 170px;
+    padding: 14px;
+    line-height: 1.55;
+    resize: vertical;
+}
+
+.report-issue-select select:focus,
+.report-issue-field textarea:focus {
+    border-color: var(--report-accent);
+    box-shadow: 0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--report-accent) 15%,
+            transparent
+        );
+}
+
+.report-issue-select select[aria-invalid="true"],
+.report-issue-field textarea[aria-invalid="true"] {
+    border-color: var(--report-danger);
+}
+
+.report-issue-field__footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 11px;
+    line-height: 1.45;
+    opacity: 0.65;
+}
+
+.report-issue-field__footer output {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-issue-upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+.report-issue-upload__area {
+    display: grid;
+    grid-template-columns: 45px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 92px;
+    padding: 17px;
+    border: 1px dashed
+        color-mix(
+            in srgb,
+            var(--report-accent) 45%,
+            var(--border-color)
+        );
+    border-radius: 14px;
+    background: color-mix(
+        in srgb,
+        var(--report-accent) 5%,
+        var(--input-bg)
+    );
+    cursor: pointer;
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease;
+}
+
+.report-issue-upload__area:hover,
+.report-issue-upload input:focus-visible + .report-issue-upload__area {
+    border-color: var(--report-accent);
+    background: color-mix(
+        in srgb,
+        var(--report-accent) 9%,
+        var(--input-bg)
+    );
+}
+
+.report-issue-upload__icon {
+    display: grid;
+    width: 45px;
+    height: 45px;
+    place-items: center;
+    border-radius: 13px;
+    background: color-mix(
+        in srgb,
+        var(--report-accent) 12%,
+        var(--card-bg)
+    );
+    color: var(--report-accent);
+    font-size: 18px;
+}
+
+.report-issue-upload__copy {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.report-issue-upload__copy strong {
+    font-size: 13px;
+}
+
+.report-issue-upload__copy small {
+    font-size: 11px;
+    line-height: 1.45;
+    opacity: 0.66;
+}
+
+.report-issue-upload__button {
+    padding: 9px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: var(--card-bg);
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.report-issue-attachment-list {
+    display: grid;
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.report-issue-attachment-list[hidden] {
+    display: none;
+}
+
+.report-issue-attachment {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 11px;
+    padding: 9px;
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    background: var(--input-bg);
+}
+
+.report-issue-attachment__preview,
+.report-issue-attachment__preview img {
+    display: block;
+    width: 48px;
+    height: 48px;
+}
+
+.report-issue-attachment__preview img {
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.report-issue-attachment__copy {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.report-issue-attachment__copy strong {
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.report-issue-attachment__copy small {
+    font-size: 11px;
+    opacity: 0.62;
+}
+
+.report-issue-attachment__remove {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: var(--card-bg);
+    color: var(--report-danger);
+    cursor: pointer;
+}
+
+.report-issue-check {
+    position: relative;
+    display: grid;
+    grid-template-columns: 24px 38px minmax(0, 1fr);
+    align-items: center;
+    gap: 11px;
+    margin-top: 16px;
+    padding: 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 13px;
+    background: var(--input-bg);
+    cursor: pointer;
+}
+
+.report-issue-check input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.report-issue-check__box {
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--card-bg);
+    color: transparent;
+    font-size: 11px;
+}
+
+.report-issue-check input:checked + .report-issue-check__box {
+    border-color: var(--report-accent);
+    background: var(--report-accent);
+    color: #fff;
+}
+
+.report-issue-check input:focus-visible + .report-issue-check__box {
+    box-shadow: 0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--report-accent) 18%,
+            transparent
+        );
+}
+
+.report-issue-check__icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 10px;
+    background: color-mix(
+        in srgb,
+        var(--report-accent) 10%,
+        var(--card-bg)
+    );
+    color: var(--report-accent);
+}
+
+.report-issue-check__copy {
+    display: grid;
+    gap: 4px;
+}
+
+.report-issue-check__copy strong {
+    font-size: 12px;
+}
+
+.report-issue-check__copy small {
+    font-size: 11px;
+    line-height: 1.45;
+    opacity: 0.66;
+}
+
+.report-issue-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    background: var(--input-bg);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.report-issue-status[hidden] {
+    display: none;
+}
+
+.report-issue-status[data-state="success"] {
+    border-color: color-mix(
+        in srgb,
+        var(--report-success) 35%,
+        var(--border-color)
+    );
+    color: var(--report-success);
+}
+
+.report-issue-status[data-state="error"] {
+    border-color: color-mix(
+        in srgb,
+        var(--report-danger) 35%,
+        var(--border-color)
+    );
+    color: var(--report-danger);
+}
+
+.report-issue-status[data-state="sending"] i {
+    animation: report-spin 0.8s linear infinite;
+}
+
+.report-issue-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.report-issue-submit {
+    min-width: 170px;
+    min-height: 44px;
+    padding: 10px 17px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--report-accent);
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 10px 24px
+        color-mix(
+            in srgb,
+            var(--report-accent) 25%,
+            transparent
+        );
+}
+
+.report-issue-submit:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.report-issue-submit__idle,
+.report-issue-submit__loading {
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+}
+
+.report-issue-submit__idle {
+    display: flex;
+}
+
+.report-issue-submit__loading {
+    display: none;
+}
+
+.report-issue-submit.is-loading .report-issue-submit__idle {
+    display: none;
+}
+
+.report-issue-submit.is-loading .report-issue-submit__loading {
+    display: flex;
+}
+
+.report-issue-submit.is-loading .report-issue-submit__loading i {
+    animation: report-spin 0.8s linear infinite;
+}
+
+@keyframes report-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 700px) {
+    .report-issue-settings {
+        padding-bottom: 32px;
+    }
+
+    .report-issue-card {
+        padding: 19px;
+        border-radius: 15px;
+    }
+
+    .report-issue-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .report-issue-upload__area {
+        grid-template-columns: 42px minmax(0, 1fr);
+    }
+
+    .report-issue-upload__button {
+        grid-column: 1 / -1;
+        text-align: center;
+    }
+}
+
+@media (max-width: 470px) {
+    .report-issue-card__header {
+        grid-template-columns: 40px minmax(0, 1fr);
+    }
+
+    .report-issue-card__icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .report-issue-check {
+        grid-template-columns: 22px minmax(0, 1fr);
+    }
+
+    .report-issue-check__icon {
+        display: none;
+    }
+
+    .report-issue-actions,
+    .report-issue-submit {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .report-issue-settings * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+}

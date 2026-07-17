@@ -17,6 +17,7 @@ const ACCESSIBILITY_DEFAULTS = Object.freeze({
 
 let accessibilityProvider = null;
 let accessibilityEventController = null;
+let accessibilityAuthUnsubscribe = null;
 
 let accessibilityFontTimer = null;
 let accessibilityContrastTimer = null;
@@ -24,8 +25,6 @@ let accessibilityProviderTimer = null;
 let accessibilityToastTimer = null;
 
 let accessibilityCurrentUser = null;
-let accessibilityAuthUnsubscribe = null;
-
 let accessibilityInitialized = false;
 
 
@@ -50,6 +49,45 @@ function getTranslation(key, fallback) {
 }
 
 
+function getCurrentLanguage() {
+    const provider = window.LanguageProvider;
+
+    const providerLanguage =
+        provider?.getCurrentLanguage?.() ||
+        provider?.currentLanguage ||
+        provider?.currentLang;
+
+    const storedLanguage =
+        localStorage.getItem('selectedLanguage') ||
+        localStorage.getItem('appLanguage') ||
+        localStorage.getItem('language') ||
+        localStorage.getItem('lang');
+
+    const documentLanguage =
+        document.documentElement.lang;
+
+    return String(
+        providerLanguage ||
+        storedLanguage ||
+        documentLanguage ||
+        'en'
+    )
+        .toLowerCase()
+        .split('-')[0];
+}
+
+
+function getBooleanLabel(enabled) {
+    const language = getCurrentLanguage();
+
+    if (language === 'ro') {
+        return enabled ? 'Pornit' : 'Oprit';
+    }
+
+    return enabled ? 'On' : 'Off';
+}
+
+
 function announce(message) {
     const announcer = getElement('accessibility-announcer');
 
@@ -66,13 +104,16 @@ function announce(message) {
 
 
 function ensureAccessibilityToast() {
-    let toast = document.getElementById('accessibility-reset-toast');
+    let toast = document.getElementById(
+        'accessibility-reset-toast'
+    );
 
     if (toast) {
         return toast;
     }
 
     toast = document.createElement('div');
+
     toast.id = 'accessibility-reset-toast';
     toast.className = 'accessibility-toast';
 
@@ -101,7 +142,10 @@ function ensureAccessibilityToast() {
 
     toast
         .querySelector('.accessibility-toast__close')
-        ?.addEventListener('click', hideAccessibilityToast);
+        ?.addEventListener(
+            'click',
+            hideAccessibilityToast
+        );
 
     document.body.appendChild(toast);
 
@@ -147,7 +191,9 @@ function showAccessibilityToast(message) {
 
     closeButton?.setAttribute(
         'aria-label',
-        getTranslation('close', 'Close')
+        getCurrentLanguage() === 'ro'
+            ? 'Închide'
+            : 'Close'
     );
 
     clearTimeout(accessibilityToastTimer);
@@ -160,9 +206,10 @@ function showAccessibilityToast(message) {
         });
     });
 
-    accessibilityToastTimer = window.setTimeout(() => {
-        hideAccessibilityToast();
-    }, 4000);
+    accessibilityToastTimer = window.setTimeout(
+        hideAccessibilityToast,
+        4000
+    );
 }
 
 
@@ -197,7 +244,12 @@ function applyTranslations() {
 }
 
 
-function clampNumber(value, minimum, maximum, fallback = minimum) {
+function clampNumber(
+    value,
+    minimum,
+    maximum,
+    fallback = minimum
+) {
     const parsedValue = Number(value);
 
     if (!Number.isFinite(parsedValue)) {
@@ -300,6 +352,8 @@ function setActiveTheme(themeMode) {
                 'aria-checked',
                 String(isActive)
             );
+
+            button.tabIndex = isActive ? 0 : -1;
         });
 }
 
@@ -308,7 +362,7 @@ function getUserName(user) {
     const displayName = user?.displayName?.trim();
 
     if (displayName) {
-        return displayName.split(/\s+/)[0];
+        return displayName;
     }
 
     const emailUsername = user?.email
@@ -319,10 +373,7 @@ function getUserName(user) {
         return emailUsername;
     }
 
-    return getTranslation(
-        'settings_accessibility_summary_profile_fallback',
-        'Your VibeLink profile'
-    );
+    return 'VibeLink';
 }
 
 
@@ -388,16 +439,7 @@ function setSummaryBoolean(elementId, enabled) {
     const normalizedValue = Boolean(enabled);
 
     element.dataset.enabled = String(normalizedValue);
-
-    element.textContent = getTranslation(
-        normalizedValue
-            ? 'settings_accessibility_summary_on'
-            : 'settings_accessibility_summary_off',
-
-        normalizedValue
-            ? 'On'
-            : 'Off'
-    );
+    element.textContent = getBooleanLabel(normalizedValue);
 }
 
 
@@ -609,7 +651,6 @@ function bindEvents(provider) {
 
     const { signal } = accessibilityEventController;
 
-
     document
         .querySelectorAll('.accessibility-theme-option')
         .forEach((button) => {
@@ -621,13 +662,10 @@ function bindEvents(provider) {
 
                     provider.setThemeMode(themeMode);
 
-                    const updatedState =
-                        readState(provider);
-
                     setActiveTheme(themeMode);
 
                     updateAccessibilitySummary(
-                        updatedState
+                        readState(provider)
                     );
 
                     announce(
@@ -646,7 +684,6 @@ function bindEvents(provider) {
             );
         });
 
-
     getElement('accessibility-font-size')
         ?.addEventListener(
             'input',
@@ -658,10 +695,7 @@ function bindEvents(provider) {
                     0
                 );
 
-                provider.setFontSize(
-                    value,
-                    false
-                );
+                provider.setFontSize(value, false);
 
                 const output = getElement(
                     'accessibility-font-value'
@@ -698,7 +732,6 @@ function bindEvents(provider) {
             { signal }
         );
 
-
     getElement('accessibility-contrast')
         ?.addEventListener(
             'input',
@@ -710,10 +743,7 @@ function bindEvents(provider) {
                     0
                 );
 
-                provider.setContrast(
-                    value,
-                    false
-                );
+                provider.setContrast(value, false);
 
                 const output = getElement(
                     'accessibility-contrast-value'
@@ -752,7 +782,6 @@ function bindEvents(provider) {
             { signal }
         );
 
-
     getElement('accessibility-reduce-motion')
         ?.addEventListener(
             'change',
@@ -781,7 +810,6 @@ function bindEvents(provider) {
             },
             { signal }
         );
-
 
     getElement('accessibility-highlight')
         ?.addEventListener(
@@ -812,7 +840,6 @@ function bindEvents(provider) {
             { signal }
         );
 
-
     getElement('accessibility-reader')
         ?.addEventListener(
             'change',
@@ -842,7 +869,6 @@ function bindEvents(provider) {
             { signal }
         );
 
-
     getElement('accessibility-reset')
         ?.addEventListener(
             'click',
@@ -867,13 +893,8 @@ function bindEvents(provider) {
                 }
 
                 try {
-                    clearTimeout(
-                        accessibilityFontTimer
-                    );
-
-                    clearTimeout(
-                        accessibilityContrastTimer
-                    );
+                    clearTimeout(accessibilityFontTimer);
+                    clearTimeout(accessibilityContrastTimer);
 
                     provider.applyState(
                         ACCESSIBILITY_DEFAULTS,
@@ -960,6 +981,17 @@ function startAccessibility(provider) {
     render(provider);
     bindEvents(provider);
     startAuthListener(provider);
+
+    Promise
+        .resolve(provider.syncFromCloud?.())
+        .finally(() => {
+            if (
+                accessibilityInitialized &&
+                getRoot()
+            ) {
+                render(provider);
+            }
+        });
 }
 
 

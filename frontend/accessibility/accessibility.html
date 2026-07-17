@@ -41,189 +41,190 @@
 
     <div class="accessibility-dashboard">
         <section
-    id="accessibility-summary"
-    class="accessibility-summary"
-    aria-labelledby="accessibility-summary-title"
->
-    <div class="accessibility-summary__accent"></div>
+            id="accessibility-summary"
+            class="accessibility-summary"
+            aria-labelledby="accessibility-summary-title"
+        >
+            <header class="accessibility-summary__header">
+                <div class="accessibility-summary__avatar">
+                    <img
+                        id="accessibility-summary-avatar"
+                        src=""
+                        alt=""
+                        hidden
+                    >
 
-    <header class="accessibility-summary__header">
-        <div class="accessibility-summary__avatar">
-            <img
-                id="accessibility-summary-avatar"
-                src=""
-                alt=""
-                hidden
-            >
-
-            <span
-                id="accessibility-summary-avatar-fallback"
-                aria-hidden="true"
-            >
-                <i class="fa-solid fa-user"></i>
-            </span>
-        </div>
-
-        <div class="accessibility-summary__identity">
-            <span
-                class="accessibility-summary__eyebrow"
-                data-i18n="settings_accessibility_summary_eyebrow"
-            >
-                YOUR ACCESSIBILITY
-            </span>
-
-            <h3
-                id="accessibility-summary-title"
-                data-i18n="settings_accessibility_summary_title"
-            >
-                Your accessibility setup
-            </h3>
-
-            <p id="accessibility-summary-user">
-                Your VibeLink profile
-            </p>
-        </div>
-    </header>
-
-    <div class="accessibility-summary__divider"></div>
-
-    <dl class="accessibility-summary__settings">
-        <div class="accessibility-summary__row">
-            <dt>
-                <span class="accessibility-summary__row-icon">
-                    <i
-                        class="fa-solid fa-text-height"
+                    <span
+                        id="accessibility-summary-avatar-fallback"
+                        class="accessibility-summary__avatar-fallback"
                         aria-hidden="true"
-                    ></i>
-                </span>
+                    >
+                        <i class="fa-solid fa-user"></i>
+                    </span>
+                </div>
 
-                <span data-i18n="settings_accessibility_font_title">
-                    Text size
-                </span>
-            </dt>
+                <div class="accessibility-summary__identity">
+                    <span
+                        class="accessibility-summary__eyebrow"
+                        data-i18n="settings_accessibility_preview_live"
+                    >
+                        YOUR ACCESSIBILITY
+                    </span>
 
-            <dd id="accessibility-summary-font">
-                Normal
-            </dd>
-        </div>
+                    <h3
+                        id="accessibility-summary-title"
+                        data-i18n="settings_accessibility_preview_title"
+                    >
+                        Your accessibility setup
+                    </h3>
 
-        <div class="accessibility-summary__row">
-            <dt>
-                <span
-                    class="accessibility-summary__row-icon accessibility-summary__row-icon--contrast"
-                >
-                    <i
-                        class="fa-solid fa-circle-half-stroke"
-                        aria-hidden="true"
-                    ></i>
-                </span>
+                    <p id="accessibility-summary-user">
+                        VibeLink
+                    </p>
+                </div>
+            </header>
 
-                <span data-i18n="settings_accessibility_contrast_title">
-                    Contrast
-                </span>
-            </dt>
+            <div class="accessibility-summary__divider"></div>
 
-            <dd id="accessibility-summary-contrast">
-                Standard
-            </dd>
-        </div>
+            <dl class="accessibility-summary__settings">
+                <div class="accessibility-summary__row">
+                    <dt>
+                        <span class="accessibility-summary__row-icon">
+                            <i
+                                class="fa-solid fa-text-height"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
 
-        <div class="accessibility-summary__row">
-            <dt>
-                <span
-                    class="accessibility-summary__row-icon accessibility-summary__row-icon--theme"
-                >
-                    <i
-                        id="accessibility-summary-theme-icon"
-                        class="fa-solid fa-sun"
-                        aria-hidden="true"
-                    ></i>
-                </span>
+                        <span data-i18n="settings_accessibility_font_title">
+                            Text size
+                        </span>
+                    </dt>
 
-                <span data-i18n="settings_accessibility_summary_theme">
-                    Theme
-                </span>
-            </dt>
+                    <dd id="accessibility-summary-font">
+                        Normal
+                    </dd>
+                </div>
 
-            <dd id="accessibility-summary-theme">
-                Light
-            </dd>
-        </div>
-    </dl>
+                <div class="accessibility-summary__row">
+                    <dt>
+                        <span
+                            class="accessibility-summary__row-icon accessibility-summary__row-icon--contrast"
+                        >
+                            <i
+                                class="fa-solid fa-circle-half-stroke"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
 
-    <div class="accessibility-summary__divider"></div>
+                        <span data-i18n="settings_accessibility_contrast_title">
+                            Contrast
+                        </span>
+                    </dt>
 
-    <div class="accessibility-summary__features">
-        <div class="accessibility-summary__feature">
-            <span class="accessibility-summary__feature-label">
-                <i
-                    class="fa-solid fa-person-walking"
-                    aria-hidden="true"
-                ></i>
+                    <dd id="accessibility-summary-contrast">
+                        Standard
+                    </dd>
+                </div>
 
-                <span
-                    data-i18n="settings_accessibility_summary_motion"
-                >
-                    Motion
-                </span>
-            </span>
+                <div class="accessibility-summary__row">
+                    <dt>
+                        <span
+                            class="accessibility-summary__row-icon accessibility-summary__row-icon--theme"
+                        >
+                            <i
+                                id="accessibility-summary-theme-icon"
+                                class="fa-solid fa-sun"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
 
-            <span
-                id="accessibility-summary-motion"
-                class="accessibility-summary__state"
-                data-enabled="false"
-            >
-                Off
-            </span>
-        </div>
+                        <span
+                            data-i18n="settings_accessibility_appearance_eyebrow"
+                        >
+                            Theme
+                        </span>
+                    </dt>
 
-        <div class="accessibility-summary__feature">
-            <span class="accessibility-summary__feature-label">
-                <i
-                    class="fa-regular fa-eye"
-                    aria-hidden="true"
-                ></i>
+                    <dd id="accessibility-summary-theme">
+                        Light
+                    </dd>
+                </div>
+            </dl>
 
-                <span
-                    data-i18n="settings_accessibility_summary_focus"
-                >
-                    Focus
-                </span>
-            </span>
+            <div class="accessibility-summary__divider"></div>
 
-            <span
-                id="accessibility-summary-focus"
-                class="accessibility-summary__state"
-                data-enabled="false"
-            >
-                Off
-            </span>
-        </div>
+            <div class="accessibility-summary__features">
+                <div class="accessibility-summary__feature">
+                    <span class="accessibility-summary__feature-label">
+                        <i
+                            class="fa-solid fa-person-walking"
+                            aria-hidden="true"
+                        ></i>
 
-        <div class="accessibility-summary__feature">
-            <span class="accessibility-summary__feature-label">
-                <i
-                    class="fa-solid fa-volume-high"
-                    aria-hidden="true"
-                ></i>
+                        <span
+                            data-i18n="settings_accessibility_preview_motion"
+                        >
+                            Motion
+                        </span>
+                    </span>
 
-                <span
-                    data-i18n="settings_accessibility_summary_announcements"
-                >
-                    Announcements
-                </span>
-            </span>
+                    <span
+                        id="accessibility-summary-motion"
+                        class="accessibility-summary__state"
+                        data-enabled="false"
+                    >
+                        Off
+                    </span>
+                </div>
 
-            <span
-                id="accessibility-summary-announcements"
-                class="accessibility-summary__state"
-                data-enabled="false"
-            >
-                Off
-            </span>
-        </div>
-    </div>
-</section>
+                <div class="accessibility-summary__feature">
+                    <span class="accessibility-summary__feature-label">
+                        <i
+                            class="fa-regular fa-eye"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span
+                            data-i18n="settings_accessibility_preview_focus"
+                        >
+                            Focus
+                        </span>
+                    </span>
+
+                    <span
+                        id="accessibility-summary-focus"
+                        class="accessibility-summary__state"
+                        data-enabled="false"
+                    >
+                        Off
+                    </span>
+                </div>
+
+                <div class="accessibility-summary__feature">
+                    <span class="accessibility-summary__feature-label">
+                        <i
+                            class="fa-solid fa-volume-high"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span
+                            data-i18n="settings_accessibility_preview_announcements"
+                        >
+                            Announcements
+                        </span>
+                    </span>
+
+                    <span
+                        id="accessibility-summary-announcements"
+                        class="accessibility-summary__state"
+                        data-enabled="false"
+                    >
+                        Off
+                    </span>
+                </div>
+            </div>
+        </section>
 
         <div class="accessibility-visual-controls">
             <section
@@ -231,17 +232,15 @@
                 aria-labelledby="accessibility-theme-heading"
             >
                 <div class="accessibility-card__heading">
-                    <span
-                        data-i18n="settings_accessibility_appearance_eyebrow"
-                    >
-                        APPEARANCE
+                    <span data-i18n="settings_accessibility_appearance_eyebrow">
+                        THEME
                     </span>
 
                     <h3
                         id="accessibility-theme-heading"
                         data-i18n="settings_accessibility_appearance_title"
                     >
-                        Choose your theme
+                        Choose the atmosphere
                     </h3>
                 </div>
 
@@ -361,30 +360,32 @@
                     </output>
                 </div>
 
-                <input
-                    id="accessibility-font-size"
-                    class="accessibility-range"
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="10"
-                    value="0"
-                    aria-label="Text size"
-                >
-
-                <div
-                    class="accessibility-range-labels"
-                    aria-hidden="true"
-                >
-                    <span data-i18n="settings_accessibility_font_normal">
-                        Normal
-                    </span>
-
-                    <span
-                        data-i18n="settings_accessibility_font_extra_large"
+                <div class="accessibility-range-control">
+                    <input
+                        id="accessibility-font-size"
+                        class="accessibility-range"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="10"
+                        value="0"
+                        aria-label="Text size"
                     >
-                        Larger
-                    </span>
+
+                    <div
+                        class="accessibility-range-labels"
+                        aria-hidden="true"
+                    >
+                        <span data-i18n="settings_accessibility_font_normal">
+                            Normal
+                        </span>
+
+                        <span
+                            data-i18n="settings_accessibility_font_extra_large"
+                        >
+                            Larger
+                        </span>
+                    </div>
                 </div>
             </section>
 
@@ -414,8 +415,7 @@
                             <p
                                 data-i18n="settings_accessibility_contrast_description"
                             >
-                                Increase separation between interface
-                                elements.
+                                Increase separation between interface elements.
                             </p>
                         </div>
                     </div>
@@ -428,32 +428,34 @@
                     </output>
                 </div>
 
-                <input
-                    id="accessibility-contrast"
-                    class="accessibility-range"
-                    type="range"
-                    min="0"
-                    max="50"
-                    step="5"
-                    value="0"
-                    aria-label="Contrast"
-                >
-
-                <div
-                    class="accessibility-range-labels"
-                    aria-hidden="true"
-                >
-                    <span
-                        data-i18n="settings_accessibility_contrast_standard"
+                <div class="accessibility-range-control">
+                    <input
+                        id="accessibility-contrast"
+                        class="accessibility-range"
+                        type="range"
+                        min="0"
+                        max="50"
+                        step="5"
+                        value="0"
+                        aria-label="Contrast"
                     >
-                        Standard
-                    </span>
 
-                    <span
-                        data-i18n="settings_accessibility_contrast_high"
+                    <div
+                        class="accessibility-range-labels"
+                        aria-hidden="true"
                     >
-                        Strong
-                    </span>
+                        <span
+                            data-i18n="settings_accessibility_contrast_standard"
+                        >
+                            Standard
+                        </span>
+
+                        <span
+                            data-i18n="settings_accessibility_contrast_high"
+                        >
+                            Strong
+                        </span>
+                    </div>
                 </div>
             </section>
         </div>
@@ -464,28 +466,19 @@
         aria-labelledby="accessibility-comfort-heading"
     >
         <div class="accessibility-section-heading">
-            <div>
-                <span
-                    class="accessibility-eyebrow"
-                    data-i18n="settings_accessibility_motion_eyebrow"
-                >
-                    COMFORT AND INTERACTION
-                </span>
-
-                <h3
-                    id="accessibility-comfort-heading"
-                    data-i18n="settings_accessibility_motion_title"
-                >
-                    Make interactions easier to follow
-                </h3>
-            </div>
-
-            <p
-                data-i18n="settings_accessibility_interaction_description"
+            <span
+                class="accessibility-eyebrow"
+                data-i18n="settings_accessibility_motion_eyebrow"
             >
-                These options affect animation, keyboard focus and
-                accessibility messages.
-            </p>
+                MOTION AND FOCUS
+            </span>
+
+            <h3
+                id="accessibility-comfort-heading"
+                data-i18n="settings_accessibility_motion_title"
+            >
+                Reduce visual noise
+            </h3>
         </div>
 
         <div class="accessibility-comfort-grid">
@@ -550,8 +543,8 @@
                     <small
                         data-i18n="settings_accessibility_highlight_description"
                     >
-                        Make selected buttons, links and controls easier
-                        to identify.
+                        Make selected buttons, links and controls easier to
+                        identify.
                     </small>
                 </span>
 
@@ -589,8 +582,7 @@
                     <small
                         data-i18n="settings_accessibility_reader_description"
                     >
-                        Announce important changes for assistive
-                        technologies.
+                        Announce important changes for assistive technologies.
                     </small>
                 </span>
 
