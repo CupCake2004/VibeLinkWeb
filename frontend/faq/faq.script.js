@@ -1,13 +1,12 @@
-import {
-    auth,
-    db
-} from '../login/firebase-config.js';
+import { auth, db } from '../login/firebase-config.js';
 
 import {
     collection,
     doc,
     onSnapshot,
-    runTransaction
+    query,
+    runTransaction,
+    where
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
 import {
@@ -19,412 +18,380 @@ import {
     httpsCallable
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js';
 
+const FAQ_SUPPORTED_LANGUAGES = [
+    'en',
+    'ro',
+    'es',
+    'fr',
+    'de',
+    'it',
+    'pt',
+    'ru',
+    'ja',
+    'zh',
+    'tr',
+    'hu'
+];
 
-const FAQ_CACHE_KEY =
-    'vibelink_faqs_cache';
-
-let faqItems = [];
-let faqCurrentCategory = 'general';
+let faqRoot = null;
+let faqUser = null;
+let faqOfficialItems = [];
+let faqCommunityItems = [];
+let faqCategory = 'general';
 let faqSearchQuery = '';
-let faqCurrentUserUid = null;
-let faqLoaded = false;
-let faqLoadError = false;
 let faqSubmitting = false;
-
-let faqSnapshotUnsubscribe = null;
-let faqAuthUnsubscribe = null;
+let faqOfficialLoaded = false;
+let faqCommunityLoaded = false;
+let faqOfficialError = false;
+let faqCommunityError = false;
 let faqEventController = null;
+let faqAuthUnsubscribe = null;
+let faqOfficialUnsubscribe = null;
+let faqCommunityUnsubscribe = null;
 let faqToastTimer = null;
 let faqLastFocusedElement = null;
+let faqExpandedId = null;
 
-
-function getFaqRoot() {
-    return document.getElementById(
-        'faq'
-    );
+function faqElement(id) {
+    return faqRoot?.querySelector(`#${id}`) || null;
 }
 
+function getLanguageProvider() {
+    if (window.LanguageProvider) {
+        return window.LanguageProvider;
+    }
 
-function getFaqElement(id) {
-    return document.getElementById(id);
+    if (typeof LanguageProvider !== 'undefined') {
+        return LanguageProvider;
+    }
+
+    return null;
 }
 
-
-function translateFaq(
-    key,
-    replacements = {}
-) {
-    let value =
-        window.LanguageProvider?.getText?.(key) ||
-        key;
-
-    Object.entries(replacements).forEach(
-        ([name, replacement]) => {
-            value = value.replaceAll(
-                `{${name}}`,
-                String(replacement)
-            );
-        }
-    );
-
-    return value;
+function faqTranslate(key) {
+    return getLanguageProvider()?.getText?.(key) || key;
 }
-
 
 function translateFaqPage() {
-    window.LanguageProvider?.translatePage?.();
+    const provider = getLanguageProvider();
 
-    document
-        .querySelectorAll(
-            '[data-i18n-placeholder]'
-        )
+    provider?.translatePage?.();
+
+    faqRoot
+        ?.querySelectorAll('[data-i18n-placeholder]')
         .forEach((element) => {
-            element.placeholder =
-                translateFaq(
-                    element.dataset
-                        .i18nPlaceholder
-                );
+            element.placeholder = faqTranslate(
+                element.dataset.i18nPlaceholder
+            );
         });
 
-    document
-        .querySelectorAll(
-            '[data-i18n-aria-label]'
-        )
+    faqRoot
+        ?.querySelectorAll('[data-i18n-aria-label]')
         .forEach((element) => {
             element.setAttribute(
                 'aria-label',
-                translateFaq(
-                    element.dataset
-                        .i18nAriaLabel
-                )
+                faqTranslate(element.dataset.i18nAriaLabel)
             );
         });
 }
 
+function currentFaqLanguage() {
+    const providerLanguage =
+        getLanguageProvider()?.currentLang;
 
-function getLocalizedValue(value) {
-    if (
-        typeof value === 'string'
-    ) {
+    const browserLanguage =
+        navigator.language?.split('-')[0];
+
+    const language =
+        providerLanguage ||
+        browserLanguage ||
+        'en';
+
+    return FAQ_SUPPORTED_LANGUAGES.includes(language)
+        ? language
+        : 'en';
+}
+
+function localizedValue(value, fallback = '') {
+    if (typeof value === 'string') {
         return value.trim();
     }
 
     if (
         !value ||
-        typeof value !== 'object'
+        typeof value !== 'object' ||
+        Array.isArray(value)
     ) {
-        return '';
+        return fallback;
     }
 
-    const language =
-        window.LanguageProvider
-            ?.currentLang ||
-        'en';
+    const language = currentFaqLanguage();
 
-    return String(
+    const translated =
         value[language] ||
         value.en ||
-        Object.values(value)[0] ||
-        ''
-    ).trim();
+        value.ro ||
+        Object.values(value).find((entry) => {
+            return (
+                typeof entry === 'string' &&
+                entry.trim()
+            );
+        });
+
+    return typeof translated === 'string'
+        ? translated.trim()
+        : fallback;
 }
 
+function questionText(item) {
+    const fallback = String(
+        item.q_base ||
+        item.originalQuestion ||
+        ''
+    ).trim();
 
-function getTimestampValue(value) {
+    return localizedValue(
+        item.question,
+        fallback
+    );
+}
+
+function answerText(item) {
+    const fallback = String(
+        item.a_base || ''
+    ).trim();
+
+    return localizedValue(
+        item.answer,
+        fallback
+    );
+}
+
+function timestampMillis(value) {
     if (!value) {
         return 0;
     }
 
-    if (
-        typeof value.toMillis ===
-        'function'
-    ) {
+    if (typeof value.toMillis === 'function') {
         return value.toMillis();
     }
 
-    if (
-        typeof value.toDate ===
-        'function'
-    ) {
-        return value
-            .toDate()
-            .getTime();
+    if (typeof value.seconds === 'number') {
+        return value.seconds * 1000;
     }
 
-    if (
-        typeof value.seconds ===
-        'number'
-    ) {
-        return (
-            value.seconds * 1000 +
-            Math.floor(
-                (
-                    value.nanoseconds ||
-                    0
-                ) / 1000000
-            )
-        );
-    }
+    const parsed = new Date(value).getTime();
 
-    const timestamp =
-        new Date(value)
-            .getTime();
-
-    return Number.isNaN(timestamp)
+    return Number.isNaN(parsed)
         ? 0
-        : timestamp;
+        : parsed;
 }
 
-
-function showFaqToast(
-    state,
-    translationKey
-) {
-    const toast =
-        getFaqElement('faq-toast');
-
-    const text =
-        getFaqElement(
-            'faq-toast-text'
-        );
-
-    if (!toast || !text) {
-        return;
-    }
-
-    if (faqToastTimer) {
-        window.clearTimeout(
-            faqToastTimer
-        );
-    }
-
-    const icon =
-        toast.querySelector(':scope > i');
-
-    toast.dataset.state = state;
-    toast.hidden = false;
-
-    text.textContent =
-        translateFaq(translationKey);
-
-    if (icon) {
-        icon.className =
-            state === 'error'
-                ? 'fa-solid fa-circle-exclamation'
-                : 'fa-solid fa-circle-check';
-    }
-
-    faqToastTimer =
-        window.setTimeout(
-            hideFaqToast,
-            5000
-        );
-}
-
-
-function hideFaqToast() {
-    const toast =
-        getFaqElement('faq-toast');
-
-    if (faqToastTimer) {
-        window.clearTimeout(
-            faqToastTimer
-        );
-
-        faqToastTimer = null;
-    }
-
-    if (toast) {
-        toast.hidden = true;
-    }
-}
-
-
-function setFaqModalStatus(
-    state,
-    translationKey
-) {
-    const container =
-        getFaqElement(
-            'faq-modal-status'
-        );
-
-    const text =
-        getFaqElement(
-            'faq-modal-status-text'
-        );
-
-    if (!container || !text) {
-        return;
-    }
-
-    const icon =
-        container.querySelector('i');
-
-    container.hidden = false;
-    container.dataset.state = state;
-
-    text.textContent =
-        translateFaq(translationKey);
-
-    if (icon) {
-        icon.className =
-            state === 'error'
-                ? 'fa-solid fa-circle-exclamation'
-                : 'fa-solid fa-circle-info';
-    }
-}
-
-
-function clearFaqModalStatus() {
-    const container =
-        getFaqElement(
-            'faq-modal-status'
-        );
-
-    if (!container) {
-        return;
-    }
-
-    container.hidden = true;
-    container.removeAttribute(
-        'data-state'
+function itemTimestamp(item) {
+    return timestampMillis(
+        item.publishedAt ||
+        item.updatedAt ||
+        item.createdAt ||
+        item.created
     );
 }
 
+function uniqueFaqItems() {
+    const items = new Map();
 
-function createTranslatedElement(
-    tagName,
-    translationKey,
+    [
+        ...faqOfficialItems,
+        ...faqCommunityItems
+    ].forEach((item) => {
+        items.set(item.id, item);
+    });
+
+    return [...items.values()];
+}
+
+function visibleFaqItems() {
+    return uniqueFaqItems().filter((item) => {
+        return answerText(item).length > 0;
+    });
+}
+
+function filteredFaqItems() {
+    const language = currentFaqLanguage();
+
+    const search =
+        faqSearchQuery.toLocaleLowerCase(language);
+
+    let items = visibleFaqItems();
+
+    if (search) {
+        items = items.filter((item) => {
+            const question = questionText(item)
+                .toLocaleLowerCase(language);
+
+            const answer = answerText(item)
+                .toLocaleLowerCase(language);
+
+            return (
+                question.includes(search) ||
+                answer.includes(search)
+            );
+        });
+    } else if (faqCategory === 'community') {
+        items = items.filter((item) => {
+            return item.category === 'community';
+        });
+    } else if (faqCategory === 'general') {
+        items = items.filter((item) => {
+            return item.category !== 'community';
+        });
+    }
+
+    if (
+        faqCategory === 'recent' ||
+        search
+    ) {
+        items.sort((first, second) => {
+            return (
+                itemTimestamp(second) -
+                itemTimestamp(first)
+            );
+        });
+    }
+
+    return items;
+}
+
+function normalizedLikedBy(value) {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+
+    return [
+        ...new Set(
+            value.filter((uid) => {
+                return (
+                    typeof uid === 'string' &&
+                    uid
+                );
+            })
+        )
+    ];
+}
+
+function translatedNode(
+    tag,
+    key,
     className = ''
 ) {
-    const element =
-        document.createElement(tagName);
+    const element = document.createElement(tag);
 
     if (className) {
         element.className = className;
     }
 
-    element.dataset.i18n =
-        translationKey;
-
-    element.textContent =
-        translateFaq(translationKey);
+    element.dataset.i18n = key;
+    element.textContent = faqTranslate(key);
 
     return element;
 }
 
-
 function createFaqState(
     iconClass,
     titleKey,
-    descriptionKey
+    messageKey
 ) {
-    const container =
-        document.createElement('div');
+    const state = document.createElement('div');
+    const iconBox = document.createElement('span');
+    const icon = document.createElement('i');
 
-    const iconWrapper =
-        document.createElement('span');
+    state.className = 'faq-state';
+    iconBox.className = 'faq-state__icon';
+    icon.className = `fa-solid ${iconClass}`;
 
-    const icon =
-        document.createElement('i');
-
-    const title =
-        createTranslatedElement(
-            'h3',
-            titleKey
-        );
-
-    const description =
-        createTranslatedElement(
-            'p',
-            descriptionKey
-        );
-
-    container.className =
-        'faq-state';
-
-    iconWrapper.className =
-        'faq-state__icon';
-
-    iconWrapper.setAttribute(
+    iconBox.setAttribute(
         'aria-hidden',
         'true'
     );
 
-    icon.className =
-        `fa-solid ${iconClass}`;
+    iconBox.appendChild(icon);
 
-    iconWrapper.appendChild(icon);
-
-    container.append(
-        iconWrapper,
-        title,
-        description
+    state.append(
+        iconBox,
+        translatedNode('h3', titleKey),
+        translatedNode('p', messageKey)
     );
 
-    return container;
+    return state;
 }
 
-
-function createFaqItem(faq) {
+function createFaqItem(item) {
     const question =
-        getLocalizedValue(
-            faq.question
-        ) ||
-        translateFaq(
-            'faq_question_unavailable'
-        );
+        questionText(item) ||
+        faqTranslate('faq_question_unavailable');
 
-    const answer =
-        getLocalizedValue(
-            faq.answer
-        );
+    const answer = answerText(item);
 
-    const likedBy =
-        Array.isArray(faq.likedBy)
-            ? faq.likedBy
-            : [];
+    const likedBy = normalizedLikedBy(
+        item.likedBy
+    );
 
-    const userLiked =
-        faqCurrentUserUid
-            ? likedBy.includes(
-                faqCurrentUserUid
-            )
-            : false;
+    const userLiked = Boolean(
+        faqUser &&
+        likedBy.includes(faqUser.uid)
+    );
 
     const likes =
-        Number.isFinite(
-            Number(faq.likes)
-        )
-            ? Math.max(
-                0,
-                Number(faq.likes)
-            )
-            : likedBy.length;
+        likedBy.length ||
+        Math.max(
+            0,
+            Number(item.likes) || 0
+        );
+
+    const isCommunity =
+        item.category === 'community';
+
+    const safeId = String(item.id).replace(
+        /[^a-zA-Z0-9_-]/g,
+        ''
+    );
+
+    const answerId =
+        `faq-answer-${safeId}`;
+
+    const expanded =
+        faqExpandedId === item.id;
 
     const article =
         document.createElement('article');
 
-    const questionButton =
+    const toggle =
         document.createElement('button');
 
+    const iconBox =
+        document.createElement('span');
+
     const questionIcon =
-        document.createElement('span');
-
-    const questionIconElement =
         document.createElement('i');
 
-    const questionText =
+    const copy =
         document.createElement('span');
 
-    const toggle =
+    const questionLabel =
         document.createElement('span');
 
-    const toggleIcon =
+    const answerState = translatedNode(
+        'small',
+        'faq_answer_available',
+        'faq-question-state'
+    );
+
+    const chevron =
+        document.createElement('span');
+
+    const chevronIcon =
         document.createElement('i');
 
-    const details =
+    const meta =
         document.createElement('div');
 
     const likeButton =
@@ -436,125 +403,86 @@ function createFaqItem(faq) {
     const likeCount =
         document.createElement('span');
 
-    const state =
-        document.createElement('span');
+    const sourceBadge = translatedNode(
+        'span',
+        isCommunity
+            ? 'faq_source_community'
+            : 'faq_source_official',
+        'faq-source-badge'
+    );
 
-    const stateIcon =
-        document.createElement('i');
+    const answerBox =
+        document.createElement('div');
 
-    const stateText =
-        document.createElement('span');
-
-    const answerContainer =
+    const answerDrawer =
         document.createElement('div');
 
     const answerInner =
         document.createElement('div');
 
-    const answerLabel =
-        createTranslatedElement(
-            'span',
-            answer
-                ? 'faq_answer_label'
-                : 'faq_waiting_label',
-            'faq-item__answer-label'
-        );
-
-    const answerText =
+    const answerParagraph =
         document.createElement('p');
 
-    const safeId =
-        String(faq.id)
-            .replace(
-                /[^a-zA-Z0-9_-]/g,
-                ''
-            );
-
-    const answerId =
-        `faq-answer-${safeId}`;
-
     article.className =
-        'faq-item';
+        `faq-item${expanded ? ' expanded' : ''}`;
 
-    article.dataset.faqId =
-        faq.id;
+    article.dataset.faqId = item.id;
 
-    questionButton.className =
-        'faq-item__question';
+    toggle.className =
+        'faq-question-toggle';
 
-    questionButton.type =
-        'button';
+    toggle.type = 'button';
+    toggle.dataset.faqToggle = item.id;
 
-    questionButton.dataset.faqToggle =
-        faq.id;
-
-    questionButton.setAttribute(
+    toggle.setAttribute(
         'aria-expanded',
-        'false'
+        String(expanded)
     );
 
-    questionButton.setAttribute(
+    toggle.setAttribute(
         'aria-controls',
         answerId
     );
 
-    questionIcon.className =
-        'faq-item__icon';
+    iconBox.className =
+        'faq-question-icon';
 
-    questionIcon.setAttribute(
+    iconBox.setAttribute(
         'aria-hidden',
         'true'
     );
 
-    questionIconElement.className =
-        'fa-solid fa-circle-question';
+    questionIcon.className =
+        'fa-solid fa-question';
 
-    questionText.className =
-        'faq-item__question-text';
+    copy.className =
+        'faq-question-copy';
 
-    questionText.textContent =
+    questionLabel.className =
+        'faq-question-text';
+
+    questionLabel.textContent =
         question;
 
-    toggle.className =
-        'faq-item__toggle';
+    chevron.className =
+        'faq-chevron';
 
-    toggle.setAttribute(
+    chevron.setAttribute(
         'aria-hidden',
         'true'
     );
 
-    toggleIcon.className =
+    chevronIcon.className =
         'fa-solid fa-chevron-down';
 
-    questionIcon.appendChild(
-        questionIconElement
-    );
-
-    toggle.appendChild(
-        toggleIcon
-    );
-
-    questionButton.append(
-        questionIcon,
-        questionText,
-        toggle
-    );
-
-    details.className =
-        'faq-item__details';
+    meta.className =
+        'faq-item__meta';
 
     likeButton.className =
-        `faq-item__like${
-            userLiked
-                ? ' liked'
-                : ''
-        }`;
+        `faq-like${userLiked ? ' liked' : ''}`;
 
-    likeButton.type =
-        'button';
-
-    likeButton.dataset.faqLike =
-        faq.id;
+    likeButton.type = 'button';
+    likeButton.dataset.faqLike = item.id;
 
     likeButton.setAttribute(
         'aria-pressed',
@@ -563,209 +491,86 @@ function createFaqItem(faq) {
 
     likeButton.setAttribute(
         'aria-label',
-        translateFaq(
-            userLiked
-                ? 'faq_unlike'
-                : 'faq_like'
-        )
+        faqTranslate('faq_like_question')
     );
 
     likeIcon.className =
-        userLiked
-            ? 'fa-solid fa-thumbs-up'
-            : 'fa-regular fa-thumbs-up';
-
-    likeIcon.setAttribute(
-        'aria-hidden',
-        'true'
-    );
+        'fa-solid fa-thumbs-up';
 
     likeCount.textContent =
         String(likes);
+
+    answerBox.id = answerId;
+    answerBox.className = 'faq-answer';
+
+    answerBox.setAttribute(
+        'aria-hidden',
+        String(!expanded)
+    );
+
+    answerDrawer.className =
+        'faq-answer__drawer';
+
+    answerInner.className =
+        'faq-answer__inner';
+
+    answerParagraph.textContent =
+        answer;
+
+    iconBox.appendChild(
+        questionIcon
+    );
+
+    copy.append(
+        questionLabel,
+        answerState
+    );
+
+    chevron.appendChild(
+        chevronIcon
+    );
+
+    toggle.append(
+        iconBox,
+        copy,
+        chevron
+    );
 
     likeButton.append(
         likeIcon,
         likeCount
     );
 
-    state.className =
-        answer
-            ? 'faq-item__state'
-            : 'faq-item__state faq-item__state--waiting';
-
-    stateIcon.className =
-        answer
-            ? 'fa-solid fa-circle-check'
-            : 'fa-regular fa-clock';
-
-    stateIcon.setAttribute(
-        'aria-hidden',
-        'true'
-    );
-
-    stateText.dataset.i18n =
-        answer
-            ? 'faq_answered'
-            : 'faq_waiting';
-
-    stateText.textContent =
-        translateFaq(
-            answer
-                ? 'faq_answered'
-                : 'faq_waiting'
-        );
-
-    state.append(
-        stateIcon,
-        stateText
-    );
-
-    details.append(
+    meta.append(
         likeButton,
-        state
+        sourceBadge
     );
 
-    answerContainer.id =
-        answerId;
-
-    answerContainer.className =
-        'faq-item__answer';
-
-    answerContainer.hidden = true;
-
-    answerInner.className =
-        'faq-item__answer-inner';
-
-    answerText.textContent =
-        answer ||
-        translateFaq(
-            'faq_waiting_answer'
-        );
-
-    answerInner.append(
-        answerLabel,
-        answerText
+    answerInner.appendChild(
+        answerParagraph
     );
 
-    answerContainer.appendChild(
+    answerDrawer.appendChild(
         answerInner
     );
 
+    answerBox.appendChild(
+        answerDrawer
+    );
+
     article.append(
-        questionButton,
-        details,
-        answerContainer
+        toggle,
+        meta,
+        answerBox
     );
 
     return article;
 }
 
-
-function getVisibleFaqs() {
-    const normalizedSearch =
-        faqSearchQuery
-            .trim()
-            .toLocaleLowerCase();
-
-    let visibleFaqs =
-        [...faqItems];
-
-    if (normalizedSearch) {
-        visibleFaqs =
-            visibleFaqs.filter((faq) => {
-                const question =
-                    getLocalizedValue(
-                        faq.question
-                    )
-                        .toLocaleLowerCase();
-
-                const answer =
-                    getLocalizedValue(
-                        faq.answer
-                    )
-                        .toLocaleLowerCase();
-
-                return (
-                    question.includes(
-                        normalizedSearch
-                    ) ||
-                    answer.includes(
-                        normalizedSearch
-                    )
-                );
-            });
-    } else if (
-        faqCurrentCategory !==
-        'recent'
-    ) {
-        visibleFaqs =
-            visibleFaqs.filter(
-                (faq) =>
-                    faq.category ===
-                    faqCurrentCategory
-            );
-    }
-
-    visibleFaqs.sort((first, second) => {
-        if (
-            faqCurrentCategory ===
-                'recent' ||
-            normalizedSearch
-        ) {
-            return (
-                getTimestampValue(
-                    second.createdAt ||
-                    second.created
-                ) -
-                getTimestampValue(
-                    first.createdAt ||
-                    first.created
-                )
-            );
-        }
-
-        const firstOrder =
-            Number(first.order || 0);
-
-        const secondOrder =
-            Number(second.order || 0);
-
-        if (
-            firstOrder !==
-            secondOrder
-        ) {
-            return (
-                firstOrder -
-                secondOrder
-            );
-        }
-
-        return (
-            getTimestampValue(
-                second.createdAt ||
-                second.created
-            ) -
-            getTimestampValue(
-                first.createdAt ||
-                first.created
-            )
-        );
-    });
-
-    return visibleFaqs;
-}
-
-
 function renderFaqs() {
-    const wrapper =
-        getFaqElement(
-            'faq-content-wrapper'
-        );
-
-    const feed =
-        document.querySelector(
-            '.faq-feed'
-        );
+    const wrapper = faqElement(
+        'faq-content-wrapper'
+    );
 
     if (!wrapper) {
         return;
@@ -773,7 +578,10 @@ function renderFaqs() {
 
     wrapper.replaceChildren();
 
-    if (!faqLoaded) {
+    if (
+        !faqOfficialLoaded ||
+        !faqCommunityLoaded
+    ) {
         wrapper.appendChild(
             createFaqState(
                 'fa-spinner fa-spin',
@@ -782,17 +590,14 @@ function renderFaqs() {
             )
         );
 
-        if (feed) {
-            feed.setAttribute(
-                'aria-busy',
-                'true'
-            );
-        }
-
+        translateFaqPage();
         return;
     }
 
-    if (faqLoadError) {
+    if (
+        faqOfficialError ||
+        faqCommunityError
+    ) {
         wrapper.appendChild(
             createFaqState(
                 'fa-triangle-exclamation',
@@ -801,268 +606,111 @@ function renderFaqs() {
             )
         );
 
-        if (feed) {
-            feed.setAttribute(
-                'aria-busy',
-                'false'
-            );
-        }
-
+        translateFaqPage();
         return;
     }
 
-    const visibleFaqs =
-        getVisibleFaqs();
+    const items = filteredFaqItems();
 
-    if (!visibleFaqs.length) {
+    if (!items.length) {
         const hasSearch =
-            Boolean(
-                faqSearchQuery.trim()
-            );
+            Boolean(faqSearchQuery);
 
         wrapper.appendChild(
             createFaqState(
-                hasSearch
-                    ? 'fa-magnifying-glass'
-                    : 'fa-comments',
-
+                'fa-magnifying-glass',
                 hasSearch
                     ? 'faq_no_results'
                     : 'faq_empty_title',
-
                 hasSearch
                     ? 'faq_no_results_description'
                     : 'faq_empty_description'
             )
         );
 
-        if (feed) {
-            feed.setAttribute(
-                'aria-busy',
-                'false'
-            );
-        }
-
         translateFaqPage();
         return;
     }
 
-    const fragment =
-        document.createDocumentFragment();
-
-    visibleFaqs.forEach((faq) => {
-        fragment.appendChild(
-            createFaqItem(faq)
+    items.forEach((item) => {
+        wrapper.appendChild(
+            createFaqItem(item)
         );
     });
-
-    wrapper.appendChild(fragment);
-
-    if (feed) {
-        feed.setAttribute(
-            'aria-busy',
-            'false'
-        );
-    }
 
     translateFaqPage();
 }
 
-
-function updateTabs() {
-    document
-        .querySelectorAll(
-            '.faq-tab'
-        )
-        .forEach((tab) => {
-            const active =
-                tab.dataset.category ===
-                faqCurrentCategory;
-
-            tab.classList.toggle(
-                'active',
-                active
-            );
-
-            tab.setAttribute(
-                'aria-selected',
-                String(active)
-            );
-        });
+function findFaqItem(id) {
+    return uniqueFaqItems().find((item) => {
+        return item.id === id;
+    });
 }
-
-
-function setFaqCategory(category) {
-    faqCurrentCategory =
-        category;
-
-    faqSearchQuery = '';
-
-    const searchInput =
-        getFaqElement('faq-search');
-
-    const clearButton =
-        getFaqElement(
-            'faq-search-clear'
-        );
-
-    if (searchInput) {
-        searchInput.value = '';
-    }
-
-    if (clearButton) {
-        clearButton.hidden = true;
-    }
-
-    updateTabs();
-    renderFaqs();
-}
-
-
-function toggleFaqItem(button) {
-    const article =
-        button.closest(
-            '.faq-item'
-        );
-
-    const answer =
-        article?.querySelector(
-            '.faq-item__answer'
-        );
-
-    if (!article || !answer) {
-        return;
-    }
-
-    const expanded =
-        button.getAttribute(
-            'aria-expanded'
-        ) === 'true';
-
-    document
-        .querySelectorAll(
-            '.faq-item.expanded'
-        )
-        .forEach((item) => {
-            if (item === article) {
-                return;
-            }
-
-            item.classList.remove(
-                'expanded'
-            );
-
-            const itemButton =
-                item.querySelector(
-                    '.faq-item__question'
-                );
-
-            const itemAnswer =
-                item.querySelector(
-                    '.faq-item__answer'
-                );
-
-            itemButton?.setAttribute(
-                'aria-expanded',
-                'false'
-            );
-
-            if (itemAnswer) {
-                itemAnswer.hidden = true;
-            }
-        });
-
-    article.classList.toggle(
-        'expanded',
-        !expanded
-    );
-
-    button.setAttribute(
-        'aria-expanded',
-        String(!expanded)
-    );
-
-    answer.hidden =
-        expanded;
-}
-
 
 async function toggleFaqLike(button) {
-    if (!faqCurrentUserUid) {
+    if (!faqUser) {
         showFaqToast(
-            'error',
-            'faq_sign_in_to_like'
+            'faq_sign_in_title',
+            'faq_sign_in_like',
+            'error'
         );
 
         return;
     }
 
-    const faqId =
-        button.dataset.faqLike;
+    const item = findFaqItem(
+        button.dataset.faqLike
+    );
 
-    if (!faqId) {
+    if (!item || button.disabled) {
         return;
     }
 
     button.disabled = true;
 
-    const faqReference =
-        doc(
-            db,
-            'faqs',
-            faqId
-        );
-
     try {
         await runTransaction(
             db,
             async (transaction) => {
+                const reference = doc(
+                    db,
+                    'faqs',
+                    item.id
+                );
+
                 const snapshot =
-                    await transaction.get(
-                        faqReference
-                    );
+                    await transaction.get(reference);
 
                 if (!snapshot.exists()) {
                     throw new Error(
-                        'faq/not-found'
+                        'FAQ not found.'
                     );
                 }
 
-                const data =
-                    snapshot.data();
-
-                const likedBy =
-                    Array.isArray(
-                        data.likedBy
-                    )
-                        ? [...data.likedBy]
-                        : [];
-
-                const hasLiked =
-                    likedBy.includes(
-                        faqCurrentUserUid
+                const current =
+                    normalizedLikedBy(
+                        snapshot.data().likedBy
                     );
 
-                const nextLikedBy =
-                    hasLiked
-                        ? likedBy.filter(
-                            (uid) =>
-                                uid !==
-                                faqCurrentUserUid
-                        )
-                        : [
-                            ...likedBy,
-                            faqCurrentUserUid
-                        ];
+                const alreadyLiked =
+                    current.includes(
+                        faqUser.uid
+                    );
+
+                const next = alreadyLiked
+                    ? current.filter((uid) => {
+                        return uid !== faqUser.uid;
+                    })
+                    : [
+                        ...current,
+                        faqUser.uid
+                    ];
 
                 transaction.update(
-                    faqReference,
+                    reference,
                     {
-                        likedBy:
-                            nextLikedBy,
-
-                        likes:
-                            nextLikedBy.length
+                        likedBy: next,
+                        likes: next.length
                     }
                 );
             }
@@ -1073,44 +721,141 @@ async function toggleFaqLike(button) {
             error
         );
 
-        button.disabled = false;
-
         showFaqToast(
-            'error',
-            'faq_like_error'
+            'faq_like_error_title',
+            'faq_like_error_description',
+            'error'
         );
+    } finally {
+        button.disabled = false;
     }
 }
 
+function updateSearchClearButton() {
+    const clearButton = faqElement(
+        'faq-search-clear'
+    );
+
+    if (clearButton) {
+        clearButton.hidden =
+            !faqSearchQuery;
+    }
+}
+
+function setFaqCategory(category) {
+    faqCategory = category;
+
+    faqRoot
+        ?.querySelectorAll('.faq-tab')
+        .forEach((tab) => {
+            const active =
+                tab.dataset.category === category;
+
+            tab.classList.toggle(
+                'active',
+                active
+            );
+
+            tab.setAttribute(
+                'aria-pressed',
+                String(active)
+            );
+        });
+
+    renderFaqs();
+}
+
+function setFaqFormStatus(key = '') {
+    const container = faqElement(
+        'faq-form-status'
+    );
+
+    const text = faqElement(
+        'faq-form-status-text'
+    );
+
+    if (!container || !text) {
+        return;
+    }
+
+    container.hidden = !key;
+
+    text.textContent = key
+        ? faqTranslate(key)
+        : '';
+}
+
+function setFaqSubmitting(submitting) {
+    faqSubmitting = submitting;
+
+    const submit = faqElement(
+        'faq-submit-button'
+    );
+
+    const input = faqElement(
+        'faq-new-question'
+    );
+
+    if (submit) {
+        submit.disabled = submitting;
+
+        submit.classList.toggle(
+            'is-loading',
+            submitting
+        );
+
+        submit.setAttribute(
+            'aria-busy',
+            String(submitting)
+        );
+    }
+
+    if (input) {
+        input.disabled = submitting;
+    }
+
+    faqRoot
+        ?.querySelectorAll('[data-faq-close]')
+        .forEach((button) => {
+            button.disabled = submitting;
+        });
+}
+
+function updateQuestionCounter() {
+    const input = faqElement(
+        'faq-new-question'
+    );
+
+    const output = faqElement(
+        'faq-question-counter'
+    );
+
+    if (input && output) {
+        output.textContent =
+            `${input.value.length} / ${input.maxLength}`;
+    }
+}
 
 function openFaqModal() {
-    if (!faqCurrentUserUid) {
+    if (!faqUser) {
         showFaqToast(
-            'error',
-            'faq_sign_in_to_ask'
+            'faq_sign_in_title',
+            'faq_sign_in_question',
+            'error'
         );
 
         return;
     }
 
-    const modal =
-        getFaqElement('faq-modal');
+    const modal = faqElement(
+        'faq-modal'
+    );
 
-    const form =
-        getFaqElement(
-            'faq-question-form'
-        );
+    const form = faqElement(
+        'faq-question-form'
+    );
 
-    const input =
-        getFaqElement(
-            'faq-new-question'
-        );
-
-    if (
-        !modal ||
-        !form ||
-        !input
-    ) {
+    if (!modal || !form) {
         return;
     }
 
@@ -1118,7 +863,8 @@ function openFaqModal() {
         document.activeElement;
 
     form.reset();
-    clearFaqModalStatus();
+
+    setFaqFormStatus();
     updateQuestionCounter();
 
     modal.hidden = false;
@@ -1127,20 +873,21 @@ function openFaqModal() {
         'faq-modal-open'
     );
 
-    window.setTimeout(
-        () => input.focus(),
-        0
-    );
+    window.setTimeout(() => {
+        faqElement(
+            'faq-new-question'
+        )?.focus();
+    }, 0);
 }
-
 
 function closeFaqModal() {
     if (faqSubmitting) {
         return;
     }
 
-    const modal =
-        getFaqElement('faq-modal');
+    const modal = faqElement(
+        'faq-modal'
+    );
 
     if (!modal) {
         return;
@@ -1152,118 +899,86 @@ function closeFaqModal() {
         'faq-modal-open'
     );
 
-    clearFaqModalStatus();
+    setFaqFormStatus();
 
-    faqLastFocusedElement
-        ?.focus?.();
-
+    faqLastFocusedElement?.focus?.();
     faqLastFocusedElement = null;
 }
 
-
-function updateQuestionCounter() {
-    const input =
-        getFaqElement(
-            'faq-new-question'
+function hideFaqToast() {
+    if (faqToastTimer) {
+        window.clearTimeout(
+            faqToastTimer
         );
+    }
 
-    const counter =
-        getFaqElement(
-            'faq-question-counter'
-        );
+    faqToastTimer = null;
 
-    if (!input || !counter) {
+    const toast = faqElement(
+        'faq-toast'
+    );
+
+    if (toast) {
+        toast.hidden = true;
+    }
+}
+
+function showFaqToast(
+    titleKey,
+    messageKey,
+    state = 'success'
+) {
+    const toast = faqElement(
+        'faq-toast'
+    );
+
+    const title = faqElement(
+        'faq-toast-title'
+    );
+
+    const message = faqElement(
+        'faq-toast-message'
+    );
+
+    if (!toast || !title || !message) {
         return;
     }
 
-    counter.textContent =
-        `${input.value.length} / ${input.maxLength}`;
+    hideFaqToast();
+
+    title.textContent =
+        faqTranslate(titleKey);
+
+    message.textContent =
+        faqTranslate(messageKey);
+
+    toast.dataset.state = state;
+    toast.hidden = false;
+
+    faqToastTimer = window.setTimeout(
+        hideFaqToast,
+        6500
+    );
 }
 
-
-function setFaqSubmitting(
-    isSubmitting
-) {
-    const submitButton =
-        getFaqElement(
-            'faq-modal-submit'
-        );
-
-    const cancelButton =
-        getFaqElement(
-            'faq-modal-cancel'
-        );
-
-    const closeButtons =
-        document.querySelectorAll(
-            '[data-close-faq-modal]'
-        );
-
-    const input =
-        getFaqElement(
-            'faq-new-question'
-        );
-
-    faqSubmitting =
-        isSubmitting;
-
-    if (submitButton) {
-        submitButton.disabled =
-            isSubmitting;
-
-        submitButton.classList.toggle(
-            'is-loading',
-            isSubmitting
-        );
-
-        submitButton.setAttribute(
-            'aria-busy',
-            String(isSubmitting)
-        );
-    }
-
-    if (cancelButton) {
-        cancelButton.disabled =
-            isSubmitting;
-    }
-
-    closeButtons.forEach((button) => {
-        button.disabled =
-            isSubmitting;
-    });
-
-    if (input) {
-        input.disabled =
-            isSubmitting;
-    }
-}
-
-
-async function submitFaqQuestion(
-    event
-) {
+async function submitFaqQuestion(event) {
     event.preventDefault();
 
     if (faqSubmitting) {
         return;
     }
 
-    if (!faqCurrentUserUid) {
-        setFaqModalStatus(
-            'error',
-            'faq_sign_in_to_ask'
+    if (!faqUser) {
+        setFaqFormStatus(
+            'faq_sign_in_question'
         );
 
         return;
     }
 
-    const form =
-        event.currentTarget;
-
-    const input =
-        getFaqElement(
-            'faq-new-question'
-        );
+    const input = faqElement(
+        'faq-new-question'
+    );
 
     const question =
         input.value.trim();
@@ -1275,7 +990,7 @@ async function submitFaqQuestion(
     input.setCustomValidity(
         valid
             ? ''
-            : translateFaq(
+            : faqTranslate(
                 'faq_question_validation'
             )
     );
@@ -1285,68 +1000,198 @@ async function submitFaqQuestion(
         !valid
     );
 
-    if (
-        !valid ||
-        !form.checkValidity()
-    ) {
-        form.reportValidity();
+    if (!valid) {
+        input.reportValidity();
         return;
     }
 
-    clearFaqModalStatus();
     setFaqSubmitting(true);
+    setFaqFormStatus();
 
     try {
-        const functions =
-            getFunctions();
+        const functions = getFunctions(
+            auth.app,
+            'us-central1'
+        );
 
-        const addQuestion =
+        const addFAQQuestion =
             httpsCallable(
                 functions,
                 'addFAQQuestion'
             );
 
-        await addQuestion({
-            question
+        await addFAQQuestion({
+            question,
+            sourceLanguage:
+                currentFaqLanguage()
         });
-
-        form.reset();
-        updateQuestionCounter();
 
         setFaqSubmitting(false);
         closeFaqModal();
 
         showFaqToast(
-            'success',
-            'faq_question_sent_snackbar'
-        );
-
-        setFaqCategory(
-            'community'
+            'faq_submitted_title',
+            'faq_submitted_description'
         );
     } catch (error) {
         console.error(
-            'FAQ question failed:',
+            'FAQ question submission failed:',
             error
         );
 
-        setFaqModalStatus(
-            'error',
-            'faq_question_error_snackbar'
+        setFaqFormStatus(
+            error?.code ===
+            'functions/unauthenticated'
+                ? 'faq_sign_in_question'
+                : 'faq_question_error_snackbar'
         );
 
         setFaqSubmitting(false);
     }
 }
 
+function toggleFaqAnswer(toggle) {
+    const article = toggle.closest(
+        '.faq-item'
+    );
+
+    if (!article) {
+        return;
+    }
+
+    const answer = faqElement(
+        toggle.getAttribute(
+            'aria-controls'
+        )
+    );
+
+    const expanded =
+        toggle.getAttribute(
+            'aria-expanded'
+        ) === 'true';
+
+    /*
+     * Închide întrebarea deschisă anterior,
+     * dacă utilizatorul deschide alta.
+     */
+    faqRoot
+        .querySelectorAll(
+            '.faq-item.expanded'
+        )
+        .forEach((openItem) => {
+            if (openItem === article) {
+                return;
+            }
+
+            openItem.classList.remove(
+                'expanded'
+            );
+
+            const openToggle =
+                openItem.querySelector(
+                    '[data-faq-toggle]'
+                );
+
+            openToggle?.setAttribute(
+                'aria-expanded',
+                'false'
+            );
+
+            const openAnswer = faqElement(
+                openToggle?.getAttribute(
+                    'aria-controls'
+                )
+            );
+
+            openAnswer?.setAttribute(
+                'aria-hidden',
+                'true'
+            );
+        });
+
+    /*
+     * Reține întrebarea deschisă.
+     * Astfel, un update Firestore produs de like
+     * nu închide drawer-ul.
+     */
+    faqExpandedId = expanded
+        ? null
+        : toggle.dataset.faqToggle;
+
+    article.classList.toggle(
+        'expanded',
+        !expanded
+    );
+
+    toggle.setAttribute(
+        'aria-expanded',
+        String(!expanded)
+    );
+
+    answer?.setAttribute(
+        'aria-hidden',
+        String(expanded)
+    );
+}
 
 function handleFaqClick(event) {
-    const tab =
+    if (
         event.target.closest(
-            '.faq-tab'
+            '#faq-back-button'
+        )
+    ) {
+        window.switchTab?.(
+            event,
+            'edit-profile'
         );
 
+        window.loadContent?.(
+            'edit-profile'
+        );
+
+        return;
+    }
+
+    if (
+        event.target.closest(
+            '#faq-add-button'
+        )
+    ) {
+        openFaqModal();
+        return;
+    }
+
+    if (
+        event.target.closest(
+            '[data-faq-close]'
+        )
+    ) {
+        closeFaqModal();
+        return;
+    }
+
+    if (
+        event.target.closest(
+            '#faq-toast-close'
+        )
+    ) {
+        hideFaqToast();
+        return;
+    }
+
+    const tab = event.target.closest(
+        '.faq-tab'
+    );
+
     if (tab) {
+        faqSearchQuery = '';
+
+        faqElement(
+            'faq-search'
+        ).value = '';
+
+        updateSearchClearButton();
+
         setFaqCategory(
             tab.dataset.category
         );
@@ -1354,15 +1199,23 @@ function handleFaqClick(event) {
         return;
     }
 
-    const toggleButton =
+    if (
         event.target.closest(
-            '[data-faq-toggle]'
-        );
+            '#faq-search-clear'
+        )
+    ) {
+        faqSearchQuery = '';
 
-    if (toggleButton) {
-        toggleFaqItem(
-            toggleButton
-        );
+        faqElement(
+            'faq-search'
+        ).value = '';
+
+        updateSearchClearButton();
+        renderFaqs();
+
+        faqElement(
+            'faq-search'
+        ).focus();
 
         return;
     }
@@ -1373,43 +1226,28 @@ function handleFaqClick(event) {
         );
 
     if (likeButton) {
-        toggleFaqLike(
-            likeButton
-        );
-
+        toggleFaqLike(likeButton);
         return;
     }
 
-    if (
+    const toggle =
         event.target.closest(
-            '[data-close-faq-modal]'
-        )
-    ) {
-        closeFaqModal();
+            '[data-faq-toggle]'
+        );
+
+    if (toggle) {
+        toggleFaqAnswer(toggle);
     }
 }
 
-
 function handleFaqInput(event) {
     if (
-        event.target.id ===
-        'faq-search'
+        event.target.id === 'faq-search'
     ) {
         faqSearchQuery =
-            event.target.value
-                .trim()
-                .toLocaleLowerCase();
+            event.target.value.trim();
 
-        const clearButton =
-            getFaqElement(
-                'faq-search-clear'
-            );
-
-        if (clearButton) {
-            clearButton.hidden =
-                !faqSearchQuery;
-        }
-
+        updateSearchClearButton();
         renderFaqs();
     }
 
@@ -1417,148 +1255,79 @@ function handleFaqInput(event) {
         event.target.id ===
         'faq-new-question'
     ) {
-        event.target
-            .setCustomValidity('');
+        event.target.setCustomValidity('');
 
-        event.target
-            .removeAttribute(
-                'aria-invalid'
-            );
+        event.target.removeAttribute(
+            'aria-invalid'
+        );
 
         updateQuestionCounter();
     }
 }
 
-
 function handleFaqKeydown(event) {
     if (
-        event.key ===
-        'Escape'
+        event.key === 'Escape' &&
+        !faqElement('faq-modal')?.hidden
     ) {
         closeFaqModal();
     }
 }
 
-
-function loadFaqCache() {
-    try {
-        const cache =
-            sessionStorage.getItem(
-                FAQ_CACHE_KEY
-            );
-
-        if (!cache) {
-            return;
-        }
-
-        const parsed =
-            JSON.parse(cache);
-
-        if (!Array.isArray(parsed)) {
-            return;
-        }
-
-        faqItems = parsed;
-        faqLoaded = true;
-        faqLoadError = false;
-    } catch (error) {
-        console.warn(
-            'FAQ cache could not be read:',
-            error
-        );
-    }
+function handleFaqLanguageChange() {
+    translateFaqPage();
+    renderFaqs();
 }
-
-
-function saveFaqCache() {
-    try {
-        sessionStorage.setItem(
-            FAQ_CACHE_KEY,
-            JSON.stringify(faqItems)
-        );
-    } catch (error) {
-        console.warn(
-            'FAQ cache could not be saved:',
-            error
-        );
-    }
-}
-
-
-function goBackFromFaq(event) {
-    if (
-        typeof window.switchTab ===
-        'function'
-    ) {
-        window.switchTab(
-            event,
-            'edit-profile'
-        );
-    }
-
-    if (
-        typeof window.loadContent ===
-        'function'
-    ) {
-        window.loadContent(
-            'edit-profile'
-        );
-    }
-}
-
 
 export function destroyFaq() {
     faqEventController?.abort();
     faqEventController = null;
 
-    faqSnapshotUnsubscribe?.();
-    faqSnapshotUnsubscribe = null;
-
     faqAuthUnsubscribe?.();
+    faqOfficialUnsubscribe?.();
+    faqCommunityUnsubscribe?.();
+
     faqAuthUnsubscribe = null;
+    faqOfficialUnsubscribe = null;
+    faqCommunityUnsubscribe = null;
 
-    if (faqToastTimer) {
-        window.clearTimeout(
-            faqToastTimer
-        );
-
-        faqToastTimer = null;
-    }
-
-    faqItems = [];
-    faqCurrentCategory = 'general';
-    faqSearchQuery = '';
-    faqCurrentUserUid = null;
-    faqLoaded = false;
-    faqLoadError = false;
-    faqSubmitting = false;
+    hideFaqToast();
 
     document.body.classList.remove(
         'faq-modal-open'
     );
 
-    const root =
-        getFaqRoot();
-
-    root?.removeAttribute(
+    faqRoot?.removeAttribute(
         'data-ready'
     );
+
+    faqRoot = null;
+    faqUser = null;
+    faqOfficialItems = [];
+    faqCommunityItems = [];
+    faqOfficialLoaded = false;
+    faqCommunityLoaded = false;
+    faqOfficialError = false;
+    faqCommunityError = false;
+    faqExpandedId = null;
 }
 
-
-export function initFaq() {
-    const root =
-        getFaqRoot();
+export function initFaq(
+    containerId = 'faq'
+) {
+    const root = document.getElementById(
+        containerId
+    );
 
     if (
         !root ||
-        root.dataset.ready ===
-            'true'
+        root.dataset.ready === 'true'
     ) {
         return;
     }
 
-    root.dataset.ready = 'true';
+    faqRoot = root;
+    faqRoot.dataset.ready = 'true';
 
     faqEventController =
         new AbortController();
@@ -1567,103 +1336,36 @@ export function initFaq() {
         faqEventController;
 
     translateFaqPage();
-    loadFaqCache();
     renderFaqs();
 
-    root.addEventListener(
+    faqRoot.addEventListener(
         'click',
         handleFaqClick,
         { signal }
     );
 
-    root.addEventListener(
+    faqRoot.addEventListener(
         'input',
         handleFaqInput,
         { signal }
     );
 
-    getFaqElement(
-        'faq-modal'
-    )?.addEventListener(
-        'click',
-        handleFaqClick,
-        { signal }
-    );
-
-    getFaqElement(
-        'faq-modal'
-    )?.addEventListener(
-        'input',
-        handleFaqInput,
-        { signal }
-    );
-
-    document.addEventListener(
+    faqRoot.addEventListener(
         'keydown',
         handleFaqKeydown,
         { signal }
     );
 
-    getFaqElement(
-        'faq-add-btn'
-    )?.addEventListener(
-        'click',
-        openFaqModal,
-        { signal }
-    );
+    faqElement('faq-question-form')
+        ?.addEventListener(
+            'submit',
+            submitFaqQuestion,
+            { signal }
+        );
 
-    getFaqElement(
-        'faq-search-clear'
-    )?.addEventListener(
-        'click',
-        () => {
-            const input =
-                getFaqElement(
-                    'faq-search'
-                );
-
-            if (input) {
-                input.value = '';
-                input.focus();
-            }
-
-            faqSearchQuery = '';
-
-            const clearButton =
-                getFaqElement(
-                    'faq-search-clear'
-                );
-
-            if (clearButton) {
-                clearButton.hidden = true;
-            }
-
-            renderFaqs();
-        },
-        { signal }
-    );
-
-    getFaqElement(
-        'faq-question-form'
-    )?.addEventListener(
-        'submit',
-        submitFaqQuestion,
-        { signal }
-    );
-
-    getFaqElement(
-        'faq-toast-close'
-    )?.addEventListener(
-        'click',
-        hideFaqToast,
-        { signal }
-    );
-
-    getFaqElement(
-        'faq-back-button'
-    )?.addEventListener(
-        'click',
-        goBackFromFaq,
+    window.addEventListener(
+        'languageChanged',
+        handleFaqLanguageChange,
         { signal }
     );
 
@@ -1671,48 +1373,96 @@ export function initFaq() {
         onAuthStateChanged(
             auth,
             (user) => {
-                faqCurrentUserUid =
-                    user?.uid ||
-                    null;
+                faqUser = user;
+                renderFaqs();
+            }
+        );
+
+    const officialQuery = query(
+        collection(db, 'faqs'),
+        where(
+            'category',
+            '==',
+            'general'
+        )
+    );
+
+    faqOfficialUnsubscribe =
+        onSnapshot(
+            officialQuery,
+            (snapshot) => {
+                faqOfficialItems =
+                    snapshot.docs.map((item) => ({
+                        id: item.id,
+                        ...item.data()
+                    }));
+
+                faqOfficialLoaded = true;
+                faqOfficialError = false;
+
+                renderFaqs();
+            },
+            (error) => {
+                console.error(
+                    'Official FAQ loading failed:',
+                    error
+                );
+
+                faqOfficialLoaded = true;
+                faqOfficialError = true;
 
                 renderFaqs();
             }
         );
 
-    faqSnapshotUnsubscribe =
+    const communityQuery = query(
+        collection(db, 'faqs'),
+        where(
+            'status',
+            '==',
+            'published'
+        )
+    );
+
+    faqCommunityUnsubscribe =
         onSnapshot(
-            collection(db, 'faqs'),
+            communityQuery,
             (snapshot) => {
-                faqItems =
-                    snapshot.docs.map(
-                        (documentSnapshot) => ({
-                            id:
-                                documentSnapshot.id,
+                faqCommunityItems =
+                    snapshot.docs
+                        .map((item) => ({
+                            id: item.id,
+                            ...item.data()
+                        }))
+                        .filter((item) => {
+                            return (
+                                item.category ===
+                                'community'
+                            );
+                        });
 
-                            ...documentSnapshot.data()
-                        })
-                    );
+                faqCommunityLoaded = true;
+                faqCommunityError = false;
 
-                faqLoaded = true;
-                faqLoadError = false;
-
-                saveFaqCache();
                 renderFaqs();
             },
             (error) => {
                 console.error(
-                    'FAQ loading failed:',
+                    'Community FAQ loading failed:',
                     error
                 );
 
-                faqLoadError = true;
-                faqLoaded = true;
+                faqCommunityLoaded = true;
+                faqCommunityError = true;
 
                 renderFaqs();
             }
         );
 }
 
-
 window.initFaq = initFaq;
 window.destroyFaq = destroyFaq;
+
+if (document.getElementById('faq')) {
+    initFaq('faq');
+}

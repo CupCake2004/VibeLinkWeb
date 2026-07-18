@@ -177,7 +177,39 @@
     min-height: 46px;
     padding: 0 38px;
     appearance: none;
+    color-scheme: dark;
     cursor: pointer;
+}
+
+/*
+ * Culorile meniului deschis în Chrome și Edge.
+ * Fără aceste reguli, browserul folosește fundalul alb implicit.
+ */
+.report-issue-select select option,
+.report-issue-select select optgroup {
+    background-color: var(--card-bg);
+    color: var(--text-main);
+}
+
+.report-issue-select select option {
+    font: inherit;
+}
+
+.report-issue-select select option:checked {
+    background-color: color-mix(
+        in srgb,
+        var(--report-accent) 24%,
+        var(--card-bg)
+    );
+    color: var(--text-main);
+}
+
+.report-issue-select select option:disabled {
+    color: color-mix(
+        in srgb,
+        var(--text-main) 55%,
+        var(--card-bg)
+    );
 }
 
 .report-issue-field textarea {

@@ -1,15 +1,60 @@
-<div class="header-container">
-    <button class="back-btn" onclick="window.switchTab(event, 'edit-profile')">
-        <i class="fas fa-arrow-left"></i>
-    </button>
+<section
+    class="updates-page"
+    id="app-updates"
+    aria-labelledby="updates-page-title"
+>
+    <header class="updates-header">
+        <button
+            id="updates-back-button"
+            class="updates-back"
+            type="button"
+            aria-label="Înapoi"
+            data-i18n-aria-label="updates_back"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-    <div class="header-texts">
-        <h2 class="settings-title" data-i18n="updates_page_title">ULTIMELE ACTUALIZĂRI</h2>
-        <p class="meta-desc" data-i18n="updates_page_subtitle">Vezi istoricul versiunilor și noutățile.</p>
-    </div>
-</div>
+        <div class="updates-heading">
+            <span class="updates-eyebrow" data-i18n="updates_eyebrow">
+                JURNALUL APLICAȚIEI
+            </span>
 
-<hr class="header-divider">
+            <h2 id="updates-page-title" data-i18n="updates_page_title">
+                Ultimele actualizări
+            </h2>
 
-<div class="timeline-container">
-    </div>
+            <p data-i18n="updates_page_subtitle">
+                Descoperă versiunile lansate și schimbările importante
+                din VibeLink.
+            </p>
+        </div>
+
+        <div
+            class="updates-current"
+            aria-label="Versiunea curentă"
+            data-i18n-aria-label="updates_current_version_label"
+        >
+            <span
+                class="updates-current__dot"
+                aria-hidden="true"
+            ></span>
+
+            <span>
+                <small data-i18n="updates_current_version">
+                    VERSIUNEA CURENTĂ
+                </small>
+
+                <strong>1.0.0 Beta</strong>
+            </span>
+        </div>
+    </header>
+
+    <div
+        id="updates-timeline"
+        class="updates-timeline"
+        aria-live="polite"
+    ></div>
+</section>

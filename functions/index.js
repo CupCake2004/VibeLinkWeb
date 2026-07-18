@@ -1,224 +1,3162 @@
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
-const { onCall } = require("firebase-functions/v2/https");
+const {
+    onDocumentCreated,
+    onDocumentUpdated,
+    onDocumentWritten
+} = require("firebase-functions/v2/firestore");
+
+const {
+    onCall,
+    HttpsError
+} = require("firebase-functions/v2/https");
+
 const { setGlobalOptions } = require("firebase-functions/v2");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 const { logger } = require("firebase-functions");
+const archiver = require("archiver");
+const crypto = require("node:crypto");
 
 admin.initializeApp();
-const db = admin.firestore();
 
-setGlobalOptions({ region: "us-central1" });
+const db = admin.firestore();
+const storageBucket = admin.storage().bucket();
+
+setGlobalOptions({
+    region: "us-central1"
+});
+
 
 const KNOWLEDGE_BASE = {
-    "Muzică & Party": ["muzica", "party", "festival", "club", "dans", "radio"],
-    "Tech & Coding": ["programare", "cod", "java", "script", "bug", "eroare"],
-    "Gaming": ["joc", "play", "steam", "cs", "lol", "fifa", "xbox"],
-    "Chill & Lifestyle": ["relax", "somn", "cafea", "vibe", "plimbare"],
-    "Scoala & Educatie": ["scoala", "teme", "examen", "invatat", "mate"]
+    "Muzică & Party": [
+        "muzica",
+        "party",
+        "festival",
+        "club",
+        "dans",
+        "radio"
+    ],
+
+    "Tech & Coding": [
+        "programare",
+        "cod",
+        "java",
+        "script",
+        "bug",
+        "eroare"
+    ],
+
+    "Gaming": [
+        "joc",
+        "play",
+        "steam",
+        "cs",
+        "lol",
+        "fifa",
+        "xbox"
+    ],
+
+    "Chill & Lifestyle": [
+        "relax",
+        "somn",
+        "cafea",
+        "vibe",
+        "plimbare"
+    ],
+
+    "Scoala & Educatie": [
+        "scoala",
+        "teme",
+        "examen",
+        "invatat",
+        "mate"
+    ]
 };
 
-function detectTopic(text) {
-    if (!text) return null;
-    const cleanText = text.toLowerCase();
-    for (const [topicName, keywords] of Object.entries(KNOWLEDGE_BASE)) {
-        if (keywords.some(keyword => cleanText.includes(keyword))) {
-            return topicName;
-        }
-    }
-    return null;
-}
 
-exports.updateTrendingOnMessage = onDocumentCreated('messages/{messageId}', async (event) => {
-    const snap = event.data;
-    if (!snap) {
+function detectTopic(text) {
+    if (!text) {
         return null;
     }
 
-    const text = snap.data().text || "";
-    const topicToBoost = detectTopic(text);
+    const cleanText = text.toLowerCase();
 
-    if (!topicToBoost) return null;
-
-    const trendingRef = db.collection("app_data").doc("trending");
-
-    try {
-        await db.runTransaction(async (transaction) => {
-            const doc = await transaction.get(trendingRef);
-            let topics = doc.exists ? (doc.data().topics || []) : [];
-
-            let foundIndex = topics.findIndex(t => t.topic === topicToBoost);
-            if (foundIndex >= 0) {
-                let oldVol = parseInt(topics[foundIndex].vol) || 0;
-                topics[foundIndex].vol = (oldVol + 1) + " msg";
-                const item = topics.splice(foundIndex, 1)[0];
-                topics.unshift(item);
-            } else {
-                topics.unshift({ rank: 1, topic: topicToBoost, vol: "1 msg" });
-            }
-
-            topics = topics.map((item, index) => ({ ...item, rank: index + 1 })).slice(0, 5);
-            transaction.set(trendingRef, { topics: topics }, { merge: true });
-        });
-    } catch (error) {
-        logger.error("Transaction failed: ", error);
+    for (
+        const [topicName, keywords]
+        of Object.entries(KNOWLEDGE_BASE)
+    ) {
+        if (
+            keywords.some(
+                (keyword) =>
+                    cleanText.includes(keyword)
+            )
+        ) {
+            return topicName;
+        }
     }
+
     return null;
-});
+}
 
-async function callGemini(promptText, systemInstruction = null, isJson = false) {
-    const projectId = 'vibelink3-888ba';
-    const modelId = 'gemini-3.5-flash';
-    
-    const endpoint = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/global/publishers/google/models/${modelId}:generateContent`;
-    
-    const accessToken = await admin.credential.applicationDefault().getAccessToken();
 
-    let requestBody = {
+exports.updateTrendingOnMessage = onDocumentCreated(
+    "messages/{messageId}",
+
+    async (event) => {
+        const snap = event.data;
+
+        if (!snap) {
+            return null;
+        }
+
+        const text =
+            snap.data().text || "";
+
+        const topicToBoost =
+            detectTopic(text);
+
+        if (!topicToBoost) {
+            return null;
+        }
+
+        const trendingRef = db
+            .collection("app_data")
+            .doc("trending");
+
+        try {
+            await db.runTransaction(
+                async (transaction) => {
+                    const snapshot =
+                        await transaction.get(
+                            trendingRef
+                        );
+
+                    let topics =
+                        snapshot.exists
+                            ? snapshot.data().topics || []
+                            : [];
+
+                    const foundIndex =
+                        topics.findIndex(
+                            (topic) =>
+                                topic.topic ===
+                                topicToBoost
+                        );
+
+                    if (foundIndex >= 0) {
+                        const oldVolume =
+                            parseInt(
+                                topics[foundIndex].vol,
+                                10
+                            ) || 0;
+
+                        topics[foundIndex].vol =
+                            `${oldVolume + 1} msg`;
+
+                        const item =
+                            topics.splice(
+                                foundIndex,
+                                1
+                            )[0];
+
+                        topics.unshift(item);
+                    } else {
+                        topics.unshift({
+                            rank: 1,
+                            topic: topicToBoost,
+                            vol: "1 msg"
+                        });
+                    }
+
+                    topics = topics
+                        .map(
+                            (item, index) => ({
+                                ...item,
+                                rank: index + 1
+                            })
+                        )
+                        .slice(0, 5);
+
+                    transaction.set(
+                        trendingRef,
+                        {
+                            topics
+                        },
+                        {
+                            merge: true
+                        }
+                    );
+                }
+            );
+        } catch (error) {
+            logger.error(
+                "Transaction failed:",
+                error
+            );
+        }
+
+        return null;
+    }
+);
+
+
+async function callGemini(
+    promptText,
+    systemInstruction = null,
+    isJson = false
+) {
+    const projectId =
+        "vibelink3-888ba";
+
+    const modelId =
+        "gemini-3.5-flash";
+
+    const endpoint =
+        `https://aiplatform.googleapis.com/v1/projects/${projectId}` +
+        `/locations/global/publishers/google/models/${modelId}:generateContent`;
+
+    const accessToken = await admin
+        .credential
+        .applicationDefault()
+        .getAccessToken();
+
+    const requestBody = {
         contents: [
             {
-                role: 'user',
-                parts: [{ text: promptText }]
+                role: "user",
+                parts: [
+                    {
+                        text: promptText
+                    }
+                ]
             }
         ],
+
         generationConfig: {}
     };
 
     if (systemInstruction) {
         requestBody.systemInstruction = {
-            parts: [{ text: systemInstruction }]
+            parts: [
+                {
+                    text: systemInstruction
+                }
+            ]
         };
     }
 
     if (isJson) {
-        requestBody.generationConfig.responseMimeType = "application/json";
+        requestBody
+            .generationConfig
+            .responseMimeType =
+                "application/json";
     }
 
-    const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${accessToken.access_token}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-    });
+    const response = await fetch(
+        endpoint,
+        {
+            method: "POST",
+
+            headers: {
+                Authorization:
+                    `Bearer ${accessToken.access_token}`,
+
+                "Content-Type":
+                    "application/json"
+            },
+
+            body:
+                JSON.stringify(
+                    requestBody
+                )
+        }
+    );
 
     if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Gemini API Fetch Error: ${response.status} - ${errorText}`);
+        const errorText =
+            await response.text();
+
+        throw new Error(
+            `Gemini API Fetch Error: ` +
+            `${response.status} - ` +
+            `${errorText}`
+        );
     }
 
-    const data = await response.json();
-    
-    if (data.candidates && data.candidates.length > 0) {
-        return data.candidates[0].content.parts[0].text;
+    const data =
+        await response.json();
+
+    const responseText =
+        data
+            ?.candidates
+            ?.[0]
+            ?.content
+            ?.parts
+            ?.[0]
+            ?.text;
+
+    if (
+        typeof responseText === "string" &&
+        responseText.trim()
+    ) {
+        return responseText;
     }
-    
-    throw new Error("Invalid Gemini response structure");
+
+    throw new Error(
+        "Invalid Gemini response structure"
+    );
 }
 
-exports.getDailyPrompt = onCall(async (request) => {
-    try {
-        const promptText = "Generate a single, deep, cinematic, and introspective journaling prompt (maximum 15 words). Speak directly to the user. Do not use quotes. Example: What silent victory did you achieve today?";
-        
-        const responseText = await callGemini(promptText, null, false);
-        const cleanText = responseText.trim();
-        
-        return { success: true, prompt: cleanText };
-    } catch (error) {
-        logger.error("Daily Prompt Error:", error.message);
-        return { success: false, prompt: "What is taking up the most space in your mind today?" };
+
+exports.getDailyPrompt = onCall(
+    async () => {
+        try {
+            const promptText =
+                "Generate a single, deep, cinematic, and introspective journaling " +
+                "prompt (maximum 15 words). Speak directly to the user. Do not use " +
+                "quotes. Example: What silent victory did you achieve today?";
+
+            const responseText =
+                await callGemini(
+                    promptText,
+                    null,
+                    false
+                );
+
+            return {
+                success: true,
+                prompt: responseText.trim()
+            };
+        } catch (error) {
+            logger.error(
+                "Daily Prompt Error:",
+                error.message
+            );
+
+            return {
+                success: false,
+
+                prompt:
+                    "What is taking up the most space in your mind today?"
+            };
+        }
     }
-});
+);
 
-async function generateImages(promptText) {
-    const projectId = 'vibelink3-888ba';
-    const location = 'us-central1';
-    const modelId = 'imagen-4.0-generate-001';
-    const endpoint = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${modelId}:predict`;
 
-    const accessToken = await admin.credential.applicationDefault().getAccessToken();
+async function generateImages(
+    promptText
+) {
+    const projectId =
+        "vibelink3-888ba";
+
+    const location =
+        "us-central1";
+
+    const modelId =
+        "imagen-4.0-generate-001";
+
+    const endpoint =
+        `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}` +
+        `/locations/${location}/publishers/google/models/${modelId}:predict`;
+
+    const accessToken = await admin
+        .credential
+        .applicationDefault()
+        .getAccessToken();
 
     const requestBody = {
-        instances: [{ prompt: promptText }],
+        instances: [
+            {
+                prompt: promptText
+            }
+        ],
+
         parameters: {
             sampleCount: 2,
-            outputOptions: { mimeType: "image/jpeg" }
+
+            outputOptions: {
+                mimeType: "image/jpeg"
+            }
         }
     };
 
-    const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${accessToken.access_token}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-    });
+    const response = await fetch(
+        endpoint,
+        {
+            method: "POST",
+
+            headers: {
+                Authorization:
+                    `Bearer ${accessToken.access_token}`,
+
+                "Content-Type":
+                    "application/json"
+            },
+
+            body:
+                JSON.stringify(
+                    requestBody
+                )
+        }
+    );
 
     if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Imagen API error: ${response.status} - ${errorText}`);
+        const errorText =
+            await response.text();
+
+        throw new Error(
+            `Imagen API error: ` +
+            `${response.status} - ` +
+            `${errorText}`
+        );
     }
 
-    const data = await response.json();
-    if (data.predictions && data.predictions.length >= 2) {
+    const data =
+        await response.json();
+
+    if (
+        data.predictions &&
+        data.predictions.length >= 2
+    ) {
         return [
             `data:image/jpeg;base64,${data.predictions[0].bytesBase64Encoded}`,
+
             `data:image/jpeg;base64,${data.predictions[1].bytesBase64Encoded}`
         ];
     }
-    throw new Error("Invalid predictions format");
+
+    throw new Error(
+        "Invalid predictions format"
+    );
 }
 
-exports.analyzeVibe = onCall(async (request) => {
-    const userText = request.data.text;
-    
-    if (!userText || userText.trim().length === 0) {
-        return { success: false, error: "No text provided." };
-    }
 
-    let rawOutput = "";
+exports.analyzeVibe = onCall(
+    async (request) => {
+        const userText = String(
+            request.data?.text || ""
+        ).trim();
 
-    try {
-        const systemPrompt = `
-        You are a cinematic mood journal AI. Analyze the following text from the user: "${userText}".
-        Respond ONLY with a valid JSON object. Do not use markdown tags like \`\`\`json.
-        The JSON must contain exactly these three keys:
-        1. "palette": Choose exactly one from: "weeping-grey", "golden-hour", "crimson-passion", "restless-blue", "enigmatic-dark", "emerald-calm".
-        2. "reflection": A poetic, cinematic, and empathetic 2-sentence reflection on the user's mood. Speak directly to the user.
-        3. "visualPrompt": A descriptive, comma-separated prompt for an AI image generator to create abstract, moody art matching this emotion (e.g., "abstract oil painting, dark stormy ocean, neon lights, cinematic lighting").
-        `;
+        if (!userText) {
+            return {
+                success: false,
+                error: "No text provided."
+            };
+        }
 
-        rawOutput = await callGemini(userText, systemPrompt, true);
-        
-        const cleanedText = rawOutput.replace(/```json/gi, "").replace(/```/g, "").trim();
-        const aiData = JSON.parse(cleanedText);
-
-        let img1 = "";
-        let img2 = "";
+        let rawOutput = "";
 
         try {
-            const images = await generateImages(aiData.visualPrompt);
-            img1 = images[0];
-            img2 = images[1];
-        } catch (imgError) {
-            logger.error("Image Generation Error:", imgError.message);
-            img1 = "https://images.unsplash.com/photo-1541961017774-22349e4a1262?q=80&w=1000&auto=format&fit=crop"; 
-            img2 = "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=1000&auto=format&fit=crop";
+            const systemPrompt = `
+You are a cinematic mood journal AI. Analyze the following text from the user: "${userText}".
+Respond ONLY with a valid JSON object. Do not use markdown tags like \`\`\`json.
+The JSON must contain exactly these three keys:
+1. "palette": Choose exactly one from: "weeping-grey", "golden-hour", "crimson-passion", "restless-blue", "enigmatic-dark", "emerald-calm".
+2. "reflection": A poetic, cinematic, and empathetic 2-sentence reflection on the user's mood. Speak directly to the user.
+3. "visualPrompt": A descriptive, comma-separated prompt for an AI image generator to create abstract, moody art matching this emotion.
+`;
+
+            rawOutput =
+                await callGemini(
+                    userText,
+                    systemPrompt,
+                    true
+                );
+
+            const cleanedText =
+                rawOutput
+                    .replace(
+                        /```json/gi,
+                        ""
+                    )
+                    .replace(
+                        /```/g,
+                        ""
+                    )
+                    .trim();
+
+            const aiData =
+                JSON.parse(
+                    cleanedText
+                );
+
+            let img1 = "";
+            let img2 = "";
+
+            try {
+                const images =
+                    await generateImages(
+                        aiData.visualPrompt
+                    );
+
+                img1 = images[0];
+                img2 = images[1];
+            } catch (imageError) {
+                logger.error(
+                    "Image Generation Error:",
+                    imageError.message
+                );
+
+                img1 =
+                    "https://images.unsplash.com/photo-1541961017774-22349e4a1262?q=80&w=1000&auto=format&fit=crop";
+
+                img2 =
+                    "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=1000&auto=format&fit=crop";
+            }
+
+            return {
+                success: true,
+                palette: aiData.palette,
+                reflection:
+                    aiData.reflection,
+                visualPrompt:
+                    aiData.visualPrompt,
+                img1,
+                img2
+            };
+        } catch (error) {
+            logger.error(
+                "AI Generation Error:",
+                error.message
+            );
+
+            if (rawOutput) {
+                logger.error(
+                    "Raw AI Output:",
+                    rawOutput
+                );
+            }
+
+            return {
+                success: false,
+
+                error:
+                    "The AI is resting. Try again later."
+            };
         }
+    }
+);
+
+
+exports.addFAQQuestion = onCall(
+    async (request) => {
+        if (!request.auth) {
+            throw new HttpsError(
+                "unauthenticated",
+                "Trebuie să fii autentificat."
+            );
+        }
+
+        const question = String(
+            request.data?.question || ""
+        ).trim();
+
+        const sourceLanguage = String(
+            request.data?.sourceLanguage || ""
+        )
+            .trim()
+            .toLowerCase();
+
+        if (
+            question.length < 10 ||
+            question.length > 300
+        ) {
+            throw new HttpsError(
+                "invalid-argument",
+
+                "Întrebarea trebuie să conțină între 10 și 300 de caractere."
+            );
+        }
+
+        const faqRef = db
+            .collection("faqs")
+            .doc();
+
+        const notificationRef = db
+            .collection("notifications")
+            .doc(
+                `faq_submitted_${faqRef.id}`
+            );
+
+        const timestamp =
+            admin
+                .firestore
+                .FieldValue
+                .serverTimestamp();
+
+        const batch =
+            db.batch();
+
+        batch.set(
+            faqRef,
+            {
+                q_base: question,
+                category: "community",
+                status: "pending",
+                userId: request.auth.uid,
+
+                sourceLanguage:
+                    sourceLanguage || null,
+
+                likes: 0,
+                likedBy: [],
+                createdAt: timestamp,
+                updatedAt: timestamp
+            }
+        );
+
+        batch.set(
+            notificationRef,
+            {
+                userId: request.auth.uid,
+                type: "faq_status",
+                status: "pending",
+                faqId: faqRef.id,
+
+                titleKey:
+                    "notification_faq_submitted_title",
+
+                messageKey:
+                    "notification_faq_submitted_message",
+
+                read: false,
+                createdAt: timestamp
+            }
+        );
+
+        await batch.commit();
 
         return {
             success: true,
-            palette: aiData.palette,
-            reflection: aiData.reflection,
-            visualPrompt: aiData.visualPrompt,
-            img1: img1,
-            img2: img2
+            faqId: faqRef.id,
+            status: "pending"
         };
-
-    } catch (error) {
-        logger.error("AI Generation Error:", error.message);
-        if (rawOutput) logger.error("Raw AI Output:", rawOutput);
-        return { success: false, error: "The AI is resting. Try again later." };
     }
-});
+);
+
+
+function faqHasAnswer(data) {
+    if (
+        typeof data?.a_base === "string" &&
+        data.a_base.trim()
+    ) {
+        return true;
+    }
+
+    if (
+        data?.answer &&
+        typeof data.answer === "object" &&
+        !Array.isArray(data.answer)
+    ) {
+        return Object
+            .values(data.answer)
+            .some(
+                (value) =>
+                    typeof value === "string" &&
+                    value.trim()
+            );
+    }
+
+    return false;
+}
+
+
+exports.publishFAQAnswerNotification =
+    onDocumentUpdated(
+        "faqs/{faqId}",
+
+        async (event) => {
+            const before =
+                event.data
+                    ?.before
+                    .data();
+
+            const after =
+                event.data
+                    ?.after
+                    .data();
+
+            if (!before || !after) {
+                return null;
+            }
+
+            if (
+                after.category !==
+                "community"
+            ) {
+                return null;
+            }
+
+            if (
+                faqHasAnswer(before) ||
+                !faqHasAnswer(after)
+            ) {
+                return null;
+            }
+
+            if (
+                typeof after.userId !==
+                    "string" ||
+                !after.userId
+            ) {
+                return null;
+            }
+
+            const faqRef =
+                event.data.after.ref;
+
+            const notificationRef = db
+                .collection(
+                    "notifications"
+                )
+                .doc(
+                    `faq_answered_${event.params.faqId}`
+                );
+
+            const timestamp =
+                admin
+                    .firestore
+                    .FieldValue
+                    .serverTimestamp();
+
+            const batch =
+                db.batch();
+
+            batch.update(
+                faqRef,
+                {
+                    status: "published",
+                    publishedAt: timestamp,
+                    updatedAt: timestamp
+                }
+            );
+
+            batch.set(
+                notificationRef,
+                {
+                    userId: after.userId,
+                    type: "faq_status",
+                    status: "published",
+
+                    faqId:
+                        event.params.faqId,
+
+                    titleKey:
+                        "notification_faq_published_title",
+
+                    messageKey:
+                        "notification_faq_published_message",
+
+                    read: false,
+                    createdAt: timestamp
+                }
+            );
+
+            await batch.commit();
+
+            return null;
+        }
+    );
+
+
+/* =========================================================
+   PERSONAL DATA EXPORT
+   ========================================================= */
+
+const DATA_EXPORT_VERSION = 1;
+
+const DATA_EXPORT_RETENTION_DAYS = 7;
+
+const DATA_EXPORT_MAX_MEDIA_BYTES =
+    250 * 1024 * 1024;
+
+const DATA_EXPORT_ACTIVE_STATES =
+    new Set([
+        "pending",
+        "queued",
+        "processing"
+    ]);
+
+const DATA_EXPORT_SENSITIVE_KEY =
+    /password|passhash|passwordhash|passwordsalt|secret|privatekey|accesstoken|refreshtoken|sessioncookie|sessiontoken|authtoken|fcmtoken/i;
+
+
+/*
+ * Acesta este registrul central
+ * al datelor personale.
+ *
+ * Când apare o colecție nouă
+ * în aplicație, ea se adaugă aici.
+ */
+const DATA_EXPORT_SOURCE_REGISTRY = [
+    {
+        key: "profile",
+        file: "account/profile.json",
+        mode: "documentByUid",
+
+        collections: [
+            "users",
+            "profiles",
+            "users_profile",
+            "home",
+            "connections",
+            "waiting_users"
+        ]
+    },
+
+    {
+        key: "settings",
+        file: "account/settings.json",
+        mode: "documentByUid",
+
+        collections: [
+            "user_settings",
+            "userSettings",
+            "user_security",
+            "user_permissions",
+            "user_emotions",
+            "user_time",
+            "user_accessibility",
+            "user_visibility",
+            "usageHistory",
+            "notification_settings",
+            "privacy_settings",
+            "accessibility_settings",
+            "account_security"
+        ]
+    },
+
+    {
+        key: "blockedUsers",
+        file:
+            "account/blocked-users.json",
+        mode: "queryByOwner",
+        collection: "user_blocks",
+
+        ownerFields: [
+            "blockerId"
+        ]
+    },
+
+    {
+        key: "supportReports",
+        file:
+            "support/reports.json",
+        mode: "queryByOwner",
+        collection:
+            "support_reports",
+
+        ownerFields: [
+            "uid",
+            "userId"
+        ]
+    },
+
+    {
+        key:
+            "legacyTechnicalIssues",
+
+        file:
+            "support/legacy-technical-issues.json",
+
+        mode: "queryByOwner",
+        collection:
+            "technicalIssues",
+
+        ownerFields: [
+            "userId"
+        ]
+    },
+
+    {
+        key: "contactForms",
+        file:
+            "support/contact-forms.json",
+        mode: "queryByOwner",
+        collection:
+            "contactForms",
+
+        ownerFields: [
+            "userId"
+        ]
+    },
+
+    {
+        key: "notifications",
+        file:
+            "activity/notifications.json",
+        mode: "queryByOwner",
+        collection:
+            "notifications",
+
+        ownerFields: [
+            "userId",
+            "uid"
+        ]
+    },
+
+    {
+        key:
+            "legacyFaqQuestions",
+
+        file:
+            "support/legacy-faq-questions.json",
+
+        mode: "queryByOwner",
+        collection:
+            "addFAQQuestion",
+
+        ownerFields: [
+            "userId"
+        ]
+    },
+
+    {
+        key: "faqQuestions",
+        file:
+            "support/faq-questions.json",
+        mode: "queryByOwner",
+        collection: "faqs",
+
+        ownerFields: [
+            "userId",
+            "uid"
+        ]
+    },
+
+    {
+        key: "liveFeed",
+        file:
+            "content/live-feed.json",
+        mode: "queryByOwner",
+        collection: "live_feed",
+
+        ownerFields: [
+            "uid",
+            "userId",
+            "authorId"
+        ]
+    },
+
+    {
+        key: "savedItems",
+        file:
+            "content/saved-items.json",
+        mode: "queryByOwner",
+        collection: "saved_items",
+
+        ownerFields: [
+            "uid",
+            "userId"
+        ]
+    },
+
+    {
+        key: "posts",
+        file:
+            "content/posts.json",
+        mode: "queryByOwner",
+        collection: "posts",
+
+        ownerFields: [
+            "uid",
+            "userId",
+            "authorId"
+        ]
+    },
+
+    {
+        key: "comments",
+        file:
+            "content/comments.json",
+        mode: "queryByOwner",
+        collection: "comments",
+
+        ownerFields: [
+            "uid",
+            "userId",
+            "authorId"
+        ]
+    },
+
+    {
+        key: "activityLogs",
+
+        file:
+            "activity/account-history.json",
+
+        mode: "queryByOwner",
+
+        collection:
+            "activity_logs",
+
+        ownerFields: [
+            "uid",
+            "userId"
+        ]
+    },
+
+    {
+        key: "shareEvents",
+
+        file:
+            "activity/share-events.json",
+
+        mode: "queryByOwner",
+
+        collection:
+            "share_events",
+
+        ownerFields: [
+            "uid",
+            "userId"
+        ]
+    },
+
+    {
+        key: "accountDeletion",
+
+        file:
+            "account/deletion-request.json",
+
+        mode:
+            "documentByUid",
+
+        collections: [
+            "account_deletion_requests"
+        ]
+    },
+
+    {
+        key: "exportHistory",
+
+        file:
+            "account/data-export-request.json",
+
+        mode:
+            "documentByUid",
+
+        collections: [
+            "data_export_requests"
+        ]
+    },
+
+    {
+        key:
+            "legacyExportHistory",
+
+        file:
+            "account/legacy-data-export-requests.json",
+
+        mode: "queryByOwner",
+
+        collection:
+            "dataExportRequests",
+
+        ownerFields: [
+            "userId"
+        ]
+    }
+];
+
+
+const DATA_EXPORT_MEDIA_PREFIXES = [
+    {
+        key: "supportReports",
+
+        prefix:
+            (uid) =>
+                `support_reports/${uid}/`,
+
+        archiveFolder:
+            "media/support-reports"
+    },
+
+    {
+        key: "userUploads",
+
+        prefix:
+            (uid) =>
+                `user_uploads/${uid}/`,
+
+        archiveFolder:
+            "media/uploads"
+    },
+
+    {
+        key: "userFiles",
+
+        prefix:
+            (uid) =>
+                `users/${uid}/`,
+
+        archiveFolder:
+            "media/account"
+    },
+
+    {
+        key: "profileImages",
+
+        prefix:
+            (uid) =>
+                `profile_images/${uid}/`,
+
+        archiveFolder:
+            "media/profile"
+    }
+];
+
+
+function dataExportTimestamp() {
+    return admin
+        .firestore
+        .FieldValue
+        .serverTimestamp();
+}
+
+
+function isDataExportActive(status) {
+    return DATA_EXPORT_ACTIVE_STATES.has(
+        String(status || "")
+            .trim()
+            .toLowerCase()
+    );
+}
+
+
+function safeExportKey(key) {
+    return !DATA_EXPORT_SENSITIVE_KEY.test(
+        String(key || "")
+    );
+}
+
+
+function serializeExportValue(
+    value,
+    seen = new WeakSet()
+) {
+    if (
+        value === null ||
+        value === undefined
+    ) {
+        return value ?? null;
+    }
+
+    if (
+        typeof value === "string" ||
+        typeof value === "number" ||
+        typeof value === "boolean"
+    ) {
+        return value;
+    }
+
+    if (
+        typeof value === "bigint"
+    ) {
+        return value.toString();
+    }
+
+    if (
+        value instanceof Date
+    ) {
+        return value.toISOString();
+    }
+
+    if (
+        Buffer.isBuffer(value)
+    ) {
+        return {
+            encoding: "base64",
+
+            value:
+                value.toString(
+                    "base64"
+                )
+        };
+    }
+
+    if (
+        typeof value.toDate ===
+        "function"
+    ) {
+        try {
+            return value
+                .toDate()
+                .toISOString();
+        } catch {
+            // Continuăm cu celelalte metode.
+        }
+    }
+
+    if (
+        typeof value.latitude ===
+            "number" &&
+        typeof value.longitude ===
+            "number"
+    ) {
+        return {
+            latitude:
+                value.latitude,
+
+            longitude:
+                value.longitude
+        };
+    }
+
+    if (
+        typeof value.path ===
+            "string" &&
+        value.firestore
+    ) {
+        return {
+            firestorePath:
+                value.path
+        };
+    }
+
+    if (
+        Array.isArray(value)
+    ) {
+        return value.map(
+            (item) =>
+                serializeExportValue(
+                    item,
+                    seen
+                )
+        );
+    }
+
+    if (
+        typeof value === "object"
+    ) {
+        if (
+            seen.has(value)
+        ) {
+            return "[Circular]";
+        }
+
+        seen.add(value);
+
+        const output = {};
+
+        for (
+            const [
+                key,
+                childValue
+            ]
+            of Object.entries(value)
+        ) {
+            if (
+                !safeExportKey(key)
+            ) {
+                continue;
+            }
+
+            output[key] =
+                serializeExportValue(
+                    childValue,
+                    seen
+                );
+        }
+
+        seen.delete(value);
+
+        return output;
+    }
+
+    return String(value);
+}
+
+
+function makeExportRecord(
+    snapshot
+) {
+    return {
+        id: snapshot.id,
+        path: snapshot.ref.path,
+
+        data:
+            serializeExportValue(
+                snapshot.data()
+            )
+    };
+}
+
+
+function appendJsonToArchive(
+    archive,
+    fileName,
+    value
+) {
+    archive.append(
+        Buffer.from(
+            JSON.stringify(
+                value,
+                null,
+                2
+            ),
+            "utf8"
+        ),
+
+        {
+            name: fileName
+        }
+    );
+}
+
+
+function safeArchivePath(value) {
+    return String(
+        value || "file"
+    )
+        .split("/")
+        .filter(
+            (part) =>
+                part &&
+                part !== "." &&
+                part !== ".."
+        )
+        .map(
+            (part) =>
+                part
+                    .replace(
+                        /[^a-zA-Z0-9._-]+/g,
+                        "-"
+                    )
+                    .replace(
+                        /-+/g,
+                        "-"
+                    )
+                    .replace(
+                        /^-|-$/g,
+                        ""
+                    ) ||
+                "file"
+        )
+        .join("/");
+}
+
+
+function exportWarning(
+    warnings,
+    source,
+    error
+) {
+    const code = String(
+        error?.code || "unknown"
+    );
+
+    warnings.push({
+        source,
+        code,
+
+        message:
+            "This source could not be included automatically."
+    });
+
+    logger.warn(
+        "Data export source skipped",
+
+        {
+            source,
+            code,
+            message: error?.message
+        }
+    );
+}
+
+
+async function loadDocumentByUidSource(
+    uid,
+    source
+) {
+    const records = [];
+
+    for (
+        const collectionName
+        of source.collections
+    ) {
+        const snapshot = await db
+            .collection(
+                collectionName
+            )
+            .doc(uid)
+            .get();
+
+        if (snapshot.exists) {
+            records.push(
+                makeExportRecord(
+                    snapshot
+                )
+            );
+        }
+    }
+
+    return records;
+}
+
+
+async function loadQueryByOwnerSource(
+    uid,
+    source,
+    warnings
+) {
+    const records = new Map();
+
+    for (
+        const ownerField
+        of source.ownerFields
+    ) {
+        try {
+            const snapshot = await db
+                .collection(
+                    source.collection
+                )
+                .where(
+                    ownerField,
+                    "==",
+                    uid
+                )
+                .get();
+
+            snapshot.docs.forEach(
+                (documentSnapshot) => {
+                    records.set(
+                        documentSnapshot
+                            .ref
+                            .path,
+
+                        makeExportRecord(
+                            documentSnapshot
+                        )
+                    );
+                }
+            );
+        } catch (error) {
+            exportWarning(
+                warnings,
+
+                `${source.key}.${ownerField}`,
+
+                error
+            );
+        }
+    }
+
+    return Array.from(
+        records.values()
+    );
+}
+
+
+async function loadRegisteredExportSource(
+    uid,
+    source,
+    warnings
+) {
+    if (
+        source.mode ===
+        "documentByUid"
+    ) {
+        return loadDocumentByUidSource(
+            uid,
+            source
+        );
+    }
+
+    if (
+        source.mode ===
+        "queryByOwner"
+    ) {
+        return loadQueryByOwnerSource(
+            uid,
+            source,
+            warnings
+        );
+    }
+
+    throw new Error(
+        `Unknown export source mode: ${source.mode}`
+    );
+}
+
+
+async function loadDocumentSubtree(
+    documentReference
+) {
+    const records = [];
+
+    async function visit(
+        parentReference
+    ) {
+        const collections =
+            await parentReference
+                .listCollections();
+
+        for (
+            const childCollection
+            of collections
+        ) {
+            const snapshot =
+                await childCollection
+                    .get();
+
+            for (
+                const childDocument
+                of snapshot.docs
+            ) {
+                records.push(
+                    makeExportRecord(
+                        childDocument
+                    )
+                );
+
+                await visit(
+                    childDocument.ref
+                );
+            }
+        }
+    }
+
+    await visit(
+        documentReference
+    );
+
+    return records;
+}
+
+
+async function loadConversationData(
+    uid,
+    warnings
+) {
+    const conversations =
+        new Map();
+
+    const messages =
+        new Map();
+
+    const participantFields = [
+        "participants",
+        "participantIds",
+        "members"
+    ];
+
+    const conversationCollections = [
+        "conversations",
+        "chats",
+        "chat_rooms"
+    ];
+
+    for (
+        const collectionName
+        of conversationCollections
+    ) {
+        for (
+            const participantField
+            of participantFields
+        ) {
+            try {
+                const snapshot =
+                    await db
+                        .collection(
+                            collectionName
+                        )
+                        .where(
+                            participantField,
+                            "array-contains",
+                            uid
+                        )
+                        .get();
+
+                snapshot.docs.forEach(
+                    (documentSnapshot) => {
+                        conversations.set(
+                            documentSnapshot
+                                .ref
+                                .path,
+
+                            makeExportRecord(
+                                documentSnapshot
+                            )
+                        );
+                    }
+                );
+            } catch (error) {
+                exportWarning(
+                    warnings,
+
+                    `${collectionName}.${participantField}`,
+
+                    error
+                );
+            }
+        }
+    }
+
+    for (
+        const conversation
+        of conversations.values()
+    ) {
+        try {
+            const snapshot =
+                await db
+                    .doc(
+                        conversation.path
+                    )
+                    .collection(
+                        "messages"
+                    )
+                    .get();
+
+            snapshot.docs.forEach(
+                (documentSnapshot) => {
+                    messages.set(
+                        documentSnapshot
+                            .ref
+                            .path,
+
+                        makeExportRecord(
+                            documentSnapshot
+                        )
+                    );
+                }
+            );
+        } catch (error) {
+            exportWarning(
+                warnings,
+
+                `${conversation.path}.messages`,
+
+                error
+            );
+        }
+    }
+
+    const conversationIds =
+        Array.from(
+            conversations.values()
+        )
+            .map(
+                (conversation) =>
+                    conversation.id
+            );
+
+    for (
+        let index = 0;
+        index < conversationIds.length;
+        index += 30
+    ) {
+        const batch =
+            conversationIds.slice(
+                index,
+                index + 30
+            );
+
+        if (!batch.length) {
+            continue;
+        }
+
+        try {
+            const snapshot =
+                await db
+                    .collection(
+                        "messages"
+                    )
+                    .where(
+                        "conversationId",
+                        "in",
+                        batch
+                    )
+                    .get();
+
+            snapshot.docs.forEach(
+                (documentSnapshot) => {
+                    messages.set(
+                        documentSnapshot
+                            .ref
+                            .path,
+
+                        makeExportRecord(
+                            documentSnapshot
+                        )
+                    );
+                }
+            );
+        } catch (error) {
+            exportWarning(
+                warnings,
+                "messages.conversationId",
+                error
+            );
+        }
+    }
+
+    const senderFields = [
+        "senderId",
+        "userId",
+        "uid"
+    ];
+
+    for (
+        const senderField
+        of senderFields
+    ) {
+        try {
+            const snapshot =
+                await db
+                    .collection(
+                        "messages"
+                    )
+                    .where(
+                        senderField,
+                        "==",
+                        uid
+                    )
+                    .get();
+
+            snapshot.docs.forEach(
+                (documentSnapshot) => {
+                    messages.set(
+                        documentSnapshot
+                            .ref
+                            .path,
+
+                        makeExportRecord(
+                            documentSnapshot
+                        )
+                    );
+                }
+            );
+        } catch (error) {
+            exportWarning(
+                warnings,
+
+                `messages.${senderField}`,
+
+                error
+            );
+        }
+    }
+
+    return {
+        conversations:
+            Array.from(
+                conversations.values()
+            ),
+
+        messages:
+            Array.from(
+                messages.values()
+            )
+    };
+}
+
+
+async function getSafeAuthExport(uid) {
+    const user =
+        await admin
+            .auth()
+            .getUser(uid);
+
+    return {
+        uid: user.uid,
+        email: user.email || null,
+
+        emailVerified:
+            Boolean(
+                user.emailVerified
+            ),
+
+        displayName:
+            user.displayName || null,
+
+        photoURL:
+            user.photoURL || null,
+
+        phoneNumber:
+            user.phoneNumber || null,
+
+        disabled:
+            Boolean(user.disabled),
+
+        tenantId:
+            user.tenantId || null,
+
+        metadata: {
+            creationTime:
+                user.metadata
+                    ?.creationTime ||
+                null,
+
+            lastSignInTime:
+                user.metadata
+                    ?.lastSignInTime ||
+                null,
+
+            lastRefreshTime:
+                user.metadata
+                    ?.lastRefreshTime ||
+                null
+        },
+
+        providers:
+            (
+                user.providerData ||
+                []
+            )
+                .map(
+                    (provider) => ({
+                        providerId:
+                            provider
+                                .providerId ||
+                            null,
+
+                        uid:
+                            provider.uid ||
+                            null,
+
+                        displayName:
+                            provider
+                                .displayName ||
+                            null,
+
+                        email:
+                            provider.email ||
+                            null,
+
+                        phoneNumber:
+                            provider
+                                .phoneNumber ||
+                            null,
+
+                        photoURL:
+                            provider.photoURL ||
+                            null
+                    })
+                )
+    };
+}
+
+
+async function appendUserMedia(
+    archive,
+    uid,
+    warnings
+) {
+    const includedFiles = [];
+    const seenPaths = new Set();
+
+    let totalBytes = 0;
+
+    for (
+        const source
+        of DATA_EXPORT_MEDIA_PREFIXES
+    ) {
+        const prefix =
+            source.prefix(uid);
+
+        try {
+            const [files] =
+                await storageBucket
+                    .getFiles({
+                        prefix
+                    });
+
+            for (
+                const file
+                of files
+            ) {
+                if (
+                    seenPaths.has(
+                        file.name
+                    )
+                ) {
+                    continue;
+                }
+
+                seenPaths.add(
+                    file.name
+                );
+
+                try {
+                    const [metadata] =
+                        await file
+                            .getMetadata();
+
+                    const size =
+                        Number(
+                            metadata.size ||
+                            0
+                        );
+
+                    if (
+                        size < 0 ||
+                        totalBytes + size >
+                            DATA_EXPORT_MAX_MEDIA_BYTES
+                    ) {
+                        warnings.push({
+                            source:
+                                source.key,
+
+                            code:
+                                "media-size-limit",
+
+                            message:
+                                "Some media files were omitted because the archive media limit was reached."
+                        });
+
+                        continue;
+                    }
+
+                    const relativeName =
+                        file.name.slice(
+                            prefix.length
+                        );
+
+                    const archiveName =
+                        safeArchivePath(
+                            `${source.archiveFolder}/${relativeName}`
+                        );
+
+                    archive.append(
+                        file.createReadStream(),
+
+                        {
+                            name:
+                                archiveName
+                        }
+                    );
+
+                    totalBytes += size;
+
+                    includedFiles.push({
+                        storagePath:
+                            file.name,
+
+                        archivePath:
+                            archiveName,
+
+                        contentType:
+                            metadata
+                                .contentType ||
+                            null,
+
+                        size
+                    });
+                } catch (error) {
+                    exportWarning(
+                        warnings,
+
+                        `${source.key}.${file.name}`,
+
+                        error
+                    );
+                }
+            }
+        } catch (error) {
+            exportWarning(
+                warnings,
+                source.key,
+                error
+            );
+        }
+    }
+
+    return {
+        files: includedFiles,
+        totalBytes
+    };
+}
+
+
+async function createDataExportArchive(
+    uid,
+    requestId
+) {
+    const generatedAt =
+        new Date();
+
+    const datePart =
+        generatedAt
+            .toISOString()
+            .slice(0, 10);
+
+    const archiveFileName =
+        `vibelink-data-${datePart}.zip`;
+
+    const storagePath =
+        `private_data_exports/${uid}/${requestId}/${archiveFileName}`;
+
+    const destination =
+        storageBucket.file(
+            storagePath
+        );
+
+    const warnings = [];
+    const sourceSummary = [];
+
+    const output =
+        destination
+            .createWriteStream({
+                resumable: false,
+
+                metadata: {
+                    contentType:
+                        "application/zip",
+
+                    contentDisposition:
+                        `attachment; filename="${archiveFileName}"`,
+
+                    cacheControl:
+                        "private, no-store, max-age=0",
+
+                    metadata: {
+                        ownerUid: uid,
+                        requestId,
+
+                        exportVersion:
+                            String(
+                                DATA_EXPORT_VERSION
+                            )
+                    }
+                }
+            });
+
+    const archive =
+        archiver(
+            "zip",
+            {
+                zlib: {
+                    level: 9
+                }
+            }
+        );
+
+    const uploadFinished =
+        new Promise(
+            (resolve, reject) => {
+                output.once(
+                    "finish",
+                    resolve
+                );
+
+                output.once(
+                    "error",
+                    reject
+                );
+
+                archive.once(
+                    "error",
+                    reject
+                );
+            }
+        );
+
+    archive.on(
+        "warning",
+        (error) => {
+            exportWarning(
+                warnings,
+                "archive",
+                error
+            );
+        }
+    );
+
+    archive.pipe(output);
+
+    try {
+        const authData =
+            await getSafeAuthExport(
+                uid
+            );
+
+        appendJsonToArchive(
+            archive,
+
+            "account/authentication.json",
+
+            authData
+        );
+
+        sourceSummary.push({
+            key: "authentication",
+
+            file:
+                "account/authentication.json",
+
+            records: 1
+        });
+
+        for (
+            const source
+            of DATA_EXPORT_SOURCE_REGISTRY
+        ) {
+            try {
+                const records =
+                    await loadRegisteredExportSource(
+                        uid,
+                        source,
+                        warnings
+                    );
+
+                if (records.length) {
+                    appendJsonToArchive(
+                        archive,
+                        source.file,
+
+                        {
+                            exportedAt:
+                                generatedAt
+                                    .toISOString(),
+
+                            records
+                        }
+                    );
+                }
+
+                sourceSummary.push({
+                    key:
+                        source.key,
+
+                    file:
+                        source.file,
+
+                    records:
+                        records.length
+                });
+            } catch (error) {
+                exportWarning(
+                    warnings,
+                    source.key,
+                    error
+                );
+
+                sourceSummary.push({
+                    key:
+                        source.key,
+
+                    file:
+                        source.file,
+
+                    records: 0,
+                    skipped: true
+                });
+            }
+        }
+
+        const subtreeSources = [
+            {
+                key:
+                    "userSubcollections",
+
+                file:
+                    "account/user-subcollections.json",
+
+                reference:
+                    db
+                        .collection(
+                            "users"
+                        )
+                        .doc(uid)
+            },
+
+            {
+                key: "journal",
+
+                file:
+                    "content/journal.json",
+
+                reference:
+                    db
+                        .collection(
+                            "user_journal"
+                        )
+                        .doc(uid)
+            }
+        ];
+
+        for (
+            const subtree
+            of subtreeSources
+        ) {
+            try {
+                const records =
+                    await loadDocumentSubtree(
+                        subtree.reference
+                    );
+
+                if (records.length) {
+                    appendJsonToArchive(
+                        archive,
+                        subtree.file,
+
+                        {
+                            exportedAt:
+                                generatedAt
+                                    .toISOString(),
+
+                            records
+                        }
+                    );
+                }
+
+                sourceSummary.push({
+                    key:
+                        subtree.key,
+
+                    file:
+                        subtree.file,
+
+                    records:
+                        records.length
+                });
+            } catch (error) {
+                exportWarning(
+                    warnings,
+                    subtree.key,
+                    error
+                );
+            }
+        }
+
+        const conversationData =
+            await loadConversationData(
+                uid,
+                warnings
+            );
+
+        if (
+            conversationData
+                .conversations
+                .length
+        ) {
+            appendJsonToArchive(
+                archive,
+
+                "conversations/conversations.json",
+
+                {
+                    exportedAt:
+                        generatedAt
+                            .toISOString(),
+
+                    records:
+                        conversationData
+                            .conversations
+                }
+            );
+        }
+
+        if (
+            conversationData
+                .messages
+                .length
+        ) {
+            appendJsonToArchive(
+                archive,
+
+                "conversations/messages.json",
+
+                {
+                    exportedAt:
+                        generatedAt
+                            .toISOString(),
+
+                    records:
+                        conversationData
+                            .messages
+                }
+            );
+        }
+
+        sourceSummary.push(
+            {
+                key:
+                    "conversations",
+
+                file:
+                    "conversations/conversations.json",
+
+                records:
+                    conversationData
+                        .conversations
+                        .length
+            },
+
+            {
+                key: "messages",
+
+                file:
+                    "conversations/messages.json",
+
+                records:
+                    conversationData
+                        .messages
+                        .length
+            }
+        );
+
+        const media =
+            await appendUserMedia(
+                archive,
+                uid,
+                warnings
+            );
+
+        appendJsonToArchive(
+            archive,
+
+            "media/files.json",
+
+            {
+                exportedAt:
+                    generatedAt
+                        .toISOString(),
+
+                totalBytes:
+                    media.totalBytes,
+
+                files:
+                    media.files
+            }
+        );
+
+        sourceSummary.push({
+            key: "media",
+            file: "media/files.json",
+
+            records:
+                media.files.length,
+
+            totalBytes:
+                media.totalBytes
+        });
+
+        appendJsonToArchive(
+            archive,
+            "manifest.json",
+
+            {
+                product: "VibeLink",
+
+                exportVersion:
+                    DATA_EXPORT_VERSION,
+
+                requestId,
+                userId: uid,
+
+                generatedAt:
+                    generatedAt
+                        .toISOString(),
+
+                format: "zip_json",
+                sources: sourceSummary,
+                warnings,
+
+                notice:
+                    "Passwords, authentication tokens, secrets and internal security credentials are excluded."
+            }
+        );
+
+        await archive.finalize();
+        await uploadFinished;
+
+        const [metadata] =
+            await destination
+                .getMetadata();
+
+        return {
+            archiveFileName,
+            storagePath,
+
+            size:
+                Number(
+                    metadata.size ||
+                    0
+                ),
+
+            generatedAt,
+            sources: sourceSummary,
+            warnings
+        };
+    } catch (error) {
+        archive.abort();
+
+        await destination
+            .delete({
+                ignoreNotFound: true
+            })
+            .catch(
+                () => null
+            );
+
+        throw error;
+    }
+}
+
+
+exports.requestDataExport = onCall(
+    async (request) => {
+        if (!request.auth) {
+            throw new HttpsError(
+                "unauthenticated",
+
+                "Trebuie să fii autentificat pentru a solicita arhiva."
+            );
+        }
+
+        const uid =
+            request.auth.uid;
+
+        const requestRef = db
+            .collection(
+                "data_export_requests"
+            )
+            .doc(uid);
+
+        const requestId = db
+            .collection(
+                "data_export_request_ids"
+            )
+            .doc()
+            .id;
+
+        await db.runTransaction(
+            async (transaction) => {
+                const snapshot =
+                    await transaction.get(
+                        requestRef
+                    );
+
+                const existing =
+                    snapshot.exists
+                        ? snapshot.data()
+                        : null;
+
+                if (
+                    existing &&
+                    isDataExportActive(
+                        existing.status
+                    )
+                ) {
+                    throw new HttpsError(
+                        "failed-precondition",
+
+                        "Există deja o arhivă în curs de pregătire."
+                    );
+                }
+
+                transaction.set(
+                    requestRef,
+
+                    {
+                        uid,
+                        requestId,
+                        status: "pending",
+                        format: "zip_json",
+
+                        exportVersion:
+                            DATA_EXPORT_VERSION,
+
+                        requestedAt:
+                            dataExportTimestamp()
+                    }
+                );
+            }
+        );
+
+        return {
+            success: true,
+            requestId,
+            status: "pending"
+        };
+    }
+);
+
+
+exports.processDataExport =
+    onDocumentWritten(
+        {
+            document:
+                "data_export_requests/{userId}",
+
+            timeoutSeconds: 540,
+            memory: "1GiB",
+            maxInstances: 5
+        },
+
+        async (event) => {
+            const afterSnapshot =
+                event.data?.after;
+
+            if (
+                !afterSnapshot?.exists
+            ) {
+                return null;
+            }
+
+            const after =
+                afterSnapshot.data();
+
+            if (
+                after.status !==
+                "pending"
+            ) {
+                return null;
+            }
+
+            const uid =
+                event.params.userId;
+
+            const requestRef =
+                afterSnapshot.ref;
+
+            const requestId =
+                after.requestId ||
+                event.id;
+
+            let claimed = false;
+
+            await db.runTransaction(
+                async (transaction) => {
+                    const currentSnapshot =
+                        await transaction.get(
+                            requestRef
+                        );
+
+                    const current =
+                        currentSnapshot.data();
+
+                    if (
+                        currentSnapshot.exists &&
+                        current?.status ===
+                            "pending" &&
+                        (
+                            current.requestId ||
+                            requestId
+                        ) === requestId
+                    ) {
+                        claimed = true;
+
+                        transaction.update(
+                            requestRef,
+
+                            {
+                                requestId,
+
+                                status:
+                                    "processing",
+
+                                startedAt:
+                                    dataExportTimestamp(),
+
+                                errorCode:
+                                    admin
+                                        .firestore
+                                        .FieldValue
+                                        .delete()
+                            }
+                        );
+                    }
+                }
+            );
+
+            if (!claimed) {
+                return null;
+            }
+
+            try {
+                const result =
+                    await createDataExportArchive(
+                        uid,
+                        requestId
+                    );
+
+                const expiresAtDate =
+                    new Date(
+                        Date.now() +
+                        DATA_EXPORT_RETENTION_DAYS *
+                            24 *
+                            60 *
+                            60 *
+                            1000
+                    );
+
+                await db.runTransaction(
+                    async (transaction) => {
+                        const currentSnapshot =
+                            await transaction.get(
+                                requestRef
+                            );
+
+                        const current =
+                            currentSnapshot.data();
+
+                        if (
+                            !currentSnapshot.exists ||
+                            current?.requestId !==
+                                requestId
+                        ) {
+                            throw new Error(
+                                "The export request changed during processing."
+                            );
+                        }
+
+                        transaction.update(
+                            requestRef,
+
+                            {
+                                status:
+                                    "ready",
+
+                                archiveFileName:
+                                    result
+                                        .archiveFileName,
+
+                                archiveSize:
+                                    result.size,
+
+                                storagePath:
+                                    result
+                                        .storagePath,
+
+                                completedAt:
+                                    dataExportTimestamp(),
+
+                                expiresAt:
+                                    admin
+                                        .firestore
+                                        .Timestamp
+                                        .fromDate(
+                                            expiresAtDate
+                                        ),
+
+                                sourceSummary:
+                                    result
+                                        .sources,
+
+                                warningCount:
+                                    result
+                                        .warnings
+                                        .length
+                            }
+                        );
+                    }
+                );
+
+                await db
+                    .collection(
+                        "notifications"
+                    )
+                    .doc(
+                        `data_export_ready_${requestId}`
+                    )
+                    .set({
+                        userId: uid,
+                        type:
+                            "data_export",
+                        status: "ready",
+                        requestId,
+
+                        titleKey:
+                            "notification_data_export_ready_title",
+
+                        messageKey:
+                            "notification_data_export_ready_message",
+
+                        read: false,
+
+                        createdAt:
+                            dataExportTimestamp()
+                    });
+            } catch (error) {
+                logger.error(
+                    "Data export generation failed",
+
+                    {
+                        uid,
+                        requestId,
+
+                        message:
+                            error?.message,
+
+                        stack:
+                            error?.stack
+                    }
+                );
+
+                await requestRef.set(
+                    {
+                        status: "failed",
+
+                        failedAt:
+                            dataExportTimestamp(),
+
+                        errorCode:
+                            "archive-generation-failed"
+                    },
+
+                    {
+                        merge: true
+                    }
+                );
+
+                await db
+                    .collection(
+                        "notifications"
+                    )
+                    .doc(
+                        `data_export_failed_${requestId}`
+                    )
+                    .set({
+                        userId: uid,
+                        type:
+                            "data_export",
+                        status: "failed",
+                        requestId,
+
+                        titleKey:
+                            "notification_data_export_failed_title",
+
+                        messageKey:
+                            "notification_data_export_failed_message",
+
+                        read: false,
+
+                        createdAt:
+                            dataExportTimestamp()
+                    });
+            }
+
+            return null;
+        }
+    );
+
+
+exports.getDataExportDownloadUrl =
+    onCall(
+        async (request) => {
+            if (!request.auth) {
+                throw new HttpsError(
+                    "unauthenticated",
+
+                    "Trebuie să fii autentificat pentru a descărca arhiva.",
+
+                    {
+                        reason:
+                            "authentication-required"
+                    }
+                );
+            }
+
+            const uid =
+                request.auth.uid;
+
+            const requestRef = db
+                .collection(
+                    "data_export_requests"
+                )
+                .doc(uid);
+
+            const snapshot =
+                await requestRef.get();
+
+            if (!snapshot.exists) {
+                throw new HttpsError(
+                    "not-found",
+
+                    "Nu există nicio arhivă pregătită.",
+
+                    {
+                        reason:
+                            "archive-request-missing"
+                    }
+                );
+            }
+
+            const data =
+                snapshot.data();
+
+            if (
+                data.status !== "ready" ||
+                typeof data.storagePath !==
+                    "string" ||
+                !data.storagePath.trim()
+            ) {
+                throw new HttpsError(
+                    "failed-precondition",
+
+                    "Arhiva nu este încă pregătită.",
+
+                    {
+                        reason:
+                            "archive-not-ready"
+                    }
+                );
+            }
+
+            const requiredPrefix =
+                `private_data_exports/${uid}/`;
+
+            if (
+                !data.storagePath
+                    .startsWith(
+                        requiredPrefix
+                    )
+            ) {
+                logger.error(
+                    "Invalid data export storage path",
+
+                    {
+                        uid,
+
+                        storagePath:
+                            data.storagePath
+                    }
+                );
+
+                throw new HttpsError(
+                    "internal",
+
+                    "Calea arhivei nu este validă.",
+
+                    {
+                        reason:
+                            "invalid-storage-path"
+                    }
+                );
+            }
+
+            const expiresAt =
+                data.expiresAt
+                    ?.toDate?.();
+
+            if (
+                !expiresAt ||
+                expiresAt.getTime() <=
+                    Date.now()
+            ) {
+                await requestRef.set(
+                    {
+                        status:
+                            "expired",
+
+                        expiredAt:
+                            dataExportTimestamp()
+                    },
+
+                    {
+                        merge: true
+                    }
+                );
+
+                throw new HttpsError(
+                    "failed-precondition",
+
+                    "Perioada de descărcare a arhivei s-a încheiat.",
+
+                    {
+                        reason:
+                            "archive-expired"
+                    }
+                );
+            }
+
+            const file =
+                storageBucket.file(
+                    data.storagePath
+                );
+
+            let exists = false;
+
+            try {
+                [exists] =
+                    await file.exists();
+            } catch (error) {
+                logger.error(
+                    "Data export file verification failed",
+
+                    {
+                        uid,
+
+                        storagePath:
+                            data.storagePath,
+
+                        message:
+                            error?.message
+                    }
+                );
+
+                throw new HttpsError(
+                    "internal",
+
+                    "Fișierul arhivei nu a putut fi verificat.",
+
+                    {
+                        reason:
+                            "archive-verification-failed"
+                    }
+                );
+            }
+
+            if (!exists) {
+                logger.warn(
+                    "Data export archive file is missing",
+
+                    {
+                        uid,
+
+                        storagePath:
+                            data.storagePath
+                    }
+                );
+
+                throw new HttpsError(
+                    "not-found",
+
+                    "Fișierul arhivei nu mai este disponibil.",
+
+                    {
+                        reason:
+                            "archive-file-missing"
+                    }
+                );
+            }
+
+            let url;
+
+            try {
+                const [metadata] =
+                    await file
+                        .getMetadata();
+
+                const existingTokens =
+                    String(
+                        metadata
+                            .metadata
+                            ?.firebaseStorageDownloadTokens ||
+                        ""
+                    )
+                        .split(",")
+                        .map(
+                            (token) =>
+                                token.trim()
+                        )
+                        .filter(Boolean);
+
+                const downloadToken =
+                    existingTokens[0] ||
+                    crypto.randomUUID();
+
+                await file.setMetadata({
+                    metadata: {
+                        ...(
+                            metadata.metadata ||
+                            {}
+                        ),
+
+                        ownerUid: uid,
+
+                        firebaseStorageDownloadTokens:
+                            downloadToken
+                    },
+
+                    contentType:
+                        "application/zip",
+
+                    cacheControl:
+                        "private, no-store, max-age=0",
+
+                    contentDisposition:
+                        `attachment; filename="${data.archiveFileName || "vibelink-data.zip"}"`
+                });
+
+                const encodedStoragePath =
+                    encodeURIComponent(
+                        data.storagePath
+                    );
+
+                const encodedToken =
+                    encodeURIComponent(
+                        downloadToken
+                    );
+
+                url =
+                    `https://firebasestorage.googleapis.com/v0/b/` +
+                    `${storageBucket.name}/o/${encodedStoragePath}` +
+                    `?alt=media&token=${encodedToken}`;
+            } catch (error) {
+                logger.error(
+                    "Data export download token failed",
+
+                    {
+                        uid,
+
+                        storagePath:
+                            data.storagePath,
+
+                        message:
+                            error?.message,
+
+                        stack:
+                            error?.stack
+                    }
+                );
+
+                throw new HttpsError(
+                    "internal",
+
+                    "Linkul securizat nu a putut fi generat.",
+
+                    {
+                        reason:
+                            "link-generation-failed"
+                    }
+                );
+            }
+
+            await requestRef.set(
+                {
+                    lastDownloadAt:
+                        dataExportTimestamp()
+                },
+
+                {
+                    merge: true
+                }
+            );
+
+            return {
+                success: true,
+                url,
+
+                fileName:
+                    data.archiveFileName ||
+                    "vibelink-data.zip",
+
+                archiveSize:
+                    Number(
+                        data.archiveSize ||
+                        0
+                    ),
+
+                linkExpiresAt:
+                    expiresAt
+                        .toISOString(),
+
+                archiveExpiresAt:
+                    expiresAt
+                        .toISOString()
+            };
+        }
+    );
+
+
+exports.cleanupExpiredDataExports =
+    onSchedule(
+        {
+            schedule:
+                "every 24 hours",
+
+            timeZone:
+                "Etc/UTC",
+
+            timeoutSeconds: 540,
+            memory: "512MiB"
+        },
+
+        async () => {
+            const now =
+                admin
+                    .firestore
+                    .Timestamp
+                    .now();
+
+            const snapshot =
+                await db
+                    .collection(
+                        "data_export_requests"
+                    )
+                    .where(
+                        "expiresAt",
+                        "<=",
+                        now
+                    )
+                    .limit(250)
+                    .get();
+
+            for (
+                const documentSnapshot
+                of snapshot.docs
+            ) {
+                const data =
+                    documentSnapshot
+                        .data();
+
+                if (
+                    data.status !==
+                    "ready"
+                ) {
+                    continue;
+                }
+
+                if (
+                    typeof data.storagePath ===
+                        "string" &&
+
+                    data.storagePath
+                        .startsWith(
+                            `private_data_exports/${documentSnapshot.id}/`
+                        )
+                ) {
+                    await storageBucket
+                        .file(
+                            data.storagePath
+                        )
+                        .delete({
+                            ignoreNotFound:
+                                true
+                        })
+                        .catch(
+                            (error) => {
+                                logger.warn(
+                                    "Expired export file cleanup failed",
+
+                                    {
+                                        path:
+                                            data.storagePath,
+
+                                        message:
+                                            error?.message
+                                    }
+                                );
+                            }
+                        );
+                }
+
+                await documentSnapshot
+                    .ref
+                    .set(
+                        {
+                            status:
+                                "expired",
+
+                            expiredAt:
+                                dataExportTimestamp(),
+
+                            storagePath:
+                                admin
+                                    .firestore
+                                    .FieldValue
+                                    .delete()
+                        },
+
+                        {
+                            merge: true
+                        }
+                    );
+            }
+        }
+    );

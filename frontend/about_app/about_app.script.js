@@ -1,36 +1,165 @@
-const initAboutApp = () => {
-    
-    const githubBtn = document.getElementById('btn-github');
-    const twitterBtn = document.getElementById('btn-twitter');
-    const websiteBtn = document.getElementById('btn-website');
-
-    if (githubBtn) {
-        githubBtn.addEventListener('click', () => {
-            window.open('https://github.com/', '_blank');
-        });
-    }
-
-    if (twitterBtn) {
-        twitterBtn.addEventListener('click', () => {
-            window.open('https://twitter.com/', '_blank');
-        });
-    }
-
-    if (websiteBtn) {
-        websiteBtn.addEventListener('click', () => {
-            window.open('https://yourwebsite.com/', '_blank');
-        });
-    }
-
-    if (window.LanguageProvider && typeof window.LanguageProvider.translatePage === 'function') {
-        window.LanguageProvider.translatePage();
-    }
+/*
+ * Completezi linkurile când creezi conturile oficiale.
+ * Până atunci, butoanele afișează „Disponibil în curând”.
+ */
+const ABOUT_SOCIAL_URLS = {
+    instagram: '',
+    tiktok: '',
+    youtube: '',
+    x: ''
 };
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAboutApp);
-} else {
-    initAboutApp();
+let aboutRoot = null;
+let aboutController = null;
+let aboutStatusTimer = null;
+
+function aboutTranslate(key) {
+    return (
+        window.LanguageProvider?.getText?.(key) ||
+        key
+    );
+}
+
+function translateAboutPage() {
+    window.LanguageProvider?.translatePage?.();
+
+    aboutRoot
+        ?.querySelectorAll('[data-i18n-aria-label]')
+        .forEach((element) => {
+            element.setAttribute(
+                'aria-label',
+                aboutTranslate(
+                    element.dataset.i18nAriaLabel
+                )
+            );
+        });
+}
+
+function showAboutStatus(key) {
+    const status = aboutRoot?.querySelector(
+        '#about-social-status'
+    );
+
+    if (!status) {
+        return;
+    }
+
+    if (aboutStatusTimer) {
+        window.clearTimeout(
+            aboutStatusTimer
+        );
+    }
+
+    status.textContent = aboutTranslate(key);
+
+    aboutStatusTimer = window.setTimeout(() => {
+        status.textContent = '';
+        aboutStatusTimer = null;
+    }, 3500);
+}
+
+function openSocialLink(network) {
+    const url = ABOUT_SOCIAL_URLS[network];
+
+    if (!url) {
+        showAboutStatus(
+            'about_social_coming_soon'
+        );
+        return;
+    }
+
+    let parsedUrl;
+
+    try {
+        parsedUrl = new URL(url);
+    } catch {
+        showAboutStatus(
+            'about_social_link_error'
+        );
+        return;
+    }
+
+    if (
+        !['https:', 'http:'].includes(
+            parsedUrl.protocol
+        )
+    ) {
+        showAboutStatus(
+            'about_social_link_error'
+        );
+        return;
+    }
+
+    window.open(
+        parsedUrl.href,
+        '_blank',
+        'noopener,noreferrer'
+    );
+}
+
+function handleAboutClick(event) {
+    const socialButton = event.target.closest(
+        '[data-social]'
+    );
+
+    if (socialButton) {
+        openSocialLink(
+            socialButton.dataset.social
+        );
+    }
+}
+
+function destroyAboutApp() {
+    aboutController?.abort();
+    aboutController = null;
+
+    if (aboutStatusTimer) {
+        window.clearTimeout(
+            aboutStatusTimer
+        );
+    }
+
+    aboutStatusTimer = null;
+
+    aboutRoot?.removeAttribute(
+        'data-ready'
+    );
+
+    aboutRoot = null;
+}
+
+function initAboutApp() {
+    const root = document.getElementById(
+        'about-app'
+    );
+
+    if (
+        !root ||
+        root.dataset.ready === 'true'
+    ) {
+        return;
+    }
+
+    aboutRoot = root;
+    aboutRoot.dataset.ready = 'true';
+
+    aboutController =
+        new AbortController();
+
+    translateAboutPage();
+
+    aboutRoot.addEventListener(
+        'click',
+        handleAboutClick,
+        {
+            signal: aboutController.signal
+        }
+    );
 }
 
 window.initAboutApp = initAboutApp;
+window.destroyAboutApp = destroyAboutApp;
+
+if (document.getElementById('about-app')) {
+    initAboutApp();
+}

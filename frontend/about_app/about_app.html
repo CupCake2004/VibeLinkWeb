@@ -1,28 +1,105 @@
-<div class="about-container">
+<div class="about-container" id="about-app">
     <div class="about-header">
-        <img src="../assets/Vibe.png" alt="VibeLink Logo" class="about-logo">
+        <img
+            src="../assets/Vibe.png"
+            alt="VibeLink Logo"
+            class="about-logo"
+        >
+
         <h2 class="about-title">VibeLink</h2>
-        <span class="about-version" data-i18n="app_version">Version 1.0.0 (Beta)</span>
+
+        <span class="about-version" data-i18n="app_version">
+            Versiunea 1.0.0 (Beta)
+        </span>
     </div>
-    
+
     <div class="about-content">
         <p class="about-description" data-i18n="about_description">
-            VibeLink is more than just a social network. It's a place to discover the vibe, connect with authentic people around the world, and share your true energy. 
+            VibeLink este mai mult decât o rețea socială. Este un loc
+            în care descoperi oameni autentici, creezi conexiuni și
+            îți exprimi energia reală.
         </p>
-        
+
         <div class="about-developer">
-            <span class="dev-label" data-i18n="developed_by">Developed with <i class="fa-solid fa-heart"></i> by</span>
+            <span class="dev-label">
+                <span data-i18n="developed_with">Creat cu</span>
+
+                <i
+                    class="fa-solid fa-heart"
+                    aria-hidden="true"
+                ></i>
+
+                <span data-i18n="developed_by">de</span>
+            </span>
+
             <span class="dev-name">Mihai</span>
         </div>
     </div>
 
-    <div class="about-links">
-        <button class="about-btn" id="btn-github"><i class="fa-brands fa-github"></i> GitHub</button>
-        <button class="about-btn" id="btn-twitter"><i class="fa-brands fa-x-twitter"></i> Twitter</button>
-        <button class="about-btn" id="btn-website"><i class="fa-solid fa-globe"></i> Website</button>
+    <div
+        class="about-links"
+        aria-label="Rețele sociale"
+        data-i18n-aria-label="about_social_links_label"
+    >
+        <button
+            class="about-btn"
+            type="button"
+            data-social="instagram"
+        >
+            <i
+                class="fa-brands fa-instagram"
+                aria-hidden="true"
+            ></i>
+            <span>Instagram</span>
+        </button>
+
+        <button
+            class="about-btn"
+            type="button"
+            data-social="tiktok"
+        >
+            <i
+                class="fa-brands fa-tiktok"
+                aria-hidden="true"
+            ></i>
+            <span>TikTok</span>
+        </button>
+
+        <button
+            class="about-btn"
+            type="button"
+            data-social="youtube"
+        >
+            <i
+                class="fa-brands fa-youtube"
+                aria-hidden="true"
+            ></i>
+            <span>YouTube</span>
+        </button>
+
+        <button
+            class="about-btn"
+            type="button"
+            data-social="x"
+        >
+            <i
+                class="fa-brands fa-x-twitter"
+                aria-hidden="true"
+            ></i>
+            <span>X</span>
+        </button>
     </div>
-    
+
+    <p
+        id="about-social-status"
+        class="about-social-status"
+        role="status"
+        aria-live="polite"
+    ></p>
+
     <div class="about-footer">
-        <p data-i18n="copyright_text">&copy; 2026 VibeLink. All rights reserved.</p>
+        <p data-i18n="copyright_text">
+            © 2026 VibeLink. Toate drepturile rezervate.
+        </p>
     </div>
 </div>

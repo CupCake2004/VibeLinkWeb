@@ -1,9 +1,5 @@
-<section
-    id="faq"
-    class="faq-page"
-    aria-labelledby="faq-page-title"
->
-    <header class="faq-header">
+<section class="faq-page" id="faq" aria-labelledby="faq-page-title">
+    <header class="faq-page__header">
         <button
             id="faq-back-button"
             class="faq-back"
@@ -11,130 +7,207 @@
             aria-label="Înapoi"
             data-i18n-aria-label="faq_back"
         >
-            <i
-                class="fa-solid fa-arrow-left"
-                aria-hidden="true"
-            ></i>
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
         </button>
 
-        <div class="faq-header__copy">
-            <span
-                class="faq-eyebrow"
-                data-i18n="faq_eyebrow"
-            >
-                HELP CENTER
+        <div class="faq-page__heading">
+            <span class="faq-eyebrow" data-i18n="faq_eyebrow">
+                CENTRU DE AJUTOR
             </span>
 
-            <h2
-                id="faq-page-title"
-                data-i18n="faq_title"
-            >
-                Questions and answers
+            <h2 id="faq-page-title" data-i18n="faq_title">
+                Întrebări și răspunsuri
             </h2>
 
             <p data-i18n="faq_subtitle">
-                Find useful answers or ask the VibeLink community a question.
+                Găsește rapid un răspuns sau trimite o întrebare echipei VibeLink.
             </p>
         </div>
+
+        <button id="faq-add-button" class="faq-add" type="button">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            <span data-i18n="faq_add_question">Adaugă o întrebare</span>
+        </button>
     </header>
 
-    <div class="faq-toolbar">
-        <label
-            class="faq-search"
-            for="faq-search"
-        >
-            <i
-                class="fa-solid fa-magnifying-glass"
-                aria-hidden="true"
-            ></i>
+    <div class="faq-tools">
+        <label class="faq-search" for="faq-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
 
             <input
                 id="faq-search"
                 type="search"
-                maxlength="120"
                 autocomplete="off"
+                maxlength="100"
                 data-i18n-placeholder="search_faq_hint"
-                placeholder="Search questions and answers"
+                placeholder="Caută..."
             >
 
             <button
                 id="faq-search-clear"
-                class="faq-search__clear"
                 type="button"
-                aria-label="Clear search"
+                aria-label="Șterge căutarea"
                 data-i18n-aria-label="faq_clear_search"
                 hidden
             >
-                <i
-                    class="fa-solid fa-xmark"
-                    aria-hidden="true"
-                ></i>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
         </label>
 
-        <button
-            id="faq-add-btn"
-            class="faq-add"
-            type="button"
+        <nav
+            class="faq-tabs"
+            aria-label="Categoriile întrebărilor"
+            data-i18n-aria-label="faq_categories_label"
         >
-            <i
-                class="fa-solid fa-plus"
-                aria-hidden="true"
-            ></i>
+            <button
+                class="faq-tab active"
+                type="button"
+                data-category="general"
+                aria-pressed="true"
+                data-i18n="faq_tab_general"
+            >
+                Generale
+            </button>
 
-            <span data-i18n="faq_add_question">
-                Add question
-            </span>
-        </button>
+            <button
+                class="faq-tab"
+                type="button"
+                data-category="recent"
+                aria-pressed="false"
+                data-i18n="faq_tab_recent"
+            >
+                Recente
+            </button>
+
+            <button
+                class="faq-tab"
+                type="button"
+                data-category="community"
+                aria-pressed="false"
+                data-i18n="faq_tab_community"
+            >
+                Comunitate
+            </button>
+        </nav>
     </div>
 
-    <nav
-        class="faq-tabs"
-        role="tablist"
-        aria-label="FAQ categories"
-        data-i18n-aria-label="faq_categories_label"
-    >
-        <button
-            class="faq-tab active"
-            type="button"
-            role="tab"
-            data-category="general"
-            aria-selected="true"
-            data-i18n="faq_tab_general"
-        >
-            General
-        </button>
-
-        <button
-            class="faq-tab"
-            type="button"
-            role="tab"
-            data-category="recent"
-            aria-selected="false"
-            data-i18n="faq_tab_recent"
-        >
-            Recent
-        </button>
-
-        <button
-            class="faq-tab"
-            type="button"
-            role="tab"
-            data-category="community"
-            aria-selected="false"
-            data-i18n="faq_tab_community"
-        >
-            Community
-        </button>
-    </nav>
-
-    <section
-        class="faq-feed"
-        aria-live="polite"
-        aria-busy="true"
-    >
-        <div id="faq-content-wrapper"></div>
+    <section class="faq-feed" aria-live="polite">
+        <div id="faq-content-wrapper" class="faq-list"></div>
     </section>
+
+    <div id="faq-modal" class="faq-modal" hidden>
+        <button
+            class="faq-modal__backdrop"
+            type="button"
+            data-faq-close
+            aria-label="Închide"
+            data-i18n-aria-label="faq_close"
+        ></button>
+
+        <section
+            class="faq-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="faq-dialog-title"
+        >
+            <header class="faq-dialog__header">
+                <span class="faq-dialog__icon" aria-hidden="true">
+                    <i class="fa-solid fa-question"></i>
+                </span>
+
+                <div>
+                    <span class="faq-eyebrow" data-i18n="faq_community_eyebrow">
+                        COMUNITATE
+                    </span>
+
+                    <h3 id="faq-dialog-title" data-i18n="faq_add_question_title">
+                        Adresează o întrebare nouă
+                    </h3>
+                </div>
+
+                <button
+                    id="faq-modal-close"
+                    class="faq-dialog__close"
+                    type="button"
+                    data-faq-close
+                    aria-label="Închide"
+                    data-i18n-aria-label="faq_close"
+                >
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <form id="faq-question-form" class="faq-form">
+                <p class="faq-form__description" data-i18n="faq_form_description">
+                    Scrie o întrebare clară. Nu include informații private.
+                </p>
+
+                <label class="faq-field" for="faq-new-question">
+                    <span data-i18n="faq_question_label">
+                        Întrebarea ta
+                    </span>
+
+                    <textarea
+                        id="faq-new-question"
+                        name="question"
+                        minlength="10"
+                        maxlength="300"
+                        required
+                        data-i18n-placeholder="faq_question_hint"
+                        placeholder="Ce ai vrea să afli?"
+                    ></textarea>
+                </label>
+
+                <div class="faq-field__footer">
+                    <small data-i18n="faq_question_help">
+                        Adaugă suficient context pentru a primi un răspuns util.
+                    </small>
+
+                    <output id="faq-question-counter" for="faq-new-question">
+                        0 / 300
+                    </output>
+                </div>
+
+                <div
+                    id="faq-form-status"
+                    class="faq-form-status"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                >
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                    <span id="faq-form-status-text"></span>
+                </div>
+
+                <div class="faq-dialog__actions">
+                    <button
+                        class="faq-cancel"
+                        type="button"
+                        data-faq-close
+                        data-i18n="dialog_cancel_button"
+                    >
+                        Anulează
+                    </button>
+
+                    <button
+                        id="faq-submit-button"
+                        class="faq-submit"
+                        type="submit"
+                    >
+                        <span class="faq-submit__idle">
+                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                            <span data-i18n="faq_submit">Trimite întrebarea</span>
+                        </span>
+
+                        <span class="faq-submit__loading">
+                            <i class="fa-solid fa-spinner" aria-hidden="true"></i>
+                            <span data-i18n="faq_submitting">Se trimite</span>
+                        </span>
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
 
     <div
         id="faq-toast"
@@ -143,176 +216,22 @@
         aria-live="polite"
         hidden
     >
-        <i
-            class="fa-solid fa-circle-check"
-            aria-hidden="true"
-        ></i>
+        <span class="faq-toast__icon" aria-hidden="true">
+            <i class="fa-solid fa-bell"></i>
+        </span>
 
-        <span id="faq-toast-text"></span>
+        <span class="faq-toast__copy">
+            <strong id="faq-toast-title"></strong>
+            <small id="faq-toast-message"></small>
+        </span>
 
         <button
             id="faq-toast-close"
             type="button"
-            aria-label="Close"
+            aria-label="Închide"
             data-i18n-aria-label="faq_close"
         >
-            <i
-                class="fa-solid fa-xmark"
-                aria-hidden="true"
-            ></i>
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
     </div>
 </section>
-
-<div
-    id="faq-modal"
-    class="faq-modal"
-    hidden
->
-    <button
-        class="faq-modal__backdrop"
-        type="button"
-        data-close-faq-modal
-        aria-label="Close"
-        data-i18n-aria-label="faq_close"
-    ></button>
-
-    <section
-        class="faq-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="faq-dialog-title"
-    >
-        <header class="faq-dialog__header">
-            <span
-                class="faq-dialog__icon"
-                aria-hidden="true"
-            >
-                <i class="fa-solid fa-circle-question"></i>
-            </span>
-
-            <div>
-                <span
-                    class="faq-eyebrow"
-                    data-i18n="faq_modal_eyebrow"
-                >
-                    COMMUNITY
-                </span>
-
-                <h3
-                    id="faq-dialog-title"
-                    data-i18n="faq_add_question_title"
-                >
-                    Ask a new question
-                </h3>
-            </div>
-
-            <button
-                id="faq-modal-close"
-                class="faq-dialog__close"
-                type="button"
-                data-close-faq-modal
-                aria-label="Close"
-                data-i18n-aria-label="faq_close"
-            >
-                <i
-                    class="fa-solid fa-xmark"
-                    aria-hidden="true"
-                ></i>
-            </button>
-        </header>
-
-        <form id="faq-question-form">
-            <p
-                class="faq-dialog__description"
-                data-i18n="faq_question_description"
-            >
-                Write a clear question. Do not include private information.
-            </p>
-
-            <label class="faq-question-field">
-                <span data-i18n="faq_question_label">
-                    Your question
-                </span>
-
-                <textarea
-                    id="faq-new-question"
-                    name="question"
-                    minlength="10"
-                    maxlength="300"
-                    required
-                    data-i18n-placeholder="faq_question_hint"
-                    placeholder="What would you like to know?"
-                ></textarea>
-
-                <span class="faq-question-field__footer">
-                    <small data-i18n="faq_question_hint_text">
-                        Include enough context for a useful answer.
-                    </small>
-
-                    <output
-                        id="faq-question-counter"
-                        for="faq-new-question"
-                    >
-                        0 / 300
-                    </output>
-                </span>
-            </label>
-
-            <div
-                id="faq-modal-status"
-                class="faq-modal-status"
-                role="status"
-                aria-live="polite"
-                hidden
-            >
-                <i
-                    class="fa-solid fa-circle-info"
-                    aria-hidden="true"
-                ></i>
-
-                <span id="faq-modal-status-text"></span>
-            </div>
-
-            <div class="faq-dialog__actions">
-                <button
-                    id="faq-modal-cancel"
-                    class="faq-dialog__cancel"
-                    type="button"
-                    data-close-faq-modal
-                    data-i18n="dialog_cancel_button"
-                >
-                    Cancel
-                </button>
-
-                <button
-                    id="faq-modal-submit"
-                    class="faq-dialog__submit"
-                    type="submit"
-                >
-                    <span class="faq-dialog__submit-idle">
-                        <i
-                            class="fa-solid fa-paper-plane"
-                            aria-hidden="true"
-                        ></i>
-
-                        <span data-i18n="faq_submit">
-                            Submit question
-                        </span>
-                    </span>
-
-                    <span class="faq-dialog__submit-loading">
-                        <i
-                            class="fa-solid fa-spinner"
-                            aria-hidden="true"
-                        ></i>
-
-                        <span data-i18n="faq_submitting">
-                            Sending question
-                        </span>
-                    </span>
-                </button>
-            </div>
-        </form>
-    </section>
-</div>
