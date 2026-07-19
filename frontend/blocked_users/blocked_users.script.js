@@ -1,184 +1,1056 @@
-console.log("🚀 Blocked Users: FORCE VISIBLE EMPTY STATE");
+(() => {
+    "use strict";
 
-// HTML-ul intern (BACKUP)
-const internalHTML = `
-<div class="blocked-wrapper">
-    <div class="header-area">
-        <button class="back-btn" onclick="window.switchTab(null, 'edit-profile')">
-            <i class="fa-solid fa-arrow-left"></i>
-        </button>
-        <h2 data-i18n="blocked_mgmt_title">Administrare Restricții</h2>
-        <div style="width: 24px;"></div> 
-    </div>
+    const FIREBASE_VERSION = "10.11.1";
+    const BLOCKS_COLLECTION = "user_blocks";
+    const PROFILES_COLLECTION = "users_profile";
+    const MAX_BLOCKED_USERS = 100;
+    const PROFILE_REQUEST_CONCURRENCY = 8;
 
-    <div class="content-area">
-        <div class="vis-hero">
-            <div class="vis-icon-box">
-                <i class="fa-solid fa-user-slash"></i>
-            </div>
-            <div class="vis-hero-text">
-                <h3 data-i18n="blocked_list_title">Registrul de Blocări</h3>
-                <p data-i18n="blocked_list_desc">Persoanele de aici nu te mai pot vedea.</p>
-            </div>
-        </div>
+    let activeController = null;
 
-        <div id="blocked-users-list" class="blocked-list-container" style="display: none;"></div>
-        <div id="blocked-empty-view" class="empty-state-view" style="display: none;"></div>
-    </div>
-</div>
-`;
+    window.loadBlockedUsers = async function loadBlockedUsers(containerId) {
+        const container = containerId
+            ? document.getElementById(containerId)
+            : document.querySelector(".settings-content");
 
-window.loadBlockedUsers = async function(containerId) {
-    let parent = document.getElementById(containerId) || document.querySelector('.settings-content');
-    
-    // 1. Injectăm structura doar dacă lipsește complet
-    if (parent && !parent.querySelector('.blocked-wrapper')) {
-        parent.innerHTML = internalHTML;
-    }
+        const root =
+            container?.matches?.("[data-blocked-users-screen]")
+                ? container
+                : container?.querySelector?.(
+                    "[data-blocked-users-screen]"
+                ) ||
+                  document.querySelector(
+                      "[data-blocked-users-screen]"
+                  );
 
-    const elList = document.getElementById('blocked-users-list');
-    let elEmpty = document.getElementById('blocked-empty-view');
-
-    // 2. SIGURANȚĂ: Dacă elementul Empty lipsește din HTML-ul static, îl creăm dinamic
-    if (!elEmpty && elList) {
-        elEmpty = document.createElement('div');
-        elEmpty.id = 'blocked-empty-view';
-        elList.parentNode.appendChild(elEmpty);
-    }
-
-    // Resetăm vizibilitatea
-    if(elList) elList.style.display = 'none';
-    if(elEmpty) elEmpty.style.display = 'none';
-
-    try {
-        const { getFirestore, collection, query, where, getDocs, doc, getDoc, deleteDoc } 
-            = await import("https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js");
-        const { getAuth, onAuthStateChanged } 
-            = await import("https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js");
-
-        const db = getFirestore();
-        const auth = getAuth();
-
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                fetchBlockedUsers(user, db, { collection, query, where, getDocs, doc, getDoc, deleteDoc }, { elList, elEmpty });
-            } else {
-                showEmptyState(elEmpty, "<i class='fa-solid fa-lock'></i><p>Trebuie să fii autentificat.</p>");
-            }
-        });
-
-    } catch (error) {
-        console.error("Eroare module Firebase:", error);
-    }
-};
-
-// Funcție ajutătoare pentru a forța stilurile pe mesaj
-function showEmptyState(el, htmlContent) {
-    if (!el) return;
-    
-    el.innerHTML = htmlContent;
-    
-    // --- FORȚARE STILURI VIZUALE (CSS INLINE) ---
-    // Asta rezolvă problema dacă clasa CSS lipsește sau nu se încarcă
-    el.style.display = 'flex';
-    el.style.flexDirection = 'column';
-    el.style.alignItems = 'center';
-    el.style.justifyContent = 'center';
-    el.style.marginTop = '40px';
-    el.style.padding = '20px';
-    el.style.textAlign = 'center';
-    el.style.color = 'rgba(255, 255, 255, 0.6)'; // Text alb-transparent
-    el.style.fontSize = '1rem';
-    
-    // Stilizez si iconita daca exista
-    const icon = el.querySelector('i');
-    if(icon) {
-        icon.style.fontSize = '48px';
-        icon.style.marginBottom = '15px';
-        icon.style.opacity = '0.8';
-    }
-}
-
-async function fetchBlockedUsers(user, db, fb, ui) {
-    const { collection, query, where, getDocs, doc, getDoc, deleteDoc } = fb;
-    const { elList, elEmpty } = ui;
-
-    try {
-        const q = query(collection(db, "user_blocks"), where("blockerId", "==", user.uid));
-        const snapshot = await getDocs(q);
-
-        // --- CAZUL: LISTA GOALĂ ---
-        if (snapshot.empty) {
-            console.log("✅ Lista e goală. Forțez afișarea mesajului.");
-            if(elList) elList.style.display = 'none';
-            
-            showEmptyState(elEmpty, `
-                <i class="fa-solid fa-shield-cat"></i>
-                <p data-i18n="blocked_empty_state">Nu ai niciun utilizator blocat.</p>
-            `);
+        if (!root) {
+            console.error(
+                "[BlockedUsers] Screen container not found."
+            );
             return;
         }
 
-        console.log(`✅ Găsite ${snapshot.size} elemente.`);
-        
-        // Cazul: Avem date
-        if(elEmpty) elEmpty.style.display = 'none';
-        if(elList) {
-            elList.style.display = 'block'; // Sau flex
-            elList.innerHTML = '';
+        if (activeController) {
+            activeController.destroy();
         }
 
-        for (const blockDoc of snapshot.docs) {
-            const data = blockDoc.data();
-            let name = "Utilizator";
-            let avatar = "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media";
+        activeController = createBlockedUsersController(root);
+        await activeController.initialize();
+    };
+
+    window.destroyBlockedUsers = function destroyBlockedUsers() {
+        if (!activeController) {
+            return;
+        }
+
+        activeController.destroy();
+        activeController = null;
+    };
+
+    function createBlockedUsersController(root) {
+        const abortController = new AbortController();
+        const signal = abortController.signal;
+
+        const elements = {
+            retryButton: root.querySelector(
+                "#blocked-retry-button"
+            ),
+
+            loadingView: root.querySelector(
+                "#blocked-loading-view"
+            ),
+
+            emptyView: root.querySelector(
+                "#blocked-empty-view"
+            ),
+
+            errorView: root.querySelector(
+                "#blocked-error-view"
+            ),
+
+            authView: root.querySelector(
+                "#blocked-auth-view"
+            ),
+
+            usersList: root.querySelector(
+                "#blocked-users-list"
+            ),
+
+            count: root.querySelector(
+                "#blocked-count"
+            ),
+
+            countValue: root.querySelector(
+                "#blocked-count-value"
+            ),
+
+            feedback: root.querySelector(
+                "#blocked-feedback"
+            ),
+
+            feedbackIcon: root.querySelector(
+                "#blocked-feedback-icon"
+            ),
+
+            feedbackSuccess: root.querySelector(
+                "#blocked-feedback-success"
+            ),
+
+            feedbackError: root.querySelector(
+                "#blocked-feedback-error"
+            ),
+
+            dialog: root.querySelector(
+                "#blocked-confirm-dialog"
+            ),
+
+            dialogUserName: root.querySelector(
+                "#blocked-dialog-user-name"
+            ),
+
+            dialogCancel: root.querySelector(
+                "#blocked-dialog-cancel"
+            ),
+
+            dialogConfirm: root.querySelector(
+                "#blocked-dialog-confirm"
+            ),
+
+            cardTemplate: root.querySelector(
+                "#blocked-user-card-template"
+            ),
+
+            unknownUserCopy: root.querySelector(
+                "#blocked-unknown-user-copy"
+            ),
+
+            unblockActionCopy: root.querySelector(
+                "#blocked-unblock-action-copy"
+            )
+        };
+
+        let firestoreApi = null;
+        let authApi = null;
+        let database = null;
+        let authentication = null;
+        let currentUser = null;
+        let authUnsubscribe = null;
+        let selectedBlockId = null;
+        let requestVersion = 0;
+        let feedbackTimeout = null;
+        let destroyed = false;
+        let dialogBusy = false;
+
+        const records = new Map();
+
+        async function initialize() {
+            if (!hasRequiredElements()) {
+                showView("error");
+                return;
+            }
+
+            bindEvents();
+            showView("loading");
 
             try {
-                const profileSnap = await getDoc(doc(db, "users_profile", data.blockedId));
-                if (profileSnap.exists()) {
-                    const p = profileSnap.data();
-                    if (p.name) name = p.name;
-                    if (p.photoUrl) avatar = p.photoUrl;
+                [firestoreApi, authApi] = await Promise.all([
+                    import(
+                        `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore.js`
+                    ),
+                    import(
+                        `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-auth.js`
+                    )
+                ]);
+
+                if (destroyed) {
+                    return;
                 }
-            } catch (e) {}
 
-            const card = document.createElement('div');
-            card.className = 'blocked-user-card';
-            // Stiluri inline minime pentru card, restul din CSS
-            card.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 12px; background: rgba(255,255,255,0.05); margin-bottom: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);";
+                database = firestoreApi.getFirestore();
+                authentication = authApi.getAuth();
 
-            card.innerHTML = `
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <img src="${avatar}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
-                    <span style="font-weight: bold; color: white;">${name}</span>
-                </div>
-                <button class="unblock-btn" style="background: transparent; border: 1px solid #ff3b30; color: #ff3b30; padding: 5px 12px; border-radius: 6px; cursor: pointer;">
-                    Unblock
-                </button>
-            `;
+                authUnsubscribe = authApi.onAuthStateChanged(
+                    authentication,
+                    handleAuthStateChanged,
+                    handleAuthError
+                );
+            } catch (error) {
+                console.error(
+                    "[BlockedUsers] Firebase initialization failed.",
+                    error
+                );
 
-            const btn = card.querySelector('button');
-            btn.onclick = async () => {
-                if(!confirm(`Deblochezi pe ${name}?`)) return;
-                btn.innerText = "...";
-                try {
-                    await deleteDoc(doc(db, "user_blocks", blockDoc.id));
-                    card.remove();
-                    
-                    // Verificăm dacă lista a devenit goală după ștergere
-                    if(elList.children.length === 0) {
-                        elList.style.display = 'none';
-                        showEmptyState(elEmpty, `
-                            <i class="fa-solid fa-shield-cat"></i>
-                            <p data-i18n="blocked_empty_state">Nu ai niciun utilizator blocat.</p>
-                        `);
-                    }
-                } catch(err) { alert(err.message); btn.innerText = "Unblock"; }
-            };
-            elList.appendChild(card);
+                showView("error");
+            }
         }
 
-    } catch (error) {
-        console.error("Eroare la fetch:", error);
+        function hasRequiredElements() {
+            return Boolean(
+                elements.loadingView &&
+                elements.emptyView &&
+                elements.errorView &&
+                elements.authView &&
+                elements.usersList &&
+                elements.dialog &&
+                elements.dialogConfirm &&
+                elements.dialogCancel &&
+                elements.cardTemplate
+            );
+        }
+
+        function bindEvents() {
+            elements.retryButton?.addEventListener(
+                "click",
+                handleRetry,
+                { signal }
+            );
+
+            elements.usersList?.addEventListener(
+                "click",
+                handleListClick,
+                { signal }
+            );
+
+            elements.dialogCancel?.addEventListener(
+                "click",
+                closeDialog,
+                { signal }
+            );
+
+            elements.dialogConfirm?.addEventListener(
+                "click",
+                confirmUnblock,
+                { signal }
+            );
+
+            elements.dialog?.addEventListener(
+                "click",
+                handleDialogBackdropClick,
+                { signal }
+            );
+
+            elements.dialog?.addEventListener(
+                "cancel",
+                handleDialogCancel,
+                { signal }
+            );
+
+            elements.dialog?.addEventListener(
+                "close",
+                handleDialogClosed,
+                { signal }
+            );
+        }
+
+        async function handleAuthStateChanged(user) {
+            currentUser = user;
+            selectedBlockId = null;
+            closeDialog();
+
+            if (!user) {
+                records.clear();
+                clearRenderedUsers();
+                updateCount();
+                showView("auth");
+                return;
+            }
+
+            await loadBlockedUsersFromFirebase();
+        }
+
+        function handleAuthError(error) {
+            console.error(
+                "[BlockedUsers] Authentication state failed.",
+                error
+            );
+
+            showView("error");
+        }
+
+        async function loadBlockedUsersFromFirebase() {
+            if (
+                !currentUser ||
+                !database ||
+                !firestoreApi ||
+                destroyed
+            ) {
+                return;
+            }
+
+            const localRequestVersion = ++requestVersion;
+
+            records.clear();
+            clearRenderedUsers();
+            updateCount();
+            hideFeedback();
+            showView("loading");
+
+            try {
+                const blocksQuery = firestoreApi.query(
+                    firestoreApi.collection(
+                        database,
+                        BLOCKS_COLLECTION
+                    ),
+                    firestoreApi.where(
+                        "blockerId",
+                        "==",
+                        currentUser.uid
+                    ),
+                    firestoreApi.limit(MAX_BLOCKED_USERS)
+                );
+
+                const snapshot = await firestoreApi.getDocs(
+                    blocksQuery
+                );
+
+                if (
+                    destroyed ||
+                    localRequestVersion !== requestVersion
+                ) {
+                    return;
+                }
+
+                if (snapshot.empty) {
+                    showView("empty");
+                    return;
+                }
+
+                const validDocuments = snapshot.docs.filter(
+                    (blockDocument) => {
+                        const blockData = blockDocument.data();
+
+                        return (
+                            blockData &&
+                            blockData.blockerId === currentUser.uid &&
+                            typeof blockData.blockedId === "string" &&
+                            blockData.blockedId.trim().length > 0
+                        );
+                    }
+                );
+
+                const loadedRecords = await mapWithConcurrency(
+                    validDocuments,
+                    PROFILE_REQUEST_CONCURRENCY,
+                    resolveBlockedUserRecord
+                );
+
+                if (
+                    destroyed ||
+                    localRequestVersion !== requestVersion
+                ) {
+                    return;
+                }
+
+                loadedRecords
+                    .filter(Boolean)
+                    .sort(compareBlockedUsers)
+                    .forEach((record) => {
+                        records.set(record.blockId, record);
+                        renderBlockedUser(record);
+                    });
+
+                updateCount();
+
+                if (records.size === 0) {
+                    showView("empty");
+                    return;
+                }
+
+                showView("list");
+            } catch (error) {
+                if (
+                    destroyed ||
+                    localRequestVersion !== requestVersion
+                ) {
+                    return;
+                }
+
+                console.error(
+                    "[BlockedUsers] Block list request failed.",
+                    error
+                );
+
+                showView("error");
+            }
+        }
+
+        async function resolveBlockedUserRecord(blockDocument) {
+            const blockData = blockDocument.data();
+            const blockedUserId = blockData.blockedId.trim();
+
+            let displayName = firstValidString(
+                blockData.blockedDisplayName,
+                blockData.blockedName
+            );
+
+            let username = normalizeUsername(
+                firstValidString(
+                    blockData.blockedUsername,
+                    blockData.username
+                )
+            );
+
+            let photoUrl = firstValidString(
+                blockData.blockedPhotoUrl,
+                blockData.photoUrl
+            );
+
+            if (!displayName || !username || !photoUrl) {
+                try {
+                    const profileReference = firestoreApi.doc(
+                        database,
+                        PROFILES_COLLECTION,
+                        blockedUserId
+                    );
+
+                    const profileSnapshot =
+                        await firestoreApi.getDoc(
+                            profileReference
+                        );
+
+                    if (profileSnapshot.exists()) {
+                        const profileData =
+                            profileSnapshot.data();
+
+                        displayName =
+                            displayName ||
+                            firstValidString(
+                                profileData.displayName,
+                                profileData.name,
+                                profileData.fullName
+                            );
+
+                        username =
+                            username ||
+                            normalizeUsername(
+                                firstValidString(
+                                    profileData.username,
+                                    profileData.userName
+                                )
+                            );
+
+                        photoUrl =
+                            photoUrl ||
+                            firstValidString(
+                                profileData.photoURL,
+                                profileData.photoUrl,
+                                profileData.profilePicture,
+                                profileData.profileImage
+                            );
+                    }
+                } catch (error) {
+                    console.warn(
+                        "[BlockedUsers] Profile could not be loaded.",
+                        blockedUserId,
+                        error
+                    );
+                }
+            }
+
+            return {
+                blockId: blockDocument.id,
+                blockedUserId,
+
+                displayName:
+                    displayName ||
+                    getTranslatedText(
+                        "blocked_unknown_user",
+                        elements.unknownUserCopy
+                    ),
+
+                username,
+                photoUrl: getSafeImageUrl(photoUrl),
+                blockedAt: getTimestampValue(
+                    blockData.blockedAt
+                )
+            };
+        }
+
+        function renderBlockedUser(record) {
+            const fragment =
+                elements.cardTemplate.content.cloneNode(true);
+
+            const card = fragment.querySelector(
+                ".blocked-user-card"
+            );
+
+            if (!card) {
+                return;
+            }
+
+            card.dataset.blockId = record.blockId;
+
+            const nameElement = card.querySelector(
+                ".blocked-user-name"
+            );
+
+            const usernameElement = card.querySelector(
+                ".blocked-user-username"
+            );
+
+            const imageElement = card.querySelector(
+                ".blocked-avatar"
+            );
+
+            const fallbackElement = card.querySelector(
+                ".blocked-avatar-fallback"
+            );
+
+            const unblockLabel = card.querySelector(
+                '[data-i18n="blocked_unblock_action"]'
+            );
+
+            if (nameElement) {
+                nameElement.textContent = record.displayName;
+            }
+
+            if (usernameElement && record.username) {
+                usernameElement.textContent =
+                    `@${record.username}`;
+
+                usernameElement.hidden = false;
+            }
+
+            if (unblockLabel) {
+                unblockLabel.textContent = getTranslatedText(
+                    "blocked_unblock_action",
+                    elements.unblockActionCopy
+                );
+            }
+
+            if (
+                imageElement &&
+                fallbackElement &&
+                record.photoUrl
+            ) {
+                imageElement.alt = record.displayName;
+
+                imageElement.addEventListener(
+                    "load",
+                    () => {
+                        imageElement.hidden = false;
+                        fallbackElement.hidden = true;
+                    },
+                    { once: true }
+                );
+
+                imageElement.addEventListener(
+                    "error",
+                    () => {
+                        imageElement.hidden = true;
+                        fallbackElement.hidden = false;
+                        imageElement.removeAttribute("src");
+                    },
+                    { once: true }
+                );
+
+                imageElement.src = record.photoUrl;
+            }
+
+            elements.usersList.appendChild(fragment);
+        }
+
+        function handleListClick(event) {
+            const button = event.target.closest(
+                '[data-action="unblock"]'
+            );
+
+            if (
+                !button ||
+                !elements.usersList.contains(button)
+            ) {
+                return;
+            }
+
+            const card = button.closest(
+                ".blocked-user-card"
+            );
+
+            const blockId = card?.dataset.blockId;
+            const record = records.get(blockId);
+
+            if (!record) {
+                return;
+            }
+
+            openDialog(record);
+        }
+
+        function openDialog(record) {
+            selectedBlockId = record.blockId;
+
+            if (elements.dialogUserName) {
+                elements.dialogUserName.textContent =
+                    record.displayName;
+            }
+
+            setDialogBusy(false);
+
+            if (
+                typeof elements.dialog.showModal === "function"
+            ) {
+                if (!elements.dialog.open) {
+                    elements.dialog.showModal();
+                }
+
+                return;
+            }
+
+            elements.dialog.setAttribute("open", "");
+        }
+
+        function closeDialog() {
+            if (!elements.dialog || dialogBusy) {
+                return;
+            }
+
+            if (
+                elements.dialog.open &&
+                typeof elements.dialog.close === "function"
+            ) {
+                elements.dialog.close();
+                return;
+            }
+
+            elements.dialog.removeAttribute("open");
+            selectedBlockId = null;
+        }
+
+        async function confirmUnblock() {
+            if (
+                dialogBusy ||
+                !selectedBlockId ||
+                !currentUser ||
+                !database ||
+                !firestoreApi
+            ) {
+                return;
+            }
+
+            const blockId = selectedBlockId;
+            const record = records.get(blockId);
+
+            if (!record) {
+                closeDialog();
+                return;
+            }
+
+            setDialogBusy(true);
+            hideFeedback();
+
+            try {
+                const blockReference = firestoreApi.doc(
+                    database,
+                    BLOCKS_COLLECTION,
+                    blockId
+                );
+
+                await firestoreApi.deleteDoc(blockReference);
+
+                if (destroyed) {
+                    return;
+                }
+
+                records.delete(blockId);
+
+                const card = Array.from(
+                    elements.usersList.querySelectorAll(
+                        ".blocked-user-card"
+                    )
+                ).find(
+                    (userCard) =>
+                        userCard.dataset.blockId === blockId
+                );
+
+                card?.remove();
+
+                selectedBlockId = null;
+                setDialogBusy(false);
+                closeDialog();
+                updateCount();
+                showFeedback("success");
+
+                if (records.size === 0) {
+                    showView("empty");
+                } else {
+                    showView("list");
+                }
+            } catch (error) {
+                console.error(
+                    "[BlockedUsers] Unblock request failed.",
+                    error
+                );
+
+                setDialogBusy(false);
+                closeDialog();
+                showFeedback("error");
+            }
+        }
+
+        function setDialogBusy(isBusy) {
+            dialogBusy = isBusy;
+
+            if (elements.dialogConfirm) {
+                elements.dialogConfirm.disabled = isBusy;
+
+                elements.dialogConfirm.classList.toggle(
+                    "is-loading",
+                    isBusy
+                );
+
+                elements.dialogConfirm.setAttribute(
+                    "aria-busy",
+                    String(isBusy)
+                );
+            }
+
+            if (elements.dialogCancel) {
+                elements.dialogCancel.disabled = isBusy;
+            }
+        }
+
+        function handleDialogBackdropClick(event) {
+            if (
+                event.target === elements.dialog &&
+                !dialogBusy
+            ) {
+                closeDialog();
+            }
+        }
+
+        function handleDialogCancel(event) {
+            if (dialogBusy) {
+                event.preventDefault();
+            }
+        }
+
+        function handleDialogClosed() {
+            if (!dialogBusy) {
+                selectedBlockId = null;
+            }
+        }
+
+        function handleRetry() {
+            if (currentUser) {
+                loadBlockedUsersFromFirebase();
+                return;
+            }
+
+            showView("auth");
+        }
+
+        function showView(viewName) {
+            const views = {
+                loading: elements.loadingView,
+                empty: elements.emptyView,
+                error: elements.errorView,
+                auth: elements.authView,
+                list: elements.usersList
+            };
+
+            Object.values(views).forEach((view) => {
+                if (view) {
+                    view.hidden = true;
+                }
+            });
+
+            const activeView = views[viewName];
+
+            if (activeView) {
+                activeView.hidden = false;
+            }
+
+            if (elements.count) {
+                elements.count.hidden =
+                    viewName === "loading" ||
+                    viewName === "error" ||
+                    viewName === "auth";
+            }
+        }
+
+        function updateCount() {
+            if (elements.countValue) {
+                elements.countValue.textContent =
+                    String(records.size);
+            }
+        }
+
+        function clearRenderedUsers() {
+            if (elements.usersList) {
+                elements.usersList.replaceChildren();
+            }
+        }
+
+        function showFeedback(type) {
+            if (!elements.feedback) {
+                return;
+            }
+
+            window.clearTimeout(feedbackTimeout);
+
+            const isSuccess = type === "success";
+
+            elements.feedback.hidden = false;
+
+            elements.feedback.classList.toggle(
+                "is-success",
+                isSuccess
+            );
+
+            elements.feedback.classList.toggle(
+                "is-error",
+                !isSuccess
+            );
+
+            if (elements.feedbackSuccess) {
+                elements.feedbackSuccess.hidden = !isSuccess;
+            }
+
+            if (elements.feedbackError) {
+                elements.feedbackError.hidden = isSuccess;
+            }
+
+            if (elements.feedbackIcon) {
+                elements.feedbackIcon.className = isSuccess
+                    ? "fa-solid fa-circle-check"
+                    : "fa-solid fa-circle-exclamation";
+            }
+
+            feedbackTimeout = window.setTimeout(() => {
+                hideFeedback();
+            }, 5000);
+        }
+
+        function hideFeedback() {
+            window.clearTimeout(feedbackTimeout);
+            feedbackTimeout = null;
+
+            if (elements.feedback) {
+                elements.feedback.hidden = true;
+
+                elements.feedback.classList.remove(
+                    "is-success",
+                    "is-error"
+                );
+            }
+        }
+
+        function getTranslatedText(key, fallbackElement) {
+            const provider = window.LanguageProvider;
+
+            if (provider) {
+                const supportedMethods = [
+                    "t",
+                    "getTranslation",
+                    "getText"
+                ];
+
+                for (const methodName of supportedMethods) {
+                    if (
+                        typeof provider[methodName] !== "function"
+                    ) {
+                        continue;
+                    }
+
+                    try {
+                        const translatedValue =
+                            provider[methodName](key);
+
+                        if (
+                            typeof translatedValue === "string" &&
+                            translatedValue.trim() &&
+                            translatedValue !== key
+                        ) {
+                            return translatedValue.trim();
+                        }
+                    } catch (error) {
+                        console.warn(
+                            "[BlockedUsers] Translation lookup failed.",
+                            key,
+                            error
+                        );
+                    }
+                }
+            }
+
+            return fallbackElement?.textContent?.trim() || key;
+        }
+
+        function getSafeImageUrl(value) {
+            if (
+                typeof value !== "string" ||
+                !value.trim()
+            ) {
+                return "";
+            }
+
+            try {
+                const url = new URL(
+                    value.trim(),
+                    window.location.origin
+                );
+
+                const isSecureUrl =
+                    url.protocol === "https:";
+
+                const isSameOriginUrl =
+                    url.origin === window.location.origin;
+
+                const isLocalDevelopment =
+                    (
+                        url.hostname === "localhost" ||
+                        url.hostname === "127.0.0.1"
+                    ) &&
+                    url.protocol === "http:";
+
+                if (
+                    isSecureUrl ||
+                    isSameOriginUrl ||
+                    isLocalDevelopment
+                ) {
+                    return url.href;
+                }
+            } catch (error) {
+                return "";
+            }
+
+            return "";
+        }
+
+        function normalizeUsername(value) {
+            if (typeof value !== "string") {
+                return "";
+            }
+
+            return value.trim().replace(/^@+/, "");
+        }
+
+        function firstValidString(...values) {
+            for (const value of values) {
+                if (
+                    typeof value === "string" &&
+                    value.trim().length > 0
+                ) {
+                    return value.trim();
+                }
+            }
+
+            return "";
+        }
+
+        function getTimestampValue(value) {
+            if (
+                value &&
+                typeof value.toMillis === "function"
+            ) {
+                return value.toMillis();
+            }
+
+            if (value instanceof Date) {
+                return value.getTime();
+            }
+
+            if (typeof value === "number") {
+                return value;
+            }
+
+            return 0;
+        }
+
+        function compareBlockedUsers(
+            firstRecord,
+            secondRecord
+        ) {
+            if (
+                firstRecord.blockedAt !==
+                secondRecord.blockedAt
+            ) {
+                return (
+                    secondRecord.blockedAt -
+                    firstRecord.blockedAt
+                );
+            }
+
+            return firstRecord.displayName.localeCompare(
+                secondRecord.displayName,
+                document.documentElement.lang || undefined,
+                { sensitivity: "base" }
+            );
+        }
+
+        async function mapWithConcurrency(
+            items,
+            concurrency,
+            mapper
+        ) {
+            const results = new Array(items.length);
+            let currentIndex = 0;
+
+            async function worker() {
+                while (currentIndex < items.length) {
+                    const itemIndex = currentIndex;
+                    currentIndex += 1;
+
+                    results[itemIndex] = await mapper(
+                        items[itemIndex],
+                        itemIndex
+                    );
+                }
+            }
+
+            const workerCount = Math.min(
+                concurrency,
+                items.length
+            );
+
+            await Promise.all(
+                Array.from(
+                    { length: workerCount },
+                    () => worker()
+                )
+            );
+
+            return results;
+        }
+
+        function destroy() {
+            if (destroyed) {
+                return;
+            }
+
+            destroyed = true;
+            requestVersion += 1;
+
+            abortController.abort();
+
+            if (typeof authUnsubscribe === "function") {
+                authUnsubscribe();
+                authUnsubscribe = null;
+            }
+
+            window.clearTimeout(feedbackTimeout);
+            feedbackTimeout = null;
+
+            if (
+                elements.dialog?.open &&
+                typeof elements.dialog.close === "function"
+            ) {
+                dialogBusy = false;
+                elements.dialog.close();
+            }
+
+            records.clear();
+
+            if (activeController?.root === root) {
+                activeController = null;
+            }
+        }
+
+        return {
+            root,
+            initialize,
+            destroy
+        };
     }
-}
+})();

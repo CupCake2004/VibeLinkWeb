@@ -1,9 +1,1130 @@
-<div class="safety-page">
-    <header class="safety-header"><div class="safety-icon"><i class="fa-solid fa-shield-heart"></i></div><div><h2>Safety Center</h2><p>Instrumente pentru o experienta mai sigura in comunitate.</p></div></header>
-    <span class="safety-label">Siguranta contului</span><section class="safety-list">
-        <button class="safety-row" data-settings-target="blocked_users" type="button"><i class="fa-solid fa-user-slash"></i><span class="safety-copy"><strong>Utilizatori blocati</strong><span>Gestioneaza persoanele care nu te pot contacta.</span></span><i class="fa-solid fa-chevron-right"></i></button>
-        <button class="safety-row" data-settings-target="visibility" type="button"><i class="fa-solid fa-message"></i><span class="safety-copy"><strong>Solicitari de mesaje</strong><span>Alege cine iti poate trimite conversatii noi.</span></span><i class="fa-solid fa-chevron-right"></i></button>
-        <button class="safety-row" data-settings-target="explicit_content" type="button"><i class="fa-solid fa-eye-slash"></i><span class="safety-copy"><strong>Filtru de continut</strong><span>Controleaza continutul sensibil afisat in feed.</span></span><i class="fa-solid fa-chevron-right"></i></button>
+<section
+    class="safety-page"
+    data-safety-center
+    aria-labelledby="safety-page-title"
+>
+    <header class="safety-page-header">
+        <p
+            class="safety-eyebrow"
+            data-i18n="safety_page_eyebrow"
+        >
+            PROTECȚIA COMUNITĂȚII
+        </p>
+
+        <h1
+            id="safety-page-title"
+            data-i18n="safety_page_title"
+        >
+            Centrul de siguranță
+        </h1>
+
+        <p
+            class="safety-page-subtitle"
+            data-i18n="safety_page_subtitle"
+        >
+            Descoperă instrumentele și informațiile care te ajută să controlezi interacțiunile, să recunoști situațiile periculoase și să ceri ajutor.
+        </p>
+    </header>
+
+    <section
+        class="safety-urgent-card"
+        aria-labelledby="safety-urgent-title"
+    >
+        <div class="safety-urgent-icon" aria-hidden="true">
+            <i class="fa-solid fa-shield-heart"></i>
+        </div>
+
+        <div class="safety-urgent-copy">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_urgent_eyebrow"
+            >
+                AJUTOR RAPID
+            </p>
+
+            <h2
+                id="safety-urgent-title"
+                data-i18n="safety_urgent_title"
+            >
+                Ai întâlnit o situație care te face să te simți în pericol?
+            </h2>
+
+            <p data-i18n="safety_urgent_description">
+                Nu trebuie să gestionezi singur o experiență neplăcută. Păstrează dovezile, oprește interacțiunea și folosește instrumentele disponibile.
+            </p>
+        </div>
+
+        <div class="safety-urgent-actions">
+            <button
+                class="safety-primary-button"
+                data-settings-target="report_issue"
+                type="button"
+            >
+                <i class="fa-solid fa-flag" aria-hidden="true"></i>
+
+                <span data-i18n="safety_report_action">
+                    Raportează
+                </span>
+            </button>
+
+            <button
+                class="safety-secondary-button"
+                data-settings-target="blocked_users"
+                type="button"
+            >
+                <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+
+                <span data-i18n="safety_blocked_action">
+                    Conturi blocate
+                </span>
+            </button>
+        </div>
     </section>
-    <span class="safety-label">Ajutor rapid</span><section class="safety-list"><div class="safety-row"><i class="fa-solid fa-flag"></i><span class="safety-copy"><strong>Raporteaza o problema de siguranta</strong><span>Trimite o sesizare echipei VibeLink.</span></span><button id="safety-report-button" class="safety-action" type="button">Raporteaza</button></div></section>
-</div>
+
+    <section
+        class="safety-section"
+        aria-labelledby="safety-tools-title"
+    >
+        <header class="safety-section-header">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_tools_eyebrow"
+            >
+                CONTROALELE TALE
+            </p>
+
+            <h2
+                id="safety-tools-title"
+                data-i18n="safety_tools_title"
+            >
+                Controlează-ți experiența
+            </h2>
+
+            <p data-i18n="safety_tools_description">
+                Revizuiește persoanele, mesajele și tipurile de conținut care pot ajunge la tine.
+            </p>
+        </header>
+
+        <div class="safety-tools-list">
+            <button
+                class="safety-tool-row"
+                data-settings-target="blocked_users"
+                type="button"
+            >
+                <span class="safety-tool-icon" aria-hidden="true">
+                    <i class="fa-solid fa-user-slash"></i>
+                </span>
+
+                <span class="safety-tool-copy">
+                    <strong data-i18n="safety_blocked_title">
+                        Conturi blocate
+                    </strong>
+
+                    <span data-i18n="safety_blocked_description">
+                        Vezi și gestionează persoanele care nu te pot contacta.
+                    </span>
+                </span>
+
+                <i
+                    class="fa-solid fa-chevron-right safety-tool-arrow"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <button
+                class="safety-tool-row"
+                data-settings-target="visibility"
+                type="button"
+            >
+                <span class="safety-tool-icon" aria-hidden="true">
+                    <i class="fa-solid fa-message"></i>
+                </span>
+
+                <span class="safety-tool-copy">
+                    <strong data-i18n="safety_messages_title">
+                        Solicitări și interacțiuni
+                    </strong>
+
+                    <span data-i18n="safety_messages_description">
+                        Controlează cine îți poate trimite mesaje și invitații.
+                    </span>
+                </span>
+
+                <i
+                    class="fa-solid fa-chevron-right safety-tool-arrow"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <button
+                class="safety-tool-row"
+                data-settings-target="explicit_content"
+                type="button"
+            >
+                <span class="safety-tool-icon" aria-hidden="true">
+                    <i class="fa-solid fa-eye-slash"></i>
+                </span>
+
+                <span class="safety-tool-copy">
+                    <strong data-i18n="safety_content_filter_title">
+                        Conținut sensibil
+                    </strong>
+
+                    <span data-i18n="safety_content_filter_description">
+                        Alege cum este gestionat conținutul care poate fi nepotrivit.
+                    </span>
+                </span>
+
+                <i
+                    class="fa-solid fa-chevron-right safety-tool-arrow"
+                    aria-hidden="true"
+                ></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="safety-feature-card">
+        <div class="safety-feature-visual" aria-hidden="true">
+            <div class="safety-visual-orbit safety-visual-orbit-large"></div>
+            <div class="safety-visual-orbit safety-visual-orbit-small"></div>
+
+            <div class="safety-feature-shield">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+
+            <div class="safety-feature-message">
+                <i class="fa-solid fa-comment-dots"></i>
+            </div>
+
+            <div class="safety-feature-user">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+        </div>
+
+        <div class="safety-feature-copy">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_feature_eyebrow"
+            >
+                ÎNAINTE DE TOATE
+            </p>
+
+            <h2 data-i18n="safety_feature_title">
+                Siguranța începe cu dreptul de a opri o conversație
+            </h2>
+
+            <p data-i18n="safety_feature_description">
+                Nu ești obligat să răspunzi, să explici de ce pleci sau să continui o conversație care te face să te simți inconfortabil. Poți opri interacțiunea, bloca persoana și cere ajutor în orice moment.
+            </p>
+
+            <div class="safety-feature-note">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+
+                <p>
+                    <strong data-i18n="safety_feature_note_title">
+                        Ai încredere în instinctul tău.
+                    </strong>
+
+                    <span data-i18n="safety_feature_note_description">
+                        Dacă o situație pare greșită, nu trebuie să aștepți să devină mai gravă pentru a lua măsuri.
+                    </span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section
+        class="safety-section safety-feed-section"
+        aria-labelledby="safety-feed-title"
+    >
+        <header class="safety-section-header">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_feed_eyebrow"
+            >
+                GHIDURI DE SIGURANȚĂ
+            </p>
+
+            <h2
+                id="safety-feed-title"
+                data-i18n="safety_feed_title"
+            >
+                Recunoaște situațiile periculoase
+            </h2>
+
+            <p data-i18n="safety_feed_description">
+                Citește exemplele și deschide fiecare ghid pentru a vedea ce poți face.
+            </p>
+        </header>
+
+        <div class="safety-feed">
+            <article class="safety-story-card">
+                <div
+                    class="safety-story-visual safety-visual-harassment"
+                    aria-hidden="true"
+                >
+                    <div class="safety-story-main-icon">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+
+                    <span class="safety-mini-bubble bubble-one"></span>
+                    <span class="safety-mini-bubble bubble-two"></span>
+                    <span class="safety-mini-bubble bubble-three"></span>
+                </div>
+
+                <div class="safety-story-content">
+                    <p
+                        class="safety-story-category"
+                        data-i18n="safety_harassment_category"
+                    >
+                        HĂRȚUIRE ȘI INTIMIDARE
+                    </p>
+
+                    <h3 data-i18n="safety_harassment_title">
+                        Când o glumă devine o formă de presiune
+                    </h3>
+
+                    <p
+                        class="safety-story-summary"
+                        data-i18n="safety_harassment_summary"
+                    >
+                        Mesajele repetate, insultele, amenințările sau încercările de a te umili nu trebuie acceptate doar pentru că sunt prezentate drept glume.
+                    </p>
+
+                    <button
+                        class="safety-expand-button"
+                        data-safety-expand
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="safety-harassment-details"
+                    >
+                        <span
+                            data-expand-label
+                            data-i18n="safety_expand_guide"
+                        >
+                            Deschide ghidul
+                        </span>
+
+                        <span
+                            data-collapse-label
+                            data-i18n="safety_collapse_guide"
+                            hidden
+                        >
+                            Ascunde ghidul
+                        </span>
+
+                        <i
+                            class="fa-solid fa-chevron-down"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+
+                    <div
+                        id="safety-harassment-details"
+                        class="safety-story-details"
+                        hidden
+                    >
+                        <p data-i18n="safety_harassment_paragraph_one">
+                            Hărțuirea poate apărea într-o conversație privată, într-un grup sau prin comentarii repetate. Uneori începe cu remarci aparent nevinovate și continuă prin presiune, ridiculizare sau distribuirea unor informații personale fără acordul tău.
+                        </p>
+
+                        <p data-i18n="safety_harassment_paragraph_two">
+                            Nu răspunde cu amenințări și nu încerca să demonstrezi că poți suporta situația. Oprește conversația, păstrează capturi relevante și discută cu o persoană de încredere dacă experiența continuă.
+                        </p>
+
+                        <div class="safety-example">
+                            <strong data-i18n="safety_example_label">
+                                Exemplu
+                            </strong>
+
+                            <p data-i18n="safety_harassment_example">
+                                O persoană îți trimite zilnic mesaje jignitoare și creează alte conturi după ce ai blocat-o. Acesta este un comportament repetat care trebuie raportat, nu o simplă neînțelegere.
+                            </p>
+                        </div>
+
+                        <ul class="safety-steps">
+                            <li>
+                                <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                                <span data-i18n="safety_harassment_step_one">
+                                    Păstrează capturi ale mesajelor și numele contului.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                                <span data-i18n="safety_harassment_step_two">
+                                    Blochează persoana și nu continua conflictul.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-flag" aria-hidden="true"></i>
+                                <span data-i18n="safety_harassment_step_three">
+                                    Raportează comportamentul și explică dacă este repetat.
+                                </span>
+                            </li>
+                        </ul>
+
+                        <button
+                            class="safety-inline-action"
+                            data-settings-target="report_issue"
+                            type="button"
+                        >
+                            <i class="fa-solid fa-flag" aria-hidden="true"></i>
+                            <span data-i18n="safety_report_action">
+                                Raportează
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="safety-story-card">
+                <div
+                    class="safety-story-visual safety-visual-impersonation"
+                    aria-hidden="true"
+                >
+                    <div class="safety-profile-card profile-back">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+
+                    <div class="safety-profile-card profile-front">
+                        <i class="fa-solid fa-user-secret"></i>
+                    </div>
+
+                    <div class="safety-visual-alert">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                </div>
+
+                <div class="safety-story-content">
+                    <p
+                        class="safety-story-category"
+                        data-i18n="safety_impersonation_category"
+                    >
+                        CONTURI FALSE
+                    </p>
+
+                    <h3 data-i18n="safety_impersonation_title">
+                        Nu orice profil este cine pretinde că este
+                    </h3>
+
+                    <p
+                        class="safety-story-summary"
+                        data-i18n="safety_impersonation_summary"
+                    >
+                        Fotografii convingătoare și informațiile publice nu dovedesc identitatea unei persoane. Conturile false pot copia profiluri reale pentru a câștiga încredere.
+                    </p>
+
+                    <button
+                        class="safety-expand-button"
+                        data-safety-expand
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="safety-impersonation-details"
+                    >
+                        <span
+                            data-expand-label
+                            data-i18n="safety_expand_guide"
+                        >
+                            Deschide ghidul
+                        </span>
+
+                        <span
+                            data-collapse-label
+                            data-i18n="safety_collapse_guide"
+                            hidden
+                        >
+                            Ascunde ghidul
+                        </span>
+
+                        <i
+                            class="fa-solid fa-chevron-down"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+
+                    <div
+                        id="safety-impersonation-details"
+                        class="safety-story-details"
+                        hidden
+                    >
+                        <p data-i18n="safety_impersonation_paragraph_one">
+                            Fii atent la profilurile foarte noi, informațiile contradictorii, refuzul constant de a confirma identitatea și încercările rapide de a crea o relație apropiată. Un profil poate folosi fotografii luate de pe alte platforme.
+                        </p>
+
+                        <p data-i18n="safety_impersonation_paragraph_two">
+                            Nu trimite bani, coduri de autentificare, acte sau imagini private. Dacă un cont pretinde că reprezintă VibeLink, reține că echipa nu îți va cere niciodată parola ori codurile primite pentru autentificare.
+                        </p>
+
+                        <div class="safety-example">
+                            <strong data-i18n="safety_example_label">
+                                Exemplu
+                            </strong>
+
+                            <p data-i18n="safety_impersonation_example">
+                                Un cont care pare să aparțină unui prieten îți cere urgent bani sau un cod primit prin SMS. Contactează persoana printr-o metodă pe care o cunoști deja înainte să faci ceva.
+                            </p>
+                        </div>
+
+                        <ul class="safety-steps">
+                            <li>
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                <span data-i18n="safety_impersonation_step_one">
+                                    Verifică istoricul, detaliile și coerența profilului.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                                <span data-i18n="safety_impersonation_step_two">
+                                    Nu transmite parole, coduri sau informații bancare.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                                <span data-i18n="safety_impersonation_step_three">
+                                    Raportează profilurile care copiază identitatea altei persoane.
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </article>
+
+            <article class="safety-story-card">
+                <div
+                    class="safety-story-visual safety-visual-phishing"
+                    aria-hidden="true"
+                >
+                    <div class="safety-link-card">
+                        <i class="fa-solid fa-link"></i>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <div class="safety-hook-icon">
+                        <i class="fa-solid fa-fish"></i>
+                    </div>
+                </div>
+
+                <div class="safety-story-content">
+                    <p
+                        class="safety-story-category"
+                        data-i18n="safety_phishing_category"
+                    >
+                        ÎNȘELĂTORII ȘI PHISHING
+                    </p>
+
+                    <h3 data-i18n="safety_phishing_title">
+                        Mesajele urgente sunt concepute să nu-ți lase timp să gândești
+                    </h3>
+
+                    <p
+                        class="safety-story-summary"
+                        data-i18n="safety_phishing_summary"
+                    >
+                        Linkurile false, premiile inexistente și avertismentele despre închiderea contului încearcă să te convingă să oferi date personale.
+                    </p>
+
+                    <button
+                        class="safety-expand-button"
+                        data-safety-expand
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="safety-phishing-details"
+                    >
+                        <span
+                            data-expand-label
+                            data-i18n="safety_expand_guide"
+                        >
+                            Deschide ghidul
+                        </span>
+
+                        <span
+                            data-collapse-label
+                            data-i18n="safety_collapse_guide"
+                            hidden
+                        >
+                            Ascunde ghidul
+                        </span>
+
+                        <i
+                            class="fa-solid fa-chevron-down"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+
+                    <div
+                        id="safety-phishing-details"
+                        class="safety-story-details"
+                        hidden
+                    >
+                        <p data-i18n="safety_phishing_paragraph_one">
+                            Un mesaj fraudulos poate spune că ai câștigat un premiu, că profilul tău va fi suspendat sau că trebuie să confirmi imediat o plată. Scopul este să accesezi un site fals ori să trimiți date confidențiale.
+                        </p>
+
+                        <p data-i18n="safety_phishing_paragraph_two">
+                            Verifică atent adresa site-ului și nu introduce datele de conectare după ce ai deschis un link primit de la o persoană necunoscută. Intră direct în aplicație pentru a verifica dacă există într-adevăr un avertisment.
+                        </p>
+
+                        <div class="safety-example">
+                            <strong data-i18n="safety_example_label">
+                                Exemplu
+                            </strong>
+
+                            <p data-i18n="safety_phishing_example">
+                                Primești un mesaj care spune că trebuie să îți verifici contul în următoarele zece minute. Presiunea și termenul foarte scurt sunt semne comune ale unei tentative de fraudă.
+                            </p>
+                        </div>
+
+                        <ul class="safety-steps">
+                            <li>
+                                <i class="fa-solid fa-link-slash" aria-hidden="true"></i>
+                                <span data-i18n="safety_phishing_step_one">
+                                    Nu deschide linkuri neașteptate sau scurtate.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                                <span data-i18n="safety_phishing_step_two">
+                                    Verifică notificarea direct în aplicație.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                                <span data-i18n="safety_phishing_step_three">
+                                    Schimbă parola dacă ai introdus-o pe un site suspect.
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </article>
+
+            <article class="safety-story-card">
+                <div
+                    class="safety-story-visual safety-visual-private"
+                    aria-hidden="true"
+                >
+                    <div class="safety-private-image">
+                        <i class="fa-solid fa-image"></i>
+                    </div>
+
+                    <div class="safety-private-lock">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+
+                    <div class="safety-private-stop">
+                        <i class="fa-solid fa-hand"></i>
+                    </div>
+                </div>
+
+                <div class="safety-story-content">
+                    <p
+                        class="safety-story-category"
+                        data-i18n="safety_private_category"
+                    >
+                        IMAGINI ȘI INFORMAȚII PRIVATE
+                    </p>
+
+                    <h3 data-i18n="safety_private_title">
+                        Presiunea pentru conținut intim nu este o dovadă de încredere
+                    </h3>
+
+                    <p
+                        class="safety-story-summary"
+                        data-i18n="safety_private_summary"
+                    >
+                        Nimeni nu are dreptul să te preseze să trimiți imagini, adresa, locația sau alte informații pe care nu vrei să le împărtășești.
+                    </p>
+
+                    <button
+                        class="safety-expand-button"
+                        data-safety-expand
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="safety-private-details"
+                    >
+                        <span
+                            data-expand-label
+                            data-i18n="safety_expand_guide"
+                        >
+                            Deschide ghidul
+                        </span>
+
+                        <span
+                            data-collapse-label
+                            data-i18n="safety_collapse_guide"
+                            hidden
+                        >
+                            Ascunde ghidul
+                        </span>
+
+                        <i
+                            class="fa-solid fa-chevron-down"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+
+                    <div
+                        id="safety-private-details"
+                        class="safety-story-details"
+                        hidden
+                    >
+                        <p data-i18n="safety_private_paragraph_one">
+                            Unele persoane încearcă să obțină conținut privat prin complimente, promisiuni, presiune emoțională sau amenințări. După ce primesc materialul, pot cere bani ori alte imagini pentru a promite că nu îl vor distribui.
+                        </p>
+
+                        <p data-i18n="safety_private_paragraph_two">
+                            Dacă se întâmplă acest lucru, nu plăti și nu trimite mai mult conținut. Întrerupe contactul, păstrează informațiile relevante despre cont și cere imediat ajutorul unui adult de încredere sau al autorităților competente.
+                        </p>
+
+                        <div class="safety-example">
+                            <strong data-i18n="safety_example_label">
+                                Exemplu
+                            </strong>
+
+                            <p data-i18n="safety_private_example">
+                                O persoană spune că va publica o fotografie dacă nu îi trimiți bani. Aceasta este o formă de șantaj. Nu negocia singur și nu continua să îi oferi ceea ce cere.
+                            </p>
+                        </div>
+
+                        <ul class="safety-steps">
+                            <li>
+                                <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                                <span data-i18n="safety_private_step_one">
+                                    Oprește conversația și nu trimite alte materiale.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
+                                <span data-i18n="safety_private_step_two">
+                                    Păstrează detaliile contului și dovezile relevante.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-people-roof" aria-hidden="true"></i>
+                                <span data-i18n="safety_private_step_three">
+                                    Cere ajutor unei persoane de încredere și raportează situația.
+                                </span>
+                            </li>
+                        </ul>
+
+                        <button
+                            class="safety-inline-action"
+                            data-settings-target="report_issue"
+                            type="button"
+                        >
+                            <i class="fa-solid fa-flag" aria-hidden="true"></i>
+                            <span data-i18n="safety_report_action">
+                                Raportează
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="safety-story-card">
+                <div
+                    class="safety-story-visual safety-visual-contact"
+                    aria-hidden="true"
+                >
+                    <div class="safety-contact-phone">
+                        <i class="fa-solid fa-comment"></i>
+                    </div>
+
+                    <div class="safety-contact-arrow">
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+
+                    <div class="safety-contact-warning">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </div>
+                </div>
+
+                <div class="safety-story-content">
+                    <p
+                        class="safety-story-category"
+                        data-i18n="safety_contact_category"
+                    >
+                        CONTACTE NECUNOSCUTE
+                    </p>
+
+                    <h3 data-i18n="safety_contact_title">
+                        Fii atent când cineva încearcă să grăbească apropierea
+                    </h3>
+
+                    <p
+                        class="safety-story-summary"
+                        data-i18n="safety_contact_summary"
+                    >
+                        Insistența de a muta conversația, de a păstra secrete sau de a vă întâlni imediat poate indica o tentativă de manipulare.
+                    </p>
+
+                    <button
+                        class="safety-expand-button"
+                        data-safety-expand
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="safety-contact-details"
+                    >
+                        <span
+                            data-expand-label
+                            data-i18n="safety_expand_guide"
+                        >
+                            Deschide ghidul
+                        </span>
+
+                        <span
+                            data-collapse-label
+                            data-i18n="safety_collapse_guide"
+                            hidden
+                        >
+                            Ascunde ghidul
+                        </span>
+
+                        <i
+                            class="fa-solid fa-chevron-down"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+
+                    <div
+                        id="safety-contact-details"
+                        class="safety-story-details"
+                        hidden
+                    >
+                        <p data-i18n="safety_contact_paragraph_one">
+                            O relație sigură nu necesită secrete, presiune sau decizii imediate. Fii prudent dacă persoana evită întrebările simple, își schimbă povestea sau încearcă să te izoleze de prieteni și familie.
+                        </p>
+
+                        <p data-i18n="safety_contact_paragraph_two">
+                            Dacă alegi să întâlnești o persoană cunoscută online, folosește un spațiu public, informează o persoană de încredere și asigură-te că ai propria modalitate de a pleca. Minorii nu ar trebui să meargă singuri la astfel de întâlniri.
+                        </p>
+
+                        <div class="safety-example">
+                            <strong data-i18n="safety_example_label">
+                                Exemplu
+                            </strong>
+
+                            <p data-i18n="safety_contact_example">
+                                După câteva mesaje, cineva îți cere să ștergi conversația, să nu spui nimănui și să vă întâlniți într-un loc izolat. Aceste cereri trebuie tratate ca semnale serioase de avertizare.
+                            </p>
+                        </div>
+
+                        <ul class="safety-steps">
+                            <li>
+                                <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+                                <span data-i18n="safety_contact_step_one">
+                                    Nu lua decizii sub presiunea timpului.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                <span data-i18n="safety_contact_step_two">
+                                    Nu comunica adresa sau locația în timp real.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                                <span data-i18n="safety_contact_step_three">
+                                    Vorbește cu cineva de încredere înaintea unei întâlniri.
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section
+        class="safety-checklist-card"
+        aria-labelledby="safety-checklist-title"
+    >
+        <header class="safety-checklist-header">
+            <div class="safety-checklist-icon" aria-hidden="true">
+                <i class="fa-solid fa-list-check"></i>
+            </div>
+
+            <div>
+                <p
+                    class="safety-eyebrow"
+                    data-i18n="safety_checklist_eyebrow"
+                >
+                    VERIFICARE RAPIDĂ
+                </p>
+
+                <h2
+                    id="safety-checklist-title"
+                    data-i18n="safety_checklist_title"
+                >
+                    Înainte să ai încredere într-un cont
+                </h2>
+
+                <p data-i18n="safety_checklist_description">
+                    Un singur semn nu dovedește că un profil este periculos, dar mai multe semnale merită atenție.
+                </p>
+            </div>
+        </header>
+
+        <div class="safety-checklist-grid">
+            <div class="safety-check-item">
+                <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                <span data-i18n="safety_checklist_item_one">
+                    Profil foarte nou sau aproape gol
+                </span>
+            </div>
+
+            <div class="safety-check-item">
+                <i class="fa-solid fa-masks-theater" aria-hidden="true"></i>
+                <span data-i18n="safety_checklist_item_two">
+                    Detalii care se schimbă de la o conversație la alta
+                </span>
+            </div>
+
+            <div class="safety-check-item">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                <span data-i18n="safety_checklist_item_three">
+                    Presiune pentru apropiere sau decizii rapide
+                </span>
+            </div>
+
+            <div class="safety-check-item">
+                <i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i>
+                <span data-i18n="safety_checklist_item_four">
+                    Cereri de bani, coduri sau informații bancare
+                </span>
+            </div>
+
+            <div class="safety-check-item">
+                <i class="fa-solid fa-user-ninja" aria-hidden="true"></i>
+                <span data-i18n="safety_checklist_item_five">
+                    Refuzul constant de a confirma identitatea
+                </span>
+            </div>
+
+            <div class="safety-check-item">
+                <i class="fa-solid fa-comment-slash" aria-hidden="true"></i>
+                <span data-i18n="safety_checklist_item_six">
+                    Cereri de a ascunde sau șterge conversația
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <section class="safety-teen-card">
+        <div class="safety-teen-visual" aria-hidden="true">
+            <div class="safety-teen-person teen-person-one">
+                <i class="fa-solid fa-user"></i>
+            </div>
+
+            <div class="safety-teen-person teen-person-two">
+                <i class="fa-solid fa-user"></i>
+            </div>
+
+            <div class="safety-teen-shield">
+                <i class="fa-solid fa-shield-heart"></i>
+            </div>
+        </div>
+
+        <div class="safety-teen-copy">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_teen_eyebrow"
+            >
+                ADOLESCENȚI ȘI FAMILII
+            </p>
+
+            <h2 data-i18n="safety_teen_title">
+                Să ceri ajutor nu înseamnă că ai făcut ceva greșit
+            </h2>
+
+            <p data-i18n="safety_teen_paragraph_one">
+                Dacă ești adolescent și cineva te amenință, te presează sau te face să păstrezi un secret care te sperie, vorbește cu un părinte, tutore, profesor sau alt adult în care ai încredere.
+            </p>
+
+            <p data-i18n="safety_teen_paragraph_two">
+                Pentru părinți și tutori, o discuție calmă este mai utilă decât pedepsirea imediată. Păstrarea comunicării deschise îi ajută pe adolescenți să ceară sprijin înainte ca situația să se agraveze.
+            </p>
+
+            <div class="safety-teen-note">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+
+                <span data-i18n="safety_teen_emergency">
+                    Dacă există un pericol imediat, contactează serviciile locale de urgență.
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <section
+        class="safety-section safety-faq-section"
+        aria-labelledby="safety-faq-title"
+    >
+        <header class="safety-section-header">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_faq_eyebrow"
+            >
+                ÎNTREBĂRI FRECVENTE
+            </p>
+
+            <h2
+                id="safety-faq-title"
+                data-i18n="safety_faq_title"
+            >
+                Lucruri importante de știut
+            </h2>
+        </header>
+
+        <div class="safety-faq-list">
+            <article class="safety-faq-item">
+                <button
+                    class="safety-faq-question"
+                    data-safety-faq
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="safety-faq-answer-one"
+                >
+                    <span data-i18n="safety_faq_question_one">
+                        Persoana află dacă o blochez?
+                    </span>
+
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="safety-faq-answer-one"
+                    class="safety-faq-answer"
+                    hidden
+                >
+                    <p data-i18n="safety_faq_answer_one">
+                        VibeLink nu trimite o notificare directă atunci când blochezi un cont. Persoana poate totuși să observe că nu îți mai poate accesa profilul sau trimite mesaje.
+                    </p>
+                </div>
+            </article>
+
+            <article class="safety-faq-item">
+                <button
+                    class="safety-faq-question"
+                    data-safety-faq
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="safety-faq-answer-two"
+                >
+                    <span data-i18n="safety_faq_question_two">
+                        Ce dovezi ar trebui să păstrez?
+                    </span>
+
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="safety-faq-answer-two"
+                    class="safety-faq-answer"
+                    hidden
+                >
+                    <p data-i18n="safety_faq_answer_two">
+                        Păstrează capturi relevante, numele contului, data aproximativă și o descriere clară a situației. Nu distribui mai departe conținut privat doar pentru a demonstra ce s-a întâmplat.
+                    </p>
+                </div>
+            </article>
+
+            <article class="safety-faq-item">
+                <button
+                    class="safety-faq-question"
+                    data-safety-faq
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="safety-faq-answer-three"
+                >
+                    <span data-i18n="safety_faq_question_three">
+                        Ce fac dacă amenințarea continuă în afara VibeLink?
+                    </span>
+
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="safety-faq-answer-three"
+                    class="safety-faq-answer"
+                    hidden
+                >
+                    <p data-i18n="safety_faq_answer_three">
+                        Blochează persoana și pe celelalte platforme, păstrează dovezile și discută cu o persoană de încredere. Pentru amenințări credibile sau pericol imediat, contactează autoritățile locale.
+                    </p>
+                </div>
+            </article>
+
+            <article class="safety-faq-item">
+                <button
+                    class="safety-faq-question"
+                    data-safety-faq
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="safety-faq-answer-four"
+                >
+                    <span data-i18n="safety_faq_question_four">
+                        Raportarea și blocarea sunt același lucru?
+                    </span>
+
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+
+                <div
+                    id="safety-faq-answer-four"
+                    class="safety-faq-answer"
+                    hidden
+                >
+                    <p data-i18n="safety_faq_answer_four">
+                        Nu. Blocarea oprește interacțiunea dintre conturi, iar raportarea trimite situația către echipa VibeLink pentru analiză. În unele situații este recomandat să folosești ambele opțiuni.
+                    </p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="safety-final-card">
+        <div class="safety-final-icon" aria-hidden="true">
+            <i class="fa-solid fa-life-ring"></i>
+        </div>
+
+        <div class="safety-final-copy">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_final_eyebrow"
+            >
+                ECHIPA VIBELINK
+            </p>
+
+            <h2 data-i18n="safety_final_title">
+                Nu ai găsit situația pe care o cauți?
+            </h2>
+
+            <p data-i18n="safety_final_description">
+                Descrie ce s-a întâmplat și atașează informațiile relevante. Echipa va putea analiza mai bine situația dacă raportul este clar și complet.
+            </p>
+        </div>
+
+        <button
+            class="safety-primary-button"
+            data-settings-target="report_issue"
+            type="button"
+        >
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+
+            <span data-i18n="safety_send_report_action">
+                Trimite un raport
+            </span>
+        </button>
+    </section>
+</section>

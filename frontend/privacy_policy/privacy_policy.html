@@ -2,215 +2,1337 @@
 <html lang="ro">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VibeLink - Politica de Confidențialitate</title>
 
-    <style>
-        body {
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.3s ease-in;
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100vh;
-            overflow: hidden;
-        }
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-        body.loaded {
-            opacity: 1;
-            visibility: visible;
-        }
+    <title
+        data-i18n="privacy_document_title"
+    >
+        VibeLink - Politica de confidențialitate
+    </title>
 
-        html[data-theme="dark"] {
-            background-color: #1a1a2e;
-        }
-    </style>
+    <link
+        rel="stylesheet"
+        href="privacy_policy.style.css"
+    >
 
-    <script>
-        (function() {
-            try {
-                const savedTheme = localStorage.getItem('themeMode') || localStorage.getItem('appTheme');
-                const root = document.documentElement;
-                if (savedTheme === 'dark') {
-                    root.setAttribute('data-theme', 'dark');
-                    root.style.backgroundColor = '#1a1a2e';
-                } else {
-                    root.removeAttribute('data-theme');
-                    root.style.backgroundColor = '#ffffff';
-                }
-            } catch (e) { console.error(e); }
-        })();
-    </script>
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
 
-    <link rel="stylesheet" href="privacy_policy.style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    >
 </head>
+
 <body>
+    <main
+        class="privacy-policy-overlay"
+        data-privacy-overlay
+        aria-labelledby="privacy-policy-title"
+        hidden
+    >
+        <aside class="privacy-policy-sidebar">
+            <header class="privacy-sidebar-brand">
+                <span
+                    class="privacy-sidebar-brand__icon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-user-shield"></i>
+                </span>
 
-    <div class="complex-legal-layout privacy-theme">
-
-        <div class="complex-sidebar">
-            <div class="sidebar-header-box">
-                <div class="shield-icon p-icon">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
                 <div>
-                    <h3 class="sidebar-app-name">VibeLink</h3>
-                    <span class="sidebar-badge">Privacy Shield</span>
-                </div>
-            </div>
+                    <strong>VibeLink</strong>
 
-            <div class="sidebar-scroll-area">
-                <p class="nav-label">CONFIDENȚIALITATE</p>
-                <nav class="complex-nav">
-                    <a href="#overview" class="c-link active" onclick="scrollToSection(event, 'overview')">
-                        <i class="fa-solid fa-eye"></i> <span>Privire de ansamblu</span>
+                    <span
+                        data-i18n="privacy_sidebar_badge"
+                    >
+                        Centrul de confidențialitate
+                    </span>
+                </div>
+            </header>
+
+            <div class="privacy-sidebar-scroll">
+                <span
+                    class="privacy-sidebar-label"
+                    data-i18n="privacy_navigation_label"
+                >
+                    NAVIGARE
+                </span>
+
+                <nav
+                    class="privacy-sidebar-navigation"
+                    aria-label="Navigarea politicii de confidențialitate"
+                    data-i18n-aria-label="privacy_navigation_aria"
+                >
+                    <a
+                        class="privacy-navigation-link is-active"
+                        href="#privacy-overview"
+                        data-privacy-section="privacy-overview"
+                    >
+                        <i
+                            class="fa-solid fa-compass"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_overview">
+                            Prezentare generală
+                        </span>
                     </a>
-                    <a href="#data-collection" class="c-link" onclick="scrollToSection(event, 'data-collection')">
-                        <i class="fa-solid fa-database"></i> <span>Ce colectăm?</span>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-collection"
+                        data-privacy-section="privacy-collection"
+                    >
+                        <i
+                            class="fa-solid fa-box-archive"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_collection">
+                            Date colectate
+                        </span>
                     </a>
-                    <a href="#data-usage" class="c-link" onclick="scrollToSection(event, 'data-usage')">
-                        <i class="fa-solid fa-server"></i> <span>Cum folosim?</span>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-usage"
+                        data-privacy-section="privacy-usage"
+                    >
+                        <i
+                            class="fa-solid fa-gears"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_usage">
+                            Utilizarea datelor
+                        </span>
                     </a>
-                    <a href="#sharing" class="c-link" onclick="scrollToSection(event, 'sharing')">
-                        <i class="fa-solid fa-share-nodes"></i> <span>Partajare</span>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-bases"
+                        data-privacy-section="privacy-bases"
+                    >
+                        <i
+                            class="fa-solid fa-scale-balanced"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_bases">
+                            Temeiuri și alegeri
+                        </span>
                     </a>
-                    <a href="#security" class="c-link" onclick="scrollToSection(event, 'security')">
-                        <i class="fa-solid fa-shield-halved"></i> <span>Securitate</span>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-sharing"
+                        data-privacy-section="privacy-sharing"
+                    >
+                        <i
+                            class="fa-solid fa-share-nodes"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_sharing">
+                            Partajarea datelor
+                        </span>
+                    </a>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-retention"
+                        data-privacy-section="privacy-retention"
+                    >
+                        <i
+                            class="fa-solid fa-clock-rotate-left"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_retention">
+                            Păstrarea datelor
+                        </span>
+                    </a>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-rights"
+                        data-privacy-section="privacy-rights"
+                    >
+                        <i
+                            class="fa-solid fa-hand"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_rights">
+                            Drepturile tale
+                        </span>
+                    </a>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-security"
+                        data-privacy-section="privacy-security"
+                    >
+                        <i
+                            class="fa-solid fa-shield-halved"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_security">
+                            Securitate
+                        </span>
+                    </a>
+
+                    <a
+                        class="privacy-navigation-link"
+                        href="#privacy-contact"
+                        data-privacy-section="privacy-contact"
+                    >
+                        <i
+                            class="fa-solid fa-envelope"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_nav_contact">
+                            Actualizări și contact
+                        </span>
                     </a>
                 </nav>
 
-                <div class="support-card-complex">
-                    <div class="sc-icon"><i class="fa-solid fa-file-export"></i></div>
-                    <div class="sc-text">
-                        <h4>Export Date</h4>
-                        <p>Descarcă o copie a datelor tale.</p>
+                <section class="privacy-sidebar-note">
+                    <span
+                        class="privacy-sidebar-note__icon"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-file-lines"></i>
+                    </span>
+
+                    <div>
+                        <strong data-i18n="privacy_sidebar_note_title">
+                            Document demonstrativ
+                        </strong>
+
+                        <p data-i18n="privacy_sidebar_note_description">
+                            Textele juridice vor fi adăugate înainte de publicare.
+                        </p>
                     </div>
-                    <button class="sc-btn" onclick="window.history.back()">Înapoi</button>
-                </div>
+                </section>
+
+                <button
+                    class="privacy-sidebar-back"
+                    type="button"
+                    data-privacy-close
+                >
+                    <i
+                        class="fa-solid fa-arrow-left"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span data-i18n="privacy_back">
+                        Înapoi în VibeLink
+                    </span>
+                </button>
             </div>
-        </div>
+        </aside>
 
-        <div class="complex-content" id="privacy-scroll-area">
-            <div class="content-wrapper">
+        <section
+            id="privacy-policy-scroll-area"
+            class="privacy-policy-content"
+        >
+            <div class="privacy-content-wrapper">
+                <header class="privacy-hero">
+                    <div class="privacy-hero-copy">
+                        <span
+                            class="privacy-eyebrow"
+                            data-i18n="privacy_eyebrow"
+                        >
+                            DATE ȘI CONFIDENȚIALITATE
+                        </span>
 
-                <div class="hero-header">
-                    <div class="hero-text">
-                        <h1>Politica de Confidențialitate</h1>
-                        <p>Transparență totală despre modul în care îți procesăm datele.</p>
-                    </div>
-                    <div class="hero-status status-green">
-                        <span class="status-dot pulse"></span>
-                        Protejat GDPR
-                    </div>
-                </div>
+                        <h1
+                            id="privacy-policy-title"
+                            data-i18n="privacy_title"
+                        >
+                            Politica de confidențialitate
+                        </h1>
 
-                <div id="overview" class="stats-grid observer-section">
-                    <div class="stat-card">
-                        <div class="stat-icon i-green"><i class="fa-solid fa-user-lock"></i></div>
-                        <div class="stat-info">
-                            <span class="stat-value">Criptat</span>
-                            <span class="stat-label">Date Personale</span>
-                        </div>
+                        <p data-i18n="privacy_subtitle">
+                            Află ce informații pot fi prelucrate atunci când folosești VibeLink.
+                        </p>
                     </div>
-                    <div class="stat-card">
-                        <div class="stat-icon i-blue"><i class="fa-solid fa-globe"></i></div>
-                        <div class="stat-info">
-                            <span class="stat-value">UE</span>
-                            <span class="stat-label">Locație Servere</span>
-                        </div>
-                    </div>
-                </div>
 
-                <div id="data-collection" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-file-invoice"></i> 2. Date Colectate</h3>
-                    <div class="info-grid-cards">
-                        <div class="info-card">
-                            <div class="ic-icon"><i class="fa-solid fa-address-card"></i></div>
-                            <h4>Directe</h4>
-                            <p>Nume, Email, Telefon, Poză Profil, Bio, Preferințe.</p>
-                        </div>
-                        <div class="info-card">
-                            <div class="ic-icon"><i class="fa-solid fa-microchip"></i></div>
-                            <h4>Automate</h4>
-                            <p>Adresă IP, Tip Dispozitiv, Versiune OS, Loguri de eroare.</p>
-                        </div>
-                    </div>
-                </div>
+                    <div class="privacy-hero-actions">
+                        <span class="privacy-document-status">
+                            <i
+                                class="fa-solid fa-pen-ruler"
+                                aria-hidden="true"
+                            ></i>
 
-                <div id="data-usage" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-gears"></i> 3. Utilizarea Datelor</h3>
-                    <ul class="complex-list">
-                        <li>
-                            <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
+                            <span data-i18n="privacy_document_status">
+                                Conținut demonstrativ
+                            </span>
+                        </span>
+
+                        <button
+                            class="privacy-close-button"
+                            type="button"
+                            data-privacy-close
+                            aria-label="Închide politica de confidențialitate"
+                            data-i18n-aria-label="privacy_close_aria"
+                        >
+                            <i
+                                class="fa-solid fa-xmark"
+                                aria-hidden="true"
+                            ></i>
+                        </button>
+                    </div>
+                </header>
+
+                <section
+                    id="privacy-overview"
+                    class="privacy-observer-section"
+                >
+                    <div class="privacy-summary-grid">
+                        <article class="privacy-summary-card">
+                            <span
+                                class="privacy-summary-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-user-pen"></i>
+                            </span>
+
                             <div>
-                                <strong>Furnizarea Serviciului</strong>
-                                <p>Autentificare, creare cont, funcționalități de chat.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
-                            <div>
-                                <strong>Securitate & Protecție</strong>
-                                <p>Detectarea fraudelor și a accesului neautorizat.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="cl-icon"><i class="fa-solid fa-check"></i></span>
-                            <div>
-                                <strong>Personalizare</strong>
-                                <p>Sugestii de conținut bazate pe preferințele tale.</p>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
+                                <span data-i18n="privacy_summary_one_label">
+                                    Date furnizate de tine
+                                </span>
 
-                <div id="sharing" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-users-viewfinder"></i> 4. Partajare cu Terți</h3>
-                    <div class="alert-box-complex info-mode">
-                        <i class="fa-solid fa-circle-info"></i>
+                                <strong data-i18n="privacy_summary_one_value">
+                                    Profil și conținut
+                                </strong>
+                            </div>
+                        </article>
+
+                        <article class="privacy-summary-card">
+                            <span
+                                class="privacy-summary-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-laptop-code"></i>
+                            </span>
+
+                            <div>
+                                <span data-i18n="privacy_summary_two_label">
+                                    Date tehnice
+                                </span>
+
+                                <strong data-i18n="privacy_summary_two_value">
+                                    Dispozitiv și activitate
+                                </strong>
+                            </div>
+                        </article>
+
+                        <article class="privacy-summary-card">
+                            <span
+                                class="privacy-summary-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-sliders"></i>
+                            </span>
+
+                            <div>
+                                <span data-i18n="privacy_summary_three_label">
+                                    Controlul tău
+                                </span>
+
+                                <strong data-i18n="privacy_summary_three_value">
+                                    Acces și ștergere
+                                </strong>
+                            </div>
+                        </article>
+                    </div>
+
+                    <article class="privacy-overview-card">
+                        <span
+                            class="privacy-overview-card__icon"
+                            aria-hidden="true"
+                        >
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+
                         <div>
-                            <h4>Nu vindem datele tale!</h4>
-                            <p>Datele sunt partajate doar cu furnizorii de infrastructură strict necesari funcționării.</p>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_overview_eyebrow"
+                            >
+                                PE SCURT
+                            </span>
+
+                            <h2 data-i18n="privacy_overview_title">
+                                Confidențialitatea trebuie să fie ușor de înțeles
+                            </h2>
+
+                            <p data-i18n="privacy_test_1">
+                                Test 1
+                            </p>
+
+                            <p data-i18n="privacy_test_2">
+                                Test 2
+                            </p>
+
+                            <p data-i18n="privacy_test_3">
+                                Test 3
+                            </p>
                         </div>
-                    </div>
-                    <div class="partners-mini-list">
-                        <span><i class="fa-brands fa-google"></i> Google Cloud (Hosting)</span>
-                        <span><i class="fa-brands fa-aws"></i> AWS (Media Storage)</span>
-                    </div>
-                </div>
+                    </article>
+                </section>
 
-                <div id="security" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-key"></i> 5. Securitate</h3>
-                    <div class="security-badges">
-                        <div class="sec-badge"><i class="fa-solid fa-lock"></i> SSL / TLS Encryption</div>
-                        <div class="sec-badge"><i class="fa-solid fa-shield-virus"></i> DDoS Protection</div>
-                        <div class="sec-badge"><i class="fa-solid fa-database"></i> Encrypted Database</div>
-                    </div>
-                </div>
+                <section
+                    id="privacy-collection"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            01
+                        </span>
 
-                <div style="height: 150px;"></div>
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_collection_eyebrow"
+                            >
+                                INFORMAȚII
+                            </span>
+
+                            <h2 data-i18n="privacy_collection_title">
+                                Ce date putem colecta
+                            </h2>
+
+                            <p data-i18n="privacy_test_4">
+                                Test 4
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-information-grid">
+                        <article class="privacy-information-card">
+                            <span
+                                class="privacy-information-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-id-card"></i>
+                            </span>
+
+                            <h3 data-i18n="privacy_collection_direct_title">
+                                Informații de profil
+                            </h3>
+
+                            <p data-i18n="privacy_test_5">
+                                Test 5
+                            </p>
+
+                            <ul>
+                                <li data-i18n="privacy_test_6">Test 6</li>
+                                <li data-i18n="privacy_test_7">Test 7</li>
+                                <li data-i18n="privacy_test_8">Test 8</li>
+                            </ul>
+                        </article>
+
+                        <article class="privacy-information-card">
+                            <span
+                                class="privacy-information-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-photo-film"></i>
+                            </span>
+
+                            <h3 data-i18n="privacy_collection_content_title">
+                                Conținut și comunicare
+                            </h3>
+
+                            <p data-i18n="privacy_test_9">
+                                Test 9
+                            </p>
+
+                            <ul>
+                                <li data-i18n="privacy_test_10">Test 10</li>
+                                <li data-i18n="privacy_test_11">Test 11</li>
+                                <li data-i18n="privacy_test_12">Test 12</li>
+                            </ul>
+                        </article>
+
+                        <article class="privacy-information-card">
+                            <span
+                                class="privacy-information-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-microchip"></i>
+                            </span>
+
+                            <h3 data-i18n="privacy_collection_technical_title">
+                                Informații tehnice
+                            </h3>
+
+                            <p data-i18n="privacy_test_13">
+                                Test 13
+                            </p>
+
+                            <ul>
+                                <li data-i18n="privacy_test_14">Test 14</li>
+                                <li data-i18n="privacy_test_15">Test 15</li>
+                                <li data-i18n="privacy_test_16">Test 16</li>
+                            </ul>
+                        </article>
+                    </div>
+                </section>
+
+                <section
+                    id="privacy-usage"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            02
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_usage_eyebrow"
+                            >
+                                SCOPURI
+                            </span>
+
+                            <h2 data-i18n="privacy_usage_title">
+                                Cum putem utiliza informațiile
+                            </h2>
+
+                            <p data-i18n="privacy_test_17">
+                                Test 17
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-purpose-list">
+                        <article class="privacy-purpose-row">
+                            <span>01</span>
+
+                            <div>
+                                <h3 data-i18n="privacy_usage_service_title">
+                                    Furnizarea serviciului
+                                </h3>
+
+                                <p data-i18n="privacy_test_18">
+                                    Test 18
+                                </p>
+                            </div>
+
+                            <i
+                                class="fa-solid fa-mobile-screen-button"
+                                aria-hidden="true"
+                            ></i>
+                        </article>
+
+                        <article class="privacy-purpose-row">
+                            <span>02</span>
+
+                            <div>
+                                <h3 data-i18n="privacy_usage_safety_title">
+                                    Siguranță și integritate
+                                </h3>
+
+                                <p data-i18n="privacy_test_19">
+                                    Test 19
+                                </p>
+                            </div>
+
+                            <i
+                                class="fa-solid fa-shield"
+                                aria-hidden="true"
+                            ></i>
+                        </article>
+
+                        <article class="privacy-purpose-row">
+                            <span>03</span>
+
+                            <div>
+                                <h3 data-i18n="privacy_usage_improvement_title">
+                                    Îmbunătățirea aplicației
+                                </h3>
+
+                                <p data-i18n="privacy_test_20">
+                                    Test 20
+                                </p>
+                            </div>
+
+                            <i
+                                class="fa-solid fa-chart-line"
+                                aria-hidden="true"
+                            ></i>
+                        </article>
+
+                        <article class="privacy-purpose-row">
+                            <span>04</span>
+
+                            <div>
+                                <h3 data-i18n="privacy_usage_communication_title">
+                                    Comunicări despre cont
+                                </h3>
+
+                                <p data-i18n="privacy_test_21">
+                                    Test 21
+                                </p>
+                            </div>
+
+                            <i
+                                class="fa-solid fa-envelope-open-text"
+                                aria-hidden="true"
+                            ></i>
+                        </article>
+                    </div>
+                </section>
+
+                <section
+                    id="privacy-bases"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            03
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_bases_eyebrow"
+                            >
+                                DECIZII
+                            </span>
+
+                            <h2 data-i18n="privacy_bases_title">
+                                Temeiuri și alegeri disponibile
+                            </h2>
+
+                            <p data-i18n="privacy_test_22">
+                                Test 22
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-disclosure-list">
+                        <details class="privacy-disclosure">
+                            <summary>
+                                <span>
+                                    <i
+                                        class="fa-solid fa-file-signature"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <strong data-i18n="privacy_basis_contract">
+                                        Furnizarea serviciului solicitat
+                                    </strong>
+                                </span>
+
+                                <i
+                                    class="fa-solid fa-chevron-down"
+                                    aria-hidden="true"
+                                ></i>
+                            </summary>
+
+                            <div>
+                                <p data-i18n="privacy_test_23">Test 23</p>
+                                <p data-i18n="privacy_test_24">Test 24</p>
+                            </div>
+                        </details>
+
+                        <details class="privacy-disclosure">
+                            <summary>
+                                <span>
+                                    <i
+                                        class="fa-solid fa-toggle-on"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <strong data-i18n="privacy_basis_consent">
+                                        Alegerile și consimțământul tău
+                                    </strong>
+                                </span>
+
+                                <i
+                                    class="fa-solid fa-chevron-down"
+                                    aria-hidden="true"
+                                ></i>
+                            </summary>
+
+                            <div>
+                                <p data-i18n="privacy_test_25">Test 25</p>
+                                <p data-i18n="privacy_test_26">Test 26</p>
+                            </div>
+                        </details>
+
+                        <details class="privacy-disclosure">
+                            <summary>
+                                <span>
+                                    <i
+                                        class="fa-solid fa-scale-balanced"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <strong data-i18n="privacy_basis_obligations">
+                                        Obligații și interese legitime
+                                    </strong>
+                                </span>
+
+                                <i
+                                    class="fa-solid fa-chevron-down"
+                                    aria-hidden="true"
+                                ></i>
+                            </summary>
+
+                            <div>
+                                <p data-i18n="privacy_test_27">Test 27</p>
+                                <p data-i18n="privacy_test_28">Test 28</p>
+                            </div>
+                        </details>
+                    </div>
+                </section>
+
+                <section
+                    id="privacy-sharing"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            04
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_sharing_eyebrow"
+                            >
+                                DESTINATARI
+                            </span>
+
+                            <h2 data-i18n="privacy_sharing_title">
+                                Când pot fi partajate datele
+                            </h2>
+
+                            <p data-i18n="privacy_test_29">
+                                Test 29
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-flow-grid">
+                        <article class="privacy-flow-card">
+                            <span
+                                class="privacy-flow-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-server"></i>
+                            </span>
+
+                            <h3 data-i18n="privacy_sharing_providers_title">
+                                Furnizori de servicii
+                            </h3>
+
+                            <p data-i18n="privacy_test_30">
+                                Test 30
+                            </p>
+                        </article>
+
+                        <article class="privacy-flow-card">
+                            <span
+                                class="privacy-flow-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-building-shield"></i>
+                            </span>
+
+                            <h3 data-i18n="privacy_sharing_authorities_title">
+                                Cerințe legale
+                            </h3>
+
+                            <p data-i18n="privacy_test_31">
+                                Test 31
+                            </p>
+                        </article>
+
+                        <article class="privacy-flow-card">
+                            <span
+                                class="privacy-flow-card__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-users"></i>
+                            </span>
+
+                            <h3 data-i18n="privacy_sharing_people_title">
+                                Persoanele alese de tine
+                            </h3>
+
+                            <p data-i18n="privacy_test_32">
+                                Test 32
+                            </p>
+                        </article>
+                    </div>
+
+                    <aside class="privacy-information-notice">
+                        <i
+                            class="fa-solid fa-circle-info"
+                            aria-hidden="true"
+                        ></i>
+
+                        <div>
+                            <strong data-i18n="privacy_sharing_notice_title">
+                                Transparență înainte de publicare
+                            </strong>
+
+                            <p data-i18n="privacy_test_33">
+                                Test 33
+                            </p>
+                        </div>
+                    </aside>
+                </section>
+
+                <section
+                    id="privacy-retention"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            05
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_retention_eyebrow"
+                            >
+                                CICLUL DATELOR
+                            </span>
+
+                            <h2 data-i18n="privacy_retention_title">
+                                Cât timp pot fi păstrate informațiile
+                            </h2>
+
+                            <p data-i18n="privacy_test_34">
+                                Test 34
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-timeline">
+                        <article class="privacy-timeline-item">
+                            <span
+                                class="privacy-timeline-item__marker"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-plus"></i>
+                            </span>
+
+                            <div>
+                                <span data-i18n="privacy_retention_stage_one">
+                                    Colectare
+                                </span>
+
+                                <h3 data-i18n="privacy_retention_stage_one_title">
+                                    Informația intră în sistem
+                                </h3>
+
+                                <p data-i18n="privacy_test_35">
+                                    Test 35
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="privacy-timeline-item">
+                            <span
+                                class="privacy-timeline-item__marker"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-database"></i>
+                            </span>
+
+                            <div>
+                                <span data-i18n="privacy_retention_stage_two">
+                                    Utilizare
+                                </span>
+
+                                <h3 data-i18n="privacy_retention_stage_two_title">
+                                    Informația este păstrată cât este necesar
+                                </h3>
+
+                                <p data-i18n="privacy_test_36">
+                                    Test 36
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="privacy-timeline-item">
+                            <span
+                                class="privacy-timeline-item__marker"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-trash-can"></i>
+                            </span>
+
+                            <div>
+                                <span data-i18n="privacy_retention_stage_three">
+                                    Ștergere
+                                </span>
+
+                                <h3 data-i18n="privacy_retention_stage_three_title">
+                                    Informația este eliminată sau anonimizată
+                                </h3>
+
+                                <p data-i18n="privacy_test_37">
+                                    Test 37
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section
+                    id="privacy-rights"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            06
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_rights_eyebrow"
+                            >
+                                CONTROLUL TĂU
+                            </span>
+
+                            <h2 data-i18n="privacy_rights_title">
+                                Drepturi și instrumente pentru datele tale
+                            </h2>
+
+                            <p data-i18n="privacy_test_38">
+                                Test 38
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-rights-grid">
+                        <article>
+                            <i
+                                class="fa-solid fa-eye"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_right_access">
+                                Acces
+                            </h3>
+
+                            <p data-i18n="privacy_test_39">Test 39</p>
+                        </article>
+
+                        <article>
+                            <i
+                                class="fa-solid fa-pen"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_right_correction">
+                                Corectare
+                            </h3>
+
+                            <p data-i18n="privacy_test_40">Test 40</p>
+                        </article>
+
+                        <article>
+                            <i
+                                class="fa-solid fa-file-export"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_right_portability">
+                                Portabilitate
+                            </h3>
+
+                            <p data-i18n="privacy_test_41">Test 41</p>
+                        </article>
+
+                        <article>
+                            <i
+                                class="fa-solid fa-user-xmark"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_right_deletion">
+                                Ștergere
+                            </h3>
+
+                            <p data-i18n="privacy_test_42">Test 42</p>
+                        </article>
+
+                        <article>
+                            <i
+                                class="fa-solid fa-circle-pause"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_right_restriction">
+                                Restricționare
+                            </h3>
+
+                            <p data-i18n="privacy_test_43">Test 43</p>
+                        </article>
+
+                        <article>
+                            <i
+                                class="fa-solid fa-ban"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_right_objection">
+                                Opoziție
+                            </h3>
+
+                            <p data-i18n="privacy_test_44">Test 44</p>
+                        </article>
+                    </div>
+
+                    <div class="privacy-rights-actions">
+                        <button
+                            class="privacy-secondary-action"
+                            type="button"
+                            data-settings-target="download_data"
+                        >
+                            <i
+                                class="fa-solid fa-cloud-arrow-down"
+                                aria-hidden="true"
+                            ></i>
+
+                            <span data-i18n="privacy_download_data">
+                                Descarcă datele
+                            </span>
+                        </button>
+
+                        <button
+                            class="privacy-secondary-action"
+                            type="button"
+                            data-settings-target="delete_account"
+                        >
+                            <i
+                                class="fa-solid fa-user-slash"
+                                aria-hidden="true"
+                            ></i>
+
+                            <span data-i18n="privacy_manage_deletion">
+                                Gestionează ștergerea
+                            </span>
+                        </button>
+                    </div>
+                </section>
+
+                <section
+                    id="privacy-security"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            07
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_security_eyebrow"
+                            >
+                                PROTECȚIE
+                            </span>
+
+                            <h2 data-i18n="privacy_security_title">
+                                Măsuri și responsabilități de securitate
+                            </h2>
+
+                            <p data-i18n="privacy_test_45">
+                                Test 45
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-security-layout">
+                        <article class="privacy-security-main">
+                            <span
+                                class="privacy-security-main__icon"
+                                aria-hidden="true"
+                            >
+                                <i class="fa-solid fa-shield-heart"></i>
+                            </span>
+
+                            <div>
+                                <h3 data-i18n="privacy_security_platform_title">
+                                    Protecția platformei
+                                </h3>
+
+                                <p data-i18n="privacy_test_46">
+                                    Test 46
+                                </p>
+
+                                <p data-i18n="privacy_test_47">
+                                    Test 47
+                                </p>
+                            </div>
+                        </article>
+
+                        <aside class="privacy-security-checklist">
+                            <h3 data-i18n="privacy_security_user_title">
+                                Ce poți face tu
+                            </h3>
+
+                            <ul>
+                                <li>
+                                    <i
+                                        class="fa-solid fa-circle-check"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <span data-i18n="privacy_test_48">
+                                        Test 48
+                                    </span>
+                                </li>
+
+                                <li>
+                                    <i
+                                        class="fa-solid fa-circle-check"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <span data-i18n="privacy_test_49">
+                                        Test 49
+                                    </span>
+                                </li>
+
+                                <li>
+                                    <i
+                                        class="fa-solid fa-circle-check"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <span data-i18n="privacy_test_50">
+                                        Test 50
+                                    </span>
+                                </li>
+                            </ul>
+                        </aside>
+                    </div>
+                </section>
+
+                <section class="privacy-section">
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            08
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_young_users_eyebrow"
+                            >
+                                UTILIZATORI TINERI
+                            </span>
+
+                            <h2 data-i18n="privacy_young_users_title">
+                                Confidențialitatea minorilor
+                            </h2>
+
+                            <p data-i18n="privacy_test_51">
+                                Test 51
+                            </p>
+                        </div>
+                    </header>
+
+                    <article class="privacy-young-users-card">
+                        <div>
+                            <i
+                                class="fa-solid fa-people-roof"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_young_users_family_title">
+                                Informații pentru familii
+                            </h3>
+
+                            <p data-i18n="privacy_test_52">
+                                Test 52
+                            </p>
+                        </div>
+
+                        <div>
+                            <i
+                                class="fa-solid fa-user-shield"
+                                aria-hidden="true"
+                            ></i>
+
+                            <h3 data-i18n="privacy_young_users_protection_title">
+                                Protecții suplimentare
+                            </h3>
+
+                            <p data-i18n="privacy_test_53">
+                                Test 53
+                            </p>
+                        </div>
+                    </article>
+                </section>
+
+                <section
+                    id="privacy-contact"
+                    class="privacy-section privacy-observer-section"
+                >
+                    <header class="privacy-section-header">
+                        <span
+                            class="privacy-section-number"
+                            aria-hidden="true"
+                        >
+                            09
+                        </span>
+
+                        <div>
+                            <span
+                                class="privacy-eyebrow"
+                                data-i18n="privacy_contact_eyebrow"
+                            >
+                                DOCUMENT ȘI ASISTENȚĂ
+                            </span>
+
+                            <h2 data-i18n="privacy_contact_title">
+                                Actualizări, întrebări și solicitări
+                            </h2>
+
+                            <p data-i18n="privacy_test_54">
+                                Test 54
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="privacy-contact-grid">
+                        <article>
+                            <i
+                                class="fa-solid fa-clock-rotate-left"
+                                aria-hidden="true"
+                            ></i>
+
+                            <div>
+                                <h3 data-i18n="privacy_updates_title">
+                                    Actualizarea documentului
+                                </h3>
+
+                                <p data-i18n="privacy_test_55">
+                                    Test 55
+                                </p>
+                            </div>
+                        </article>
+
+                        <article>
+                            <i
+                                class="fa-solid fa-envelope-open-text"
+                                aria-hidden="true"
+                            ></i>
+
+                            <div>
+                                <h3 data-i18n="privacy_contact_request_title">
+                                    Solicitări de confidențialitate
+                                </h3>
+
+                                <p data-i18n="privacy_test_56">
+                                    Test 56
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <button
+                        class="privacy-primary-action"
+                        type="button"
+                        data-settings-target="report_issue"
+                    >
+                        <i
+                            class="fa-solid fa-paper-plane"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_contact_action">
+                            Trimite o solicitare
+                        </span>
+                    </button>
+                </section>
+
+                <footer class="privacy-document-footer">
+                    <span>
+                        <i
+                            class="fa-solid fa-lock"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="privacy_footer_name">
+                            VibeLink Privacy Center
+                        </span>
+                    </span>
+
+                    <span data-i18n="privacy_footer_status">
+                        Document în curs de pregătire
+                    </span>
+                </footer>
             </div>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(() => {
-                document.body.classList.add('loaded');
-                setTimeout(() => {
-                    document.documentElement.style.backgroundColor = '';
-                }, 300);
-            }, 10);
-        });
-    </script>
+        </section>
+    </main>
 
     <script src="privacy_policy.script.js"></script>
-    <script type="module" src="../themes/theme_manager.script.js"></script>
 
+    <script
+        type="module"
+        src="../themes/theme_manager.script.js"
+    ></script>
 </body>
 </html>

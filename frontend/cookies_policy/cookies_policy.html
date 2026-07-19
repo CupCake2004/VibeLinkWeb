@@ -1,202 +1,836 @@
-<div class="complex-legal-layout">
-    
-    <div class="complex-sidebar">
-        <div class="sidebar-header-box">
-            <div class="shield-icon">
-                <i class="fa-solid fa-user-shield"></i>
-            </div>
-            <div>
-                <h3 class="sidebar-app-name">VibeLink</h3>
-                <span class="sidebar-badge">Legal Hub v2.0</span>
-            </div>
-        </div>
+<div
+    class="cookie-policy-overlay"
+    data-cookie-policy-overlay
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cookie-policy-title"
+    aria-describedby="cookie-policy-subtitle"
+    hidden
+>
+    <aside class="cookie-policy-sidebar">
+        <header class="cookie-policy-brand">
+            <span class="cookie-policy-brand-icon" aria-hidden="true">
+                <i class="fa-solid fa-cookie-bite"></i>
+            </span>
 
-        <div class="sidebar-scroll-area">
-            <p class="nav-label">NAVIGARE RAPIDĂ</p>
-            <nav class="complex-nav">
-                <a href="#dashboard" class="c-link active" onclick="scrollToSection(event, 'dashboard')">
-                    <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
+            <div>
+                <strong data-i18n="cookie_policy_brand_title">
+                    VibeLink Legal
+                </strong>
+
+                <span data-i18n="cookie_policy_brand_badge">
+                    Politică provizorie
+                </span>
+            </div>
+        </header>
+
+        <div class="cookie-policy-sidebar-content">
+            <p
+                class="cookie-policy-nav-label"
+                data-i18n="cookie_policy_nav_label"
+            >
+                Navigare
+            </p>
+
+            <nav
+                class="cookie-policy-nav"
+                aria-label="Navigare în politica modulelor cookie"
+                data-i18n-aria-label="cookie_policy_nav_aria"
+            >
+                <a
+                    class="cookie-policy-nav-link is-active"
+                    href="#cookie-policy-overview"
+                    data-cookie-nav="cookie-policy-overview"
+                >
+                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+
+                    <span data-i18n="cookie_policy_nav_overview">
+                        Prezentare generală
+                    </span>
                 </a>
-                <a href="#categories" class="c-link" onclick="scrollToSection(event, 'categories')">
-                    <i class="fa-solid fa-layer-group"></i> <span>Categorii Cookies</span>
+
+                <a
+                    class="cookie-policy-nav-link"
+                    href="#cookie-policy-technologies"
+                    data-cookie-nav="cookie-policy-technologies"
+                >
+                    <i class="fa-solid fa-laptop-code" aria-hidden="true"></i>
+
+                    <span data-i18n="cookie_policy_nav_technologies">
+                        Tehnologii utilizate
+                    </span>
                 </a>
-                <a href="#partners" class="c-link" onclick="scrollToSection(event, 'partners')">
-                    <i class="fa-solid fa-handshake"></i> <span>Parteneri & Terți</span>
+
+                <a
+                    class="cookie-policy-nav-link"
+                    href="#cookie-policy-categories"
+                    data-cookie-nav="cookie-policy-categories"
+                >
+                    <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+
+                    <span data-i18n="cookie_policy_nav_categories">
+                        Categorii
+                    </span>
                 </a>
-                <a href="#data-retention" class="c-link" onclick="scrollToSection(event, 'data-retention')">
-                    <i class="fa-solid fa-hourglass-half"></i> <span>Retenție Date</span>
+
+                <a
+                    class="cookie-policy-nav-link"
+                    href="#cookie-policy-third-parties"
+                    data-cookie-nav="cookie-policy-third-parties"
+                >
+                    <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+
+                    <span data-i18n="cookie_policy_nav_third_parties">
+                        Furnizori și terți
+                    </span>
                 </a>
-                <a href="#user-control" class="c-link" onclick="scrollToSection(event, 'user-control')">
-                    <i class="fa-solid fa-sliders"></i> <span>Control Avansat</span>
+
+                <a
+                    class="cookie-policy-nav-link"
+                    href="#cookie-policy-retention"
+                    data-cookie-nav="cookie-policy-retention"
+                >
+                    <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+
+                    <span data-i18n="cookie_policy_nav_retention">
+                        Durată și păstrare
+                    </span>
+                </a>
+
+                <a
+                    class="cookie-policy-nav-link"
+                    href="#cookie-policy-choices"
+                    data-cookie-nav="cookie-policy-choices"
+                >
+                    <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+
+                    <span data-i18n="cookie_policy_nav_choices">
+                        Opțiunile tale
+                    </span>
+                </a>
+
+                <a
+                    class="cookie-policy-nav-link"
+                    href="#cookie-policy-updates"
+                    data-cookie-nav="cookie-policy-updates"
+                >
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+
+                    <span data-i18n="cookie_policy_nav_updates">
+                        Actualizări
+                    </span>
                 </a>
             </nav>
-
-            <div class="support-card-complex">
-                <div class="sc-icon"><i class="fa-solid fa-headset"></i></div>
-                <div class="sc-text">
-                    <h4>DPO Contact</h4>
-                    <p>dpo@vibelink.app</p>
-                </div>
-                <button class="sc-btn">Deschide Tichet</button>
-            </div>
-            
-            <div class="download-box">
-                <button class="dl-btn"><i class="fa-solid fa-file-pdf"></i> Descarcă PDF</button>
-            </div>
         </div>
-    </div>
 
-    <div class="complex-content" id="complex-scroll-area">
-        
-        <div class="content-wrapper">
-            
-            <div class="hero-header">
-                <div class="hero-text">
-                    <h1>Politica Module Cookie</h1>
-                    <p>Gestionează preferințele de confidențialitate și transparența datelor.</p>
-                </div>
-                <div class="hero-status">
-                    <span class="status-dot pulse"></span>
-                    Sistem Activ
-                </div>
+        <footer class="cookie-policy-sidebar-note">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+
+            <div>
+                <strong data-i18n="cookie_policy_sidebar_note_title">
+                    Document în pregătire
+                </strong>
+
+                <p data-i18n="cookie_policy_sidebar_note_text">
+                    Test 1
+                </p>
             </div>
+        </footer>
+    </aside>
 
-            <div id="dashboard" class="stats-grid observer-section">
-                <div class="stat-card">
-                    <div class="stat-icon i-blue"><i class="fa-solid fa-cookie"></i></div>
-                    <div class="stat-info">
-                        <span class="stat-value">12</span>
-                        <span class="stat-label">Cookie-uri Active</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon i-green"><i class="fa-solid fa-check-double"></i></div>
-                    <div class="stat-info">
-                        <span class="stat-value">GDPR</span>
-                        <span class="stat-label">Compliant</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon i-purple"><i class="fa-solid fa-calendar-check"></i></div>
-                    <div class="stat-info">
-                        <span class="stat-value">27 Mai</span>
-                        <span class="stat-label">Ultima Scanare</span>
-                    </div>
-                </div>
-            </div>
+    <main
+        id="cookie-policy-scroll-area"
+        class="cookie-policy-content"
+        tabindex="-1"
+    >
+        <div class="cookie-policy-content-wrapper">
+            <header class="cookie-policy-hero">
+                <div class="cookie-policy-hero-copy">
+                    <p
+                        class="cookie-policy-eyebrow"
+                        data-i18n="cookie_policy_eyebrow"
+                    >
+                        Date și confidențialitate
+                    </p>
 
-            <div id="categories" class="complex-section observer-section">
-                <h3 class="section-title"><i class="fa-solid fa-list-check"></i> Configurare Categorii</h3>
-                <p class="section-desc">Mai jos găsești detalierea tehnică a modulelor utilizate.</p>
+                    <h1
+                        id="cookie-policy-title"
+                        data-i18n="cookie_policy_title"
+                    >
+                        Politica modulelor cookie
+                    </h1>
 
-                <div class="cookie-type-card locked">
-                    <div class="ct-header">
-                        <div class="ct-info">
-                            <h4>Esențiale (Strict Necesare)</h4>
-                            <p>Obligatorii pentru funcționarea aplicației (login, securitate).</p>
-                        </div>
-                        <div class="ct-toggle">
-                            <i class="fa-solid fa-lock"></i> Activat
-                        </div>
-                    </div>
-                    <div class="ct-tech-details">
-                        <span><i class="fa-solid fa-code"></i> session_id</span>
-                        <span><i class="fa-solid fa-shield"></i> csrf_token</span>
-                    </div>
+                    <p
+                        id="cookie-policy-subtitle"
+                        data-i18n="cookie_policy_subtitle"
+                    >
+                        Test 2
+                    </p>
                 </div>
 
-                <div class="cookie-type-card">
-                    <div class="ct-header">
-                        <div class="ct-info">
-                            <h4>Performanță & Analiză</h4>
-                            <p>Ne ajută să măsurăm traficul și să detectăm erori.</p>
-                        </div>
-                        <div class="ct-toggle active-fake">
-                            <div class="toggle-track"><div class="toggle-thumb"></div></div>
-                        </div>
-                    </div>
-                    <div class="ct-tech-details">
-                        <span><i class="fa-brands fa-google"></i> _ga_analytics</span>
-                        <span><i class="fa-solid fa-bolt"></i> speed_insight</span>
-                    </div>
-                </div>
+                <div class="cookie-policy-hero-actions">
+                    <span class="cookie-policy-draft-badge">
+                        <i class="fa-solid fa-pen-ruler" aria-hidden="true"></i>
 
-                <div class="cookie-type-card">
-                    <div class="ct-header">
-                        <div class="ct-info">
-                            <h4>Marketing & Targetare</h4>
-                            <p>Folosite pentru a afișa reclame relevante profilului tău.</p>
-                        </div>
-                        <div class="ct-toggle inactive-fake">
-                            <div class="toggle-track"><div class="toggle-thumb"></div></div>
-                        </div>
-                    </div>
-                    <div class="ct-tech-details">
-                        <span><i class="fa-solid fa-bullhorn"></i> ads_pref</span>
-                    </div>
-                </div>
-            </div>
+                        <span data-i18n="cookie_policy_draft_badge">
+                            Conținut provizoriu
+                        </span>
+                    </span>
 
-            <div id="partners" class="complex-section observer-section">
-                <h3 class="section-title"><i class="fa-solid fa-network-wired"></i> Ecosistem Parteneri</h3>
-                <div class="partners-grid">
-                    <div class="partner-box">
-                        <i class="fa-brands fa-google"></i>
-                        <span>Google Analytics</span>
-                    </div>
-                    <div class="partner-box">
-                        <i class="fa-solid fa-fire"></i>
-                        <span>Firebase Auth</span>
-                    </div>
-                    <div class="partner-box">
-                        <i class="fa-brands fa-aws"></i>
-                        <span>AWS Cloud</span>
-                    </div>
-                    <div class="partner-box">
-                        <i class="fa-brands fa-stripe"></i>
-                        <span>Stripe Payments</span>
-                    </div>
-                </div>
-            </div>
+                    <button
+                        class="cookie-policy-close"
+                        data-cookie-close
+                        type="button"
+                        aria-label="Închide politica modulelor cookie"
+                        data-i18n-aria-label="cookie_policy_close"
+                    >
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
 
-            <div id="data-retention" class="complex-section observer-section">
-                <h3 class="section-title"><i class="fa-solid fa-database"></i> Ciclul de Viață al Datelor</h3>
-                <div class="timeline-box">
-                    <div class="timeline-item">
-                        <div class="tl-dot"></div>
-                        <div class="tl-content">
-                            <h5>Colectare</h5>
-                            <p>La accesarea aplicației</p>
-                        </div>
-                    </div>
-                    <div class="timeline-item">
-                        <div class="tl-dot"></div>
-                        <div class="tl-content">
-                            <h5>Stocare Activă</h5>
-                            <p>30 - 90 Zile (în funcție de tip)</p>
-                        </div>
-                    </div>
-                    <div class="timeline-item">
-                        <div class="tl-dot"></div>
-                        <div class="tl-content">
-                            <h5>Ștergere Automată</h5>
-                            <p>După expirarea sesiunii sau la logout</p>
-                        </div>
-                    </div>
+                        <span data-i18n="cookie_policy_close">
+                            Închide
+                        </span>
+                    </button>
                 </div>
-            </div>
+            </header>
 
-            <div id="user-control" class="complex-section observer-section">
-                <div class="alert-box-complex">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
+            <section
+                id="cookie-policy-overview"
+                class="cookie-policy-section"
+                data-cookie-section
+                aria-labelledby="cookie-policy-overview-title"
+            >
+                <header class="cookie-policy-section-header">
+                    <span class="cookie-policy-section-icon" aria-hidden="true">
+                        <i class="fa-solid fa-file-circle-check"></i>
+                    </span>
+
                     <div>
-                        <h4>Control Total</h4>
-                        <p>Poți șterge manual cookie-urile oricând din setările browserului tău (Chrome, Safari, Edge).</p>
+                        <p
+                            class="cookie-policy-eyebrow"
+                            data-i18n="cookie_policy_overview_eyebrow"
+                        >
+                            Introducere
+                        </p>
+
+                        <h2
+                            id="cookie-policy-overview-title"
+                            data-i18n="cookie_policy_overview_title"
+                        >
+                            Despre această politică
+                        </h2>
+                    </div>
+                </header>
+
+                <div class="cookie-policy-reading-card">
+                    <p data-i18n="cookie_policy_overview_text_one">
+                        Test 3
+                    </p>
+
+                    <p data-i18n="cookie_policy_overview_text_two">
+                        Test 4
+                    </p>
+
+                    <p data-i18n="cookie_policy_overview_text_three">
+                        Test 5
+                    </p>
+                </div>
+
+                <div class="cookie-policy-summary-grid">
+                    <article class="cookie-policy-summary-card">
+                        <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+
+                        <h3 data-i18n="cookie_policy_summary_purpose_title">
+                            Scop
+                        </h3>
+
+                        <p data-i18n="cookie_policy_summary_purpose_text">
+                            Test 6
+                        </p>
+                    </article>
+
+                    <article class="cookie-policy-summary-card">
+                        <i class="fa-solid fa-toggle-on" aria-hidden="true"></i>
+
+                        <h3 data-i18n="cookie_policy_summary_choice_title">
+                            Alegere
+                        </h3>
+
+                        <p data-i18n="cookie_policy_summary_choice_text">
+                            Test 7
+                        </p>
+                    </article>
+
+                    <article class="cookie-policy-summary-card">
+                        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+
+                        <h3 data-i18n="cookie_policy_summary_scope_title">
+                            Domeniu
+                        </h3>
+
+                        <p data-i18n="cookie_policy_summary_scope_text">
+                            Test 8
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <section
+                id="cookie-policy-technologies"
+                class="cookie-policy-section"
+                data-cookie-section
+                aria-labelledby="cookie-policy-technologies-title"
+            >
+                <header class="cookie-policy-section-header">
+                    <span class="cookie-policy-section-icon" aria-hidden="true">
+                        <i class="fa-solid fa-code"></i>
+                    </span>
+
+                    <div>
+                        <p
+                            class="cookie-policy-eyebrow"
+                            data-i18n="cookie_policy_technologies_eyebrow"
+                        >
+                            Funcționare
+                        </p>
+
+                        <h2
+                            id="cookie-policy-technologies-title"
+                            data-i18n="cookie_policy_technologies_title"
+                        >
+                            Cookie-uri și tehnologii similare
+                        </h2>
+
+                        <p data-i18n="cookie_policy_technologies_description">
+                            Test 9
+                        </p>
+                    </div>
+                </header>
+
+                <div class="cookie-policy-technology-grid">
+                    <article class="cookie-policy-technology-card">
+                        <span class="cookie-policy-technology-icon">
+                            <i class="fa-solid fa-cookie" aria-hidden="true"></i>
+                        </span>
+
+                        <h3 data-i18n="cookie_policy_technology_cookie_title">
+                            Cookie-uri în browser
+                        </h3>
+
+                        <p data-i18n="cookie_policy_technology_cookie_text">
+                            Test 10
+                        </p>
+                    </article>
+
+                    <article class="cookie-policy-technology-card">
+                        <span class="cookie-policy-technology-icon">
+                            <i class="fa-solid fa-database" aria-hidden="true"></i>
+                        </span>
+
+                        <h3 data-i18n="cookie_policy_technology_storage_title">
+                            Stocare locală
+                        </h3>
+
+                        <p data-i18n="cookie_policy_technology_storage_text">
+                            Test 11
+                        </p>
+                    </article>
+
+                    <article class="cookie-policy-technology-card">
+                        <span class="cookie-policy-technology-icon">
+                            <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
+                        </span>
+
+                        <h3 data-i18n="cookie_policy_technology_other_title">
+                            Tehnologii similare
+                        </h3>
+
+                        <p data-i18n="cookie_policy_technology_other_text">
+                            Test 12
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <section
+                id="cookie-policy-categories"
+                class="cookie-policy-section"
+                data-cookie-section
+                aria-labelledby="cookie-policy-categories-title"
+            >
+                <header class="cookie-policy-section-header">
+                    <span class="cookie-policy-section-icon" aria-hidden="true">
+                        <i class="fa-solid fa-list-check"></i>
+                    </span>
+
+                    <div>
+                        <p
+                            class="cookie-policy-eyebrow"
+                            data-i18n="cookie_policy_categories_eyebrow"
+                        >
+                            Clasificare
+                        </p>
+
+                        <h2
+                            id="cookie-policy-categories-title"
+                            data-i18n="cookie_policy_categories_title"
+                        >
+                            Categorii de tehnologii
+                        </h2>
+
+                        <p data-i18n="cookie_policy_categories_description">
+                            Test 13
+                        </p>
+                    </div>
+                </header>
+
+                <div class="cookie-policy-categories">
+                    <article class="cookie-policy-category-card is-required">
+                        <header class="cookie-policy-category-header">
+                            <span class="cookie-policy-category-icon">
+                                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                            </span>
+
+                            <div>
+                                <h3 data-i18n="cookie_policy_category_required_title">
+                                    Strict necesare
+                                </h3>
+
+                                <p data-i18n="cookie_policy_category_required_text">
+                                    Test 14
+                                </p>
+                            </div>
+
+                            <span
+                                class="cookie-policy-category-status is-required"
+                                data-i18n="cookie_policy_category_required_status"
+                            >
+                                Necesar
+                            </span>
+                        </header>
+                    </article>
+
+                    <article class="cookie-policy-category-card">
+                        <header class="cookie-policy-category-header">
+                            <span class="cookie-policy-category-icon">
+                                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                            </span>
+
+                            <div>
+                                <h3 data-i18n="cookie_policy_category_preferences_title">
+                                    Preferințe
+                                </h3>
+
+                                <p data-i18n="cookie_policy_category_preferences_text">
+                                    Test 15
+                                </p>
+                            </div>
+
+                            <span
+                                class="cookie-policy-category-status"
+                                data-i18n="cookie_policy_category_optional_status"
+                            >
+                                Opțional
+                            </span>
+                        </header>
+                    </article>
+
+                    <article class="cookie-policy-category-card">
+                        <header class="cookie-policy-category-header">
+                            <span class="cookie-policy-category-icon">
+                                <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                            </span>
+
+                            <div>
+                                <h3 data-i18n="cookie_policy_category_analytics_title">
+                                    Analiză și performanță
+                                </h3>
+
+                                <p data-i18n="cookie_policy_category_analytics_text">
+                                    Test 16
+                                </p>
+                            </div>
+
+                            <span
+                                class="cookie-policy-category-status is-pending"
+                                data-i18n="cookie_policy_category_pending_status"
+                            >
+                                În curs de configurare
+                            </span>
+                        </header>
+                    </article>
+
+                    <article class="cookie-policy-category-card">
+                        <header class="cookie-policy-category-header">
+                            <span class="cookie-policy-category-icon">
+                                <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                            </span>
+
+                            <div>
+                                <h3 data-i18n="cookie_policy_category_marketing_title">
+                                    Marketing și personalizare
+                                </h3>
+
+                                <p data-i18n="cookie_policy_category_marketing_text">
+                                    Test 17
+                                </p>
+                            </div>
+
+                            <span
+                                class="cookie-policy-category-status is-pending"
+                                data-i18n="cookie_policy_category_pending_status"
+                            >
+                                În curs de configurare
+                            </span>
+                        </header>
+                    </article>
+                </div>
+            </section>
+
+            <section
+                id="cookie-policy-third-parties"
+                class="cookie-policy-section"
+                data-cookie-section
+                aria-labelledby="cookie-policy-third-parties-title"
+            >
+                <header class="cookie-policy-section-header">
+                    <span class="cookie-policy-section-icon" aria-hidden="true">
+                        <i class="fa-solid fa-diagram-project"></i>
+                    </span>
+
+                    <div>
+                        <p
+                            class="cookie-policy-eyebrow"
+                            data-i18n="cookie_policy_third_parties_eyebrow"
+                        >
+                            Transparență
+                        </p>
+
+                        <h2
+                            id="cookie-policy-third-parties-title"
+                            data-i18n="cookie_policy_third_parties_title"
+                        >
+                            Furnizori și servicii terțe
+                        </h2>
+
+                        <p data-i18n="cookie_policy_third_parties_description">
+                            Test 18
+                        </p>
+                    </div>
+                </header>
+
+                <div class="cookie-policy-reading-card">
+                    <p data-i18n="cookie_policy_third_parties_text_one">
+                        Test 19
+                    </p>
+
+                    <p data-i18n="cookie_policy_third_parties_text_two">
+                        Test 20
+                    </p>
+                </div>
+
+                <div
+                    class="cookie-policy-table-wrapper"
+                    role="region"
+                    aria-label="Tabel furnizori și tehnologii"
+                    data-i18n-aria-label="cookie_policy_table_aria"
+                    tabindex="0"
+                >
+                    <table class="cookie-policy-table">
+                        <thead>
+                            <tr>
+                                <th
+                                    scope="col"
+                                    data-i18n="cookie_policy_table_provider"
+                                >
+                                    Furnizor
+                                </th>
+
+                                <th
+                                    scope="col"
+                                    data-i18n="cookie_policy_table_purpose"
+                                >
+                                    Scop
+                                </th>
+
+                                <th
+                                    scope="col"
+                                    data-i18n="cookie_policy_table_storage"
+                                >
+                                    Tehnologie
+                                </th>
+
+                                <th
+                                    scope="col"
+                                    data-i18n="cookie_policy_table_duration"
+                                >
+                                    Durată
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td data-i18n="cookie_policy_table_test_one">
+                                    Test 21
+                                </td>
+
+                                <td data-i18n="cookie_policy_table_test_two">
+                                    Test 22
+                                </td>
+
+                                <td data-i18n="cookie_policy_table_test_three">
+                                    Test 23
+                                </td>
+
+                                <td data-i18n="cookie_policy_table_test_four">
+                                    Test 24
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td data-i18n="cookie_policy_table_test_five">
+                                    Test 25
+                                </td>
+
+                                <td data-i18n="cookie_policy_table_test_six">
+                                    Test 26
+                                </td>
+
+                                <td data-i18n="cookie_policy_table_test_seven">
+                                    Test 27
+                                </td>
+
+                                <td data-i18n="cookie_policy_table_test_eight">
+                                    Test 28
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section
+                id="cookie-policy-retention"
+                class="cookie-policy-section"
+                data-cookie-section
+                aria-labelledby="cookie-policy-retention-title"
+            >
+                <header class="cookie-policy-section-header">
+                    <span class="cookie-policy-section-icon" aria-hidden="true">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </span>
+
+                    <div>
+                        <p
+                            class="cookie-policy-eyebrow"
+                            data-i18n="cookie_policy_retention_eyebrow"
+                        >
+                            Ciclul informațiilor
+                        </p>
+
+                        <h2
+                            id="cookie-policy-retention-title"
+                            data-i18n="cookie_policy_retention_title"
+                        >
+                            Durată și păstrare
+                        </h2>
+
+                        <p data-i18n="cookie_policy_retention_description">
+                            Test 29
+                        </p>
+                    </div>
+                </header>
+
+                <div class="cookie-policy-timeline">
+                    <article class="cookie-policy-timeline-item">
+                        <span class="cookie-policy-timeline-marker">
+                            1
+                        </span>
+
+                        <div>
+                            <h3 data-i18n="cookie_policy_retention_stage_one_title">
+                                Inițiere
+                            </h3>
+
+                            <p data-i18n="cookie_policy_retention_stage_one_text">
+                                Test 30
+                            </p>
+                        </div>
+                    </article>
+
+                    <article class="cookie-policy-timeline-item">
+                        <span class="cookie-policy-timeline-marker">
+                            2
+                        </span>
+
+                        <div>
+                            <h3 data-i18n="cookie_policy_retention_stage_two_title">
+                                Utilizare
+                            </h3>
+
+                            <p data-i18n="cookie_policy_retention_stage_two_text">
+                                Test 31
+                            </p>
+                        </div>
+                    </article>
+
+                    <article class="cookie-policy-timeline-item">
+                        <span class="cookie-policy-timeline-marker">
+                            3
+                        </span>
+
+                        <div>
+                            <h3 data-i18n="cookie_policy_retention_stage_three_title">
+                                Expirare sau ștergere
+                            </h3>
+
+                            <p data-i18n="cookie_policy_retention_stage_three_text">
+                                Test 32
+                            </p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section
+                id="cookie-policy-choices"
+                class="cookie-policy-section"
+                data-cookie-section
+                aria-labelledby="cookie-policy-choices-title"
+            >
+                <header class="cookie-policy-section-header">
+                    <span class="cookie-policy-section-icon" aria-hidden="true">
+                        <i class="fa-solid fa-sliders"></i>
+                    </span>
+
+                    <div>
+                        <p
+                            class="cookie-policy-eyebrow"
+                            data-i18n="cookie_policy_choices_eyebrow"
+                        >
+                            Preferințe
+                        </p>
+
+                        <h2
+                            id="cookie-policy-choices-title"
+                            data-i18n="cookie_policy_choices_title"
+                        >
+                            Cum îți vei putea controla opțiunile
+                        </h2>
+                    </div>
+                </header>
+
+                <div class="cookie-policy-control-card">
+                    <div class="cookie-policy-control-icon" aria-hidden="true">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+
+                    <div class="cookie-policy-control-copy">
+                        <p data-i18n="cookie_policy_choices_text_one">
+                            Test 33
+                        </p>
+
+                        <p data-i18n="cookie_policy_choices_text_two">
+                            Test 34
+                        </p>
+                    </div>
+
+                    <button
+                        class="cookie-policy-preferences-button"
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                    >
+                        <i class="fa-solid fa-gear" aria-hidden="true"></i>
+
+                        <span data-i18n="cookie_policy_preferences_button">
+                            Gestionează preferințele
+                        </span>
+                    </button>
+
+                    <p
+                        class="cookie-policy-control-status"
+                        data-i18n="cookie_policy_preferences_unavailable"
+                    >
+                        Funcția va deveni disponibilă după configurarea sistemului real de consimțământ.
+                    </p>
+                </div>
+            </section>
+
+            <section
+                id="cookie-policy-updates"
+                class="cookie-policy-section"
+                data-cookie-section
+                aria-labelledby="cookie-policy-updates-title"
+            >
+                <header class="cookie-policy-section-header">
+                    <span class="cookie-policy-section-icon" aria-hidden="true">
+                        <i class="fa-solid fa-rotate"></i>
+                    </span>
+
+                    <div>
+                        <p
+                            class="cookie-policy-eyebrow"
+                            data-i18n="cookie_policy_updates_eyebrow"
+                        >
+                            Revizuire
+                        </p>
+
+                        <h2
+                            id="cookie-policy-updates-title"
+                            data-i18n="cookie_policy_updates_title"
+                        >
+                            Actualizarea acestei politici
+                        </h2>
+                    </div>
+                </header>
+
+                <div class="cookie-policy-reading-card">
+                    <p data-i18n="cookie_policy_updates_text_one">
+                        Test 35
+                    </p>
+
+                    <p data-i18n="cookie_policy_updates_text_two">
+                        Test 36
+                    </p>
+                </div>
+
+                <div class="cookie-policy-update-note">
+                    <i class="fa-solid fa-bell" aria-hidden="true"></i>
+
+                    <div>
+                        <strong data-i18n="cookie_policy_update_note_title">
+                            Notificarea modificărilor
+                        </strong>
+
+                        <p data-i18n="cookie_policy_update_note_text">
+                            Test 37
+                        </p>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div style="height: 150px;"></div>
+            <footer class="cookie-policy-footer">
+                <div>
+                    <span data-i18n="cookie_policy_version_label">
+                        Versiune
+                    </span>
+
+                    <strong data-i18n="cookie_policy_version_value">
+                        Draft 0.1
+                    </strong>
+                </div>
+
+                <div>
+                    <span data-i18n="cookie_policy_updated_label">
+                        Ultima actualizare
+                    </span>
+
+                    <strong data-i18n="cookie_policy_updated_value">
+                        Test 38
+                    </strong>
+                </div>
+            </footer>
         </div>
-    </div>
+    </main>
 </div>

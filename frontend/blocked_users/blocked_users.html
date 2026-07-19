@@ -1,29 +1,365 @@
-<div class="blocked-wrapper">
-    
-    <div class="header-area">
-        <button class="back-btn" onclick="window.switchTab(null, 'edit-profile')">
-            <i class="fa-solid fa-arrow-left"></i>
-        </button>
-        <h2 data-i18n="blocked_mgmt_title">Administrare Restricții</h2>
-        <div style="width: 24px;"></div> 
-    </div>
+<section
+    class="blocked-page"
+    data-blocked-users-screen
+    aria-labelledby="blocked-page-title"
+>
+    <header class="blocked-page-heading">
+        <p
+            class="blocked-eyebrow"
+            data-i18n="blocked_page_eyebrow"
+        >
+            SIGURANȚĂ ȘI CONTROL
+        </p>
 
-    <div class="content-area">
-        <div class="vis-hero">
-            <div class="vis-icon-box">
+        <h1
+            id="blocked-page-title"
+            data-i18n="blocked_page_title"
+        >
+            Conturi blocate
+        </h1>
+
+        <p
+            class="blocked-page-subtitle"
+            data-i18n="blocked_page_subtitle"
+        >
+            Gestionează persoanele care nu îți pot vedea profilul sau contacta.
+        </p>
+    </header>
+
+    <article class="blocked-panel">
+        <header class="blocked-panel-header">
+            <div class="blocked-panel-icon" aria-hidden="true">
                 <i class="fa-solid fa-user-slash"></i>
             </div>
-            <div class="vis-hero-text">
-                <h3 data-i18n="blocked_list_title">Registrul de Blocări</h3>
-                <p data-i18n="blocked_list_desc">Persoanele de aici nu te mai pot vedea.</p>
+
+            <div class="blocked-panel-heading">
+                <p
+                    class="blocked-eyebrow"
+                    data-i18n="blocked_panel_eyebrow"
+                >
+                    GESTIONAREA INTERACȚIUNILOR
+                </p>
+
+                <h2 data-i18n="blocked_panel_title">
+                    Persoanele pe care le-ai blocat
+                </h2>
+
+                <p data-i18n="blocked_panel_description">
+                    Conturile din această listă nu pot interacționa cu tine.
+                </p>
+            </div>
+        </header>
+
+        <div class="blocked-panel-divider"></div>
+
+        <div
+            id="blocked-feedback"
+            class="blocked-feedback"
+            role="status"
+            aria-live="polite"
+            hidden
+        >
+            <i
+                id="blocked-feedback-icon"
+                class="fa-solid fa-circle-check"
+                aria-hidden="true"
+            ></i>
+
+            <span
+                id="blocked-feedback-success"
+                data-i18n="blocked_success_message"
+                hidden
+            >
+                Contul a fost deblocat.
+            </span>
+
+            <span
+                id="blocked-feedback-error"
+                data-i18n="blocked_unblock_error"
+                hidden
+            >
+                Contul nu a putut fi deblocat. Încearcă din nou.
+            </span>
+        </div>
+
+        <section
+            class="blocked-list-section"
+            aria-labelledby="blocked-list-heading"
+        >
+            <div class="blocked-list-header">
+                <div>
+                    <p
+                        class="blocked-list-label"
+                        data-i18n="blocked_list_label"
+                    >
+                        LISTA TA
+                    </p>
+
+                    <h2
+                        id="blocked-list-heading"
+                        data-i18n="blocked_list_heading"
+                    >
+                        Conturi restricționate
+                    </h2>
+                </div>
+
+                <div id="blocked-count" class="blocked-count" hidden>
+                    <span data-i18n="blocked_count_label">
+                        Conturi
+                    </span>
+
+                    <strong id="blocked-count-value">0</strong>
+                </div>
+            </div>
+
+            <div
+                id="blocked-loading-view"
+                class="blocked-state blocked-loading-state"
+                role="status"
+            >
+                <div class="blocked-spinner" aria-hidden="true"></div>
+
+                <p data-i18n="blocked_loading">
+                    Se încarcă lista conturilor blocate...
+                </p>
+            </div>
+
+            <div
+                id="blocked-empty-view"
+                class="blocked-state blocked-empty-state"
+                hidden
+            >
+                <div class="blocked-state-icon" aria-hidden="true">
+                    <i class="fa-solid fa-shield-heart"></i>
+                </div>
+
+                <div class="blocked-state-copy">
+                    <h3 data-i18n="blocked_empty_title">
+                        Lista ta este goală
+                    </h3>
+
+                    <p data-i18n="blocked_empty_description">
+                        Conturile pe care le blochezi vor apărea aici.
+                    </p>
+                </div>
+            </div>
+
+            <div
+                id="blocked-error-view"
+                class="blocked-state blocked-error-state"
+                role="alert"
+                hidden
+            >
+                <div class="blocked-state-icon" aria-hidden="true">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+
+                <div class="blocked-state-copy">
+                    <h3 data-i18n="blocked_error_title">
+                        Lista nu a putut fi încărcată
+                    </h3>
+
+                    <p data-i18n="blocked_error_description">
+                        Verifică conexiunea și încearcă din nou.
+                    </p>
+                </div>
+
+                <button
+                    id="blocked-retry-button"
+                    class="blocked-secondary-button"
+                    type="button"
+                >
+                    <i
+                        class="fa-solid fa-rotate-right"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span data-i18n="blocked_retry">
+                        Încearcă din nou
+                    </span>
+                </button>
+            </div>
+
+            <div
+                id="blocked-auth-view"
+                class="blocked-state blocked-auth-state"
+                hidden
+            >
+                <div class="blocked-state-icon" aria-hidden="true">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+
+                <div class="blocked-state-copy">
+                    <h3 data-i18n="blocked_auth_title">
+                        Autentificare necesară
+                    </h3>
+
+                    <p data-i18n="blocked_auth_description">
+                        Trebuie să fii autentificat pentru a vedea conturile blocate.
+                    </p>
+                </div>
+            </div>
+
+            <div
+                id="blocked-users-list"
+                class="blocked-users-list"
+                role="list"
+                aria-live="polite"
+                hidden
+            ></div>
+        </section>
+
+        <footer class="blocked-panel-note">
+            <div class="blocked-note-icon" aria-hidden="true">
+                <i class="fa-solid fa-circle-info"></i>
+            </div>
+
+            <div>
+                <strong data-i18n="blocked_note_title">
+                    Ce se întâmplă după deblocare?
+                </strong>
+
+                <p data-i18n="blocked_note_description">
+                    Conversațiile și conexiunile anterioare nu sunt restabilite automat.
+                </p>
+            </div>
+        </footer>
+    </article>
+
+    <dialog
+        id="blocked-confirm-dialog"
+        class="blocked-dialog"
+        aria-labelledby="blocked-dialog-title"
+        aria-describedby="blocked-dialog-description"
+    >
+        <div class="blocked-dialog-content">
+            <div class="blocked-dialog-icon" aria-hidden="true">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+
+            <div class="blocked-dialog-copy">
+                <p
+                    class="blocked-eyebrow"
+                    data-i18n="blocked_dialog_eyebrow"
+                >
+                    CONFIRMARE
+                </p>
+
+                <h2
+                    id="blocked-dialog-title"
+                    data-i18n="blocked_dialog_title"
+                >
+                    Deblochezi acest cont?
+                </h2>
+
+                <p
+                    id="blocked-dialog-description"
+                    data-i18n="blocked_dialog_description"
+                >
+                    Persoana va putea să îți vadă din nou profilul și să interacționeze cu tine.
+                </p>
+
+                <div class="blocked-dialog-user">
+                    <span data-i18n="blocked_selected_account">
+                        Cont selectat
+                    </span>
+
+                    <strong id="blocked-dialog-user-name"></strong>
+                </div>
+            </div>
+
+            <div class="blocked-dialog-actions">
+                <button
+                    id="blocked-dialog-cancel"
+                    class="blocked-secondary-button"
+                    type="button"
+                >
+                    <span data-i18n="blocked_cancel_action">
+                        Anulează
+                    </span>
+                </button>
+
+                <button
+                    id="blocked-dialog-confirm"
+                    class="blocked-danger-button"
+                    type="button"
+                >
+                    <span class="blocked-button-content">
+                        <i
+                            class="fa-solid fa-user-check"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="blocked_confirm_action">
+                            Deblochează
+                        </span>
+                    </span>
+
+                    <span
+                        class="blocked-button-loading"
+                        aria-hidden="true"
+                    ></span>
+                </button>
             </div>
         </div>
+    </dialog>
 
-        <div id="blocked-users-list" class="blocked-list-container" style="display: none;"></div>
+    <div class="blocked-copy-source" hidden aria-hidden="true">
+        <span
+            id="blocked-unknown-user-copy"
+            data-i18n="blocked_unknown_user"
+        >
+            Utilizator
+        </span>
 
-        <div id="blocked-empty-view" class="empty-state-view" style="display: none;">
-            <i class="fa-solid fa-shield-cat"></i>
-            <p data-i18n="blocked_empty_state">Nu ai niciun utilizator blocat.</p>
-        </div>
+        <span
+            id="blocked-unblock-action-copy"
+            data-i18n="blocked_unblock_action"
+        >
+            Deblochează
+        </span>
     </div>
-</div>
+
+    <template id="blocked-user-card-template">
+        <article class="blocked-user-card" role="listitem">
+            <div class="blocked-user-profile">
+                <div class="blocked-avatar-wrapper">
+                    <img
+                        class="blocked-avatar"
+                        src=""
+                        alt=""
+                        loading="lazy"
+                        hidden
+                    >
+
+                    <div
+                        class="blocked-avatar-fallback"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                </div>
+
+                <div class="blocked-user-details">
+                    <h3 class="blocked-user-name"></h3>
+                    <p class="blocked-user-username" hidden></p>
+                </div>
+            </div>
+
+            <button
+                class="blocked-unblock-button"
+                type="button"
+                data-action="unblock"
+            >
+                <i
+                    class="fa-solid fa-user-check"
+                    aria-hidden="true"
+                ></i>
+
+                <span data-i18n="blocked_unblock_action">
+                    Deblochează
+                </span>
+            </button>
+        </article>
+    </template>
+</section>

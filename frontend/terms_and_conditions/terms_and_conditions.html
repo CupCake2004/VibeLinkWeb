@@ -2,190 +2,969 @@
 <html lang="ro">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
     <title>VibeLink - Termeni și Condiții</title>
 
-    <style>
-        body {
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.3s ease-in;
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100vh;
-            overflow: hidden;
-        }
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
 
-        body.loaded {
-            opacity: 1;
-            visibility: visible;
-        }
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
 
-        html[data-theme="dark"] {
-            background-color: #1a1a2e;
-        }
-    </style>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap"
+        rel="stylesheet"
+    >
 
-    <script>
-        (function() {
-            try {
-                const savedTheme = localStorage.getItem('themeMode') || localStorage.getItem('appTheme');
-                const root = document.documentElement;
-                if (savedTheme === 'dark') {
-                    root.setAttribute('data-theme', 'dark');
-                    root.style.backgroundColor = '#1a1a2e';
-                } else {
-                    root.removeAttribute('data-theme');
-                    root.style.backgroundColor = '#ffffff';
-                }
-            } catch (e) { console.error(e); }
-        })();
-    </script>
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    >
 
-    <link rel="stylesheet" href="terms_and_conditions.style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link
+        rel="stylesheet"
+        href="terms_and_conditions.style.css"
+    >
 </head>
+
 <body>
-
-    <div class="complex-legal-layout terms-theme">
-
-        <div class="complex-sidebar">
-            <div class="sidebar-header-box">
-                <div class="shield-icon t-icon">
+    <div
+        class="terms-overlay"
+        data-terms-overlay
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="terms-page-title"
+        aria-describedby="terms-page-subtitle"
+        hidden
+    >
+        <aside class="terms-sidebar">
+            <header class="terms-brand">
+                <span class="terms-brand-icon" aria-hidden="true">
                     <i class="fa-solid fa-file-contract"></i>
-                </div>
-                <div>
-                    <h3 class="sidebar-app-name">VibeLink</h3>
-                    <span class="sidebar-badge">Terms of Service</span>
-                </div>
-            </div>
+                </span>
 
-            <div class="sidebar-scroll-area">
-                <p class="nav-label">TERMENI</p>
-                <nav class="complex-nav">
-                    <a href="#t-intro" class="c-link active" onclick="scrollToSection(event, 't-intro')">
-                        <i class="fa-solid fa-book-open"></i> <span>Introducere</span>
+                <div>
+                    <strong data-i18n="terms_brand_title">
+                        VibeLink Legal
+                    </strong>
+
+                    <span data-i18n="terms_brand_badge">
+                        Document provizoriu
+                    </span>
+                </div>
+            </header>
+
+            <div class="terms-sidebar-content">
+                <p
+                    class="terms-nav-label"
+                    data-i18n="terms_nav_label"
+                >
+                    Conținut
+                </p>
+
+                <nav
+                    class="terms-nav"
+                    aria-label="Navigare în termenii și condițiile VibeLink"
+                    data-i18n-aria-label="terms_nav_aria"
+                >
+                    <a
+                        class="terms-nav-link is-active"
+                        href="#terms-overview"
+                        data-terms-nav="terms-overview"
+                    >
+                        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_overview">
+                            Introducere
+                        </span>
                     </a>
-                    <a href="#t-rules" class="c-link" onclick="scrollToSection(event, 't-rules')">
-                        <i class="fa-solid fa-gavel"></i> <span>Reguli de conduită</span>
+
+                    <a
+                        class="terms-nav-link"
+                        href="#terms-eligibility"
+                        data-terms-nav="terms-eligibility"
+                    >
+                        <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_eligibility">
+                            Acces și cont
+                        </span>
                     </a>
-                    <a href="#t-content" class="c-link" onclick="scrollToSection(event, 't-content')">
-                        <i class="fa-solid fa-photo-film"></i> <span>Conținutul tău</span>
+
+                    <a
+                        class="terms-nav-link"
+                        href="#terms-conduct"
+                        data-terms-nav="terms-conduct"
+                    >
+                        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_conduct">
+                            Reguli de conduită
+                        </span>
                     </a>
-                    <a href="#t-termination" class="c-link" onclick="scrollToSection(event, 't-termination')">
-                        <i class="fa-solid fa-ban"></i> <span>Suspendare Cont</span>
+
+                    <a
+                        class="terms-nav-link"
+                        href="#terms-content"
+                        data-terms-nav="terms-content"
+                    >
+                        <i class="fa-solid fa-photo-film" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_content">
+                            Conținut și drepturi
+                        </span>
                     </a>
-                    <a href="#t-liability" class="c-link" onclick="scrollToSection(event, 't-liability')">
-                        <i class="fa-solid fa-scale-balanced"></i> <span>Răspundere Legală</span>
+
+                    <a
+                        class="terms-nav-link"
+                        href="#terms-service"
+                        data-terms-nav="terms-service"
+                    >
+                        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_service">
+                            Serviciile VibeLink
+                        </span>
+                    </a>
+
+                    <a
+                        class="terms-nav-link"
+                        href="#terms-termination"
+                        data-terms-nav="terms-termination"
+                    >
+                        <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_termination">
+                            Suspendare și încetare
+                        </span>
+                    </a>
+
+                    <a
+                        class="terms-nav-link"
+                        href="#terms-liability"
+                        data-terms-nav="terms-liability"
+                    >
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_liability">
+                            Răspundere și litigii
+                        </span>
+                    </a>
+
+                    <a
+                        class="terms-nav-link"
+                        href="#terms-updates"
+                        data-terms-nav="terms-updates"
+                    >
+                        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+
+                        <span data-i18n="terms_nav_updates">
+                            Actualizări
+                        </span>
                     </a>
                 </nav>
-
-                <div class="support-card-complex">
-                    <div class="sc-icon"><i class="fa-solid fa-envelope-open-text"></i></div>
-                    <div class="sc-text">
-                        <h4>Legal Team</h4>
-                        <p>legal@vibelink.app</p>
-                    </div>
-                </div>
             </div>
-        </div>
 
-        <div class="complex-content" id="terms-scroll-area">
-            <div class="content-wrapper">
+            <footer class="terms-sidebar-note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
 
-                <div class="hero-header">
-                    <div class="hero-text">
-                        <h1>Termeni și Condiții</h1>
-                        <p>Acordul legal dintre tine și VibeLink pentru utilizarea serviciilor.</p>
-                    </div>
-                    <div class="hero-status status-purple">
-                        <span class="status-dot"></span>
-                        Versiunea 2.4
-                    </div>
+                <div>
+                    <strong data-i18n="terms_sidebar_note_title">
+                        Text în pregătire
+                    </strong>
+
+                    <p data-i18n="terms_sidebar_note_text">
+                        Test 1
+                    </p>
                 </div>
+            </footer>
+        </aside>
 
-                <div id="t-intro" class="terms-acceptance-card observer-section">
-                    <div class="tac-icon"><i class="fa-solid fa-handshake-simple"></i></div>
-                    <div class="tac-content">
-                        <h3>Acord Utilizator</h3>
-                        <p>Prin crearea unui cont sau utilizarea VibeLink, accepți acești termeni. Dacă nu ești de acord, te rugăm să nu folosești serviciile noastre.</p>
+        <main
+            id="terms-scroll-area"
+            class="terms-content"
+            tabindex="-1"
+        >
+            <div class="terms-content-wrapper">
+                <header class="terms-hero">
+                    <div class="terms-hero-copy">
+                        <p
+                            class="terms-eyebrow"
+                            data-i18n="terms_page_eyebrow"
+                        >
+                            Acordul de utilizare
+                        </p>
+
+                        <h1
+                            id="terms-page-title"
+                            data-i18n="terms_page_title"
+                        >
+                            Termeni și condiții
+                        </h1>
+
+                        <p
+                            id="terms-page-subtitle"
+                            data-i18n="terms_page_subtitle"
+                        >
+                            Test 2
+                        </p>
                     </div>
-                </div>
 
-                <div id="t-rules" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-list-ol"></i> 2. Reguli de Conduită</h3>
-                    <div class="rules-grid">
-                        <div class="rule-box forbidden">
-                            <i class="fa-solid fa-xmark"></i>
-                            <span>INTERZIS</span>
-                            <p>Hărțuire, discurs instigator la ură, conținut ilegal, spam.</p>
+                    <div class="terms-hero-actions">
+                        <span class="terms-draft-badge">
+                            <i
+                                class="fa-solid fa-pen-ruler"
+                                aria-hidden="true"
+                            ></i>
+
+                            <span data-i18n="terms_draft_badge">
+                                Conținut provizoriu
+                            </span>
+                        </span>
+
+                        <button
+                            class="terms-close"
+                            data-terms-close
+                            type="button"
+                            aria-label="Închide termenii și condițiile"
+                            data-i18n-aria-label="terms_close"
+                        >
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+
+                            <span data-i18n="terms_close">
+                                Închide
+                            </span>
+                        </button>
+                    </div>
+                </header>
+
+                <section
+                    id="terms-overview"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-overview-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-handshake-simple"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_overview_eyebrow"
+                            >
+                                Introducere
+                            </p>
+
+                            <h2
+                                id="terms-overview-title"
+                                data-i18n="terms_overview_title"
+                            >
+                                Acordul dintre tine și VibeLink
+                            </h2>
                         </div>
-                        <div class="rule-box allowed">
-                            <i class="fa-solid fa-check"></i>
-                            <span>PERMIS</span>
-                            <p>Partajare creativă, socializare respectuoasă, feedback.</p>
+                    </header>
+
+                    <div class="terms-reading-card">
+                        <p data-i18n="terms_overview_text_one">
+                            Test 3
+                        </p>
+
+                        <p data-i18n="terms_overview_text_two">
+                            Test 4
+                        </p>
+
+                        <p data-i18n="terms_overview_text_three">
+                            Test 5
+                        </p>
+                    </div>
+
+                    <div class="terms-summary-grid">
+                        <article class="terms-summary-card">
+                            <i class="fa-solid fa-user" aria-hidden="true"></i>
+
+                            <h3 data-i18n="terms_summary_user_title">
+                                Utilizatorul
+                            </h3>
+
+                            <p data-i18n="terms_summary_user_text">
+                                Test 6
+                            </p>
+                        </article>
+
+                        <article class="terms-summary-card">
+                            <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+
+                            <h3 data-i18n="terms_summary_service_title">
+                                Serviciul
+                            </h3>
+
+                            <p data-i18n="terms_summary_service_text">
+                                Test 7
+                            </p>
+                        </article>
+
+                        <article class="terms-summary-card">
+                            <i class="fa-solid fa-file-signature" aria-hidden="true"></i>
+
+                            <h3 data-i18n="terms_summary_agreement_title">
+                                Acordul
+                            </h3>
+
+                            <p data-i18n="terms_summary_agreement_text">
+                                Test 8
+                            </p>
+                        </article>
+                    </div>
+                </section>
+
+                <section
+                    id="terms-eligibility"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-eligibility-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-address-card"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_eligibility_eyebrow"
+                            >
+                                Contul tău
+                            </p>
+
+                            <h2
+                                id="terms-eligibility-title"
+                                data-i18n="terms_eligibility_title"
+                            >
+                                Acces, eligibilitate și responsabilitate
+                            </h2>
+
+                            <p data-i18n="terms_eligibility_description">
+                                Test 9
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="terms-account-grid">
+                        <article class="terms-account-card">
+                            <span class="terms-account-number">1</span>
+
+                            <div>
+                                <h3 data-i18n="terms_account_age_title">
+                                    Condiții de vârstă
+                                </h3>
+
+                                <p data-i18n="terms_account_age_text">
+                                    Test 10
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="terms-account-card">
+                            <span class="terms-account-number">2</span>
+
+                            <div>
+                                <h3 data-i18n="terms_account_information_title">
+                                    Informații corecte
+                                </h3>
+
+                                <p data-i18n="terms_account_information_text">
+                                    Test 11
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="terms-account-card">
+                            <span class="terms-account-number">3</span>
+
+                            <div>
+                                <h3 data-i18n="terms_account_security_title">
+                                    Protejarea accesului
+                                </h3>
+
+                                <p data-i18n="terms_account_security_text">
+                                    Test 12
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="terms-information-note">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+
+                        <div>
+                            <strong data-i18n="terms_account_note_title">
+                                Responsabilitatea contului
+                            </strong>
+
+                            <p data-i18n="terms_account_note_text">
+                                Test 13
+                            </p>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <div id="t-content" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-copyright"></i> 3. Proprietate Intelectuală</h3>
-                    <p class="section-desc">Tu deții drepturile asupra conținutului tău, dar ne oferi o licență de afișare.</p>
-                    <div class="license-box">
-                        <h5>Licența VibeLink</h5>
-                        <p>Ne acorzi dreptul neexclusiv, transferabil și gratuit de a găzdui, utiliza, distribui și afișa public conținutul postat de tine.</p>
+                <section
+                    id="terms-conduct"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-conduct-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-gavel"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_conduct_eyebrow"
+                            >
+                                Comunitate
+                            </p>
+
+                            <h2
+                                id="terms-conduct-title"
+                                data-i18n="terms_conduct_title"
+                            >
+                                Reguli de conduită
+                            </h2>
+
+                            <p data-i18n="terms_conduct_description">
+                                Test 14
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="terms-conduct-grid">
+                        <article class="terms-conduct-card is-allowed">
+                            <header>
+                                <span class="terms-conduct-icon">
+                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                </span>
+
+                                <div>
+                                    <p data-i18n="terms_allowed_label">
+                                        Permis
+                                    </p>
+
+                                    <h3 data-i18n="terms_allowed_title">
+                                        Interacțiuni responsabile
+                                    </h3>
+                                </div>
+                            </header>
+
+                            <ul>
+                                <li data-i18n="terms_allowed_item_one">
+                                    Test 15
+                                </li>
+
+                                <li data-i18n="terms_allowed_item_two">
+                                    Test 16
+                                </li>
+
+                                <li data-i18n="terms_allowed_item_three">
+                                    Test 17
+                                </li>
+
+                                <li data-i18n="terms_allowed_item_four">
+                                    Test 18
+                                </li>
+                            </ul>
+                        </article>
+
+                        <article class="terms-conduct-card is-forbidden">
+                            <header>
+                                <span class="terms-conduct-icon">
+                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                </span>
+
+                                <div>
+                                    <p data-i18n="terms_forbidden_label">
+                                        Interzis
+                                    </p>
+
+                                    <h3 data-i18n="terms_forbidden_title">
+                                        Comportamente nepermise
+                                    </h3>
+                                </div>
+                            </header>
+
+                            <ul>
+                                <li data-i18n="terms_forbidden_item_one">
+                                    Test 19
+                                </li>
+
+                                <li data-i18n="terms_forbidden_item_two">
+                                    Test 20
+                                </li>
+
+                                <li data-i18n="terms_forbidden_item_three">
+                                    Test 21
+                                </li>
+
+                                <li data-i18n="terms_forbidden_item_four">
+                                    Test 22
+                                </li>
+                            </ul>
+                        </article>
                     </div>
-                </div>
 
-                <div id="t-termination" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-user-slash"></i> 4. Suspendarea Serviciului</h3>
-                    <ul class="complex-list">
-                        <li>
-                            <span class="cl-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></span>
-                            <div>
-                                <strong>Încălcarea Regulilor</strong>
-                                <p>Contul poate fi suspendat imediat pentru încălcări grave.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="cl-icon icon-red"><i class="fa-solid fa-clock"></i></span>
-                            <div>
-                                <strong>Inactivitate</strong>
-                                <p>Putem șterge conturile inactive mai mult de 2 ani.</p>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
+                    <div class="terms-reading-card terms-reading-card-spaced">
+                        <p data-i18n="terms_conduct_text_one">
+                            Test 23
+                        </p>
 
-                <div id="t-liability" class="complex-section observer-section">
-                    <h3 class="section-title"><i class="fa-solid fa-umbrella"></i> 5. Limitarea Răspunderii</h3>
-                    <div class="legal-text-block">
-                        <p>SERVICIUL ESTE FURNIZAT "CA ATARE". VIBELINK NU GARANTEAZĂ CĂ SERVICIUL VA FI NEÎNTRERUPT SAU FĂRĂ ERORI. ÎN MĂSURA MAXIMĂ PERMISĂ DE LEGE, NU SUNTEM RĂSPUNZĂTORI PENTRU DAUNE INDIRECTE.</p>
+                        <p data-i18n="terms_conduct_text_two">
+                            Test 24
+                        </p>
                     </div>
-                </div>
+                </section>
 
-                <div style="height: 150px;"></div>
+                <section
+                    id="terms-content"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-content-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-copyright"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_content_eyebrow"
+                            >
+                                Drepturi
+                            </p>
+
+                            <h2
+                                id="terms-content-title"
+                                data-i18n="terms_content_title"
+                            >
+                                Conținutul și proprietatea intelectuală
+                            </h2>
+
+                            <p data-i18n="terms_content_description">
+                                Test 25
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="terms-rights-grid">
+                        <article class="terms-rights-card">
+                            <span class="terms-rights-icon">
+                                <i class="fa-solid fa-user-pen" aria-hidden="true"></i>
+                            </span>
+
+                            <div>
+                                <h3 data-i18n="terms_content_ownership_title">
+                                    Conținutul utilizatorului
+                                </h3>
+
+                                <p data-i18n="terms_content_ownership_text">
+                                    Test 26
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="terms-rights-card">
+                            <span class="terms-rights-icon">
+                                <i class="fa-solid fa-certificate" aria-hidden="true"></i>
+                            </span>
+
+                            <div>
+                                <h3 data-i18n="terms_content_platform_title">
+                                    Drepturile VibeLink
+                                </h3>
+
+                                <p data-i18n="terms_content_platform_text">
+                                    Test 27
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="terms-license-card">
+                        <div class="terms-license-heading">
+                            <i class="fa-solid fa-file-signature" aria-hidden="true"></i>
+
+                            <div>
+                                <p
+                                    class="terms-eyebrow"
+                                    data-i18n="terms_license_eyebrow"
+                                >
+                                    Licență
+                                </p>
+
+                                <h3 data-i18n="terms_license_title">
+                                    Modul de utilizare a conținutului
+                                </h3>
+                            </div>
+                        </div>
+
+                        <p data-i18n="terms_license_text_one">
+                            Test 28
+                        </p>
+
+                        <p data-i18n="terms_license_text_two">
+                            Test 29
+                        </p>
+                    </div>
+                </section>
+
+                <section
+                    id="terms-service"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-service-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-gears"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_service_eyebrow"
+                            >
+                                Platformă
+                            </p>
+
+                            <h2
+                                id="terms-service-title"
+                                data-i18n="terms_service_title"
+                            >
+                                Disponibilitatea serviciilor
+                            </h2>
+
+                            <p data-i18n="terms_service_description">
+                                Test 30
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="terms-service-list">
+                        <article class="terms-service-item">
+                            <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
+
+                            <div>
+                                <h3 data-i18n="terms_service_changes_title">
+                                    Modificări și mentenanță
+                                </h3>
+
+                                <p data-i18n="terms_service_changes_text">
+                                    Test 31
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="terms-service-item">
+                            <i class="fa-solid fa-plug" aria-hidden="true"></i>
+
+                            <div>
+                                <h3 data-i18n="terms_service_availability_title">
+                                    Disponibilitate
+                                </h3>
+
+                                <p data-i18n="terms_service_availability_text">
+                                    Test 32
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="terms-service-item">
+                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+
+                            <div>
+                                <h3 data-i18n="terms_service_external_title">
+                                    Servicii externe
+                                </h3>
+
+                                <p data-i18n="terms_service_external_text">
+                                    Test 33
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section
+                    id="terms-termination"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-termination-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-user-slash"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_termination_eyebrow"
+                            >
+                                Aplicarea regulilor
+                            </p>
+
+                            <h2
+                                id="terms-termination-title"
+                                data-i18n="terms_termination_title"
+                            >
+                                Restricționarea sau încetarea accesului
+                            </h2>
+
+                            <p data-i18n="terms_termination_description">
+                                Test 34
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="terms-process">
+                        <article class="terms-process-item">
+                            <span>1</span>
+
+                            <div>
+                                <h3 data-i18n="terms_process_review_title">
+                                    Analiză
+                                </h3>
+
+                                <p data-i18n="terms_process_review_text">
+                                    Test 35
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="terms-process-item">
+                            <span>2</span>
+
+                            <div>
+                                <h3 data-i18n="terms_process_action_title">
+                                    Măsură
+                                </h3>
+
+                                <p data-i18n="terms_process_action_text">
+                                    Test 36
+                                </p>
+                            </div>
+                        </article>
+
+                        <article class="terms-process-item">
+                            <span>3</span>
+
+                            <div>
+                                <h3 data-i18n="terms_process_appeal_title">
+                                    Contestație
+                                </h3>
+
+                                <p data-i18n="terms_process_appeal_text">
+                                    Test 37
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="terms-warning-card">
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+
+                        <div>
+                            <strong data-i18n="terms_termination_note_title">
+                                Situații importante
+                            </strong>
+
+                            <p data-i18n="terms_termination_note_text">
+                                Test 38
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <section
+                    id="terms-liability"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-liability-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_liability_eyebrow"
+                            >
+                                Aspecte juridice
+                            </p>
+
+                            <h2
+                                id="terms-liability-title"
+                                data-i18n="terms_liability_title"
+                            >
+                                Garanții, răspundere și soluționarea disputelor
+                            </h2>
+
+                            <p data-i18n="terms_liability_description">
+                                Test 39
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="terms-legal-grid">
+                        <article class="terms-legal-card">
+                            <h3 data-i18n="terms_warranty_title">
+                                Garanții
+                            </h3>
+
+                            <p data-i18n="terms_warranty_text">
+                                Test 40
+                            </p>
+                        </article>
+
+                        <article class="terms-legal-card">
+                            <h3 data-i18n="terms_liability_limit_title">
+                                Limitarea răspunderii
+                            </h3>
+
+                            <p data-i18n="terms_liability_limit_text">
+                                Test 41
+                            </p>
+                        </article>
+
+                        <article class="terms-legal-card">
+                            <h3 data-i18n="terms_disputes_title">
+                                Dispute
+                            </h3>
+
+                            <p data-i18n="terms_disputes_text">
+                                Test 42
+                            </p>
+                        </article>
+
+                        <article class="terms-legal-card">
+                            <h3 data-i18n="terms_law_title">
+                                Legea aplicabilă
+                            </h3>
+
+                            <p data-i18n="terms_law_text">
+                                Test 43
+                            </p>
+                        </article>
+                    </div>
+
+                    <div class="terms-legal-placeholder">
+                        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+
+                        <p data-i18n="terms_legal_placeholder">
+                            Test 44
+                        </p>
+                    </div>
+                </section>
+
+                <section
+                    id="terms-updates"
+                    class="terms-section"
+                    data-terms-section
+                    aria-labelledby="terms-updates-title"
+                >
+                    <header class="terms-section-header">
+                        <span class="terms-section-icon" aria-hidden="true">
+                            <i class="fa-solid fa-rotate"></i>
+                        </span>
+
+                        <div>
+                            <p
+                                class="terms-eyebrow"
+                                data-i18n="terms_updates_eyebrow"
+                            >
+                                Revizuire
+                            </p>
+
+                            <h2
+                                id="terms-updates-title"
+                                data-i18n="terms_updates_title"
+                            >
+                                Modificarea termenilor
+                            </h2>
+                        </div>
+                    </header>
+
+                    <div class="terms-reading-card">
+                        <p data-i18n="terms_updates_text_one">
+                            Test 45
+                        </p>
+
+                        <p data-i18n="terms_updates_text_two">
+                            Test 46
+                        </p>
+                    </div>
+
+                    <div class="terms-information-note terms-information-note-spaced">
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+
+                        <div>
+                            <strong data-i18n="terms_updates_note_title">
+                                Informarea utilizatorilor
+                            </strong>
+
+                            <p data-i18n="terms_updates_note_text">
+                                Test 47
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="terms-footer">
+                    <div>
+                        <span data-i18n="terms_version_label">
+                            Versiune
+                        </span>
+
+                        <strong data-i18n="terms_version_value">
+                            Draft 0.1
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span data-i18n="terms_updated_label">
+                            Ultima actualizare
+                        </span>
+
+                        <strong data-i18n="terms_updated_value">
+                            Test 48
+                        </strong>
+                    </div>
+                </footer>
             </div>
-        </div>
+        </main>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(() => {
-                document.body.classList.add('loaded');
-                setTimeout(() => {
-                    document.documentElement.style.backgroundColor = '';
-                }, 300);
-            }, 10);
-        });
-    </script>
-
     <script src="terms_and_conditions.script.js"></script>
-    <script type="module" src="../themes/theme_manager.script.js"></script>
 
+    <script
+        type="module"
+        src="../themes/theme_manager.script.js"
+    ></script>
 </body>
 </html>
