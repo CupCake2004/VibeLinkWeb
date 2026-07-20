@@ -1,42 +1,127 @@
-<div class="time-content-wrapper">
-    <div class="time-header-section">
-        <h2 class="content-title" data-i18n="time_title">Timp petrecut</h2>
-        <p class="time-description" data-i18n="time_desc">Vezi cât timp petreci pe VibeLink.</p>
-    </div>
+<section
+    class="time-management"
+    aria-labelledby="time-management-title"
+>
+    <header class="time-management__header">
+        <h2
+            id="time-management-title"
+            data-i18n="time_title"
+        >
+            Time spent
+        </h2>
 
-    <div class="time-stats-card">
-        <div id="time-today-value">0m</div>
-        <span class="time-label" data-i18n="time_today">ASTĂZI</span>
-        <div class="time-average">
-            <span data-i18n="time_average">Media zilnică</span>: <span id="time-average-value">45m</span>
+        <p data-i18n="time_desc">
+            See how much active time you spend on VibeLink.
+        </p>
+    </header>
+
+    <section
+        class="time-summary"
+        aria-labelledby="time-today-label"
+    >
+        <span
+            class="time-summary__icon"
+            aria-hidden="true"
+        >
+            <i class="fa-solid fa-clock"></i>
+        </span>
+
+        <div
+            id="time-today-value"
+            class="time-summary__value"
+        >
+            0 min
         </div>
-    </div>
 
-    <div class="chart-container">
-        <div class="chart-bars" id="weekly-chart"></div>
-    </div>
+        <span
+            id="time-today-label"
+            class="time-summary__label"
+            data-i18n="time_today"
+        >
+            TODAY
+        </span>
 
-    <div class="time-options-list">
-        
-        <div class="time-item" id="btn-open-limit" 
-             onclick="if(window.switchTab) window.switchTab(event, 'daily_limit'); if(window.loadSettingsModule) window.loadSettingsModule('daily_limit');" 
-             style="cursor: pointer;">
-            <div class="time-text-group">
-                <span class="time-title" data-i18n="limit_title">Limită zilnică</span>
-                <span class="time-status" data-i18n="status_off">Oprit</span>
+        <div class="time-summary__average">
+            <span data-i18n="time_average">
+                Daily average
+            </span>
+
+            <strong id="time-average-value">
+                0 min
+            </strong>
+        </div>
+    </section>
+
+    <section
+        class="time-chart"
+        aria-labelledby="time-chart-title"
+    >
+        <div class="time-chart__header">
+            <div>
+                <span
+                    class="time-chart__eyebrow"
+                    data-i18n="time_activity_eyebrow"
+                >
+                    ACTIVITY
+                </span>
+
+                <h3
+                    id="time-chart-title"
+                    data-i18n="time_week_title"
+                >
+                    This week
+                </h3>
             </div>
-            <i class="fa-solid fa-chevron-right chevron-icon"></i>
+
+            <i
+                class="fa-solid fa-chart-column"
+                aria-hidden="true"
+            ></i>
         </div>
 
-        <div class="time-item">
-            <div class="time-text-group">
-                <span class="time-title" data-i18n="time_sleep_mode">Mod Somn</span>
-                <span class="time-status" data-i18n="notif_stop">Oprește notificările</span>
-            </div>
-            <label class="switch">
-                <input type="checkbox" id="sleep-mode-toggle" onchange="toggleSleepMode(this.checked)">
-                <span class="slider round"></span>
-            </label>
-        </div>
-    </div>
-</div>
+        <div
+            id="weekly-chart"
+            class="time-chart__bars"
+            role="img"
+            aria-label="Weekly activity"
+            data-i18n-aria-label="time_week_chart_label"
+        ></div>
+    </section>
+
+    <section
+        class="time-management__options time-management__options--single"
+        aria-label="Time management settings"
+        data-i18n-aria-label="time_options_label"
+    >
+        <button
+            id="time-open-daily-limit"
+            class="time-option"
+            type="button"
+        >
+            <span
+                class="time-option__icon"
+                aria-hidden="true"
+            >
+                <i class="fa-solid fa-hourglass-half"></i>
+            </span>
+
+            <span class="time-option__information">
+                <strong data-i18n="limit_title">
+                    Daily limit
+                </strong>
+
+                <span
+                    id="time-daily-limit-status"
+                    data-i18n="status_off"
+                >
+                    Off
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right time-option__chevron"
+                aria-hidden="true"
+            ></i>
+        </button>
+    </section>
+</section>

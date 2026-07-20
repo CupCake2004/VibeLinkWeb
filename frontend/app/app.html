@@ -2,185 +2,511 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
     <title>VibeLink - App</title>
-    
+
     <script>
         (function() {
             try {
-                const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
-                const root = document.documentElement;
+                const savedTheme =
+                    localStorage.getItem('appTheme') ||
+                    localStorage.getItem('themeMode');
+
+                const root =
+                    document.documentElement;
+
                 if (savedTheme === 'dark') {
-                    root.setAttribute('data-theme', 'dark');
+                    root.setAttribute(
+                        'data-theme',
+                        'dark'
+                    );
                 } else {
-                    root.setAttribute('data-theme', 'light');
+                    root.setAttribute(
+                        'data-theme',
+                        'light'
+                    );
                 }
-            } catch (e) { console.error(e); }
+            } catch (error) {
+                console.error(
+                    'Initial theme loading failed:',
+                    error
+                );
+            }
         })();
     </script>
 
     <style>
-        body { opacity: 0; transition: opacity 0.2s ease-in; }
-        body.loaded { opacity: 1; }
+        body {
+            opacity: 0;
+            transition: opacity 0.2s ease-in;
+        }
+
+        body.loaded {
+            opacity: 1;
+        }
     </style>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Pacifico&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
 
-    <link rel="stylesheet" href="app.style.css">
-    
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Pacifico&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="app.style.css"
+    >
+
+    <!--
+        CSS-urile care folosesc aceeași structură de cale
+        pentru localhost și producție.
+    -->
     <script>
         (function() {
-            const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
-            const base = isLocal ? '/frontend' : '';
-            document.write('<link rel="stylesheet" href="' + base + '/search/search.style.css">');
-            document.write('<link rel="stylesheet" href="' + base + '/home/home.css">');
-            document.write('<link rel="stylesheet" href="' + base + '/home/chat.css">');
+            const isLocal =
+                window.location.hostname === '127.0.0.1' ||
+                window.location.hostname === 'localhost';
+
+            const base =
+                isLocal
+                    ? '/frontend'
+                    : '';
+
+            document.write(
+                '<link rel="stylesheet" href="' +
+                base +
+                '/search/search.style.css">'
+            );
+
+            document.write(
+                '<link rel="stylesheet" href="' +
+                base +
+                '/home/home.css">'
+            );
+
+            document.write(
+                '<link rel="stylesheet" href="' +
+                base +
+                '/home/chat.css">'
+            );
+
+            /*
+             * Stilurile globale pentru toast-urile și
+             * notificările afișate în întreaga aplicație.
+             */
+            document.write(
+                '<link rel="stylesheet" href="' +
+                base +
+                '/notifications/notification_runtime.style.css">'
+            );
         })();
     </script>
 </head>
-<body>
 
+<body>
     <script>
-        window.addEventListener('load', () => document.body.classList.add('loaded'));
-        setTimeout(() => document.body.classList.add('loaded'), 500); 
+        window.addEventListener(
+            'load',
+            () => {
+                document.body.classList.add(
+                    'loaded'
+                );
+            }
+        );
+
+        /*
+         * Protecție în cazul în care un resource extern
+         * întârzie evenimentul load.
+         */
+        window.setTimeout(
+            () => {
+                document.body.classList.add(
+                    'loaded'
+                );
+            },
+            500
+        );
     </script>
 
     <div class="layout-container">
-        
         <header class="app-header">
             <div class="top-bar-logo">
-                <img src="../assets/Vibe.png" alt="Vibe Logo">
+                <img
+                    src="../assets/Vibe.png"
+                    alt="Vibe Logo"
+                >
             </div>
 
             <div class="header-middle">
                 <div class="proverb-marquee-container">
-                    <div class="proverb-track" id="proverb-track">
-                        <div class="proverb-text" id="proverb-text-1"></div>
-                        <div class="proverb-text" id="proverb-text-2"></div>
+                    <div
+                        class="proverb-track"
+                        id="proverb-track"
+                    >
+                        <div
+                            class="proverb-text"
+                            id="proverb-text-1"
+                        ></div>
+
+                        <div
+                            class="proverb-text"
+                            id="proverb-text-2"
+                        ></div>
                     </div>
                 </div>
             </div>
 
             <div class="header-right">
-                
-                <div class="header-action-wrapper header-tooltip-wrapper" style="position: relative;">
-                    <button class="icon-btn" id="btn-live-feed"><i class="fa-solid fa-satellite-dish"></i></button>
-                    <div class="header-tooltip-text" data-i18n="tooltip_feed">Live Vibe Feed</div>
-                    <div id="dropdown-container-feed" class="header-dropdown-container"></div>
+                <div
+                    class="header-action-wrapper header-tooltip-wrapper"
+                    style="position: relative;"
+                >
+                    <button
+                        class="icon-btn"
+                        id="btn-live-feed"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-satellite-dish"></i>
+                    </button>
+
+                    <div
+                        class="header-tooltip-text"
+                        data-i18n="tooltip_feed"
+                    >
+                        Live Vibe Feed
+                    </div>
+
+                    <div
+                        id="dropdown-container-feed"
+                        class="header-dropdown-container"
+                    ></div>
                 </div>
 
-                <div class="header-action-wrapper header-tooltip-wrapper" style="position: relative;">
-                    <button class="icon-btn" id="btn-notifications"><i class="fa-solid fa-bell"></i></button>
-                    <div class="header-tooltip-text" data-i18n="tooltip_notif">Notifications</div>
-                    <div id="dropdown-container-notif" class="header-dropdown-container"></div>
+                <div
+                    class="header-action-wrapper header-tooltip-wrapper"
+                    style="position: relative;"
+                >
+                    <button
+                        class="icon-btn"
+                        id="btn-notifications"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-bell"></i>
+                    </button>
+
+                    <div
+                        class="header-tooltip-text"
+                        data-i18n="tooltip_notif"
+                    >
+                        Notifications
+                    </div>
+
+                    <div
+                        id="dropdown-container-notif"
+                        class="header-dropdown-container"
+                    ></div>
                 </div>
-                
-                <div class="header-action-wrapper header-tooltip-wrapper" style="position: relative;">
-                    <button class="icon-btn" id="btn-profile-menu"><i class="fa-solid fa-user-circle"></i></button>
-                    <div class="header-tooltip-text" data-i18n="tooltip_profile">Profile Menu</div>
-                    <div id="dropdown-container-profile" class="header-dropdown-container"></div>
+
+                <div
+                    class="header-action-wrapper header-tooltip-wrapper"
+                    style="position: relative;"
+                >
+                    <button
+                        class="icon-btn"
+                        id="btn-profile-menu"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-user-circle"></i>
+                    </button>
+
+                    <div
+                        class="header-tooltip-text"
+                        data-i18n="tooltip_profile"
+                    >
+                        Profile Menu
+                    </div>
+
+                    <div
+                        id="dropdown-container-profile"
+                        class="header-dropdown-container"
+                    ></div>
                 </div>
             </div>
         </header>
 
         <nav class="sidebar-area">
             <div class="sidebar-brand-container">
-                <h1 class="sidebar-logo">VibeLink</h1>
+                <h1 class="sidebar-logo">
+                    VibeLink
+                </h1>
             </div>
 
             <div class="nav-links">
-                <button class="nav-item nav-action active" data-page="home">
+                <button
+                    class="nav-item nav-action active"
+                    data-page="home"
+                    type="button"
+                >
                     <i class="fa-solid fa-house"></i>
-                    <span data-i18n="nav_home">Home</span>
-                </button>
-                
-                <button class="nav-item" onclick="openSearchDrawer()">
-                    <i class="fa-solid fa-search"></i>
-                    <span data-i18n="nav_search">Search</span>
+
+                    <span data-i18n="nav_home">
+                        Home
+                    </span>
                 </button>
 
-                <button class="nav-item nav-action" data-page="analytics">
+                <button
+                    class="nav-item"
+                    type="button"
+                    onclick="openSearchDrawer()"
+                >
+                    <i class="fa-solid fa-search"></i>
+
+                    <span data-i18n="nav_search">
+                        Search
+                    </span>
+                </button>
+
+                <button
+                    class="nav-item nav-action"
+                    data-page="analytics"
+                    type="button"
+                >
                     <i class="fa-solid fa-chart-line"></i>
-                    <span data-i18n="nav_analytics">Analytics</span>
+
+                    <span data-i18n="nav_analytics">
+                        Analytics
+                    </span>
                 </button>
-                <button class="nav-item nav-action" data-page="premium">
+
+                <button
+                    class="nav-item nav-action"
+                    data-page="premium"
+                    type="button"
+                >
                     <i class="fa-solid fa-gem"></i>
-                    <span data-i18n="nav_premium">Premium</span>
+
+                    <span data-i18n="nav_premium">
+                        Premium
+                    </span>
                 </button>
-                <button class="nav-item nav-action" data-page="profil">
+
+                <button
+                    class="nav-item nav-action"
+                    data-page="profil"
+                    type="button"
+                >
                     <i class="fa-solid fa-user"></i>
-                    <span data-i18n="nav_profile">Profile</span>
+
+                    <span data-i18n="nav_profile">
+                        Profile
+                    </span>
                 </button>
-                <button class="nav-item nav-action" data-page="achievements">
+
+                <button
+                    class="nav-item nav-action"
+                    data-page="achievements"
+                    type="button"
+                >
                     <i class="fa-solid fa-trophy"></i>
-                    <span data-i18n="nav_achievements">Achievements</span>
+
+                    <span data-i18n="nav_achievements">
+                        Achievements
+                    </span>
                 </button>
-                <button class="nav-item nav-action" data-page="vibe_journal">
+
+                <button
+                    class="nav-item nav-action"
+                    data-page="vibe_journal"
+                    type="button"
+                >
                     <i class="fa-solid fa-book-open"></i>
-                    <span data-i18n="nav_vibe_journal">Vibe Journal</span>
+
+                    <span data-i18n="nav_vibe_journal">
+                        Vibe Journal
+                    </span>
                 </button>
             </div>
 
             <div class="more-section">
-                <div id="more-dropdown" class="more-dropdown-content">
-                    <div class="dropdown-item nav-action" data-page="settings" data-type="overlay">
+                <div
+                    id="more-dropdown"
+                    class="more-dropdown-content"
+                >
+                    <div
+                        class="dropdown-item nav-action"
+                        data-page="settings"
+                        data-type="overlay"
+                    >
                         <i class="fa-solid fa-gear"></i>
-                        <span data-i18n="settings_title">Settings</span>
+
+                        <span data-i18n="settings_title">
+                            Settings
+                        </span>
                     </div>
-                    
-                    <!-- Reparat: Activity Log Routing -->
-                    <div class="dropdown-item" id="dropdown-activity-log" onclick="
-                        document.querySelector('.nav-action[data-page=\'settings\']').click();
-                        setTimeout(() => {
-                            sessionStorage.setItem('settings_initial_tab', 'activity_log');
-                            if(window.switchTab) window.switchTab(null, 'activity_log');
-                        }, 50);
-                    ">
+
+                    <!-- Activity Log Routing -->
+                    <div
+                        class="dropdown-item"
+                        id="dropdown-activity-log"
+                        onclick="
+                            document
+                                .querySelector(
+                                    '.nav-action[data-page=\'settings\']'
+                                )
+                                ?.click();
+
+                            setTimeout(() => {
+                                sessionStorage.setItem(
+                                    'settings_initial_tab',
+                                    'activity_log'
+                                );
+
+                                if (window.switchTab) {
+                                    window.switchTab(
+                                        null,
+                                        'activity_log'
+                                    );
+                                }
+                            }, 50);
+                        "
+                    >
                         <i class="fa-solid fa-clock-rotate-left"></i>
-                        <span data-i18n="link_log">Activity Log</span>
+
+                        <span data-i18n="link_log">
+                            Activity Log
+                        </span>
                     </div>
-                    
-                    <!-- Reparat: Saved Content Routing -->
-                    <div class="dropdown-item" id="dropdown-saved-content" onclick="
-                        document.querySelector('.nav-action[data-page=\'settings\']').click();
-                        setTimeout(() => {
-                            sessionStorage.setItem('settings_initial_tab', 'saved_content');
-                            if(window.switchTab) window.switchTab(null, 'saved_content');
-                        }, 50);
-                    ">
+
+                    <!-- Saved Content Routing -->
+                    <div
+                        class="dropdown-item"
+                        id="dropdown-saved-content"
+                        onclick="
+                            document
+                                .querySelector(
+                                    '.nav-action[data-page=\'settings\']'
+                                )
+                                ?.click();
+
+                            setTimeout(() => {
+                                sessionStorage.setItem(
+                                    'settings_initial_tab',
+                                    'saved_content'
+                                );
+
+                                if (window.switchTab) {
+                                    window.switchTab(
+                                        null,
+                                        'saved_content'
+                                    );
+                                }
+                            }, 50);
+                        "
+                    >
                         <i class="fa-solid fa-bookmark"></i>
-                        <span data-i18n="link_saved">Saved</span>
+
+                        <span data-i18n="link_saved">
+                            Saved
+                        </span>
                     </div>
-                    
+
                     <div class="dropdown-divider"></div>
-                    
+
                     <div class="dropdown-item logout">
-                        <i class="fa-solid fa-right-from-bracket" style="color: #ff3b30;"></i>
-                        <span data-i18n="link_logout">Logout</span>
+                        <i
+                            class="fa-solid fa-right-from-bracket"
+                            style="color: #ff3b30;"
+                        ></i>
+
+                        <span data-i18n="link_logout">
+                            Logout
+                        </span>
                     </div>
                 </div>
 
-                <button class="nav-item" id="more-menu-btn">
+                <button
+                    class="nav-item"
+                    id="more-menu-btn"
+                    type="button"
+                >
                     <i class="fa-solid fa-bars"></i>
-                    <span data-i18n="nav_more">More</span>
+
+                    <span data-i18n="nav_more">
+                        More
+                    </span>
                 </button>
             </div>
         </nav>
 
-        <main id="app-content" class="content-wrapper">
-            <div id="home-view" class="view-section" style="height: 100%;"></div>
-            <div id="search-view" class="view-section hidden"></div>
-            <div id="analytics-view" class="view-section hidden"></div>
-            <div id="premium-view" class="view-section hidden"></div>
-            <div id="profil-view" class="view-section hidden"></div>
-            <div id="achievements-view" class="view-section hidden"></div>
-            <div id="qr-view" class="view-section hidden"></div>
-            <div id="vibe_journal-view" class="view-section hidden"></div>
+        <main
+            id="app-content"
+            class="content-wrapper"
+        >
+            <div
+                id="home-view"
+                class="view-section"
+                style="height: 100%;"
+            ></div>
 
-            <div id="overlay-container" class="settings-overlay">
+            <div
+                id="search-view"
+                class="view-section hidden"
+            ></div>
+
+            <div
+                id="analytics-view"
+                class="view-section hidden"
+            ></div>
+
+            <div
+                id="premium-view"
+                class="view-section hidden"
+            ></div>
+
+            <div
+                id="profil-view"
+                class="view-section hidden"
+            ></div>
+
+            <div
+                id="achievements-view"
+                class="view-section hidden"
+            ></div>
+
+            <div
+                id="qr-view"
+                class="view-section hidden"
+            ></div>
+
+            <div
+                id="vibe_journal-view"
+                class="view-section hidden"
+            ></div>
+
+            <div
+                id="overlay-container"
+                class="settings-overlay"
+            >
                 <div class="overlay-inner">
                     <div id="dynamic-overlay-content"></div>
                 </div>
@@ -189,51 +515,188 @@
     </div>
 
     <!-- SEARCH DRAWER -->
-    <div id="search-overlay" class="search-overlay"></div>
-    <div id="search-drawer" class="search-drawer">
+
+    <div
+        id="search-overlay"
+        class="search-overlay"
+    ></div>
+
+    <div
+        id="search-drawer"
+        class="search-drawer"
+    >
         <div class="search-header">
-            <h2 class="search-main-title" data-i18n="nav_search">Search</h2>
+            <h2
+                class="search-main-title"
+                data-i18n="nav_search"
+            >
+                Search
+            </h2>
+
             <div class="search-input-wrapper">
                 <i class="fa-solid fa-magnifying-glass search-icon-inside"></i>
-                <input type="text" id="user-search-input" class="search-input" placeholder="Search..." autocomplete="off">
-                <button class="search-clear-btn"><i class="fa-solid fa-xmark"></i></button>
+
+                <input
+                    type="text"
+                    id="user-search-input"
+                    class="search-input"
+                    placeholder="Search..."
+                    autocomplete="off"
+                >
+
+                <button
+                    class="search-clear-btn"
+                    type="button"
+                >
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
+
             <div class="search-filter-tabs">
-                <div class="filter-tab active" data-filter="users">Accounts</div>
-                <div class="filter-tab" data-filter="app">App</div>
+                <div
+                    class="filter-tab active"
+                    data-filter="users"
+                >
+                    Accounts
+                </div>
+
+                <div
+                    class="filter-tab"
+                    data-filter="app"
+                >
+                    App
+                </div>
             </div>
         </div>
+
         <div class="search-results-container"></div>
     </div>
 
     <!-- MODAL LOGOUT -->
-    <div id="logout-modal" class="modal-overlay" style="display: none;">
-        <div class="modal-card" id="sign_out">
-            <div class="icon-circle-large"><i class="fa-solid fa-power-off"></i></div>
-            <h3 class="modal-title" data-i18n="logout_confirm_title">Logging out?</h3>
-            <p class="modal-desc" data-i18n="logout_confirm_desc">You will need to log in again to access the account.</p>
+
+    <div
+        id="logout-modal"
+        class="modal-overlay"
+        style="display: none;"
+    >
+        <div
+            class="modal-card"
+            id="sign_out"
+        >
+            <div class="icon-circle-large">
+                <i class="fa-solid fa-power-off"></i>
+            </div>
+
+            <h3
+                class="modal-title"
+                data-i18n="logout_confirm_title"
+            >
+                Logging out?
+            </h3>
+
+            <p
+                class="modal-desc"
+                data-i18n="logout_confirm_desc"
+            >
+                You will need to log in again to access the account.
+            </p>
+
             <div class="modal-actions">
-                <button id="cancel-logout-btn" class="modal-btn cancel" data-i18n="btn_cancel">Cancel</button>
-                <button id="confirm-logout-btn" class="modal-btn confirm" data-i18n="btn_logout">Logout</button>
+                <button
+                    id="cancel-logout-btn"
+                    class="modal-btn cancel"
+                    type="button"
+                    data-i18n="btn_cancel"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    id="confirm-logout-btn"
+                    class="modal-btn confirm"
+                    type="button"
+                    data-i18n="btn_logout"
+                >
+                    Logout
+                </button>
             </div>
         </div>
     </div>
 
+    <!--
+        MODULE GLOBALE
+
+        notification_runtime.script.js este încărcat înaintea
+        time_tracker.script.js pentru a putea asculta evenimentul:
+        vibelink:daily-limit-exceeded
+    -->
+
     <script>
         (function() {
-            const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
-            const base = isLocal ? '/frontend' : '';
-            
-            document.write('<script type="module" src="' + base + '/themes/theme_manager.script.js"><\/script>');
-            document.write('<script src="' + base + '/themes/language_manager.script.js"><\/script>');
-            document.write('<script type="module" src="' + base + '/search/search.script.js"><\/script>');
-            document.write('<script type="module" src="' + base + '/time_management/time_tracker.script.js"><\/script>');
-            document.write('<script type="module" src="' + base + '/sign_out/sign_out.script.js"><\/script>');
-            document.write('<script src="' + base + '/analytics/analytics.engine.js"><\/script>');
+            const isLocal =
+                window.location.hostname === '127.0.0.1' ||
+                window.location.hostname === 'localhost';
+
+            const base =
+                isLocal
+                    ? '/frontend'
+                    : '';
+
+            document.write(
+                '<script type="module" src="' +
+                base +
+                '/themes/theme_manager.script.js"><\/script>'
+            );
+
+            document.write(
+                '<script src="' +
+                base +
+                '/themes/language_manager.script.js"><\/script>'
+            );
+
+            document.write(
+                '<script type="module" src="' +
+                base +
+                '/search/search.script.js"><\/script>'
+            );
+
+            /*
+             * Runtime global pentru notificări, Sleep Mode,
+             * Quiet Hours și Daily Limit.
+             */
+            document.write(
+                '<script type="module" src="' +
+                base +
+                '/notifications/notification_runtime.script.js"><\/script>'
+            );
+
+            /*
+             * TimeTracker este încărcat o singură dată,
+             * după runtime-ul notificărilor.
+             */
+            document.write(
+                '<script type="module" src="' +
+                base +
+                '/time_management/time_tracker.script.js"><\/script>'
+            );
+
+            document.write(
+                '<script type="module" src="' +
+                base +
+                '/sign_out/sign_out.script.js"><\/script>'
+            );
+
+            document.write(
+                '<script src="' +
+                base +
+                '/analytics/analytics.engine.js"><\/script>'
+            );
         })();
     </script>
-    
-    <script type="module" src="app.script.js"></script>
 
+    <script
+        type="module"
+        src="app.script.js"
+    ></script>
 </body>
 </html>

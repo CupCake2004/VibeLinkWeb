@@ -1,185 +1,578 @@
-/* ============================================================ */
-/* DESIGN: IDENTIC CU CURRENCY */
-/* ============================================================ */
+.country-region-settings {
+    --country-accent:
+        var(--nav-icon-active);
 
-.country-wrapper {
-    max-width: 500px;
+    width: min(520px, 100%);
+    height: 100%;
+    min-height: 0;
+
     margin: 0 auto;
-    padding: 20px 10px;
-    /* Scoatem height: 100% ca să nu forțăm pagina, lăsăm conținutul să dicteze, dar limităm lista */
+    padding: 12px 10px 30px;
+
+    color:
+        var(--text-main);
 }
 
-/* HEADER */
-.country-header-section {
+.country-region-settings *,
+.country-region-settings *::before,
+.country-region-settings *::after {
+    box-sizing: border-box;
+}
+
+.country-region-settings h2,
+.country-region-settings p {
+    margin-top: 0;
+}
+
+
+/* ============================================================ */
+/* HEADER                                                       */
+/* ============================================================ */
+
+.country-region-header {
     margin-bottom: 20px;
+    padding: 0 10px;
+
     text-align: center;
-    padding: 0 10px;
+}
+
+.country-region-eyebrow {
+    display: block;
+
+    color:
+        var(--country-accent);
+
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    line-height: 1.3;
+}
+
+.country-region-header h2 {
+    margin: 6px 0 7px;
+
+    color:
+        var(--text-main);
+
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    line-height: 1.25;
+}
+
+.country-region-header p {
+    max-width: 430px;
+
+    margin-right: auto;
+    margin-bottom: 0;
+    margin-left: auto;
+
+    color:
+        var(--text-main);
+
+    font-size: 13px;
+    line-height: 1.55;
+
+    opacity: 0.68;
+}
+
+
+/* ============================================================ */
+/* SEARCH                                                       */
+/* ============================================================ */
+
+.country-region-search {
     position: relative;
-}
+    z-index: 4;
 
-.back-icon {
-    font-size: 20px;
-    color: var(--nav-icon-active);
-    transition: transform 0.2s;
-}
-.back-icon:hover { transform: translateX(-3px); }
-
-.country-section-title {
-    font-size: 15px; 
-    font-weight: 700; 
-    color: var(--text-color-subtitle);
-    text-transform: uppercase; 
-    margin-top: 10px;
-    letter-spacing: 1px;
-}
-
-.country-description {
-    font-size: 13px; 
-    color: var(--text-color-subtitle); 
-    margin-bottom: 20px;
-    line-height: 1.4;
-}
-
-/* SEARCH BAR */
-.country-search-container {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     padding: 0 10px;
-    /* Sticky ca să rămână sus când dai scroll, opțional */
-    position: sticky;
-    top: 0;
-    z-index: 10;
 }
 
-.search-input-box {
-    background-color: var(--card-bg);
-    border-radius: 12px;
-    padding: 12px 15px;
+.country-region-search__control {
+    position: relative;
+
     display: flex;
     align-items: center;
-    border: 1px solid var(--border-color);
-    backdrop-filter: blur(5px);
 }
 
-.search-icon {
-    color: var(--nav-icon-active);
-    margin-right: 10px;
-    font-size: 16px;
+.country-region-search__control > i {
+    position: absolute;
+    left: 14px;
+    z-index: 1;
+
+    color:
+        var(--country-accent);
+
+    font-size: 14px;
+
+    pointer-events: none;
 }
 
-.search-input-box input {
-    border: none;
-    background: transparent;
-    outline: none;
+.country-region-search__control input {
     width: 100%;
-    font-size: 15px;
-    color: var(--text-color-card);
+    min-height: 46px;
+
+    padding: 10px 15px 10px 40px;
+
+    border:
+        1px solid
+        var(--border-color);
+    border-radius: 12px;
+    outline: none;
+
+    background:
+        var(--input-bg);
+    color:
+        var(--text-main);
+
+    font: inherit;
+    font-size: 14px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
 }
 
+.country-region-search__control input::placeholder {
+    color:
+        var(--text-main);
+
+    opacity: 0.5;
+}
+
+.country-region-search__control input:focus {
+    border-color:
+        var(--country-accent);
+
+    box-shadow:
+        0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--country-accent) 15%,
+            transparent
+        );
+}
+
+
 /* ============================================================ */
-/* LISTA CU SCROLL (AICI E FIX-UL) */
+/* LISTĂ CU SCROLL SEPARAT                                      */
 /* ============================================================ */
 
-.country-list-wrapper {
+.country-region-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 0 10px 20px 10px; /* Padding jos ca să nu se taie ultimul element */
-    
-    /* FIX SCROLLBAR: */
-    max-height: 55vh; /* Ocupă maxim 55% din ecran, apoi apare scroll */
-    overflow-y: auto; /* Scroll activ */
-    
-    /* Scrollbar Subțire */
+
+    height: min(60vh, 560px);
+    min-height: 310px;
+
+    margin: 0 4px;
+    padding: 2px 6px 20px;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
     scrollbar-width: thin;
-    scrollbar-color: rgba(255,255,255,0.4) transparent;
+    scrollbar-color:
+        color-mix(
+            in srgb,
+            var(--country-accent) 50%,
+            transparent
+        )
+        transparent;
 }
 
-/* Scrollbar Webkit (Chrome) */
-.country-list-wrapper::-webkit-scrollbar { width: 6px; }
-.country-list-wrapper::-webkit-scrollbar-track { background: transparent; }
-.country-list-wrapper::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.4);
-    border-radius: 10px;
-}
-.country-list-wrapper::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(255, 255, 255, 0.6);
-}
-
-/* ============================================================ */
-/* CARD INDIVIDUAL */
-/* ============================================================ */
-
-.country-item {
-    background-color: var(--card-bg);
-    border-radius: 16px;
-    border: 1px solid var(--border-color);
-    padding: 16px 20px;
-    
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    
-    cursor: pointer;
-    backdrop-filter: blur(5px);
-    transition: transform 0.1s ease, border-color 0.2s;
-    color: var(--text-color-card);
-}
-
-.country-item:hover {
-    background-color: var(--nav-hover-bg);
-    transform: scale(1.01);
-}
-
-/* STARE SELECTATĂ */
-.country-item.selected {
-    border: 2px solid var(--nav-icon-active);
-}
-
-.country-item.selected .country-code-title {
-    font-weight: 700;
-    color: var(--nav-icon-active);
-}
-
-/* TEXTE */
-.country-text-group {
-    display: flex;
-    flex-direction: column;
-}
-
-.country-code-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--text-color-card);
-}
-
-.country-full-name {
-    font-size: 13px;
-    color: var(--text-color-subtitle);
-    margin-top: 3px;
-}
-
-/* BIFA */
-.check-container { padding-left: 15px; }
-
-.radio-circle {
-    width: 24px; height: 24px; border-radius: 50%;
-    border: 2px solid var(--text-color-subtitle);
-    background: transparent;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.2s ease;
-}
-
-.country-item.selected .radio-circle {
-    border-color: var(--nav-icon-active);
-    background-color: var(--nav-icon-active);
-}
-
-.radio-circle i {
-    color: #FFF;
-    font-size: 14px;
+.country-region-list[hidden] {
     display: none;
 }
 
-.country-item.selected .radio-circle i {
+.country-region-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.country-region-list::-webkit-scrollbar-track {
+    background:
+        transparent;
+}
+
+.country-region-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+
+    background:
+        color-mix(
+            in srgb,
+            var(--country-accent) 50%,
+            transparent
+        );
+}
+
+.country-region-list::-webkit-scrollbar-thumb:hover {
+    background:
+        color-mix(
+            in srgb,
+            var(--country-accent) 72%,
+            transparent
+        );
+}
+
+
+/* ============================================================ */
+/* CARD ȚARĂ                                                    */
+/* ============================================================ */
+
+.country-region-item {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    width: 100%;
+    min-height: 70px;
+
+    padding: 12px 16px;
+
+    border:
+        1px solid
+        var(--border-color);
+    border-radius: 15px;
+    outline: none;
+
+    background:
+        var(--card-bg);
+    color:
+        var(--text-main);
+
+    font: inherit;
+    text-align: left;
+
+    cursor: pointer;
+
+    backdrop-filter:
+        blur(8px);
+    -webkit-backdrop-filter:
+        blur(8px);
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.16s ease;
+}
+
+.country-region-item:hover {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--country-accent) 35%,
+            var(--border-color)
+        );
+
+    background:
+        var(--nav-hover-bg);
+
+    transform:
+        translateY(-1px);
+}
+
+.country-region-item:active {
+    transform:
+        scale(0.99);
+}
+
+.country-region-item:focus-visible {
+    border-color:
+        var(--country-accent);
+
+    box-shadow:
+        0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--country-accent) 15%,
+            transparent
+        );
+}
+
+.country-region-item.is-selected {
+    border-color:
+        var(--country-accent);
+
+    box-shadow:
+        inset 0 0 0 1px
+        var(--country-accent);
+}
+
+
+/* ============================================================ */
+/* INFORMAȚII ȚARĂ                                              */
+/* ============================================================ */
+
+.country-region-item__information {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 13px;
+}
+
+.country-region-item__flag {
+    display: grid;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+
+    border:
+        1px solid
+        var(--border-color);
+    border-radius: 12px;
+
+    background:
+        color-mix(
+            in srgb,
+            var(--country-accent) 8%,
+            var(--input-bg)
+        );
+
+    font-size: 22px;
+    line-height: 1;
+}
+
+.country-region-item__copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.country-region-item__copy strong {
+    overflow: hidden;
+
+    color:
+        var(--text-main);
+
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.country-region-item__copy small {
+    margin-top: 3px;
+
+    color:
+        var(--text-main);
+
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+
+    opacity: 0.58;
+}
+
+.country-region-item.is-selected
+.country-region-item__copy strong {
+    color:
+        var(--country-accent);
+}
+
+
+/* ============================================================ */
+/* SELECTARE                                                    */
+/* ============================================================ */
+
+.country-region-item__selection {
+    display: grid;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+
+    border:
+        2px solid
+        color-mix(
+            in srgb,
+            var(--text-main) 42%,
+            transparent
+        );
+    border-radius: 50%;
+
+    background:
+        transparent;
+    color:
+        #ffffff;
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        transform 0.2s ease;
+}
+
+.country-region-item__selection i {
+    display: none;
+
+    font-size: 12px;
+}
+
+.country-region-item.is-selected
+.country-region-item__selection {
+    border-color:
+        var(--country-accent);
+
+    background:
+        var(--country-accent);
+
+    transform:
+        scale(1.04);
+}
+
+.country-region-item.is-selected
+.country-region-item__selection i {
     display: block;
+}
+
+
+/* ============================================================ */
+/* EMPTY STATE ȘI EROARE                                        */
+/* ============================================================ */
+
+.country-region-empty {
+    display: grid;
+    min-height: 260px;
+    place-items: center;
+    align-content: center;
+    gap: 12px;
+
+    margin: 0 10px;
+    padding: 30px;
+
+    border:
+        1px dashed
+        var(--border-color);
+    border-radius: 15px;
+
+    background:
+        color-mix(
+            in srgb,
+            var(--card-bg) 70%,
+            transparent
+        );
+
+    color:
+        var(--text-main);
+
+    text-align: center;
+}
+
+.country-region-empty[hidden] {
+    display: none;
+}
+
+.country-region-empty__icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+
+    border-radius: 14px;
+
+    background:
+        color-mix(
+            in srgb,
+            var(--country-accent) 13%,
+            var(--input-bg)
+        );
+    color:
+        var(--country-accent);
+
+    font-size: 20px;
+}
+
+.country-region-empty strong {
+    font-size: 14px;
+}
+
+.country-region-feedback {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+
+    margin: 12px 10px 0;
+    padding: 11px 13px;
+
+    border:
+        1px solid
+        color-mix(
+            in srgb,
+            #db4b64 38%,
+            var(--border-color)
+        );
+    border-radius: 10px;
+
+    background:
+        var(--input-bg);
+    color:
+        #db4b64;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.country-region-feedback[hidden] {
+    display: none;
+}
+
+
+/* ============================================================ */
+/* RESPONSIVE                                                   */
+/* ============================================================ */
+
+@media (max-width: 560px) {
+    .country-region-settings {
+        padding-top: 6px;
+        padding-bottom: 22px;
+    }
+
+    .country-region-list {
+        height: min(58vh, 500px);
+        min-height: 280px;
+    }
+
+    .country-region-item {
+        min-height: 66px;
+        padding: 11px 13px;
+        border-radius: 13px;
+    }
+
+    .country-region-item__flag {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        font-size: 20px;
+    }
+}
+
+@media (max-width: 390px) {
+    .country-region-item {
+        gap: 10px;
+    }
+
+    .country-region-item__information {
+        gap: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .country-region-settings *,
+    .country-region-settings *::before,
+    .country-region-settings *::after {
+        scroll-behavior:
+            auto !important;
+
+        transition:
+            none !important;
+    }
 }

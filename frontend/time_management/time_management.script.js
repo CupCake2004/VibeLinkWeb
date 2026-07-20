@@ -1,125 +1,878 @@
-/* frontend/time_management/time_management.script.js */
+import {
+    auth,
+    db
+} from '../login/firebase-config.js';
 
-window.initTimeManagement = function() {
-    console.log(">> INIT: Time Management UI Drawing...");
+import {
+    doc,
+    getDoc
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
-    const chartContainer = document.getElementById('weekly-chart');
-    const todayValElement = document.getElementById('time-today-value');
-    const avgValElement = document.getElementById('time-average-value');
-    
-    // Verificare elemente
-    if (!chartContainer) {
-        setTimeout(window.initTimeManagement, 200);
-        return;
-    }
+import {
+    onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 
-    // 1. ETICHETE
-    const lp = window.LanguageProvider;
-    const dayLabels = [
-        (lp && lp.getText('day_mo')) || 'M',
-        (lp && lp.getText('day_tu')) || 'T',
-        (lp && lp.getText('day_we')) || 'W',
-        (lp && lp.getText('day_th')) || 'T',
-        (lp && lp.getText('day_fr')) || 'F',
-        (lp && lp.getText('day_sa')) || 'S',
-        (lp && lp.getText('day_su')) || 'S'
-    ];
 
-    // 2. DATE TRACKER
-    let data = {
-        values: [0, 0, 0, 0, 0, 0, 0],
-        labels: dayLabels, 
-        todayIndex: new Date().getDay() === 0 ? 6 : new Date().getDay() - 1,
-        today: 0,
-        totalAvg: 0
-    };
+const DAILY_LIMIT_TARGET =
+    'daily_limit';
 
-    if (typeof window.TimeTracker !== 'undefined') {
-        const realData = window.TimeTracker.getCurrentWeekData();
-        if (realData) {
-            data = realData;
-            data.labels = dayLabels; 
+
+const TimeManagementPage = {
+    root: null,
+    chart: null,
+    todayValue: null,
+    averageValue: null,
+    dailyLimitStatus: null,
+    dailyLimitButton: null,
+
+    currentUser: null,
+
+    settings: {
+        dailyLimitEnabled: false,
+        dailyLimitMinutes: 0
+    },
+
+    eventController: null,
+    authUnsubscribe: null,
+    syncRevision: 0,
+
+
+    /* ======================================================== */
+    /* TRADUCERI                                                */
+    /* ======================================================== */
+
+    getTranslation(
+        key,
+        replacements = {}
+    ) {
+        let value =
+            window.LanguageProvider
+                ?.getText?.(key) ||
+            key;
+
+        Object.entries(
+            replacements
+        ).forEach(
+            ([name, replacement]) => {
+                value =
+                    value.replaceAll(
+                        `{${name}}`,
+                        String(replacement)
+                    );
+            }
+        );
+
+        return value;
+    },
+
+
+    getLocale() {
+        const language =
+            localStorage.getItem(
+                'appLang'
+            ) || 'en';
+
+        return language === 'ro'
+            ? 'ro-RO'
+            : 'en-US';
+    },
+
+
+    translatePage() {
+        window.LanguageProvider
+            ?.translatePage?.();
+
+        this.root
+            ?.querySelectorAll(
+                '[data-i18n-aria-label]'
+            )
+            .forEach((element) => {
+                element.setAttribute(
+                    'aria-label',
+
+                    this.getTranslation(
+                        element.dataset
+                            .i18nAriaLabel
+                    )
+                );
+            });
+    },
+
+
+    /* ======================================================== */
+    /* FORMATAREA TIMPULUI                                      */
+    /* ======================================================== */
+
+    formatDuration(seconds) {
+        const safeSeconds =
+            Math.max(
+                0,
+                Number(seconds) || 0
+            );
+
+        const totalMinutes =
+            Math.floor(
+                safeSeconds / 60
+            );
+
+        if (totalMinutes < 60) {
+            return new Intl.NumberFormat(
+                this.getLocale(),
+
+                {
+                    style:
+                        'unit',
+
+                    unit:
+                        'minute',
+
+                    unitDisplay:
+                        'short'
+                }
+            ).format(
+                totalMinutes
+            );
         }
-    } else {
-        console.warn("⚠️ TimeTracker not loaded yet.");
+
+        const hours =
+            Math.floor(
+                totalMinutes / 60
+            );
+
+        const minutes =
+            totalMinutes % 60;
+
+        const hourText =
+            new Intl.NumberFormat(
+                this.getLocale(),
+
+                {
+                    style:
+                        'unit',
+
+                    unit:
+                        'hour',
+
+                    unitDisplay:
+                        'short'
+                }
+            ).format(
+                hours
+            );
+
+        if (minutes === 0) {
+            return hourText;
+        }
+
+        const minuteText =
+            new Intl.NumberFormat(
+                this.getLocale(),
+
+                {
+                    style:
+                        'unit',
+
+                    unit:
+                        'minute',
+
+                    unitDisplay:
+                        'short'
+                }
+            ).format(
+                minutes
+            );
+
+        return (
+            `${hourText} ${minuteText}`
+        );
+    },
+
+
+    formatMinutes(minutes) {
+        return this.formatDuration(
+            (
+                Number(minutes) ||
+                0
+            ) * 60
+        );
+    },
+
+
+    /* ======================================================== */
+    /* DATE IMPLICITE PENTRU GRAFIC                             */
+    /* ======================================================== */
+
+    getEmptyWeekData() {
+        const now =
+            new Date();
+
+        const mondayIndex =
+            now.getDay() === 0
+                ? 6
+                : now.getDay() - 1;
+
+        const monday =
+            new Date(now);
+
+        monday.setHours(
+            12,
+            0,
+            0,
+            0
+        );
+
+        monday.setDate(
+            now.getDate() -
+            mondayIndex
+        );
+
+        const dates = [];
+
+        for (
+            let index = 0;
+            index < 7;
+            index += 1
+        ) {
+            const date =
+                new Date(monday);
+
+            date.setDate(
+                monday.getDate() +
+                index
+            );
+
+            dates.push(date);
+        }
+
+        return {
+            dates,
+
+            values: [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ],
+
+            today:
+                0,
+
+            totalAverage:
+                0,
+
+            todayIndex:
+                mondayIndex
+        };
+    },
+
+
+    getTrackerData() {
+        return (
+            window.TimeTracker
+                ?.getCurrentWeekData?.() ||
+            this.getEmptyWeekData()
+        );
+    },
+
+
+    /* ======================================================== */
+    /* STATISTICI                                               */
+    /* ======================================================== */
+
+    renderStatistics() {
+        const data =
+            this.getTrackerData();
+
+        if (this.todayValue) {
+            this.todayValue.textContent =
+                this.formatDuration(
+                    data.today
+                );
+        }
+
+        if (this.averageValue) {
+            this.averageValue.textContent =
+                this.formatDuration(
+                    data.totalAverage
+                );
+        }
+
+        this.renderChart(data);
+    },
+
+
+    /* ======================================================== */
+    /* GRAFIC SĂPTĂMÂNAL                                        */
+    /* ======================================================== */
+
+    renderChart(data) {
+        if (!this.chart) {
+            return;
+        }
+
+        const values =
+            Array.isArray(
+                data.values
+            )
+                ? data.values
+                : [];
+
+        const dates =
+            Array.isArray(
+                data.dates
+            )
+                ? data.dates
+                : [];
+
+        const maximum =
+            Math.max(
+                ...values,
+                3600
+            );
+
+        const shortDayFormatter =
+            new Intl.DateTimeFormat(
+                this.getLocale(),
+
+                {
+                    weekday:
+                        'narrow'
+                }
+            );
+
+        const fullDayFormatter =
+            new Intl.DateTimeFormat(
+                this.getLocale(),
+
+                {
+                    weekday:
+                        'long'
+                }
+            );
+
+        const fragment =
+            document.createDocumentFragment();
+
+        values.forEach(
+            (
+                seconds,
+                index
+            ) => {
+                const isToday =
+                    index ===
+                    data.todayIndex;
+
+                const date =
+                    dates[index] ||
+                    new Date();
+
+                const duration =
+                    this.formatDuration(
+                        seconds
+                    );
+
+                const dayName =
+                    fullDayFormatter
+                        .format(date);
+
+                const column =
+                    document.createElement(
+                        'div'
+                    );
+
+                column.className =
+                    'time-chart__column';
+
+                column.classList.toggle(
+                    'is-today',
+                    isToday
+                );
+
+                const track =
+                    document.createElement(
+                        'div'
+                    );
+
+                track.className =
+                    'time-chart__track';
+
+                const bar =
+                    document.createElement(
+                        'span'
+                    );
+
+                bar.className =
+                    'time-chart__bar';
+
+                const height =
+                    seconds > 0
+                        ? Math.max(
+                            5,
+
+                            (
+                                seconds /
+                                maximum
+                            ) * 100
+                        )
+                        : 0;
+
+                bar.style.setProperty(
+                    '--time-bar-height',
+                    `${height}%`
+                );
+
+                track.appendChild(
+                    bar
+                );
+
+                const label =
+                    document.createElement(
+                        'span'
+                    );
+
+                label.className =
+                    'time-chart__day';
+
+                label.textContent =
+                    shortDayFormatter
+                        .format(date);
+
+                const accessibleLabel =
+                    this.getTranslation(
+                        'time_day_activity',
+
+                        {
+                            day:
+                                dayName,
+
+                            duration
+                        }
+                    );
+
+                column.setAttribute(
+                    'aria-label',
+                    accessibleLabel
+                );
+
+                column.title =
+                    accessibleLabel;
+
+                column.append(
+                    track,
+                    label
+                );
+
+                fragment.appendChild(
+                    column
+                );
+            }
+        );
+
+        this.chart.replaceChildren(
+            fragment
+        );
+    },
+
+
+    /* ======================================================== */
+    /* DAILY LIMIT                                              */
+    /* ======================================================== */
+
+    renderSettings() {
+        if (!this.dailyLimitStatus) {
+            return;
+        }
+
+        if (
+            this.settings
+                .dailyLimitEnabled &&
+            this.settings
+                .dailyLimitMinutes > 0
+        ) {
+            this.dailyLimitStatus
+                .textContent =
+                this.getTranslation(
+                    'time_limit_active',
+
+                    {
+                        duration:
+                            this.formatMinutes(
+                                this.settings
+                                    .dailyLimitMinutes
+                            )
+                    }
+                );
+
+            return;
+        }
+
+        this.dailyLimitStatus
+            .textContent =
+            this.getTranslation(
+                'status_off'
+            );
+    },
+
+
+    async loadSettings(
+        user,
+        syncId
+    ) {
+        try {
+            const snapshot =
+                await getDoc(
+                    doc(
+                        db,
+                        'user_settings',
+                        user.uid
+                    )
+                );
+
+            if (
+                syncId !==
+                    this.syncRevision ||
+                this.currentUser?.uid !==
+                    user.uid
+            ) {
+                return;
+            }
+
+            const data =
+                snapshot.exists()
+                    ? snapshot.data()
+                    : {};
+
+            this.settings = {
+                dailyLimitEnabled:
+                    Boolean(
+                        data
+                            .dailyLimitEnabled
+                    ),
+
+                dailyLimitMinutes:
+                    Math.max(
+                        0,
+
+                        Number(
+                            data
+                                .dailyLimitMinutes
+                        ) || 0
+                    )
+            };
+
+            this.renderSettings();
+        } catch (error) {
+            console.error(
+                'Time settings load failed:',
+                error
+            );
+        }
+    },
+
+
+    openDailyLimit() {
+        if (
+            typeof window.switchTab !==
+            'function'
+        ) {
+            console.error(
+                'Settings navigation is not available.'
+            );
+
+            return;
+        }
+
+        window.switchTab(
+            null,
+            DAILY_LIMIT_TARGET
+        );
+    },
+
+
+    /* ======================================================== */
+    /* REFRESH                                                  */
+    /* ======================================================== */
+
+    refresh() {
+        if (!this.root) {
+            return;
+        }
+
+        this.translatePage();
+        this.renderStatistics();
+        this.renderSettings();
+    },
+
+
+    /* ======================================================== */
+    /* INIT                                                     */
+    /* ======================================================== */
+
+    init() {
+        const root =
+            document.querySelector(
+                '.time-management'
+            );
+
+        if (!root) {
+            return;
+        }
+
+        if (
+            this.root &&
+            this.root !== root
+        ) {
+            this.destroy();
+        }
+
+        if (
+            root.dataset.ready ===
+            'true'
+        ) {
+            this.refresh();
+            return;
+        }
+
+        const chart =
+            root.querySelector(
+                '#weekly-chart'
+            );
+
+        const todayValue =
+            root.querySelector(
+                '#time-today-value'
+            );
+
+        const averageValue =
+            root.querySelector(
+                '#time-average-value'
+            );
+
+        const dailyLimitStatus =
+            root.querySelector(
+                '#time-daily-limit-status'
+            );
+
+        const dailyLimitButton =
+            root.querySelector(
+                '#time-open-daily-limit'
+            );
+
+        if (
+            !chart ||
+            !todayValue ||
+            !averageValue ||
+            !dailyLimitStatus ||
+            !dailyLimitButton
+        ) {
+            console.error(
+                'Time Management structure is incomplete.'
+            );
+
+            return;
+        }
+
+        this.root =
+            root;
+
+        this.chart =
+            chart;
+
+        this.todayValue =
+            todayValue;
+
+        this.averageValue =
+            averageValue;
+
+        this.dailyLimitStatus =
+            dailyLimitStatus;
+
+        this.dailyLimitButton =
+            dailyLimitButton;
+
+        this.currentUser =
+            auth.currentUser;
+
+        this.eventController =
+            new AbortController();
+
+        const {
+            signal
+        } = this.eventController;
+
+        root.dataset.ready =
+            'true';
+
+        this.translatePage();
+        this.renderStatistics();
+        this.renderSettings();
+
+        dailyLimitButton.addEventListener(
+            'click',
+
+            () => {
+                this.openDailyLimit();
+            },
+
+            {
+                signal
+            }
+        );
+
+        window.addEventListener(
+            'vibelink:time-updated',
+
+            () => {
+                this.renderStatistics();
+            },
+
+            {
+                signal
+            }
+        );
+
+        window.addEventListener(
+            'vibelink:time-tracker-ready',
+
+            () => {
+                this.renderStatistics();
+            },
+
+            {
+                signal
+            }
+        );
+
+        window.addEventListener(
+            'vibelink:daily-limit-changed',
+
+            () => {
+                if (!this.currentUser) {
+                    return;
+                }
+
+                this.syncRevision += 1;
+
+                void this.loadSettings(
+                    this.currentUser,
+                    this.syncRevision
+                );
+            },
+
+            {
+                signal
+            }
+        );
+
+        window.addEventListener(
+            'vibelink:language-changed',
+
+            () => {
+                this.refresh();
+            },
+
+            {
+                signal
+            }
+        );
+
+        this.authUnsubscribe =
+            onAuthStateChanged(
+                auth,
+
+                (user) => {
+                    this.currentUser =
+                        user;
+
+                    this.syncRevision += 1;
+
+                    if (user) {
+                        void this.loadSettings(
+                            user,
+                            this.syncRevision
+                        );
+
+                        return;
+                    }
+
+                    this.settings = {
+                        dailyLimitEnabled:
+                            false,
+
+                        dailyLimitMinutes:
+                            0
+                    };
+
+                    this.renderSettings();
+                    this.renderStatistics();
+                }
+            );
+    },
+
+
+    /* ======================================================== */
+    /* DESTROY                                                  */
+    /* ======================================================== */
+
+    destroy() {
+        this.eventController
+            ?.abort();
+
+        this.eventController =
+            null;
+
+        this.authUnsubscribe
+            ?.();
+
+        this.authUnsubscribe =
+            null;
+
+        this.syncRevision += 1;
+
+        this.root
+            ?.removeAttribute(
+                'data-ready'
+            );
+
+        this.root =
+            null;
+
+        this.chart =
+            null;
+
+        this.todayValue =
+            null;
+
+        this.averageValue =
+            null;
+
+        this.dailyLimitStatus =
+            null;
+
+        this.dailyLimitButton =
+            null;
+
+        this.currentUser =
+            null;
     }
-
-    // 3. ACTUALIZARE TEXTE
-    if(todayValElement) todayValElement.innerText = formatMinutes(data.today);
-    if(avgValElement) avgValElement.innerText = formatMinutes(data.totalAvg);
-
-    // 4. GRAFIC
-    chartContainer.innerHTML = ''; 
-    const maxVal = Math.max(...data.values, 60);
-
-    data.values.forEach((minutes, index) => {
-        const isToday = (index === data.todayIndex);
-        
-        const col = document.createElement('div');
-        col.className = 'bar-column';
-        
-        const track = document.createElement('div');
-        track.className = 'bar-track';
-        
-        const bar = document.createElement('div');
-        bar.className = 'chart-bar';
-        
-        let heightPercent = (minutes / maxVal) * 100;
-        if (heightPercent < 5 && minutes > 0) heightPercent = 5;
-
-        setTimeout(() => { bar.style.height = heightPercent + '%'; }, 50);
-        
-        if (isToday) bar.classList.add('today');
-        bar.title = `${minutes} min`;
-        
-        const label = document.createElement('div');
-        label.className = `day-label ${isToday ? 'today' : ''}`;
-        label.innerText = data.labels[index];
-
-        col.appendChild(track);
-        col.appendChild(bar);
-        col.appendChild(label);
-        chartContainer.appendChild(col);
-    });
-    
-    if(window.LanguageProvider && window.LanguageProvider.translatePage) {
-         window.LanguageProvider.translatePage();
-    }
-    
-    // --- AICI SE FACE LEGĂTURA ---
-    setupDailyLimitNavigation();
 };
 
-function formatMinutes(mins) {
-    if (!mins || mins <= 0) return "0m";
-    if (mins < 60) return `${mins}m`;
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+
+export function initTimeManagement() {
+    TimeManagementPage.init();
 }
 
-// === NAVIGARE CĂTRE LIMITA ZILNICĂ ===
-function setupDailyLimitNavigation() {
-    // Selectăm primul element .time-item (acela este Limita Zilnică în HTML-ul tău)
-    const timeItems = document.querySelectorAll('.time-item');
-    const dailyLimitRow = timeItems[0]; 
 
-    if (dailyLimitRow) {
-        console.log("✅ Buton Limită Zilnică găsit. Atașez click listener.");
-        
-        dailyLimitRow.style.cursor = 'pointer'; 
-        
-        dailyLimitRow.onclick = function() {
-            console.log("🖱️ Click pe Limită Zilnică!");
-            
-            // Folosim loadSettingsModule (pentru Overlay)
-            if (typeof window.loadSettingsModule === 'function') {
-                window.loadSettingsModule('daily_limit');
-            } else {
-                console.error("❌ Eroare: Nu găsesc funcția loadSettingsModule!");
-            }
-        };
-    } else {
-        console.error("❌ Nu am găsit rândul cu Limita Zilnică (.time-item)!");
-    }
+export function destroyTimeManagement() {
+    TimeManagementPage.destroy();
 }
+
+
+window.initTimeManagement =
+    initTimeManagement;
+
+window.destroyTimeManagement =
+    destroyTimeManagement;

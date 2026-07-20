@@ -1,157 +1,512 @@
 /* frontend/currency/currency.style.css */
-/* DESIGN: IDENTIC CU LANGUAGE (Carduri Colorate + Centrat 500px) */
 
-.currency-content-wrapper {
-    /* AICI E FIX-UL: 500px ca la Limbă */
+.currency-settings {
+    --currency-accent:
+        var(--nav-icon-active);
+
+    --currency-danger:
+        #d9465f;
+
+    width: min(600px, 100%);
+    margin: 0 auto;
+    padding: 10px 0 52px;
+    color: var(--text-main);
+}
+
+.currency-settings *,
+.currency-settings *::before,
+.currency-settings *::after {
+    box-sizing: border-box;
+}
+
+
+/* HEADER */
+
+.currency-header {
+    margin-bottom: 22px;
+    text-align: center;
+}
+
+.currency-header h2 {
+    margin: 0 0 8px;
+    color: var(--text-main);
+    font-size: clamp(25px, 4vw, 32px);
+    font-weight: 800;
+    line-height: 1.18;
+}
+
+.currency-header p {
     max-width: 500px;
     margin: 0 auto;
-    padding: 20px 10px;
-}
-
-/* Header */
-.currency-header-section {
-    margin-bottom: 20px;
-    text-align: center;
-    padding: 0 10px;
-}
-
-.currency-section-title {
-    font-size: 15px; 
-    font-weight: 700; 
-    color: var(--text-color-subtitle);
-    text-transform: uppercase; 
-    margin-top: 10px;
-}
-
-.currency-description {
-    font-size: 13px; 
-    color: var(--text-color-subtitle); 
-    margin-bottom: 20px;
-    line-height: 1.4;
-}
-
-/* Search Bar */
-.currency-search-container {
-    margin-bottom: 20px;
-    padding: 0 10px;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-.search-input-box {
-    background-color: var(--card-bg);
-    border-radius: 12px;
-    padding: 10px 15px;
-    display: flex;
-    align-items: center;
-    border: 1px solid var(--border-color);
-    backdrop-filter: blur(5px);
-}
-
-.search-icon {
-    color: var(--nav-icon-active);
-    margin-right: 10px;
-    font-size: 16px;
-}
-
-.search-input-box input {
-    border: none;
-    background: transparent;
-    outline: none;
-    width: 100%;
-    font-size: 15px;
-    color: var(--text-color-card);
-}
-
-/* LISTA */
-.currency-list-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 0 10px 60px 10px;
-    max-height: 400px;
-    overflow-y: auto;
-}
-
-/* CARD INDIVIDUAL (Style Card, nu Flat) */
-.currency-item {
-    background-color: var(--card-bg);
-    border-radius: 16px;
-    border: 1px solid var(--border-color);
-    padding: 16px 20px;
-    
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    
-    cursor: pointer;
-    backdrop-filter: blur(5px);
-    transition: transform 0.1s ease, border-color 0.2s;
-    color: var(--text-color-card);
-}
-
-.currency-item:hover {
-    filter: brightness(0.95);
-    transform: scale(1.01);
-}
-.currency-item:active {
-    transform: scale(0.98);
-}
-
-/* Selectat */
-.currency-item.selected {
-    border: 2px solid var(--nav-icon-active);
-}
-.currency-item.selected .currency-name {
-    font-weight: 700;
-    color: var(--nav-icon-active);
-}
-
-/* Text */
-.currency-text-group {
-    display: flex;
-    flex-direction: column;
-}
-.currency-name {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--text-color-card);
-}
-.currency-code {
+    color: var(--text-main);
     font-size: 13px;
-    color: var(--text-color-subtitle);
-    margin-top: 3px;
+    line-height: 1.6;
+    opacity: 0.7;
 }
 
-/* Bifa (Cerc Dreapta) */
-.check-container {
-    padding-left: 15px;
-}
 
-.radio-circle {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 2px solid var(--text-color-subtitle);
-    background: transparent;
+/* SEARCH */
+
+.currency-search {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
+    margin-bottom: 16px;
 }
 
-.currency-item.selected .radio-circle {
-    border-color: var(--nav-icon-active);
-    background-color: var(--nav-icon-active);
-}
-
-.radio-circle i {
-    color: #FFF;
+.currency-search > i {
+    position: absolute;
+    left: 16px;
+    z-index: 1;
+    color: var(--currency-accent);
     font-size: 14px;
+    pointer-events: none;
+}
+
+.currency-search input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 16px 0 44px;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    outline: none;
+    background: var(--input-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 14px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.currency-search input::placeholder {
+    color: var(--text-main);
+    opacity: 0.52;
+}
+
+.currency-search input:focus {
+    border-color: var(--currency-accent);
+    box-shadow:
+        0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--currency-accent) 15%,
+            transparent
+        );
+}
+
+.currency-search input:disabled {
+    cursor: wait;
+    opacity: 0.68;
+}
+
+
+/* LISTA CU SCROLL SEPARAT */
+
+.currency-list {
+    display: grid;
+    gap: 10px;
+
+    max-height:
+        clamp(
+            360px,
+            68dvh,
+            600px
+        );
+
+    padding:
+        2px 8px 8px 2px;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    overscroll-behavior:
+        contain;
+
+    scrollbar-gutter:
+        stable;
+
+    scrollbar-width:
+        thin;
+
+    scrollbar-color:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 55%,
+            transparent
+        )
+        transparent;
+}
+
+.currency-list[hidden] {
     display: none;
 }
 
-.currency-item.selected .radio-circle i {
-    display: block;
+.currency-list::-webkit-scrollbar {
+    width: 7px;
+}
+
+.currency-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.currency-list::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 55%,
+            transparent
+        );
+    background-clip:
+        padding-box;
+}
+
+.currency-list::-webkit-scrollbar-thumb:hover {
+    background:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 78%,
+            transparent
+        );
+    background-clip:
+        padding-box;
+}
+
+
+/* CARD MONEDĂ */
+
+.currency-option {
+    display: grid;
+    width: 100%;
+    min-height: 74px;
+    grid-template-columns:
+        48px minmax(0, 1fr) 26px;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--card-bg);
+    color: var(--text-main);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow:
+        0 5px 15px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 75%,
+            transparent
+        );
+    transition:
+        transform 0.18s ease,
+        border-color 0.18s ease,
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.currency-option:hover:not(:disabled) {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 45%,
+            var(--border-color)
+        );
+
+    transform:
+        translateY(-1px);
+}
+
+.currency-option:active:not(:disabled) {
+    transform:
+        scale(0.99);
+}
+
+.currency-option:focus-visible {
+    outline:
+        3px solid
+        color-mix(
+            in srgb,
+            var(--currency-accent) 24%,
+            transparent
+        );
+
+    outline-offset: 2px;
+}
+
+.currency-option:disabled {
+    cursor: wait;
+    opacity: 0.68;
+}
+
+.currency-option.is-selected {
+    border-color:
+        var(--currency-accent);
+
+    background:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 9%,
+            var(--card-bg)
+        );
+
+    box-shadow:
+        0 8px 20px
+        color-mix(
+            in srgb,
+            var(--currency-accent) 14%,
+            transparent
+        );
+}
+
+
+/* SIMBOL */
+
+.currency-option__symbol {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--input-bg);
+    color: var(--currency-accent);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.currency-option.is-selected
+.currency-option__symbol {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 45%,
+            var(--border-color)
+        );
+
+    background:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 13%,
+            var(--input-bg)
+        );
+}
+
+
+/* INFORMAȚII */
+
+.currency-option__information {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.currency-option__code {
+    color: var(--text-main);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.currency-option__name {
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: 12px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.66;
+}
+
+
+/* BIFĂ */
+
+.currency-option__selection {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border: 2px solid
+        color-mix(
+            in srgb,
+            var(--text-main) 38%,
+            transparent
+        );
+    border-radius: 50%;
+    color: transparent;
+    font-size: 11px;
+    transition:
+        border-color 0.18s ease,
+        background 0.18s ease,
+        color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.currency-option.is-selected
+.currency-option__selection {
+    border-color:
+        var(--currency-accent);
+    background:
+        var(--currency-accent);
+    color: #ffffff;
+    transform:
+        scale(1.04);
+}
+
+
+/* EROARE */
+
+.currency-feedback {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 14px;
+    padding: 11px 13px;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--currency-danger) 40%,
+            var(--border-color)
+        );
+    border-radius: 12px;
+    background:
+        color-mix(
+            in srgb,
+            var(--currency-danger) 9%,
+            var(--card-bg)
+        );
+    color: var(--currency-danger);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.currency-feedback[hidden] {
+    display: none;
+}
+
+.currency-feedback > i {
+    margin-top: 2px;
+}
+
+
+/* FĂRĂ REZULTATE */
+
+.currency-empty {
+    display: flex;
+    min-height: 210px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    border: 1px dashed var(--border-color);
+    border-radius: 16px;
+    background: var(--card-bg);
+    color: var(--text-main);
+    text-align: center;
+}
+
+.currency-empty[hidden] {
+    display: none;
+}
+
+.currency-empty__icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 13px;
+    place-items: center;
+    border-radius: 15px;
+    background:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 12%,
+            var(--input-bg)
+        );
+    color: var(--currency-accent);
+    font-size: 18px;
+}
+
+.currency-empty strong {
+    color: var(--text-main);
+    font-size: 15px;
+}
+
+.currency-empty p {
+    max-width: 320px;
+    margin: 6px 0 0;
+    color: var(--text-main);
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.65;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 640px) {
+    .currency-settings {
+        padding: 4px 0 34px;
+    }
+
+    .currency-header {
+        margin-bottom: 18px;
+        padding: 0 4px;
+    }
+
+    .currency-list {
+        max-height:
+            clamp(
+                270px,
+                52dvh,
+                420px
+            );
+    }
+
+    .currency-option {
+        min-height: 70px;
+        grid-template-columns:
+            44px minmax(0, 1fr) 24px;
+        gap: 12px;
+        padding: 11px 13px;
+        border-radius: 14px;
+    }
+
+    .currency-option__symbol {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+    }
+}
+
+@media (max-height: 650px) {
+    .currency-list {
+        max-height: 260px;
+    }
+}
+
+@media (max-width: 380px) {
+    .currency-option {
+        grid-template-columns:
+            40px minmax(0, 1fr) 22px;
+        gap: 10px;
+    }
+
+    .currency-option__symbol {
+        width: 40px;
+        height: 40px;
+        font-size: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .currency-settings * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
 }

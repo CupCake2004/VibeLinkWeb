@@ -3,35 +3,39 @@
     aria-labelledby="notification-settings-title"
 >
     <header class="notification-settings__header">
-        <div class="notification-settings__title-block">
+        <div class="notification-settings__title">
             <span
-                class="notification-settings__eyebrow"
+                class="notification-eyebrow"
                 data-i18n="settings_notifications_eyebrow"
             >
-                PREFERENCES
+                PREFERINȚE
             </span>
 
             <h2
                 id="notification-settings-title"
                 data-i18n="settings_notifications_title"
             >
-                Notifications
+                Notificări
             </h2>
 
             <p data-i18n="settings_notifications_subtitle">
-                Choose the updates that deserve your attention and when VibeLink should stay quiet.
+                Alege ce merită atenția ta și când VibeLink trebuie să rămână în liniște.
             </p>
         </div>
 
         <div
             id="notification-save-indicator"
             class="notification-save-indicator"
-            aria-live="polite"
             data-state="idle"
+            aria-live="polite"
         >
-            <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+            <i
+                class="fa-solid fa-cloud"
+                aria-hidden="true"
+            ></i>
+
             <span data-i18n="settings_notifications_status_loading">
-                Loading settings
+                Se încarcă setările
             </span>
         </div>
     </header>
@@ -41,9 +45,13 @@
         class="notification-loading"
         aria-live="polite"
     >
-        <span class="notification-loading__spinner" aria-hidden="true"></span>
+        <span
+            class="notification-loading__spinner"
+            aria-hidden="true"
+        ></span>
+
         <span data-i18n="settings_notifications_syncing">
-            Syncing your preferences
+            Se sincronizează preferințele
         </span>
     </div>
 
@@ -53,454 +61,651 @@
         role="alert"
         hidden
     >
-        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <i
+            class="fa-solid fa-circle-exclamation"
+            aria-hidden="true"
+        ></i>
 
         <div class="notification-error__copy">
             <strong data-i18n="settings_notifications_error_title">
-                We could not update notifications.
+                Notificările nu au putut fi actualizate
             </strong>
-            <span id="notification-error-message">
-                Please check your connection and try again.
-            </span>
+
+            <span id="notification-error-message"></span>
         </div>
 
         <button
             id="notification-retry"
-            class="notification-error__button"
             type="button"
             data-i18n="settings_notifications_retry"
         >
-            Try again
+            Încearcă din nou
         </button>
     </div>
 
-    <div id="notification-content" class="notification-content" hidden>
+    <div
+        id="notification-content"
+        class="notification-content"
+        hidden
+    >
+        <!-- CARD 1: ACTIVITATE -->
         <section
-            class="notification-hero"
-            aria-labelledby="notification-master-title"
+            class="notification-panel notification-panel--activity"
+            aria-labelledby="notification-types-title"
         >
-            <div class="notification-hero__icon" aria-hidden="true">
-                <i class="fa-solid fa-bell"></i>
-            </div>
-
-            <div class="notification-hero__copy">
+            <div class="notification-master">
                 <span
-                    class="notification-hero__eyebrow"
-                    data-i18n="settings_notifications_alerts_eyebrow"
+                    class="notification-master__icon"
+                    aria-hidden="true"
                 >
-                    VIBELINK ALERTS
+                    <i class="fa-solid fa-bell"></i>
                 </span>
 
-                <h3
-                    id="notification-master-title"
-                    data-i18n="settings_notifications_master_title"
-                >
-                    Stay in the loop
-                </h3>
+                <div class="notification-master__copy">
+                    <span
+                        class="notification-eyebrow"
+                        data-i18n="settings_notifications_alerts_eyebrow"
+                    >
+                        ALERTE VIBELINK
+                    </span>
 
-                <p
-                    id="notification-master-description"
-                    data-i18n="settings_notifications_master_description"
+                    <h3
+                        id="notification-types-title"
+                        data-i18n="settings_notifications_master_title"
+                    >
+                        Rămâi la curent
+                    </h3>
+
+                    <p
+                        id="notification-master-description"
+                        data-i18n="settings_notifications_master_description"
+                    >
+                        Activează sau oprește toate notificările opționale.
+                    </p>
+                </div>
+
+                <label
+                    class="notification-switch"
+                    for="notification-master"
                 >
-                    Receive notifications about the people and conversations that matter to you.
+                    <input
+                        id="notification-master"
+                        type="checkbox"
+                        role="switch"
+                        aria-describedby="notification-master-description"
+                    >
+
+                    <span
+                        class="notification-switch__track"
+                        aria-hidden="true"
+                    >
+                        <span></span>
+                    </span>
+
+                    <span
+                        class="notification-sr-only"
+                        data-i18n="settings_notifications_master_accessible"
+                    >
+                        Activează notificările opționale
+                    </span>
+                </label>
+            </div>
+
+            <div class="notification-activity-heading">
+                <div>
+                    <span
+                        class="notification-eyebrow"
+                        data-i18n="settings_notifications_receive_eyebrow"
+                    >
+                        CE PRIMEȘTI
+                    </span>
+
+                    <h3 data-i18n="settings_notifications_activity_title">
+                        Activitate
+                    </h3>
+                </div>
+
+                <p data-i18n="settings_notifications_activity_description">
+                    Alege separat fiecare categorie.
                 </p>
             </div>
 
-            <label
-                class="notification-switch notification-switch--master"
-                for="notification-master"
-            >
-                <input
-                    id="notification-master"
-                    type="checkbox"
-                    role="switch"
-                    aria-describedby="notification-master-description"
+            <div class="notification-option-list">
+                <label
+                    class="notification-option"
+                    for="notification-messages"
+                    data-master-dependent
                 >
+                    <span
+                        class="notification-option__icon notification-option__icon--messages"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-message"></i>
+                    </span>
 
-                <span class="notification-switch__track" aria-hidden="true">
-                    <span class="notification-switch__thumb"></span>
-                </span>
+                    <span class="notification-option__copy">
+                        <strong data-i18n="settings_notifications_messages_title">
+                            Mesaje
+                        </strong>
 
-                <span
-                    class="sr-only"
-                    data-i18n="settings_notifications_master_accessible"
+                        <small data-i18n="settings_notifications_messages_description">
+                            Mesaje directe și solicitări noi.
+                        </small>
+                    </span>
+
+                    <span class="notification-switch">
+                        <input
+                            id="notification-messages"
+                            type="checkbox"
+                            role="switch"
+                        >
+
+                        <span
+                            class="notification-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span></span>
+                        </span>
+                    </span>
+                </label>
+
+                <label
+                    class="notification-option"
+                    for="notification-comments"
+                    data-master-dependent
                 >
-                    Enable all VibeLink notifications
-                </span>
-            </label>
+                    <span
+                        class="notification-option__icon notification-option__icon--comments"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-regular fa-comment"></i>
+                    </span>
+
+                    <span class="notification-option__copy">
+                        <strong data-i18n="settings_notifications_comments_title">
+                            Interacțiuni
+                        </strong>
+
+                        <small data-i18n="settings_notifications_comments_description">
+                            Comentarii, mențiuni, răspunsuri și reacții.
+                        </small>
+                    </span>
+
+                    <span class="notification-switch">
+                        <input
+                            id="notification-comments"
+                            type="checkbox"
+                            role="switch"
+                        >
+
+                        <span
+                            class="notification-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span></span>
+                        </span>
+                    </span>
+                </label>
+
+                <label
+                    class="notification-option"
+                    for="notification-connections"
+                    data-master-dependent
+                >
+                    <span
+                        class="notification-option__icon notification-option__icon--connections"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-user-plus"></i>
+                    </span>
+
+                    <span class="notification-option__copy">
+                        <strong data-i18n="settings_notifications_connections_title">
+                            Conexiuni
+                        </strong>
+
+                        <small data-i18n="settings_notifications_connections_description">
+                            Urmăritori și solicitări de conectare.
+                        </small>
+                    </span>
+
+                    <span class="notification-switch">
+                        <input
+                            id="notification-connections"
+                            type="checkbox"
+                            role="switch"
+                        >
+
+                        <span
+                            class="notification-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span></span>
+                        </span>
+                    </span>
+                </label>
+
+                <label
+                    class="notification-option"
+                    for="notification-time-reminders"
+                    data-master-dependent
+                >
+                    <span
+                        class="notification-option__icon notification-option__icon--time"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </span>
+
+                    <span class="notification-option__copy">
+                        <strong data-i18n="settings_notifications_time_title">
+                            Mementouri pentru timp
+                        </strong>
+
+                        <small data-i18n="settings_notifications_time_description">
+                            Limita zilnică și bunăstarea digitală.
+                        </small>
+                    </span>
+
+                    <span class="notification-switch">
+                        <input
+                            id="notification-time-reminders"
+                            type="checkbox"
+                            role="switch"
+                        >
+
+                        <span
+                            class="notification-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span></span>
+                        </span>
+                    </span>
+                </label>
+
+                <label
+                    class="notification-option"
+                    for="notification-product-updates"
+                    data-master-dependent
+                >
+                    <span
+                        class="notification-option__icon notification-option__icon--product"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-bullhorn"></i>
+                    </span>
+
+                    <span class="notification-option__copy">
+                        <strong data-i18n="settings_notifications_product_title">
+                            Noutăți VibeLink
+                        </strong>
+
+                        <small data-i18n="settings_notifications_product_description">
+                            Funcții noi, recomandări și anunțuri.
+                        </small>
+                    </span>
+
+                    <span class="notification-switch">
+                        <input
+                            id="notification-product-updates"
+                            type="checkbox"
+                            role="switch"
+                        >
+
+                        <span
+                            class="notification-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span></span>
+                        </span>
+                    </span>
+                </label>
+
+                <div class="notification-option notification-option--locked">
+                    <span
+                        class="notification-option__icon notification-option__icon--critical"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </span>
+
+                    <span class="notification-option__copy">
+                        <strong data-i18n="settings_notifications_critical_title">
+                            Securitate și cont
+                        </strong>
+
+                        <small data-i18n="settings_notifications_critical_description">
+                            Autentificare, cont, plăți și securitate.
+                        </small>
+                    </span>
+
+                    <span class="notification-locked-badge">
+                        <i
+                            class="fa-solid fa-lock"
+                            aria-hidden="true"
+                        ></i>
+
+                        <span data-i18n="settings_notifications_always_on">
+                            Mereu active
+                        </span>
+                    </span>
+                </div>
+            </div>
         </section>
 
-        <div class="notification-dashboard">
-            <section
-                class="notification-panel notification-panel--activity"
-                aria-labelledby="notification-types-title"
-            >
-                <div class="notification-section-heading">
-                    <div>
-                        <span
-                            class="notification-section-heading__eyebrow"
-                            data-i18n="settings_notifications_receive_eyebrow"
-                        >
-                            WHAT YOU RECEIVE
-                        </span>
+        <!-- CARD 2: LIVRARE -->
+        <section
+            class="notification-panel notification-panel--delivery"
+            aria-labelledby="notification-delivery-title"
+        >
+            <header class="notification-card-heading">
+                <span
+                    class="notification-card-heading__icon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-paper-plane"></i>
+                </span>
 
-                        <h3
-                            id="notification-types-title"
-                            data-i18n="settings_notifications_activity_title"
+                <div>
+                    <span
+                        class="notification-eyebrow"
+                        data-i18n="settings_notifications_delivery_eyebrow"
+                    >
+                        LIVRARE
+                    </span>
+
+                    <h3
+                        id="notification-delivery-title"
+                        data-i18n="settings_notifications_delivery_title"
+                    >
+                        Cum ajung la tine
+                    </h3>
+                </div>
+            </header>
+
+            <div class="notification-delivery-list">
+                <article
+                    class="notification-delivery-row"
+                    data-master-dependent
+                >
+                    <span
+                        class="notification-option__icon notification-option__icon--browser"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-display"></i>
+                    </span>
+
+                    <div class="notification-delivery-row__copy">
+                        <div class="notification-delivery-row__title">
+                            <strong data-i18n="settings_notifications_browser_title">
+                                Notificări în browser
+                            </strong>
+
+                            <span
+                                id="notification-browser-status"
+                                class="notification-browser-status"
+                                data-state="unknown"
+                            >
+                                —
+                            </span>
+                        </div>
+
+                        <p id="notification-browser-copy"></p>
+
+                        <button
+                            id="notification-permission-button"
+                            class="notification-text-action"
+                            type="button"
+                            hidden
+                            data-i18n="settings_notifications_permission_button"
                         >
-                            Activity
-                        </h3>
+                            Permite în browser
+                        </button>
                     </div>
 
-                    <p data-i18n="settings_notifications_activity_description">
-                        Fine-tune individual moments without losing the important ones.
+                    <label
+                        class="notification-switch"
+                        for="notification-browser"
+                    >
+                        <input
+                            id="notification-browser"
+                            type="checkbox"
+                            role="switch"
+                        >
+
+                        <span
+                            class="notification-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span></span>
+                        </span>
+                    </label>
+                </article>
+
+                <article
+                    class="notification-delivery-row"
+                    data-master-dependent
+                >
+                    <span
+                        class="notification-option__icon notification-option__icon--vibration"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-wave-square"></i>
+                    </span>
+
+                    <div class="notification-delivery-row__copy">
+                        <strong data-i18n="settings_notifications_vibration_title">
+                            Vibrații
+                        </strong>
+
+                        <p data-i18n="settings_notifications_vibration_description">
+                            Folosește vibrații pe dispozitivele compatibile.
+                        </p>
+                    </div>
+
+                    <label
+                        class="notification-switch"
+                        for="notification-vibration"
+                    >
+                        <input
+                            id="notification-vibration"
+                            type="checkbox"
+                            role="switch"
+                        >
+
+                        <span
+                            class="notification-switch__track"
+                            aria-hidden="true"
+                        >
+                            <span></span>
+                        </span>
+                    </label>
+                </article>
+            </div>
+        </section>
+
+        <!-- CARD 3: MOD LINIȘTIT -->
+        <section
+            class="notification-panel notification-panel--quiet"
+            aria-labelledby="notification-quiet-title"
+        >
+            <header class="notification-card-heading">
+                <span
+                    class="notification-card-heading__icon notification-card-heading__icon--moon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-moon"></i>
+                </span>
+
+                <div>
+                    <span
+                        class="notification-eyebrow"
+                        data-i18n="settings_notifications_quiet_eyebrow"
+                    >
+                        MOD LINIȘTIT
+                    </span>
+
+                    <h3
+                        id="notification-quiet-title"
+                        data-i18n="settings_notifications_quiet_title"
+                    >
+                        Protejează-ți timpul
+                    </h3>
+                </div>
+            </header>
+
+            <div class="notification-sleep-row">
+                <div>
+                    <strong data-i18n="settings_notifications_sleep_title">
+                        Mod Somn acum
+                    </strong>
+
+                    <p data-i18n="settings_notifications_sleep_description">
+                        Oprește imediat notificările neesențiale.
                     </p>
                 </div>
 
-                <div id="notification-type-list" class="notification-type-list">
-                    <label
-                        class="notification-option"
-                        for="notification-messages"
-                        data-notification-dependent
+                <label
+                    class="notification-switch"
+                    for="notification-sleep-mode"
+                >
+                    <input
+                        id="notification-sleep-mode"
+                        type="checkbox"
+                        role="switch"
                     >
-                        <span
-                            class="notification-option__icon notification-option__icon--message"
-                            aria-hidden="true"
-                        >
-                            <i class="fa-solid fa-message"></i>
-                        </span>
 
-                        <span class="notification-option__copy">
-                            <strong data-i18n="settings_notifications_messages_title">
-                                Messages
-                            </strong>
-                            <small data-i18n="settings_notifications_messages_description">
-                                New direct messages and message requests.
-                            </small>
-                        </span>
-
-                        <span class="notification-switch">
-                            <input
-                                id="notification-messages"
-                                type="checkbox"
-                                role="switch"
-                            >
-                            <span class="notification-switch__track" aria-hidden="true">
-                                <span class="notification-switch__thumb"></span>
-                            </span>
-                        </span>
-                    </label>
-
-                    <label
-                        class="notification-option"
-                        for="notification-comments"
-                        data-notification-dependent
+                    <span
+                        class="notification-switch__track"
+                        aria-hidden="true"
                     >
-                        <span
-                            class="notification-option__icon notification-option__icon--comment"
-                            aria-hidden="true"
-                        >
-                            <i class="fa-regular fa-comment"></i>
-                        </span>
+                        <span></span>
+                    </span>
+                </label>
+            </div>
 
-                        <span class="notification-option__copy">
-                            <strong data-i18n="settings_notifications_comments_title">
-                                Comments and replies
-                            </strong>
-                            <small data-i18n="settings_notifications_comments_description">
-                                Replies, reactions and conversations around your content.
-                            </small>
-                        </span>
+            <div
+                class="notification-schedule"
+                data-master-dependent
+            >
+                <div class="notification-schedule__heading">
+                    <div>
+                        <strong data-i18n="settings_notifications_schedule_title">
+                            Program de liniște
+                        </strong>
 
-                        <span class="notification-switch">
-                            <input
-                                id="notification-comments"
-                                type="checkbox"
-                                role="switch"
-                            >
-                            <span class="notification-switch__track" aria-hidden="true">
-                                <span class="notification-switch__thumb"></span>
-                            </span>
-                        </span>
-                    </label>
+                        <p data-i18n="settings_notifications_schedule_description">
+                            Repetă zilnic un interval fără notificări.
+                        </p>
+                    </div>
 
                     <label
-                        class="notification-option"
-                        for="notification-connections"
-                        data-notification-dependent
+                        class="notification-switch"
+                        for="notification-quiet-enabled"
                     >
+                        <input
+                            id="notification-quiet-enabled"
+                            type="checkbox"
+                            role="switch"
+                        >
+
                         <span
-                            class="notification-option__icon notification-option__icon--connection"
+                            class="notification-switch__track"
                             aria-hidden="true"
                         >
-                            <i class="fa-solid fa-user-plus"></i>
-                        </span>
-
-                        <span class="notification-option__copy">
-                            <strong data-i18n="settings_notifications_connections_title">
-                                Connections
-                            </strong>
-                            <small data-i18n="settings_notifications_connections_description">
-                                New follows, connection requests and profile activity.
-                            </small>
-                        </span>
-
-                        <span class="notification-switch">
-                            <input
-                                id="notification-connections"
-                                type="checkbox"
-                                role="switch"
-                            >
-                            <span class="notification-switch__track" aria-hidden="true">
-                                <span class="notification-switch__thumb"></span>
-                            </span>
-                        </span>
-                    </label>
-
-                    <label
-                        class="notification-option"
-                        for="notification-system"
-                        data-notification-dependent
-                    >
-                        <span
-                            class="notification-option__icon notification-option__icon--system"
-                            aria-hidden="true"
-                        >
-                            <i class="fa-solid fa-sparkles"></i>
-                        </span>
-
-                        <span class="notification-option__copy">
-                            <strong data-i18n="settings_notifications_system_title">
-                                VibeLink updates
-                            </strong>
-                            <small data-i18n="settings_notifications_system_description">
-                                Security notices, product changes and account updates.
-                            </small>
-                        </span>
-
-                        <span class="notification-switch">
-                            <input
-                                id="notification-system"
-                                type="checkbox"
-                                role="switch"
-                            >
-                            <span class="notification-switch__track" aria-hidden="true">
-                                <span class="notification-switch__thumb"></span>
-                            </span>
+                            <span></span>
                         </span>
                     </label>
                 </div>
-            </section>
 
-            <aside class="notification-control-column">
-                <section
-                    class="notification-panel notification-panel--delivery"
-                    aria-labelledby="notification-delivery-title"
+                <div
+                    id="notification-quiet-controls"
+                    class="notification-quiet-controls"
+                    hidden
                 >
-                    <div class="notification-section-heading notification-section-heading--compact">
-                        <div>
-                            <span
-                                class="notification-section-heading__eyebrow"
-                                data-i18n="settings_notifications_delivery_eyebrow"
-                            >
-                                DELIVERY
-                            </span>
+                    <div class="notification-quiet-field">
+                        <span data-i18n="settings_notifications_quiet_from">
+                            De la
+                        </span>
 
-                            <h3
-                                id="notification-delivery-title"
-                                data-i18n="settings_notifications_delivery_title"
-                            >
-                                How it reaches you
-                            </h3>
-                        </div>
-                    </div>
-
-                    <div class="notification-delivery-list">
-                        <article
-                            class="notification-delivery-card"
-                            data-notification-dependent
+                        <div
+                            id="notification-quiet-start"
+                            class="notification-time-picker"
+                            data-time-field="start"
                         >
-                            <div class="notification-delivery-card__top">
-                                <span
-                                    class="notification-option__icon notification-option__icon--push"
-                                    aria-hidden="true"
-                                >
-                                    <i class="fa-solid fa-display"></i>
-                                </span>
-
-                                <label
-                                    class="notification-switch"
-                                    for="notification-push"
-                                >
-                                    <input
-                                        id="notification-push"
-                                        type="checkbox"
-                                        role="switch"
-                                    >
-                                    <span
-                                        class="notification-switch__track"
-                                        aria-hidden="true"
-                                    >
-                                        <span class="notification-switch__thumb"></span>
-                                    </span>
-                                </label>
-                            </div>
-
-                            <div class="notification-delivery-card__title-row">
-                                <strong data-i18n="settings_notifications_browser_title">
-                                    Browser notifications
-                                </strong>
-                                <span
-                                    id="notification-browser-status"
-                                    class="notification-browser-status"
-                                    data-state="unknown"
-                                >
-                                    —
-                                </span>
-                            </div>
-
-                            <p id="notification-push-copy">
-                                Checking browser permission.
-                            </p>
-
                             <button
-                                id="notification-permission-button"
-                                class="notification-text-action"
+                                id="notification-quiet-start-trigger"
+                                class="notification-time-picker__trigger"
                                 type="button"
-                                hidden
-                                data-i18n="settings_notifications_permission_button"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                                aria-controls="notification-quiet-start-menu"
+                                data-i18n-aria-label="settings_notifications_quiet_start_aria"
                             >
-                                Allow in browser
+                                <span id="notification-quiet-start-value">22:00</span>
+                                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                             </button>
-                        </article>
 
-                        <article
-                            class="notification-delivery-card"
-                            data-notification-dependent
-                        >
-                            <div class="notification-delivery-card__top">
-                                <span
-                                    class="notification-option__icon notification-option__icon--vibration"
-                                    aria-hidden="true"
-                                >
-                                    <i class="fa-solid fa-wave-square"></i>
-                                </span>
-
-                                <label
-                                    class="notification-switch"
-                                    for="notification-vibration"
-                                >
-                                    <input
-                                        id="notification-vibration"
-                                        type="checkbox"
-                                        role="switch"
-                                    >
-                                    <span
-                                        class="notification-switch__track"
-                                        aria-hidden="true"
-                                    >
-                                        <span class="notification-switch__thumb"></span>
-                                    </span>
-                                </label>
-                            </div>
-
-                            <strong data-i18n="settings_notifications_vibration_title">
-                                Vibration
-                            </strong>
-
-                            <p data-i18n="settings_notifications_vibration_description">
-                                Use subtle haptics for messages and important interactions on supported devices.
-                            </p>
-                        </article>
+                            <div
+                                id="notification-quiet-start-menu"
+                                class="notification-time-picker__menu"
+                                role="listbox"
+                                aria-labelledby="notification-quiet-start-trigger"
+                                hidden
+                            ></div>
+                        </div>
                     </div>
-                </section>
 
-                <section
-                    class="notification-panel notification-panel--quiet"
-                    aria-labelledby="notification-quiet-title"
-                    data-notification-dependent
-                >
-                    <div class="notification-quiet-header">
-                        <div class="notification-quiet-header__visual" aria-hidden="true">
-                            <i class="fa-solid fa-moon"></i>
-                        </div>
+                    <i
+                        class="fa-solid fa-arrow-right"
+                        aria-hidden="true"
+                    ></i>
 
-                        <div class="notification-quiet-header__copy">
-                            <span
-                                class="notification-section-heading__eyebrow"
-                                data-i18n="settings_notifications_quiet_eyebrow"
-                            >
-                                QUIET HOURS
-                            </span>
+                    <div class="notification-quiet-field">
+                        <span data-i18n="settings_notifications_quiet_until">
+                            Până la
+                        </span>
 
-                            <h3
-                                id="notification-quiet-title"
-                                data-i18n="settings_notifications_quiet_title"
-                            >
-                                Protect your offline time
-                            </h3>
-                        </div>
-
-                        <label
-                            class="notification-switch"
-                            for="notification-quiet-enabled"
+                        <div
+                            id="notification-quiet-end"
+                            class="notification-time-picker"
+                            data-time-field="end"
                         >
-                            <input
-                                id="notification-quiet-enabled"
-                                type="checkbox"
-                                role="switch"
+                            <button
+                                id="notification-quiet-end-trigger"
+                                class="notification-time-picker__trigger"
+                                type="button"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                                aria-controls="notification-quiet-end-menu"
+                                data-i18n-aria-label="settings_notifications_quiet_end_aria"
                             >
-                            <span
-                                class="notification-switch__track"
-                                aria-hidden="true"
-                            >
-                                <span class="notification-switch__thumb"></span>
-                            </span>
-                        </label>
+                                <span id="notification-quiet-end-value">08:00</span>
+                                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                            </button>
+
+                            <div
+                                id="notification-quiet-end-menu"
+                                class="notification-time-picker__menu"
+                                role="listbox"
+                                aria-labelledby="notification-quiet-end-trigger"
+                                hidden
+                            ></div>
+                        </div>
                     </div>
 
                     <p
-                        class="notification-quiet-description"
-                        data-i18n="settings_notifications_quiet_description"
-                    >
-                        Pause non-essential notifications on a schedule you control.
-                    </p>
-
-                    <div
-                        id="notification-quiet-controls"
-                        class="notification-quiet-controls"
+                        id="notification-quiet-validation"
+                        class="notification-quiet-validation"
+                        role="alert"
                         hidden
+                        data-i18n="settings_notifications_quiet_same_error"
                     >
-                        <label for="notification-quiet-start">
-                            <span data-i18n="settings_notifications_quiet_from">
-                                From
-                            </span>
-                            <select
-                                id="notification-quiet-start"
-                                aria-label="Quiet hours start"
-                            ></select>
-                        </label>
+                        Alege două ore diferite.
+                    </p>
+                </div>
 
-                        <span class="notification-quiet-controls__divider" aria-hidden="true">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </span>
-
-                        <label for="notification-quiet-end">
-                            <span data-i18n="settings_notifications_quiet_until">
-                                Until
-                            </span>
-                            <select
-                                id="notification-quiet-end"
-                                aria-label="Quiet hours end"
-                            ></select>
-                        </label>
-
-                        <p data-i18n="settings_notifications_quiet_note">
-                            Priority and security alerts may still appear.
-                        </p>
-                    </div>
-                </section>
-            </aside>
-        </div>
+            </div>
+        </section>
     </div>
 </section>

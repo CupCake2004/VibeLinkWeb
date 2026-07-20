@@ -1,0 +1,202 @@
+.vibelink-toast-region {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 20000;
+
+    display: grid;
+    width: min(
+        390px,
+        calc(100vw - 36px)
+    );
+    gap: 10px;
+
+    pointer-events: none;
+}
+
+.vibelink-toast {
+    --toast-accent:
+        var(--nav-icon-active);
+
+    display: grid;
+    grid-template-columns:
+        42px
+        minmax(0, 1fr)
+        30px;
+    align-items: start;
+    gap: 11px;
+
+    padding: 13px;
+
+    border:
+        1px solid
+        var(--border-color);
+    border-left:
+        3px solid
+        var(--toast-accent);
+    border-radius: 13px;
+
+    background:
+        var(--card-bg);
+    color:
+        var(--text-main);
+
+    box-shadow:
+        0 16px 38px
+        var(--shadow-color);
+
+    backdrop-filter:
+        blur(18px);
+    -webkit-backdrop-filter:
+        blur(18px);
+
+    pointer-events: auto;
+
+    animation:
+        vibelink-toast-enter
+        0.22s ease-out;
+}
+
+.vibelink-toast[data-category="messages"] {
+    --toast-accent: #4f74e8;
+}
+
+.vibelink-toast[data-category="comments"] {
+    --toast-accent: #c053a5;
+}
+
+.vibelink-toast[data-category="connections"] {
+    --toast-accent: #15966d;
+}
+
+.vibelink-toast[data-category="timeReminders"] {
+    --toast-accent: #c77a17;
+}
+
+.vibelink-toast[data-category="productUpdates"] {
+    --toast-accent: #8e5bd4;
+}
+
+.vibelink-toast[data-category="critical"] {
+    --toast-accent: #db4b64;
+}
+
+.vibelink-toast.is-leaving {
+    opacity: 0;
+    transform:
+        translateX(18px);
+
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease;
+}
+
+.vibelink-toast__icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+
+    border-radius: 11px;
+
+    background:
+        color-mix(
+            in srgb,
+            var(--toast-accent) 14%,
+            transparent
+        );
+
+    color:
+        var(--toast-accent);
+}
+
+.vibelink-toast__copy {
+    min-width: 0;
+    padding-top: 2px;
+}
+
+.vibelink-toast__copy strong,
+.vibelink-toast__copy p {
+    display: block;
+    color:
+        var(--text-main);
+}
+
+.vibelink-toast__copy strong {
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.vibelink-toast__copy p {
+    margin: 4px 0 0;
+
+    font-size: 11px;
+    line-height: 1.5;
+
+    opacity: 0.7;
+}
+
+.vibelink-toast__close {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+
+    background:
+        transparent;
+    color:
+        var(--text-main);
+
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.vibelink-toast__close:hover {
+    background:
+        color-mix(
+            in srgb,
+            var(--text-main) 8%,
+            transparent
+        );
+
+    opacity: 1;
+}
+
+@keyframes vibelink-toast-enter {
+    from {
+        opacity: 0;
+        transform:
+            translateX(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform:
+            translateX(0);
+    }
+}
+
+@media (max-width: 560px) {
+    .vibelink-toast-region {
+        top: 12px;
+        right: 12px;
+
+        width:
+            calc(100vw - 24px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vibelink-toast,
+    .vibelink-toast.is-leaving {
+        animation:
+            none !important;
+
+        transition:
+            none !important;
+    }
+}

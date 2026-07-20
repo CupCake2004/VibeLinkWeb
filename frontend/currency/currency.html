@@ -1,18 +1,82 @@
-<div class="currency-content-wrapper">
-    
-    <div class="currency-header-section">
-        <div class="currency-section-title" data-i18n="curr_app_title">App Currency</div>
-        <p class="currency-description" data-i18n="curr_desc">Select your preferred currency for display and transactions.</p>
+<section
+    class="currency-settings"
+    aria-labelledby="currency-page-title"
+>
+    <header class="currency-header">
+        <h2
+            id="currency-page-title"
+            data-i18n="curr_app_title"
+        >
+            Select currency
+        </h2>
+
+        <p data-i18n="curr_desc">
+            Choose the currency you want to use for purchases in VibeLink.
+.
+        </p>
+    </header>
+
+    <div class="currency-search">
+        <i
+            class="fa-solid fa-magnifying-glass"
+            aria-hidden="true"
+        ></i>
+
+        <input
+            id="currency-search-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search currency..."
+            data-i18n-placeholder="curr_search_hint"
+            aria-label="Search currency"
+            data-i18n-aria-label="curr_search_hint"
+        >
     </div>
 
-    <div class="currency-search-container">
-        <div class="search-input-box">
-            <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="currency-search-input" data-i18n="curr_search_hint" placeholder="Search currency..." onkeyup="window.filterCurrencies(this.value)">
-        </div>
+    <div
+        id="currency-feedback"
+        class="currency-feedback"
+        role="status"
+        aria-live="polite"
+        hidden
+    >
+        <i
+            class="fa-solid fa-circle-exclamation"
+            aria-hidden="true"
+        ></i>
+
+        <span data-i18n="curr_save_error">
+            The currency could not be saved. Check your connection and try again.
+        </span>
     </div>
 
-    <div id="currency-list" class="currency-list-wrapper">
-    </div>
+    <div
+        id="currency-list"
+        class="currency-list"
+        role="radiogroup"
+        aria-label="Available currencies"
+        data-i18n-aria-label="curr_available_label"
+    ></div>
 
-</div>
+    <div
+        id="currency-empty-state"
+        class="currency-empty"
+        hidden
+    >
+        <span
+            class="currency-empty__icon"
+            aria-hidden="true"
+        >
+            <i class="fa-solid fa-magnifying-glass"></i>
+        </span>
+
+        <strong data-i18n="curr_no_results_title">
+            Currency not found
+        </strong>
+
+        <p data-i18n="curr_no_results_desc">
+            Try searching by currency name, code or symbol.
+        </p>
+    </div>
+</section>

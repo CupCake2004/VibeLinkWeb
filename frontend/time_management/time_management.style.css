@@ -1,127 +1,543 @@
 /* frontend/time_management/time_management.style.css */
-/* DESIGN: Sincronizat cu Language (Culori Carduri Corecte) */
 
-.time-content-wrapper {
-    max-width: 500px;
+.time-management {
+    --time-accent:
+        var(--nav-icon-active);
+
+    --time-danger:
+        #d9465f;
+
+    width: min(720px, 100%);
     margin: 0 auto;
-    padding: 20px 10px;
+    padding: 8px 0 52px;
+    color: var(--text-main);
 }
 
-/* Header */
-.time-header-section { text-align: center; margin-bottom: 30px; }
-
-.time-description { 
-    font-size: 13px; 
-    color: var(--text-color-subtitle); 
-    margin-top: 5px; 
+.time-management *,
+.time-management *::before,
+.time-management *::after {
+    box-sizing: border-box;
 }
 
-/* Statistici */
-.time-stats-card {
+
+/* HEADER */
+
+.time-management__header {
+    margin-bottom: 24px;
     text-align: center;
-    margin-bottom: 40px;
 }
 
-#time-today-value {
-    font-size: 52px;
+.time-management__header h2 {
+    margin: 0 0 8px;
+    color: var(--text-main);
+    font-size: clamp(25px, 4vw, 32px);
     font-weight: 800;
-    color: var(--nav-icon-active);
+    line-height: 1.18;
+}
+
+.time-management__header p {
+    max-width: 520px;
+    margin: 0 auto;
+    color: var(--text-main);
+    font-size: 13px;
+    line-height: 1.6;
+    opacity: 0.7;
+}
+
+
+/* REZUMAT */
+
+.time-summary {
+    position: relative;
+    display: flex;
+    min-height: 210px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    padding: 26px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--card-bg);
+    box-shadow:
+        0 12px 30px
+        var(--shadow-color);
+    text-align: center;
+}
+
+.time-summary::after {
+    position: absolute;
+    top: -95px;
+    right: -75px;
+    width: 210px;
+    height: 210px;
+    border: 34px solid
+        color-mix(
+            in srgb,
+            var(--time-accent) 7%,
+            transparent
+        );
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.time-summary__icon {
+    position: absolute;
+    top: 19px;
+    left: 20px;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--time-accent) 28%,
+            var(--border-color)
+        );
+    border-radius: 14px;
+    background:
+        color-mix(
+            in srgb,
+            var(--time-accent) 11%,
+            var(--input-bg)
+        );
+    color: var(--time-accent);
+    font-size: 16px;
+}
+
+.time-summary__value {
+    position: relative;
+    z-index: 1;
+    color: var(--time-accent);
+    font-size: clamp(44px, 8vw, 62px);
+    font-weight: 850;
+    letter-spacing: -2px;
     line-height: 1;
 }
 
-.time-label {
-    font-size: 14px;
-    color: var(--text-color-subtitle);
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    margin-top: 5px;
+.time-summary__label {
+    position: relative;
+    z-index: 1;
     display: block;
+    margin-top: 7px;
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    opacity: 0.62;
 }
 
-/* --- PASTILA DAILY AVERAGE --- */
-.time-average {
-    font-size: 14px;
-    color: var(--text-color-card);
-    background: var(--pill-bg, var(--card-bg));
-    display: inline-block;
-    padding: 8px 20px;
-    border-radius: 20px;
+.time-summary__average {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 17px;
+    padding: 8px 14px;
     border: 1px solid var(--border-color);
-    margin-top: 15px;
-    backdrop-filter: blur(5px);
+    border-radius: 999px;
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-size: 12px;
+}
+
+.time-summary__average span {
+    opacity: 0.65;
+}
+
+.time-summary__average strong {
+    color: var(--text-main);
+}
+
+
+/* GRAFIC */
+
+.time-chart {
+    margin-bottom: 16px;
+    padding: 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--card-bg);
+    box-shadow:
+        0 9px 24px
+        var(--shadow-color);
+}
+
+.time-chart__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.time-chart__eyebrow {
+    display: block;
+    color: var(--time-accent);
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 1.2px;
+}
+
+.time-chart__header h3 {
+    margin: 5px 0 0;
+    color: var(--text-main);
+    font-size: 17px;
+    line-height: 1.3;
+}
+
+.time-chart__header > i {
+    color: var(--time-accent);
+    font-size: 18px;
+}
+
+.time-chart__bars {
+    display: grid;
+    height: 220px;
+    grid-template-columns:
+        repeat(7, minmax(30px, 1fr));
+    align-items: end;
+    gap: 10px;
+}
+
+.time-chart__column {
+    display: grid;
+    height: 100%;
+    grid-template-rows:
+        minmax(0, 1fr) 24px;
+    align-items: end;
+    justify-items: center;
+}
+
+.time-chart__track {
+    position: relative;
+    width: 14px;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+    background:
+        color-mix(
+            in srgb,
+            var(--text-main) 9%,
+            transparent
+        );
+}
+
+.time-chart__bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--time-bar-height);
+    min-height: 0;
+    border-radius: 999px;
+    background:
+        color-mix(
+            in srgb,
+            var(--time-accent) 52%,
+            transparent
+        );
+    transition: height 0.5s ease;
+}
+
+.time-chart__column.is-today
+.time-chart__bar {
+    background: var(--time-accent);
+    box-shadow:
+        0 0 12px
+        color-mix(
+            in srgb,
+            var(--time-accent) 45%,
+            transparent
+        );
+}
+
+.time-chart__day {
+    align-self: end;
+    color: var(--text-main);
+    font-size: 11px;
     font-weight: 700;
+    line-height: 24px;
+    opacity: 0.56;
 }
 
-.avg-label, #time-average-value {
-    color: inherit; 
+.time-chart__column.is-today
+.time-chart__day {
+    color: var(--time-accent);
+    opacity: 1;
 }
 
-/* --- GRAFIC --- */
-.chart-container { padding: 0 20px; margin-bottom: 40px; }
-.chart-bars { display: flex; justify-content: space-between; align-items: flex-end; height: 200px; padding-bottom: 10px; }
-.bar-column { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; width: 40px; position: relative; }
 
-.bar-track {
-    position: absolute; bottom: 30px; width: 14px; height: 160px;
-    background-color: var(--slider-track-bg); 
-    border-radius: 10px; z-index: 1;
+/* OPȚIUNI */
+
+.time-management__options {
+    display: grid;
+    gap: 10px;
 }
 
-.chart-bar {
-    position: absolute; bottom: 30px; width: 14px;
-    background-color: var(--chart-bar-fill, var(--nav-icon-active));
-    min-height: 12px; max-height: 160px;
-    border-radius: 10px; transition: height 1s ease; z-index: 2;
+.time-option {
+    display: grid;
+    width: 100%;
+    min-height: 76px;
+    grid-template-columns:
+        46px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--card-bg);
+    color: var(--text-main);
+    font: inherit;
+    text-align: left;
+    box-shadow:
+        0 5px 15px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 75%,
+            transparent
+        );
+}
+
+button.time-option {
+    cursor: pointer;
+    transition:
+        transform 0.18s ease,
+        border-color 0.18s ease,
+        background 0.18s ease;
+}
+
+button.time-option:hover {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--time-accent) 42%,
+            var(--border-color)
+        );
+    transform: translateY(-1px);
+}
+
+button.time-option:active {
+    transform: scale(0.99);
+}
+
+button.time-option:focus-visible {
+    outline: 3px solid
+        color-mix(
+            in srgb,
+            var(--time-accent) 24%,
+            transparent
+        );
+    outline-offset: 2px;
+}
+
+.time-option__icon {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background:
+        color-mix(
+            in srgb,
+            var(--time-accent) 10%,
+            var(--input-bg)
+        );
+    color: var(--time-accent);
+    font-size: 16px;
+}
+
+.time-option__information {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.time-option__information strong {
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.time-option__information > span {
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: 12px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.64;
+}
+
+.time-option__chevron {
+    color: var(--time-accent);
+    font-size: 12px;
+}
+
+
+/* SWITCH */
+
+.time-switch {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+}
+
+.time-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.time-switch__track {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 25px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background:
+        color-mix(
+            in srgb,
+            var(--text-main) 14%,
+            var(--input-bg)
+        );
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.time-switch__thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px
+        rgba(0, 0, 0, 0.22);
+    transition: transform 0.2s ease;
+}
+
+.time-switch input:checked +
+.time-switch__track {
+    border-color: var(--time-accent);
+    background: var(--time-accent);
+}
+
+.time-switch input:checked +
+.time-switch__track
+.time-switch__thumb {
+    transform: translateX(19px);
+}
+
+.time-switch input:focus-visible +
+.time-switch__track {
+    outline: 3px solid
+        color-mix(
+            in srgb,
+            var(--time-accent) 24%,
+            transparent
+        );
+    outline-offset: 2px;
+}
+
+.time-switch input:disabled +
+.time-switch__track {
+    cursor: wait;
     opacity: 0.6;
 }
-.chart-bar.today { opacity: 1; background-color: var(--chart-today-color, var(--nav-icon-active)); box-shadow: 0 0 10px var(--chart-today-color, var(--nav-icon-active)); }
-
-.day-label {
-    position: absolute; bottom: 0; text-align: center; font-size: 12px;
-    color: var(--text-color-subtitle);
-    font-weight: 600; width: 100%;
-}
-.day-label.today { color: var(--nav-icon-active); font-weight: 800; }
 
 
-/* --- LISTA OPȚIUNI (LOGICA DE CULORI DIN LANGUAGE) --- */
-.time-options-list { display: flex; flex-direction: column; gap: 10px; }
+/* FEEDBACK */
 
-.time-item {
-    background-color: var(--card-bg);
-    border-radius: 16px; border: 1px solid var(--border-color); padding: 18px 20px;
-    display: flex; align-items: center; justify-content: space-between;
-    cursor: pointer; backdrop-filter: blur(5px); transition: background-color 0.2s;
-}
-.time-item:hover { background-color: var(--nav-hover-bg); }
-
-.time-text-group { display: flex; flex-direction: column; }
-
-.time-title { 
-    font-size: 16px; 
-    color: var(--text-color-card); 
-    font-weight: 600; 
-}
-
-.time-status, .time-value-text { 
-    font-size: 13px; 
-    color: var(--text-color-subtitle); 
-    font-weight: 600; 
-    margin-top: 3px; 
+.time-management__feedback {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 14px;
+    padding: 11px 13px;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--time-danger) 40%,
+            var(--border-color)
+        );
+    border-radius: 12px;
+    background:
+        color-mix(
+            in srgb,
+            var(--time-danger) 9%,
+            var(--card-bg)
+        );
+    color: var(--time-danger);
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-.chevron-icon { color: var(--nav-icon-active); font-size: 14px; }
-
-/* Modal (Păstrat pentru viitor) */
-.time-picker-wrapper { display: flex; justify-content: center; gap: 20px; margin: 20px 0; }
-.time-input-group { display: flex; align-items: baseline; gap: 5px; }
-.time-input-group input { 
-    width: 70px; padding: 10px; font-size: 24px; text-align: center; 
-    border-radius: 12px; 
-    border: 1px solid var(--border-color); 
-    background: var(--input-bg); 
-    color: var(--text-color-card); 
+.time-management__feedback[hidden] {
+    display: none;
 }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.small-btn { padding: 8px 20px; }
-.text-btn { background: none; border: none; color: var(--text-color-subtitle); cursor: pointer; }
+
+
+/* RESPONSIVE WEB */
+
+@media (max-width: 640px) {
+    .time-management {
+        padding-bottom: 34px;
+    }
+
+    .time-summary {
+        min-height: 190px;
+        border-radius: 17px;
+    }
+
+    .time-chart {
+        padding: 17px 12px;
+        border-radius: 17px;
+    }
+
+    .time-chart__bars {
+        height: 185px;
+        gap: 5px;
+    }
+
+    .time-option {
+        grid-template-columns:
+            42px minmax(0, 1fr) auto;
+        gap: 11px;
+        padding: 12px;
+    }
+
+    .time-option__icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+    }
+}
+
+@media (max-width: 390px) {
+    .time-chart__track {
+        width: 11px;
+    }
+
+    .time-option__information > span {
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .time-management * {
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+}

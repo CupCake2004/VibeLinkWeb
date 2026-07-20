@@ -1,228 +1,977 @@
-/* frontend/time_management/time_tracker.script.js */
+import {
+    auth,
+    db
+} from '../login/firebase-config.js';
 
-// 1. IMPORTURI (V10.11.1 - Standardul nostru)
-import { auth, db } from '../login/firebase-config.js';
-import { doc, getDoc, setDoc, increment } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import {
+    doc,
+    getDoc,
+    setDoc,
+    increment,
+    serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
-console.log("⏳ Time Tracker: Connected to user_time ☁️");
+import {
+    onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
+
+
+const TRACKER_STORAGE_PREFIX =
+    'vibelink_time_';
+
+const TRACKER_VERSION =
+    2;
+
+const HEARTBEAT_INTERVAL_MS =
+    15000;
+
+const CLOUD_SYNC_INTERVAL_MS =
+    5 * 60 * 1000;
+
+const MAX_HEARTBEAT_ELAPSED_MS =
+    30000;
+
+
+function createEmptyTrackerData() {
+    return {
+        version: TRACKER_VERSION,
+        days: {},
+        pending: {}
+    };
+}
+
+
+function isDateKey(value) {
+    return /^\d{4}-\d{2}-\d{2}$/
+        .test(value);
+}
+
+
+function normalizeSeconds(value) {
+    const number =
+        Number(value);
+
+    if (
+        !Number.isFinite(number) ||
+        number < 0
+    ) {
+        return 0;
+    }
+
+    return Math.floor(number);
+}
+
 
 const TimeTracker = {
-    // NU mai folosim o cheie fixă. Cheia va fi dinamică pe baza ID-ului userului.
-    baseStorageKey: 'vibelink_time_', 
+    initialized: false,
+
     currentUser: null,
-    localData: {},
-    intervalId: null,
+    localData:
+        createEmptyTrackerData(),
 
-    init: function() {
-        // NU încărcăm nimic la start. Așteptăm să vedem CINE e logat.
-        this.localData = {};
+    heartbeatIntervalId: null,
+    cloudSyncIntervalId: null,
+    authUnsubscribe: null,
+    eventController: null,
 
-        // 2. Ascultăm autentificarea
-        if (auth) {
-            onAuthStateChanged(auth, async (user) => {
-                if (user) {
-                    // === USER LOGAT (Google sau Anonim) ===
-                    this.currentUser = user;
-                    console.log(`⏳ Tracker: User identified (${user.isAnonymous ? 'Anon' : 'Registered'}). ID: ${user.uid}`);
+    lastTickAt: null,
+    carryMilliseconds: 0,
 
-                    // A. Încărcăm datele locale SPECIFICE acestui user (dacă există)
-                    // Pentru Anonim nou, asta va returna {} (gol), deci începe de la 0.
-                    this.localData = this.loadDataForUser(user.uid);
+    isFlushing: false,
+    authRevision: 0,
 
-                    // B. Încercăm să aducem date din Cloud (dacă există)
-                    await this.syncWithCloud();
-                } else {
-                    // === USER DELOGAT ===
-                    this.currentUser = null;
-                    this.localData = {}; // Resetăm memoria RAM
-                    console.log("⏳ Tracker: No user. Tracker paused.");
-                    
-                    // Actualizăm interfața să arate 0
-                    if (typeof window.initTimeManagement === 'function') {
-                        window.initTimeManagement();
-                    }
-                }
-            });
-        }
 
-        // 3. Pornim ceasul (dacă nu e deja pornit)
-        if (!this.intervalId) {
-            this.intervalId = setInterval(() => {
-                this.addMinute();
-            }, 60000); // 1 minut
-        }
+    getStorageKey(uid) {
+        return (
+            TRACKER_STORAGE_PREFIX +
+            uid
+        );
     },
 
-    // Generează cheia unică de stocare: "vibelink_time_IDUL_UTILIZATORULUI"
-    getUserStorageKey: function(uid) {
-        return this.baseStorageKey + uid;
+
+    getLocalDateKey(date = new Date()) {
+        const year =
+            date.getFullYear();
+
+        const month =
+            String(
+                date.getMonth() + 1
+            ).padStart(2, '0');
+
+        const day =
+            String(
+                date.getDate()
+            ).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
     },
 
-    // Încarcă datele doar pentru userul curent
-    loadDataForUser: function(uid) {
-        const key = this.getUserStorageKey(uid);
-        const raw = localStorage.getItem(key);
-        // Dacă nu găsește nimic (ex: cont Anonim nou), returnează obiect gol
-        return raw ? JSON.parse(raw) : {};
-    },
 
-    // Salvează datele doar pentru userul curent
-    saveDataForUser: function() {
-        if (!this.currentUser) return;
-        const key = this.getUserStorageKey(this.currentUser.uid);
-        localStorage.setItem(key, JSON.stringify(this.localData));
-    },
-
-    getDateKey: function(date) {
-        return date.toISOString().split('T')[0]; // Format: YYYY-MM-DD
-    },
-
-    // Funcție critică: Adaugă 1 minut
-    addMinute: function() {
-        // Numărăm doar dacă avem un user identificat
-        if (!this.currentUser) return;
-
-        const todayKey = this.getDateKey(new Date());
-        
-        // A. Update Local (Memorie)
-        if (!this.localData[todayKey]) this.localData[todayKey] = 0;
-        this.localData[todayKey] += 1;
-        
-        // B. Salvare pe Disk (în sertarul specific userului)
-        this.saveDataForUser();
-
-        // C. Update Cloud (Firestore)
-        this.pushMinuteToCloud(todayKey);
-        
-        // D. Update UI
-        if (typeof window.initTimeManagement === 'function' && document.getElementById('weekly-chart')) {
-            window.initTimeManagement();
-        }
-    },
-
-    // Trimite incrementul în Cloud
-    pushMinuteToCloud: async function(dateKey) {
-        if (!this.currentUser || !db) return;
-        
+    loadDataForUser(uid) {
         try {
-            const docRef = doc(db, "user_time", this.currentUser.uid);
-            
-            await setDoc(docRef, {
-                [dateKey]: increment(1),
-                last_updated: new Date()
-            }, { merge: true });
-            
-        } catch (e) {
-            console.error("Time Sync Error (Cloud):", e);
-        }
-    },
+            const raw =
+                localStorage.getItem(
+                    this.getStorageKey(uid)
+                );
 
-    // Sincronizare Cloud -> Local
-    syncWithCloud: async function() {
-        if (!this.currentUser || !db) return;
-        
-        try {
-            const docRef = doc(db, "user_time", this.currentUser.uid);
-            const docSnap = await getDoc(docRef);
-
-            if (docSnap.exists()) {
-                const cloudData = docSnap.data();
-                
-                // Dacă găsim date în Cloud (ex: cont Google vechi), actualizăm localul
-                let dataChanged = false;
-
-                for (const [key, val] of Object.entries(cloudData)) {
-                    if (key.match(/^\d{4}-\d{2}-\d{2}$/)) { 
-                        // Luăm valoarea maximă dintre Cloud și Local (ca să nu pierdem minutele curente)
-                        // De obicei Cloud-ul e autoritatea la login.
-                        if (this.localData[key] !== val) {
-                            this.localData[key] = val;
-                            dataChanged = true;
-                        }
-                    }
-                }
-                
-                if (dataChanged) {
-                    this.saveDataForUser();
-                    console.log("⏳ Tracker: Synced data from Cloud.");
-                }
-            } else {
-                // Dacă nu există document în Cloud (ex: Anonim Nou)
-                // Nu facem nimic, rămânem cu ce avem local (adică {} - zero).
-                console.log("⏳ Tracker: No cloud data found (Fresh User). Starting fresh.");
+            if (!raw) {
+                return createEmptyTrackerData();
             }
 
-            // Refresh UI
-            if (typeof window.initTimeManagement === 'function') {
-                window.initTimeManagement();
+            const parsed =
+                JSON.parse(raw);
+
+            if (
+                parsed?.version ===
+                TRACKER_VERSION
+            ) {
+                return {
+                    version:
+                        TRACKER_VERSION,
+
+                    days:
+                        this.normalizeMap(
+                            parsed.days
+                        ),
+
+                    pending:
+                        this.normalizeMap(
+                            parsed.pending
+                        )
+                };
             }
 
-        } catch (e) {
-            console.error("Cloud Fetch Error:", e);
+            /*
+             * Migrare din structura veche:
+             *
+             * {
+             *     "2026-07-20": 45
+             * }
+             *
+             * Valorile vechi erau minute.
+             */
+
+            const migrated =
+                createEmptyTrackerData();
+
+            Object.entries(
+                parsed || {}
+            ).forEach(
+                ([key, minutes]) => {
+                    if (!isDateKey(key)) {
+                        return;
+                    }
+
+                    migrated.days[key] =
+                        normalizeSeconds(
+                            minutes
+                        ) * 60;
+                }
+            );
+
+            this.saveRawData(
+                uid,
+                migrated
+            );
+
+            return migrated;
+        } catch (error) {
+            console.error(
+                'Time Tracker local data recovery:',
+                error
+            );
+
+            return createEmptyTrackerData();
         }
     },
 
-    // Returnează datele procesate pentru grafic
-    getCurrentWeekData: function() {
-        // Dacă nu e nimeni logat, returnăm zero
+
+    normalizeMap(value) {
+        const normalized = {};
+
+        Object.entries(
+            value || {}
+        ).forEach(
+            ([key, seconds]) => {
+                if (!isDateKey(key)) {
+                    return;
+                }
+
+                normalized[key] =
+                    normalizeSeconds(
+                        seconds
+                    );
+            }
+        );
+
+        return normalized;
+    },
+
+
+    saveRawData(uid, data) {
+        try {
+            localStorage.setItem(
+                this.getStorageKey(uid),
+                JSON.stringify(data)
+            );
+
+            return true;
+        } catch (error) {
+            console.error(
+                'Time Tracker local save failed:',
+                error
+            );
+
+            return false;
+        }
+    },
+
+
+    saveLocalData() {
         if (!this.currentUser) {
-            return {
-                labels: ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'],
-                values: [0,0,0,0,0,0,0],
-                totalAvg: 0,
-                today: 0,
-                todayIndex: new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
-            };
+            return false;
         }
 
-        const allData = this.localData;
-        
-        const result = {
-            labels: ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'],
-            values: [],
-            totalAvg: 0,
-            today: 0,
-            todayIndex: -1
+        return this.saveRawData(
+            this.currentUser.uid,
+            this.localData
+        );
+    },
+
+
+    isAppVisible() {
+        return (
+            document.visibilityState ===
+            'visible'
+        );
+    },
+
+
+    beginVisibleSession() {
+        if (
+            !this.currentUser ||
+            !this.isAppVisible()
+        ) {
+            this.lastTickAt = null;
+            return;
+        }
+
+        this.lastTickAt =
+            Date.now();
+    },
+
+
+    heartbeat() {
+        if (
+            !this.currentUser ||
+            !this.isAppVisible()
+        ) {
+            this.lastTickAt = null;
+            return;
+        }
+
+        const now =
+            Date.now();
+
+        if (!this.lastTickAt) {
+            this.lastTickAt = now;
+            return;
+        }
+
+        const elapsed =
+            Math.min(
+                now - this.lastTickAt,
+                MAX_HEARTBEAT_ELAPSED_MS
+            );
+
+        this.lastTickAt = now;
+
+        const totalMilliseconds =
+            elapsed +
+            this.carryMilliseconds;
+
+        const seconds =
+            Math.floor(
+                totalMilliseconds /
+                1000
+            );
+
+        this.carryMilliseconds =
+            totalMilliseconds -
+            seconds * 1000;
+
+        if (seconds <= 0) {
+            return;
+        }
+
+        this.recordSeconds(
+            seconds
+        );
+    },
+
+
+    recordSeconds(seconds) {
+        if (!this.currentUser) {
+            return;
+        }
+
+        const dateKey =
+            this.getLocalDateKey();
+
+        this.localData.days[dateKey] =
+            normalizeSeconds(
+                this.localData
+                    .days[dateKey]
+            ) + seconds;
+
+        this.localData.pending[dateKey] =
+            normalizeSeconds(
+                this.localData
+                    .pending[dateKey]
+            ) + seconds;
+
+        this.saveLocalData();
+
+        window.dispatchEvent(
+            new CustomEvent(
+                'vibelink:time-updated',
+                {
+                    detail: {
+                        dateKey,
+
+                        activeSeconds:
+                            this.localData
+                                .days[dateKey]
+                    }
+                }
+            )
+        );
+    },
+
+
+    getWeekDates() {
+        const now =
+            new Date();
+
+        now.setHours(
+            12,
+            0,
+            0,
+            0
+        );
+
+        const todayIndex =
+            now.getDay() === 0
+                ? 6
+                : now.getDay() - 1;
+
+        const monday =
+            new Date(now);
+
+        monday.setDate(
+            now.getDate() -
+            todayIndex
+        );
+
+        const dates = [];
+
+        for (
+            let index = 0;
+            index < 7;
+            index += 1
+        ) {
+            const date =
+                new Date(monday);
+
+            date.setDate(
+                monday.getDate() +
+                index
+            );
+
+            dates.push(date);
+        }
+
+        return {
+            dates,
+            todayIndex
         };
+    },
 
-        const now = new Date();
-        let currentDay = now.getDay(); 
-        let jsDay = currentDay === 0 ? 6 : currentDay - 1;
-        result.todayIndex = jsDay; 
 
-        const monday = new Date(now);
-        monday.setDate(now.getDate() - jsDay); 
+    getCurrentWeekData() {
+        const {
+            dates,
+            todayIndex
+        } = this.getWeekDates();
 
-        let totalSum = 0;
-        let daysCounted = 0;
+        const values =
+            dates.map(
+                (date) => {
+                    const key =
+                        this.getLocalDateKey(
+                            date
+                        );
 
-        for (let i = 0; i < 7; i++) {
-            const d = new Date(monday);
-            d.setDate(monday.getDate() + i);
-            
-            const key = this.getDateKey(d);
-            const minutes = allData[key] || 0;
-            
-            result.values.push(minutes);
-            
-            if (i <= jsDay) {
-                totalSum += minutes;
-                daysCounted++;
-                if (i === jsDay) result.today = minutes;
+                    return normalizeSeconds(
+                        this.localData
+                            .days[key]
+                    );
+                }
+            );
+
+        const today =
+            values[todayIndex] || 0;
+
+        const elapsedDays =
+            values.slice(
+                0,
+                todayIndex + 1
+            );
+
+        const total =
+            elapsedDays.reduce(
+                (
+                    sum,
+                    seconds
+                ) =>
+                    sum + seconds,
+                0
+            );
+
+        const totalAverage =
+            elapsedDays.length > 0
+                ? Math.round(
+                    total /
+                    elapsedDays.length
+                )
+                : 0;
+
+        return {
+            dates,
+            values,
+            today,
+            totalAverage,
+            todayIndex
+        };
+    },
+
+
+    async readCloudWeek(user) {
+        const {
+            dates
+        } = this.getWeekDates();
+
+        const reads =
+            dates.map(
+                async (date) => {
+                    const dateKey =
+                        this.getLocalDateKey(
+                            date
+                        );
+
+                    const snapshot =
+                        await getDoc(
+                            doc(
+                                db,
+                                'user_time',
+                                user.uid,
+                                'days',
+                                dateKey
+                            )
+                        );
+
+                    return {
+                        dateKey,
+
+                        activeSeconds:
+                            snapshot.exists()
+                                ? normalizeSeconds(
+                                    snapshot
+                                        .data()
+                                        ?.activeSeconds
+                                )
+                                : 0
+                    };
+                }
+            );
+
+        return Promise.all(reads);
+    },
+
+
+    async readLegacyCloudData(user) {
+        try {
+            const snapshot =
+                await getDoc(
+                    doc(
+                        db,
+                        'user_time',
+                        user.uid
+                    )
+                );
+
+            if (!snapshot.exists()) {
+                return {};
             }
+
+            const legacyData = {};
+
+            Object.entries(
+                snapshot.data()
+            ).forEach(
+                ([key, minutes]) => {
+                    if (!isDateKey(key)) {
+                        return;
+                    }
+
+                    legacyData[key] =
+                        normalizeSeconds(
+                            minutes
+                        ) * 60;
+                }
+            );
+
+            return legacyData;
+        } catch (error) {
+            console.error(
+                'Legacy time data read failed:',
+                error
+            );
+
+            return {};
+        }
+    },
+
+
+    async syncFromCloud(
+        user,
+        authRevision
+    ) {
+        try {
+            const [
+                cloudDays,
+                legacyData
+            ] = await Promise.all([
+                this.readCloudWeek(user),
+                this.readLegacyCloudData(user)
+            ]);
+
+            if (
+                authRevision !==
+                    this.authRevision ||
+                this.currentUser?.uid !==
+                    user.uid
+            ) {
+                return;
+            }
+
+            cloudDays.forEach(
+                ({
+                    dateKey,
+                    activeSeconds
+                }) => {
+                    const pending =
+                        normalizeSeconds(
+                            this.localData
+                                .pending[dateKey]
+                        );
+
+                    const legacySeconds =
+                        normalizeSeconds(
+                            legacyData[dateKey]
+                        );
+
+                    const remoteSeconds =
+                        Math.max(
+                            activeSeconds,
+                            legacySeconds
+                        );
+
+                    const localSeconds =
+                        normalizeSeconds(
+                            this.localData
+                                .days[dateKey]
+                        );
+
+                    this.localData
+                        .days[dateKey] =
+                        Math.max(
+                            localSeconds,
+                            remoteSeconds +
+                            pending
+                        );
+                }
+            );
+
+            this.saveLocalData();
+
+            window.dispatchEvent(
+                new CustomEvent(
+                    'vibelink:time-tracker-ready'
+                )
+            );
+
+            await this.flushPending();
+        } catch (error) {
+            console.error(
+                'Time Tracker cloud sync failed:',
+                error
+            );
+
+            window.dispatchEvent(
+                new CustomEvent(
+                    'vibelink:time-tracker-ready'
+                )
+            );
+        }
+    },
+
+
+    async flushPending() {
+        if (
+            this.isFlushing ||
+            !this.currentUser
+        ) {
+            return;
         }
 
-        result.totalAvg = daysCounted > 0 ? Math.round(totalSum / daysCounted) : 0;
-        return result;
+        const user =
+            this.currentUser;
+
+        const pendingEntries =
+            Object.entries(
+                this.localData.pending
+            ).filter(
+                ([dateKey, seconds]) =>
+                    isDateKey(dateKey) &&
+                    normalizeSeconds(
+                        seconds
+                    ) > 0
+            );
+
+        if (
+            pendingEntries.length === 0
+        ) {
+            return;
+        }
+
+        this.isFlushing =
+            true;
+
+        const results =
+            await Promise.allSettled(
+                pendingEntries.map(
+                    async ([
+                        dateKey,
+                        seconds
+                    ]) => {
+                        const amount =
+                            normalizeSeconds(
+                                seconds
+                            );
+
+                        await setDoc(
+                            doc(
+                                db,
+                                'user_time',
+                                user.uid,
+                                'days',
+                                dateKey
+                            ),
+                            {
+                                activeSeconds:
+                                    increment(
+                                        amount
+                                    ),
+
+                                date:
+                                    dateKey,
+
+                                updatedAt:
+                                    serverTimestamp()
+                            },
+                            {
+                                merge: true
+                            }
+                        );
+
+                        return {
+                            dateKey,
+                            amount
+                        };
+                    }
+                )
+            );
+
+        if (
+            this.currentUser?.uid ===
+            user.uid
+        ) {
+            results.forEach(
+                (result) => {
+                    if (
+                        result.status !==
+                        'fulfilled'
+                    ) {
+                        console.error(
+                            'Time Tracker batch item failed:',
+                            result.reason
+                        );
+
+                        return;
+                    }
+
+                    const {
+                        dateKey,
+                        amount
+                    } = result.value;
+
+                    this.localData
+                        .pending[dateKey] =
+                        Math.max(
+                            0,
+                            normalizeSeconds(
+                                this.localData
+                                    .pending[
+                                        dateKey
+                                    ]
+                            ) - amount
+                        );
+
+                    if (
+                        this.localData
+                            .pending[
+                                dateKey
+                            ] === 0
+                    ) {
+                        delete this
+                            .localData
+                            .pending[
+                                dateKey
+                            ];
+                    }
+                }
+            );
+
+            this.saveLocalData();
+        }
+
+        this.isFlushing =
+            false;
+    },
+
+
+    handleVisibilityChange() {
+        if (
+            document.visibilityState ===
+            'hidden'
+        ) {
+            this.heartbeat();
+            this.lastTickAt = null;
+            this.saveLocalData();
+            this.flushPending();
+
+            return;
+        }
+
+        this.beginVisibleSession();
+    },
+
+
+    handlePageHide() {
+        this.heartbeat();
+        this.lastTickAt = null;
+        this.saveLocalData();
+        this.flushPending();
+    },
+
+
+    startIntervals() {
+        if (!this.heartbeatIntervalId) {
+            this.heartbeatIntervalIdInterval =
+                window.setInterval(
+                    () => {
+                        this.heartbeat();
+                    },
+                    HEARTBEAT_INTERVAL_MS
+                );
+        }
+
+        if (!this.cloudSyncIntervalId) {
+            this.cloudSyncIntervalId =
+                window.setInterval(
+                    () => {
+                        this.flushPending();
+                    },
+                    CLOUD_SYNC_INTERVAL_MS
+                );
+        }
+    },
+
+
+    stopIntervals() {
+        if (this.heartbeatIntervalId) {
+            window.clearInterval(
+                this.heartbeatIntervalId
+            );
+
+            this.heartbeatIntervalId =
+                null;
+        }
+
+        if (this.cloudSyncIntervalId) {
+            window.clearInterval(
+                this.cloudSyncIntervalId
+            );
+
+            this.cloudSyncIntervalId =
+                null;
+        }
+    },
+
+
+    init() {
+        if (this.initialized) {
+            return;
+        }
+
+        this.initialized = true;
+
+        this.eventController =
+            new AbortController();
+
+        const { signal } =
+            this.eventController;
+
+        document.addEventListener(
+            'visibilitychange',
+            () => {
+                this.handleVisibilityChange();
+            },
+            {
+                signal
+            }
+        );
+
+        window.addEventListener(
+            'pagehide',
+            () => {
+                this.handlePageHide();
+            },
+            {
+                signal
+            }
+        );
+
+        this.authUnsubscribe =
+            onAuthStateChanged(
+                auth,
+                async (user) => {
+                    this.authRevision += 1;
+
+                    const revision =
+                        this.authRevision;
+
+                    if (
+                        this.currentUser &&
+                        this.currentUser.uid !==
+                            user?.uid
+                    ) {
+                        this.heartbeat();
+                        await this.flushPending();
+                    }
+
+                    this.currentUser =
+                        user;
+
+                    this.lastTickAt =
+                        null;
+
+                    this.carryMilliseconds =
+                        0;
+
+                    if (!user) {
+                        this.localData =
+                            createEmptyTrackerData();
+
+                        window.dispatchEvent(
+                            new CustomEvent(
+                                'vibelink:time-updated'
+                            )
+                        );
+
+                        return;
+                    }
+
+                    this.localData =
+                        this.loadDataForUser(
+                            user.uid
+                        );
+
+                    this.beginVisibleSession();
+
+                    await this.syncFromCloud(
+                        user,
+                        revision
+                    );
+                }
+            );
+
+        this.startIntervals();
+
+        window.dispatchEvent(
+            new CustomEvent(
+                'vibelink:time-tracker-ready'
+            )
+        );
+    },
+
+
+    async destroy() {
+        this.heartbeat();
+
+        await this.flushPending();
+
+        this.stopIntervals();
+
+        this.eventController
+            ?.abort();
+
+        this.eventController =
+            null;
+
+        this.authUnsubscribe
+            ?.();
+
+        this.authUnsubscribe =
+            null;
+
+        this.currentUser = null;
+        this.localData =
+            createEmptyTrackerData();
+
+        this.lastTickAt = null;
+        this.carryMilliseconds = 0;
+        this.isFlushing = false;
+        this.initialized = false;
+
+        this.authRevision += 1;
     }
 };
 
-// Pornire automată
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => TimeTracker.init());
-} else {
-    TimeTracker.init();
-}
 
-window.TimeTracker = TimeTracker;
+export {
+    TimeTracker
+};
+
+
+window.TimeTracker =
+    TimeTracker;
+
+window.destroyTimeTracker =
+    function destroyTimeTracker() {
+        return TimeTracker.destroy();
+    };
+
+
+TimeTracker.init();

@@ -1,166 +1,990 @@
-import { auth, db } from '../login/firebase-config.js';
-import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import {
+    auth,
+    db
+} from '../login/firebase-config.js';
 
-console.log("Currency Manager: Loaded via Module System ✅");
+import {
+    doc,
+    getDoc,
+    setDoc,
+    serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
-const CurrencyPage = {
-    currentUser: null,
-    
-    currencies: [
-        { code: 'USD', name: 'United States Dollar', symbol: '$' },
-        { code: 'EUR', name: 'Euro', symbol: '€' },
-        { code: 'RON', name: 'Romanian Leu', symbol: 'L' },
-        { code: 'GBP', name: 'British Pound', symbol: '£' },
-        { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
-        { code: 'CHF', name: 'Swiss Franc', symbol: 'CHF' },
-        { code: 'CAD', name: 'Canadian Dollar', symbol: '$' },
-        { code: 'AUD', name: 'Australian Dollar', symbol: '$' }
-    ],
+import {
+    onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 
-    // Funcția care pornește totul
-    init: function() {
-        console.log("CurrencyPage: STARTING initialization...");
-        
-        // 1. Activăm căutarea (cu protecție să nu dublăm listenerele)
-        const searchInput = document.getElementById('currency-search-input');
-        if (searchInput) {
-            const newInput = searchInput.cloneNode(true);
-            searchInput.parentNode.replaceChild(newInput, searchInput);
-            newInput.addEventListener('keyup', (e) => this.filterList(e.target.value));
-            this.searchInput = newInput;
-        }
 
-        // 2. Randăm lista imediat
-        const currentCurr = localStorage.getItem('appCurrency') || 'USD';
-        this.renderList(currentCurr);
+const CURRENCY_STORAGE_KEY =
+    'appCurrency';
 
-        // 3. Traduceri
-        if(window.LanguageProvider) window.LanguageProvider.translatePage();
+const CURRENCY_RETURN_TARGET_KEY =
+    'currencyReturnTarget';
 
-        // 4. Conectare la Firebase
-        if (auth) {
-            onAuthStateChanged(auth, async (user) => {
-                if (user) {
-                    this.currentUser = user;
-                    await this.syncFromCloud();
-                }
-            });
-        }
-    },
+const CURRENCY_PAGE_TARGET =
+    'currency';
 
-    filterList: function(term) {
-        if(!term) return; // Protecție
-        const lower = term.toLowerCase();
-        const filtered = this.currencies.filter(c => 
-            c.code.toLowerCase().includes(lower) || 
-            c.name.toLowerCase().includes(lower)
+
+const SUPPORTED_CURRENCIES = Object.freeze([
+    { code: 'USD', symbol: '$' },
+    { code: 'EUR', symbol: '€' },
+    { code: 'RON', symbol: 'L' },
+    { code: 'GBP', symbol: '£' },
+    { code: 'JPY', symbol: '¥' },
+    { code: 'CHF', symbol: 'CHF' },
+    { code: 'CAD', symbol: 'C$' },
+    { code: 'AUD', symbol: 'A$' },
+    { code: 'NZD', symbol: 'NZ$' },
+
+    { code: 'CNY', symbol: '¥' },
+    { code: 'HKD', symbol: 'HK$' },
+    { code: 'SGD', symbol: 'S$' },
+    { code: 'TWD', symbol: 'NT$' },
+    { code: 'KRW', symbol: '₩' },
+    { code: 'INR', symbol: '₹' },
+
+    { code: 'BRL', symbol: 'R$' },
+    { code: 'MXN', symbol: 'MX$' },
+    { code: 'ARS', symbol: 'AR$' },
+    { code: 'CLP', symbol: 'CL$' },
+    { code: 'COP', symbol: 'CO$' },
+    { code: 'PEN', symbol: 'S/' },
+
+    { code: 'ZAR', symbol: 'R' },
+    { code: 'EGP', symbol: 'E£' },
+    { code: 'NGN', symbol: '₦' },
+    { code: 'KES', symbol: 'KSh' },
+    { code: 'MAD', symbol: 'MAD' },
+
+    { code: 'AED', symbol: 'د.إ' },
+    { code: 'SAR', symbol: 'ر.س' },
+    { code: 'QAR', symbol: 'ر.ق' },
+    { code: 'ILS', symbol: '₪' },
+    { code: 'TRY', symbol: '₺' },
+
+    { code: 'PLN', symbol: 'zł' },
+    { code: 'CZK', symbol: 'Kč' },
+    { code: 'HUF', symbol: 'Ft' },
+    { code: 'BGN', symbol: 'лв' },
+    { code: 'SEK', symbol: 'kr' },
+    { code: 'NOK', symbol: 'kr' },
+    { code: 'DKK', symbol: 'kr' },
+    { code: 'ISK', symbol: 'kr' },
+
+    { code: 'UAH', symbol: '₴' },
+    { code: 'MDL', symbol: 'L' },
+    { code: 'RSD', symbol: 'дин' },
+    { code: 'GEL', symbol: '₾' },
+    { code: 'KZT', symbol: '₸' },
+
+    { code: 'THB', symbol: '฿' },
+    { code: 'MYR', symbol: 'RM' },
+    { code: 'IDR', symbol: 'Rp' },
+    { code: 'PHP', symbol: '₱' },
+    { code: 'VND', symbol: '₫' },
+    { code: 'PKR', symbol: 'Rs' },
+    { code: 'BDT', symbol: '৳' }
+]);
+
+
+function isSupportedCurrency(code) {
+    return SUPPORTED_CURRENCIES.some(
+        (currency) =>
+            currency.code === code
+    );
+}
+
+
+function getStoredCurrency() {
+    try {
+        const code =
+            localStorage.getItem(
+                CURRENCY_STORAGE_KEY
+            );
+
+        return isSupportedCurrency(code)
+            ? code
+            : null;
+    } catch (error) {
+        console.error(
+            'Currency storage read failed:',
+            error
         );
-        const current = localStorage.getItem('appCurrency');
-        this.renderList(current, filtered);
-    },
 
-    renderList: function(selectedCode, listToRender = null) {
-        const container = document.getElementById('currency-list-wrapper') || document.getElementById('currency-list');
-        
-        if (!container) {
-            console.error("CurrencyPage: NU găsesc containerul html (#currency-list-wrapper)!");
+        return null;
+    }
+}
+
+
+function storeCurrency(code) {
+    try {
+        if (code) {
+            localStorage.setItem(
+                CURRENCY_STORAGE_KEY,
+                code
+            );
+        } else {
+            localStorage.removeItem(
+                CURRENCY_STORAGE_KEY
+            );
+        }
+
+        return true;
+    } catch (error) {
+        console.error(
+            'Currency storage write failed:',
+            error
+        );
+
+        return false;
+    }
+}
+
+
+function isValidReturnTarget(target) {
+    return (
+        typeof target === 'string' &&
+        /^[a-zA-Z0-9_-]{1,80}$/.test(target) &&
+        target !== CURRENCY_PAGE_TARGET
+    );
+}
+
+
+function saveReturnTarget(target) {
+    try {
+        if (isValidReturnTarget(target)) {
+            sessionStorage.setItem(
+                CURRENCY_RETURN_TARGET_KEY,
+                target
+            );
+
             return;
         }
 
-        container.innerHTML = '';
-        const targetList = listToRender || this.currencies;
+        sessionStorage.removeItem(
+            CURRENCY_RETURN_TARGET_KEY
+        );
+    } catch (error) {
+        console.error(
+            'Currency return target write failed:',
+            error
+        );
+    }
+}
 
-        targetList.forEach(curr => {
-            const isSelected = (curr.code === selectedCode);
-            const item = document.createElement('div');
-            
-            // Folosim clasele tale
-            item.className = `currency-item ${isSelected ? 'selected' : ''}`;
-            
-            // Fallback styles
-            if (!item.classList.contains('currency-item')) {
-                 item.style.display = 'flex';
-                 item.style.justifyContent = 'space-between';
-                 item.style.padding = '15px';
-                 item.style.border = '1px solid rgba(255,255,255,0.2)';
-                 item.style.borderRadius = '12px';
-                 item.style.marginBottom = '10px';
-                 item.style.cursor = 'pointer';
-                 if(isSelected) item.style.border = '2px solid #B06AB3';
-            }
 
-            item.onclick = () => this.selectCurrency(curr.code);
+function consumeReturnTarget() {
+    try {
+        const target =
+            sessionStorage.getItem(
+                CURRENCY_RETURN_TARGET_KEY
+            );
 
-            let displayName = curr.name;
-            if (window.LanguageProvider) {
-                const translated = window.LanguageProvider.getText('curr_' + curr.code);
-                if (translated && !translated.startsWith('curr_')) displayName = translated;
-            }
+        sessionStorage.removeItem(
+            CURRENCY_RETURN_TARGET_KEY
+        );
 
-            item.innerHTML = `
-                <div class="currency-text-group">
-                    <span class="currency-code-title">
-                        <span style="font-weight:700; width:40px; display:inline-block;">${curr.code}</span>
-                        <span>${curr.symbol}</span>
-                    </span>
-                    <span class="currency-full-name" style="opacity: 0.7; font-size:13px;">${displayName}</span>
-                </div>
-                
-                <div class="check-container">
-                    <div class="radio-circle">
-                        <i class="fa-solid fa-check"></i>
-                    </div>
-                </div>
-            `;
-            container.appendChild(item);
-        });
-    },
+        return isValidReturnTarget(target)
+            ? target
+            : null;
+    } catch (error) {
+        console.error(
+            'Currency return target read failed:',
+            error
+        );
 
-    selectCurrency: async function(code) {
-        console.log("Selected Currency:", code);
-        localStorage.setItem('appCurrency', code);
-        this.renderList(code);
+        return null;
+    }
+}
 
-        if (this.currentUser && db) {
-            try {
-                const docRef = doc(db, "user_settings", this.currentUser.uid);
-                await setDoc(docRef, {
-                    currency: code,
-                    last_updated: new Date()
-                }, { merge: true });
-            } catch (e) {
-                console.error("Eroare salvare monedă:", e);
-            }
+
+const CurrencyPage = {
+    root: null,
+    list: null,
+    searchInput: null,
+    emptyState: null,
+    feedback: null,
+
+    currentUser: null,
+    selectedCurrency: null,
+    searchTerm: '',
+
+    eventController: null,
+    authUnsubscribe: null,
+
+    isSaving: false,
+    selectionRevision: 0,
+    syncRevision: 0,
+
+
+    getTranslation(key) {
+        const value =
+            window.LanguageProvider
+                ?.getText?.(key);
+
+        if (
+            !value ||
+            value === key
+        ) {
+            return null;
         }
+
+        return value;
     },
 
-    syncFromCloud: async function() {
-        if (!this.currentUser || !db) return;
-        try {
-            const docRef = doc(db, "user_settings", this.currentUser.uid);
-            const snap = await getDoc(docRef);
 
-            if (snap.exists()) {
-                const data = snap.data();
-                if (data.currency && data.currency !== localStorage.getItem('appCurrency')) {
-                    localStorage.setItem('appCurrency', data.currency);
-                    this.renderList(data.currency);
+    getCurrencyName(code) {
+        return (
+            this.getTranslation(
+                `curr_${code}`
+            ) ||
+            code
+        );
+    },
+
+
+    translatePage() {
+        window.LanguageProvider
+            ?.translatePage?.();
+
+        this.root
+            ?.querySelectorAll(
+                '[data-i18n-placeholder]'
+            )
+            .forEach((element) => {
+                const value =
+                    this.getTranslation(
+                        element.dataset
+                            .i18nPlaceholder
+                    );
+
+                if (value) {
+                    element.setAttribute(
+                        'placeholder',
+                        value
+                    );
                 }
-            }
-        } catch (e) {
-            console.error("Eroare citire monedă:", e);
+            });
+
+        this.root
+            ?.querySelectorAll(
+                '[data-i18n-aria-label]'
+            )
+            .forEach((element) => {
+                const value =
+                    this.getTranslation(
+                        element.dataset
+                            .i18nAriaLabel
+                    );
+
+                if (value) {
+                    element.setAttribute(
+                        'aria-label',
+                        value
+                    );
+                }
+            });
+    },
+
+
+    getFilteredCurrencies() {
+        if (!this.searchTerm) {
+            return SUPPORTED_CURRENCIES;
         }
+
+        return SUPPORTED_CURRENCIES.filter(
+            (currency) => {
+                const name =
+                    this.getCurrencyName(
+                        currency.code
+                    ).toLocaleLowerCase();
+
+                return (
+                    currency.code
+                        .toLocaleLowerCase()
+                        .includes(this.searchTerm) ||
+
+                    currency.symbol
+                        .toLocaleLowerCase()
+                        .includes(this.searchTerm) ||
+
+                    name.includes(
+                        this.searchTerm
+                    )
+                );
+            }
+        );
+    },
+
+
+    createCurrencyOption(currency) {
+        const isSelected =
+            currency.code ===
+            this.selectedCurrency;
+
+        const option =
+            document.createElement(
+                'button'
+            );
+
+        option.type = 'button';
+        option.className =
+            'currency-option';
+
+        option.dataset.currencyCode =
+            currency.code;
+
+        option.setAttribute(
+            'role',
+            'radio'
+        );
+
+        option.setAttribute(
+            'aria-checked',
+            String(isSelected)
+        );
+
+        option.setAttribute(
+            'aria-label',
+            `${currency.code}, ${this.getCurrencyName(currency.code)}`
+        );
+
+        option.disabled =
+            this.isSaving;
+
+        option.classList.toggle(
+            'is-selected',
+            isSelected
+        );
+
+
+        const symbol =
+            document.createElement(
+                'span'
+            );
+
+        symbol.className =
+            'currency-option__symbol';
+
+        symbol.textContent =
+            currency.symbol;
+
+
+        const information =
+            document.createElement(
+                'span'
+            );
+
+        information.className =
+            'currency-option__information';
+
+
+        const code =
+            document.createElement(
+                'strong'
+            );
+
+        code.className =
+            'currency-option__code';
+
+        code.textContent =
+            currency.code;
+
+
+        const name =
+            document.createElement(
+                'span'
+            );
+
+        name.className =
+            'currency-option__name';
+
+        name.textContent =
+            this.getCurrencyName(
+                currency.code
+            );
+
+
+        const selection =
+            document.createElement(
+                'span'
+            );
+
+        selection.className =
+            'currency-option__selection';
+
+        selection.setAttribute(
+            'aria-hidden',
+            'true'
+        );
+
+
+        const check =
+            document.createElement(
+                'i'
+            );
+
+        check.className =
+            'fa-solid fa-check';
+
+
+        information.append(
+            code,
+            name
+        );
+
+        selection.appendChild(
+            check
+        );
+
+        option.append(
+            symbol,
+            information,
+            selection
+        );
+
+        return option;
+    },
+
+
+    renderList() {
+        if (
+            !this.list ||
+            !this.emptyState
+        ) {
+            return;
+        }
+
+        const currencies =
+            this.getFilteredCurrencies();
+
+        const fragment =
+            document.createDocumentFragment();
+
+        currencies.forEach(
+            (currency) => {
+                fragment.appendChild(
+                    this.createCurrencyOption(
+                        currency
+                    )
+                );
+            }
+        );
+
+        this.list.replaceChildren(
+            fragment
+        );
+
+        this.list.hidden =
+            currencies.length === 0;
+
+        this.emptyState.hidden =
+            currencies.length !== 0;
+    },
+
+
+    filterList(term) {
+        this.searchTerm =
+            String(term || '')
+                .trim()
+                .toLocaleLowerCase();
+
+        this.renderList();
+    },
+
+
+    setSaving(isSaving) {
+        this.isSaving =
+            isSaving;
+
+        this.root?.classList.toggle(
+            'is-saving',
+            isSaving
+        );
+
+        this.root?.setAttribute(
+            'aria-busy',
+            String(isSaving)
+        );
+
+        if (this.searchInput) {
+            this.searchInput.disabled =
+                isSaving;
+        }
+
+        this.list
+            ?.querySelectorAll(
+                '.currency-option'
+            )
+            .forEach((option) => {
+                option.disabled =
+                    isSaving;
+            });
+    },
+
+
+    hideFeedback() {
+        if (this.feedback) {
+            this.feedback.hidden =
+                true;
+        }
+    },
+
+
+    showSaveError() {
+        if (!this.feedback) {
+            return;
+        }
+
+        const text =
+            this.feedback.querySelector(
+                'span'
+            );
+
+        const translated =
+            this.getTranslation(
+                'curr_save_error'
+            );
+
+        if (
+            text &&
+            translated
+        ) {
+            text.textContent =
+                translated;
+        }
+
+        this.feedback.hidden =
+            false;
+    },
+
+
+    async persistCurrency(
+        code,
+        user
+    ) {
+        if (!user) {
+            return;
+        }
+
+        await setDoc(
+            doc(
+                db,
+                'user_settings',
+                user.uid
+            ),
+            {
+                currency: code,
+
+                currencyUpdatedAt:
+                    serverTimestamp()
+            },
+            {
+                merge: true
+            }
+        );
+    },
+
+
+    notifyCurrencyChanged(code) {
+        window.dispatchEvent(
+            new CustomEvent(
+                'vibelink:currency-changed',
+                {
+                    detail: {
+                        currency: code
+                    }
+                }
+            )
+        );
+    },
+
+
+    returnToCaller() {
+        const target =
+            consumeReturnTarget();
+
+        if (!target) {
+            return;
+        }
+
+        window.requestAnimationFrame(
+            () => {
+                if (
+                    typeof window.switchTab ===
+                    'function'
+                ) {
+                    window.switchTab(
+                        null,
+                        target
+                    );
+
+                    return;
+                }
+
+                window.history.back();
+            }
+        );
+    },
+
+
+    async selectCurrency(code) {
+        if (
+            this.isSaving ||
+            !isSupportedCurrency(code)
+        ) {
+            return;
+        }
+
+        const previousCurrency =
+            this.selectedCurrency;
+
+        this.hideFeedback();
+
+        this.selectedCurrency =
+            code;
+
+        this.selectionRevision += 1;
+
+        this.renderList();
+        this.setSaving(true);
+
+        if (!storeCurrency(code)) {
+            this.selectedCurrency =
+                previousCurrency;
+
+            storeCurrency(
+                previousCurrency
+            );
+
+            this.setSaving(false);
+            this.renderList();
+            this.showSaveError();
+
+            return;
+        }
+
+        try {
+            const user =
+                this.currentUser ||
+                auth.currentUser;
+
+            await this.persistCurrency(
+                code,
+                user
+            );
+
+            this.setSaving(false);
+            this.renderList();
+
+            this.notifyCurrencyChanged(
+                code
+            );
+
+            this.returnToCaller();
+        } catch (error) {
+            console.error(
+                'Currency save failed:',
+                error
+            );
+
+            this.selectedCurrency =
+                previousCurrency;
+
+            storeCurrency(
+                previousCurrency
+            );
+
+            this.setSaving(false);
+            this.renderList();
+            this.showSaveError();
+        }
+    },
+
+
+    async syncFromCloud(
+        user,
+        syncId
+    ) {
+        const revisionAtStart =
+            this.selectionRevision;
+
+        try {
+            const reference =
+                doc(
+                    db,
+                    'user_settings',
+                    user.uid
+                );
+
+            const snapshot =
+                await getDoc(reference);
+
+            if (
+                syncId !==
+                    this.syncRevision ||
+                revisionAtStart !==
+                    this.selectionRevision
+            ) {
+                return;
+            }
+
+            const cloudCurrency =
+                snapshot.exists()
+                    ? snapshot.data()
+                        ?.currency
+                    : null;
+
+            if (
+                isSupportedCurrency(
+                    cloudCurrency
+                )
+            ) {
+                this.selectedCurrency =
+                    cloudCurrency;
+
+                storeCurrency(
+                    cloudCurrency
+                );
+
+                this.renderList();
+
+                return;
+            }
+
+            if (this.selectedCurrency) {
+                await this.persistCurrency(
+                    this.selectedCurrency,
+                    user
+                );
+            }
+        } catch (error) {
+            console.error(
+                'Currency synchronization failed:',
+                error
+            );
+        }
+    },
+
+
+    handleListClick(event) {
+        const option =
+            event.target.closest(
+                '[data-currency-code]'
+            );
+
+        if (
+            !option ||
+            !this.list?.contains(option)
+        ) {
+            return;
+        }
+
+        this.selectCurrency(
+            option.dataset.currencyCode
+        );
+    },
+
+
+    init() {
+        const root =
+            document.querySelector(
+                '.currency-settings'
+            );
+
+        if (!root) {
+            return;
+        }
+
+        if (
+            this.root &&
+            this.root !== root
+        ) {
+            this.destroy();
+        }
+
+        if (
+            root.dataset.ready ===
+            'true'
+        ) {
+            return;
+        }
+
+        const list =
+            root.querySelector(
+                '#currency-list'
+            );
+
+        const searchInput =
+            root.querySelector(
+                '#currency-search-input'
+            );
+
+        const emptyState =
+            root.querySelector(
+                '#currency-empty-state'
+            );
+
+        const feedback =
+            root.querySelector(
+                '#currency-feedback'
+            );
+
+        if (
+            !list ||
+            !searchInput ||
+            !emptyState ||
+            !feedback
+        ) {
+            console.error(
+                'Currency page structure is incomplete.'
+            );
+
+            return;
+        }
+
+        this.root = root;
+        this.list = list;
+        this.searchInput = searchInput;
+        this.emptyState = emptyState;
+        this.feedback = feedback;
+
+        this.currentUser =
+            auth.currentUser;
+
+        this.selectedCurrency =
+            getStoredCurrency();
+
+        this.searchTerm = '';
+        this.isSaving = false;
+
+        this.eventController =
+            new AbortController();
+
+        const { signal } =
+            this.eventController;
+
+        root.dataset.ready =
+            'true';
+
+        this.translatePage();
+        this.renderList();
+
+        searchInput.addEventListener(
+            'input',
+            (event) => {
+                this.filterList(
+                    event.target.value
+                );
+            },
+            {
+                signal
+            }
+        );
+
+        list.addEventListener(
+            'click',
+            (event) => {
+                this.handleListClick(
+                    event
+                );
+            },
+            {
+                signal
+            }
+        );
+
+        this.authUnsubscribe =
+            onAuthStateChanged(
+                auth,
+                (user) => {
+                    this.currentUser =
+                        user;
+
+                    this.syncRevision += 1;
+
+                    const syncId =
+                        this.syncRevision;
+
+                    if (user) {
+                        this.syncFromCloud(
+                            user,
+                            syncId
+                        );
+                    }
+                }
+            );
+    },
+
+
+    destroy() {
+        this.eventController
+            ?.abort();
+
+        this.eventController =
+            null;
+
+        this.authUnsubscribe
+            ?.();
+
+        this.authUnsubscribe =
+            null;
+
+        this.syncRevision += 1;
+
+        this.root
+            ?.removeAttribute(
+                'data-ready'
+            );
+
+        this.root = null;
+        this.list = null;
+        this.searchInput = null;
+        this.emptyState = null;
+        this.feedback = null;
+
+        this.currentUser = null;
+        this.selectedCurrency = null;
+        this.searchTerm = '';
+        this.isSaving = false;
     }
 };
 
-// === ASTA E PARTEA CRITICĂ PENTRU NOUL CONTROLLER ===
-// Expunem o funcție clară de INIT, nu doar filtrul
-window.initCurrencyPage = function() {
-    CurrencyPage.init();
-};
 
-// Păstrăm și filtrul global în caz că HTML-ul îl cere
-window.filterCurrencies = function(term) {
-    if (CurrencyPage) CurrencyPage.filterList(term);
-};
+export function initCurrencyPage() {
+    CurrencyPage.init();
+}
+
+
+export function destroyCurrencyPage() {
+    CurrencyPage.destroy();
+}
+
+
+export function openCurrencySelector(
+    returnTarget = null
+) {
+    saveReturnTarget(
+        returnTarget
+    );
+
+    window.switchTab?.(
+        null,
+        CURRENCY_PAGE_TARGET
+    );
+}
+
+
+window.initCurrencyPage =
+    initCurrencyPage;
+
+window.destroyCurrencyPage =
+    destroyCurrencyPage;
+
+window.openCurrencySelector =
+    openCurrencySelector;
+
+window.filterCurrencies =
+    function filterCurrencies(term) {
+        CurrencyPage.filterList(term);
+    };

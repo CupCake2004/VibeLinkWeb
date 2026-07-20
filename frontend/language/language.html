@@ -1,18 +1,81 @@
-<div class="settings-page-content language-content-wrapper">
-    
-    <div class="language-header-section">
-        <h2 class="language-section-title" data-i18n="lang_title">APP LANGUAGE</h2>
-        <p class="language-description" data-i18n="lang_desc">Choose your preferred language for the interface.</p>
-    </div>
-    
-    <div class="language-search-container">
-        <div class="search-input-box">
-            <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="lang-search-input" placeholder="Search language..." data-i18n-placeholder="search_lang_placeholder" autocomplete="off">
-        </div>
+<section
+    class="language-settings"
+    aria-labelledby="language-page-title"
+>
+    <header class="language-header">
+        <h2
+            id="language-page-title"
+            data-i18n="lang_title"
+        >
+            App language
+        </h2>
+
+        <p data-i18n="lang_desc">
+            Choose your preferred language for the VibeLink interface.
+        </p>
+    </header>
+
+    <div class="language-search">
+        <i
+            class="fa-solid fa-magnifying-glass"
+            aria-hidden="true"
+        ></i>
+
+        <input
+            id="language-search-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search language..."
+            data-i18n-placeholder="search_lang_placeholder"
+            aria-label="Search language"
+            data-i18n-aria-label="search_lang_placeholder"
+        >
     </div>
 
-    <div id="language-list-wrapper" class="language-list-wrapper">
-        </div>
-    
-</div>
+    <div
+        id="language-feedback"
+        class="language-feedback"
+        role="status"
+        aria-live="polite"
+        hidden
+    >
+        <i
+            class="fa-solid fa-circle-exclamation"
+            aria-hidden="true"
+        ></i>
+
+        <span data-i18n="lang_sync_error">
+            The language was changed on this device, but it could not be synchronized with your account.
+        </span>
+    </div>
+
+    <div
+        id="language-list-wrapper"
+        class="language-list"
+        role="radiogroup"
+        aria-label="Available languages"
+        data-i18n-aria-label="lang_available_label"
+    ></div>
+
+    <div
+        id="language-empty-state"
+        class="language-empty"
+        hidden
+    >
+        <span
+            class="language-empty__icon"
+            aria-hidden="true"
+        >
+            <i class="fa-solid fa-language"></i>
+        </span>
+
+        <strong data-i18n="lang_no_results_title">
+            Language not found
+        </strong>
+
+        <p data-i18n="lang_no_results_desc">
+            Try searching by the local or translated language name.
+        </p>
+    </div>
+</section>

@@ -1,21 +1,57 @@
-<div class="compact-view">
-    <div class="compact-header">
-        <i class="fa-solid fa-arrow-left back-button" id="btn-back-time" 
-           onclick="if(window.switchTab) window.switchTab(event, 'time_management');" 
-           style="cursor: pointer;"></i>
-           
-        <div class="header-text">
-            <h2 class="compact-title" data-i18n="limit_title">Limită zilnică</h2>
-            <p class="compact-subtitle" data-i18n="limit_desc">Setează un timp maxim pe zi.</p>
+<section
+    class="daily-limit-settings"
+    aria-labelledby="daily-limit-title"
+>
+    <header class="daily-limit-header">
+        <button
+            id="daily-limit-back"
+            class="daily-limit-back"
+            type="button"
+            aria-label="Back to Time Management"
+            data-i18n-aria-label="limit_back_label"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <div class="daily-limit-header__text">
+            <h2
+                id="daily-limit-title"
+                data-i18n="limit_title"
+            >
+                Daily limit
+            </h2>
+
+            <p data-i18n="limit_desc">
+                Set the maximum amount of time you want to spend on VibeLink each day.
+            </p>
         </div>
+    </header>
+
+    <div
+        id="daily-limit-feedback"
+        class="daily-limit-feedback"
+        role="status"
+        aria-live="polite"
+        hidden
+    >
+        <i
+            class="fa-solid fa-circle-exclamation"
+            aria-hidden="true"
+        ></i>
+
+        <span data-i18n="limit_save_error">
+            The daily limit could not be saved. Check your connection and try again.
+        </span>
     </div>
 
-    <div id="daily-limit-list" class="compact-list">
-        <div class="limit-option" onclick="setDailyLimit(15)">15 minute</div>
-        <div class="limit-option" onclick="setDailyLimit(30)">30 minute</div>
-        <div class="limit-option" onclick="setDailyLimit(45)">45 minute</div>
-        <div class="limit-option" onclick="setDailyLimit(60)">1 oră</div>
-        <div class="limit-option" onclick="setDailyLimit(120)">2 ore</div>
-        <div class="limit-option" onclick="setDailyLimit(0)" style="color: #ff4444;">Dezactivat</div>
-    </div>
-</div>
+    <div
+        id="daily-limit-list"
+        class="daily-limit-list"
+        role="radiogroup"
+        aria-label="Daily limit options"
+        data-i18n-aria-label="limit_options_label"
+    ></div>
+</section>
