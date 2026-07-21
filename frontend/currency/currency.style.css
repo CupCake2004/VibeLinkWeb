@@ -86,7 +86,9 @@
 }
 
 .currency-search input:focus {
-    border-color: var(--currency-accent);
+    border-color:
+        var(--currency-accent);
+
     box-shadow:
         0 0 0 3px
         color-mix(
@@ -160,8 +162,7 @@
             var(--currency-accent) 55%,
             transparent
         );
-    background-clip:
-        padding-box;
+    background-clip: padding-box;
 }
 
 .currency-list::-webkit-scrollbar-thumb:hover {
@@ -171,8 +172,7 @@
             var(--currency-accent) 78%,
             transparent
         );
-    background-clip:
-        padding-box;
+    background-clip: padding-box;
 }
 
 
@@ -181,9 +181,9 @@
 .currency-option {
     display: grid;
     width: 100%;
-    min-height: 74px;
+    min-height: 72px;
     grid-template-columns:
-        48px minmax(0, 1fr) 26px;
+        46px minmax(0, 1fr) auto;
     align-items: center;
     gap: 14px;
     padding: 12px 16px;
@@ -205,7 +205,8 @@
         transform 0.18s ease,
         border-color 0.18s ease,
         background 0.18s ease,
-        box-shadow 0.18s ease;
+        box-shadow 0.18s ease,
+        opacity 0.18s ease;
 }
 
 .currency-option:hover:not(:disabled) {
@@ -263,12 +264,12 @@
 }
 
 
-/* SIMBOL */
+/* SIMBOL MONEDĂ */
 
 .currency-option__symbol {
     display: grid;
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     place-items: center;
     overflow: hidden;
     border: 1px solid var(--border-color);
@@ -298,7 +299,7 @@
 }
 
 
-/* INFORMAȚII */
+/* INFORMAȚII MONEDĂ */
 
 .currency-option__information {
     display: flex;
@@ -308,10 +309,19 @@
 }
 
 .currency-option__code {
+    overflow: hidden;
     color: var(--text-main);
     font-size: 15px;
-    font-weight: 800;
-    line-height: 1.2;
+    font-weight: 750;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.currency-option.is-selected
+.currency-option__code {
+    color:
+        var(--currency-accent);
 }
 
 .currency-option__name {
@@ -321,11 +331,11 @@
     line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
-    opacity: 0.66;
+    opacity: 0.64;
 }
 
 
-/* BIFĂ */
+/* STARE SELECTARE */
 
 .currency-option__selection {
     display: grid;
@@ -399,7 +409,7 @@
 
 .currency-empty {
     display: flex;
-    min-height: 210px;
+    min-height: 220px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -438,7 +448,7 @@
 }
 
 .currency-empty p {
-    max-width: 320px;
+    max-width: 330px;
     margin: 6px 0 0;
     color: var(--text-main);
     font-size: 12px;
@@ -447,7 +457,7 @@
 }
 
 
-/* RESPONSIVE */
+/* RESPONSIVE WEB */
 
 @media (max-width: 640px) {
     .currency-settings {
@@ -462,45 +472,49 @@
     .currency-list {
         max-height:
             clamp(
-                270px,
-                52dvh,
-                420px
+                300px,
+                58dvh,
+                500px
             );
     }
 
     .currency-option {
-        min-height: 70px;
+        min-height: 68px;
         grid-template-columns:
-            44px minmax(0, 1fr) 24px;
-        gap: 12px;
-        padding: 11px 13px;
+            42px minmax(0, 1fr) auto;
+        gap: 11px;
+        padding: 11px 12px;
         border-radius: 14px;
     }
 
     .currency-option__symbol {
-        width: 44px;
-        height: 44px;
+        width: 42px;
+        height: 42px;
         border-radius: 12px;
     }
 }
 
 @media (max-height: 650px) {
     .currency-list {
-        max-height: 260px;
+        max-height: 270px;
     }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 390px) {
     .currency-option {
         grid-template-columns:
-            40px minmax(0, 1fr) 22px;
-        gap: 10px;
+            40px minmax(0, 1fr);
     }
 
     .currency-option__symbol {
         width: 40px;
         height: 40px;
         font-size: 11px;
+    }
+
+    .currency-option__selection {
+        grid-column: 2;
+        justify-self: start;
     }
 }
 
