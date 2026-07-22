@@ -1,0 +1,260 @@
+<!-- frontend/avatar/avatar.html -->
+
+<div id="avatar-creator-root" class="settings-page-content avatar-settings">
+    <header class="avatar-header">
+        <button
+            id="avatar-back-button"
+            class="avatar-back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="common_back"
+        >
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        </button>
+
+        <h2 data-i18n="avatar_title">Create your avatar</h2>
+        <p data-i18n="avatar_description">Build a character that represents you across VibeLink.</p>
+    </header>
+
+    <div id="avatar-feedback" class="avatar-feedback" role="alert" hidden>
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <span id="avatar-feedback-text"></span>
+    </div>
+
+    <div class="avatar-editor">
+        <section class="avatar-preview-panel" aria-labelledby="avatar-preview-title">
+            <div class="avatar-preview-heading">
+                <div>
+                    <strong id="avatar-preview-title" data-i18n="avatar_preview_title">Your avatar</strong>
+                    <span data-i18n="avatar_preview_hint">Changes are saved automatically</span>
+                </div>
+
+                <div id="avatar-save-status" class="avatar-save-status" data-state="loading" aria-live="polite">
+                    <span class="avatar-save-status__dot" aria-hidden="true"></span>
+                    <span id="avatar-save-status-text" data-i18n="avatar_status_loading">Loading avatar...</span>
+                </div>
+            </div>
+
+            <div class="avatar-stage">
+                <svg
+                    id="avatar-preview"
+                    class="avatar-preview"
+                    viewBox="0 0 320 420"
+                    role="img"
+                    aria-label="Avatar preview"
+                    data-i18n-aria-label="avatar_preview_aria"
+                >
+                    <defs>
+                        <filter id="avatar-shadow" x="-30%" y="-30%" width="160%" height="180%">
+                            <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#101522" flood-opacity="0.22" />
+                        </filter>
+                    </defs>
+
+                    <rect id="avatar-background" width="320" height="420" rx="28" fill="#f4b8d6" />
+                    <circle cx="265" cy="78" r="34" fill="#ffffff" opacity="0.13" />
+                    <circle cx="52" cy="122" r="21" fill="#ffffff" opacity="0.1" />
+                    <ellipse cx="160" cy="390" rx="83" ry="15" fill="#111827" opacity="0.15" />
+
+                    <g id="avatar-character" filter="url(#avatar-shadow)">
+                        <!-- Picioare și încălțăminte -->
+                        <rect x="119" y="315" width="34" height="65" rx="16" fill="#263247" />
+                        <rect x="167" y="315" width="34" height="65" rx="16" fill="#263247" />
+                        <path d="M112 374h43v17c-13 6-29 6-43 0z" fill="#f6f7fb" />
+                        <path d="M165 374h43v17c-13 6-29 6-43 0z" fill="#f6f7fb" />
+
+                        <!-- Păr în spatele capului -->
+                        <g data-avatar-hair-back="long" class="avatar-hair-fill">
+                            <path d="M101 112c0-48 25-74 59-74s59 26 59 74v103c-20 14-98 14-118 0z" />
+                        </g>
+                        <g data-avatar-hair-back="curly" class="avatar-hair-fill">
+                            <circle cx="111" cy="89" r="28" />
+                            <circle cx="137" cy="63" r="29" />
+                            <circle cx="169" cy="57" r="31" />
+                            <circle cx="199" cy="72" r="28" />
+                            <circle cx="211" cy="104" r="27" />
+                        </g>
+                        <g data-avatar-hair-back="locs" class="avatar-hair-fill">
+                            <rect x="101" y="77" width="18" height="145" rx="9" />
+                            <rect x="123" y="55" width="18" height="166" rx="9" />
+                            <rect x="179" y="55" width="18" height="166" rx="9" />
+                            <rect x="201" y="77" width="18" height="145" rx="9" />
+                        </g>
+
+                        <!-- Corp -->
+                        <path class="avatar-outfit-fill" d="M104 226c13-15 35-23 56-23s43 8 56 23l18 96c-34 23-114 23-148 0z" />
+                        <path class="avatar-outfit-fill" d="M107 230c-17 7-28 22-31 48l-8 57c8 6 18 7 27 3l18-77z" />
+                        <path class="avatar-outfit-fill" d="M213 230c17 7 28 22 31 48l8 57c-8 6-18 7-27 3l-18-77z" />
+                        <circle class="avatar-skin-fill" cx="80" cy="341" r="14" />
+                        <circle class="avatar-skin-fill" cx="240" cy="341" r="14" />
+
+                        <!-- Detalii haine -->
+                        <g data-avatar-outfit="hoodie">
+                            <path d="M132 210q28 32 56 0" fill="none" stroke="#ffffff" stroke-width="6" opacity="0.32" />
+                            <path d="M151 223v34M169 223v34" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.72" />
+                            <path d="M128 286q32 18 64 0v35h-64z" fill="#ffffff" opacity="0.12" />
+                        </g>
+                        <g data-avatar-outfit="shirt">
+                            <path d="M137 207q23 24 46 0l12 12q-35 33-70 0z" fill="#ffffff" opacity="0.28" />
+                        </g>
+                        <g data-avatar-outfit="jacket">
+                            <path d="M160 207v126" stroke="#ffffff" stroke-width="4" opacity="0.64" />
+                            <path d="M128 213l32 40-39-17zM192 213l-32 40 39-17z" fill="#ffffff" opacity="0.2" />
+                            <circle cx="171" cy="273" r="3" fill="#ffffff" opacity="0.74" />
+                            <circle cx="171" cy="293" r="3" fill="#ffffff" opacity="0.74" />
+                        </g>
+                        <g data-avatar-outfit="sweater">
+                            <path d="M96 278h128" stroke="#ffffff" stroke-width="12" opacity="0.18" />
+                            <path d="M92 306h136" stroke="#ffffff" stroke-width="7" opacity="0.13" />
+                        </g>
+
+                        <!-- Gât, urechi și cap -->
+                        <rect class="avatar-skin-fill" x="145" y="189" width="30" height="37" rx="13" />
+                        <circle class="avatar-skin-fill" cx="104" cy="139" r="18" />
+                        <circle class="avatar-skin-fill" cx="216" cy="139" r="18" />
+                        <rect class="avatar-skin-fill" x="104" y="65" width="112" height="145" rx="55" />
+
+                        <!-- Sprâncene -->
+                        <path d="M124 123q14-9 27 0" fill="none" stroke="#3b2a28" stroke-width="5" stroke-linecap="round" opacity="0.72" />
+                        <path d="M169 123q14-9 27 0" fill="none" stroke="#3b2a28" stroke-width="5" stroke-linecap="round" opacity="0.72" />
+
+                        <!-- Ochi -->
+                        <g data-avatar-eyes="round">
+                            <ellipse cx="138" cy="139" rx="7" ry="9" fill="#202633" />
+                            <ellipse cx="182" cy="139" rx="7" ry="9" fill="#202633" />
+                            <circle cx="140" cy="136" r="2" fill="#ffffff" />
+                            <circle cx="184" cy="136" r="2" fill="#ffffff" />
+                        </g>
+                        <g data-avatar-eyes="soft">
+                            <path d="M128 140q10 9 20 0" fill="none" stroke="#202633" stroke-width="5" stroke-linecap="round" />
+                            <path d="M172 140q10 9 20 0" fill="none" stroke="#202633" stroke-width="5" stroke-linecap="round" />
+                        </g>
+                        <g data-avatar-eyes="happy">
+                            <path d="M128 143q10-13 20 0" fill="none" stroke="#202633" stroke-width="5" stroke-linecap="round" />
+                            <path d="M172 143q10-13 20 0" fill="none" stroke="#202633" stroke-width="5" stroke-linecap="round" />
+                        </g>
+                        <g data-avatar-eyes="wink">
+                            <ellipse cx="138" cy="139" rx="7" ry="9" fill="#202633" />
+                            <circle cx="140" cy="136" r="2" fill="#ffffff" />
+                            <path d="M172 141q10 8 20 0" fill="none" stroke="#202633" stroke-width="5" stroke-linecap="round" />
+                        </g>
+
+                        <!-- Nas și gură -->
+                        <path d="M160 143l-4 17 9 2" fill="none" stroke="#9e655a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />
+                        <g data-avatar-mouth="smile">
+                            <path d="M140 176q20 20 40 0" fill="none" stroke="#7f3545" stroke-width="5" stroke-linecap="round" />
+                        </g>
+                        <g data-avatar-mouth="grin">
+                            <path d="M138 174q22 27 44 0z" fill="#ffffff" stroke="#7f3545" stroke-width="4" stroke-linejoin="round" />
+                        </g>
+                        <g data-avatar-mouth="neutral">
+                            <path d="M145 181h30" fill="none" stroke="#7f3545" stroke-width="5" stroke-linecap="round" />
+                        </g>
+                        <g data-avatar-mouth="surprised">
+                            <ellipse cx="160" cy="181" rx="9" ry="12" fill="#7f3545" />
+                        </g>
+                        <g data-avatar-mouth="smirk">
+                            <path d="M143 181q18 10 37-5" fill="none" stroke="#7f3545" stroke-width="5" stroke-linecap="round" />
+                        </g>
+
+                        <!-- Păr în fața capului -->
+                        <g data-avatar-hair-front="short" class="avatar-hair-fill">
+                            <path d="M105 112c0-48 23-69 56-69 38 0 56 27 55 70-12-24-28-36-48-37-22 20-42 28-63 36z" />
+                        </g>
+                        <g data-avatar-hair-front="long" class="avatar-hair-fill">
+                            <path d="M103 112c2-48 24-72 58-72 39 0 57 28 55 74-17-11-26-31-27-43-23 20-51 33-86 41z" />
+                        </g>
+                        <g data-avatar-hair-front="curly" class="avatar-hair-fill">
+                            <circle cx="117" cy="82" r="24" />
+                            <circle cx="143" cy="64" r="25" />
+                            <circle cx="173" cy="62" r="26" />
+                            <circle cx="199" cy="82" r="24" />
+                        </g>
+                        <g data-avatar-hair-front="bun" class="avatar-hair-fill">
+                            <circle cx="160" cy="43" r="30" />
+                            <path d="M105 112c0-45 21-66 55-66s55 21 55 66c-17-22-36-31-55-31s-38 9-55 31z" />
+                        </g>
+                        <g data-avatar-hair-front="locs" class="avatar-hair-fill">
+                            <path d="M105 109c0-47 22-68 55-68s55 21 55 68c-20-18-40-27-55-27s-35 9-55 27z" />
+                            <rect x="112" y="78" width="14" height="76" rx="7" />
+                            <rect x="194" y="78" width="14" height="76" rx="7" />
+                        </g>
+                        <g data-avatar-hair-front="buzz" class="avatar-hair-fill">
+                            <path d="M107 102c3-40 22-59 53-59s50 19 53 59c-17-17-35-25-53-25s-36 8-53 25z" />
+                        </g>
+
+                        <!-- Accesorii -->
+                        <g data-avatar-accessory="glasses">
+                            <rect x="119" y="126" width="38" height="27" rx="11" fill="none" stroke="#303746" stroke-width="5" />
+                            <rect x="163" y="126" width="38" height="27" rx="11" fill="none" stroke="#303746" stroke-width="5" />
+                            <path d="M157 137h6" stroke="#303746" stroke-width="5" />
+                        </g>
+                        <g data-avatar-accessory="sunglasses">
+                            <rect x="118" y="126" width="39" height="28" rx="10" fill="#222938" opacity="0.92" />
+                            <rect x="163" y="126" width="39" height="28" rx="10" fill="#222938" opacity="0.92" />
+                            <path d="M157 137h6" stroke="#222938" stroke-width="5" />
+                        </g>
+                        <g data-avatar-accessory="headphones">
+                            <path d="M105 132c0-48 19-76 55-76s55 28 55 76" fill="none" stroke="#2e3545" stroke-width="10" />
+                            <rect x="94" y="126" width="22" height="48" rx="10" fill="#2e3545" />
+                            <rect x="204" y="126" width="22" height="48" rx="10" fill="#2e3545" />
+                        </g>
+                        <g data-avatar-accessory="earrings">
+                            <circle cx="104" cy="161" r="5" fill="#ffd166" />
+                            <circle cx="216" cy="161" r="5" fill="#ffd166" />
+                        </g>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="avatar-preview-actions">
+                <button id="avatar-randomize-button" class="avatar-secondary-button" type="button">
+                    <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
+                    <span data-i18n="avatar_randomize">Randomize</span>
+                </button>
+
+                <button id="avatar-reset-button" class="avatar-secondary-button" type="button">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span data-i18n="avatar_reset">Reset</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="avatar-customization-panel" aria-labelledby="avatar-customization-title">
+            <h3 id="avatar-customization-title" data-i18n="avatar_customization_title">Customize</h3>
+
+            <nav class="avatar-category-tabs" aria-label="Avatar categories" data-i18n-aria-label="avatar_categories_label">
+                <button class="avatar-category-tab is-active" type="button" data-avatar-category="skin" aria-selected="true">
+                    <i class="fa-solid fa-hand" aria-hidden="true"></i>
+                    <span data-i18n="avatar_category_skin">Skin</span>
+                </button>
+
+                <button class="avatar-category-tab" type="button" data-avatar-category="hair" aria-selected="false">
+                    <i class="fa-solid fa-scissors" aria-hidden="true"></i>
+                    <span data-i18n="avatar_category_hair">Hair</span>
+                </button>
+
+                <button class="avatar-category-tab" type="button" data-avatar-category="face" aria-selected="false">
+                    <i class="fa-solid fa-face-smile" aria-hidden="true"></i>
+                    <span data-i18n="avatar_category_face">Face</span>
+                </button>
+
+                <button class="avatar-category-tab" type="button" data-avatar-category="outfit" aria-selected="false">
+                    <i class="fa-solid fa-shirt" aria-hidden="true"></i>
+                    <span data-i18n="avatar_category_outfit">Outfit</span>
+                </button>
+
+                <button class="avatar-category-tab" type="button" data-avatar-category="accessory" aria-selected="false">
+                    <i class="fa-solid fa-glasses" aria-hidden="true"></i>
+                    <span data-i18n="avatar_category_accessories">Accessories</span>
+                </button>
+
+                <button class="avatar-category-tab" type="button" data-avatar-category="background" aria-selected="false">
+                    <i class="fa-solid fa-palette" aria-hidden="true"></i>
+                    <span data-i18n="avatar_category_background">Background</span>
+                </button>
+            </nav>
+
+            <div id="avatar-options-container" class="avatar-options-container"></div>
+        </section>
+    </div>
+</div>

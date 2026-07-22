@@ -15,6 +15,206 @@ const LanguageProvider = {
     translations: {
         en: {
 
+            "avatar_title": "Create your avatar",
+            "avatar_description": "Build a character that represents you across VibeLink.",
+            "avatar_preview_title": "Your avatar",
+            "avatar_preview_hint": "Changes are saved automatically",
+            "avatar_preview_aria": "Avatar preview",
+            "avatar_customization_title": "Customize",
+            "avatar_categories_label": "Avatar customization categories",
+
+            "avatar_randomize": "Randomize",
+            "avatar_reset": "Reset",
+
+            "avatar_status_loading": "Loading avatar...",
+            "avatar_status_pending": "Waiting to save...",
+            "avatar_status_saving": "Saving...",
+            "avatar_status_saved": "Avatar saved",
+            "avatar_status_error": "Avatar could not be saved",
+            "avatar_status_login_required": "Sign in to customize your avatar",
+            "avatar_load_error": "Your avatar could not be loaded.",
+            "avatar_save_error": "Your avatar could not be saved. Please try again.",
+
+            "avatar_category_skin": "Skin",
+            "avatar_category_hair": "Hair",
+            "avatar_category_face": "Face",
+            "avatar_category_outfit": "Outfit",
+            "avatar_category_accessories": "Accessories",
+            "avatar_category_background": "Background",
+
+            "avatar_option_skin_tone": "Skin tone",
+            "avatar_option_hair_style": "Hair style",
+            "avatar_option_hair_color": "Hair color",
+            "avatar_option_eyes": "Eyes",
+            "avatar_option_mouth": "Mouth",
+            "avatar_option_outfit_style": "Outfit style",
+            "avatar_option_outfit_color": "Outfit color",
+            "avatar_option_accessory": "Accessory",
+            "avatar_option_background": "Background color",
+
+            "avatar_skin_porcelain": "Porcelain",
+            "avatar_skin_light_warm": "Light warm",
+            "avatar_skin_warm_medium": "Warm medium",
+            "avatar_skin_golden_brown": "Golden brown",
+            "avatar_skin_deep_brown": "Deep brown",
+            "avatar_skin_espresso": "Espresso",
+
+            "avatar_hair_short": "Short",
+            "avatar_hair_long": "Long",
+            "avatar_hair_curly": "Curly",
+            "avatar_hair_bun": "Bun",
+            "avatar_hair_locs": "Locs",
+            "avatar_hair_buzz": "Buzz cut",
+
+            "avatar_eyes_round": "Round",
+            "avatar_eyes_soft": "Soft",
+            "avatar_eyes_happy": "Happy",
+            "avatar_eyes_wink": "Wink",
+
+            "avatar_mouth_smile": "Smile",
+            "avatar_mouth_grin": "Grin",
+            "avatar_mouth_neutral": "Neutral",
+            "avatar_mouth_surprised": "Surprised",
+            "avatar_mouth_smirk": "Smirk",
+
+            "avatar_outfit_hoodie": "Hoodie",
+            "avatar_outfit_shirt": "Shirt",
+            "avatar_outfit_jacket": "Jacket",
+            "avatar_outfit_sweater": "Sweater",
+
+            "avatar_accessory_none": "None",
+            "avatar_accessory_glasses": "Glasses",
+            "avatar_accessory_sunglasses": "Sunglasses",
+            "avatar_accessory_headphones": "Headphones",
+            "avatar_accessory_earrings": "Earrings",
+
+            "avatar_color_midnight": "Midnight",
+            "avatar_color_espresso": "Espresso",
+            "avatar_color_chestnut": "Chestnut",
+            "avatar_color_honey": "Honey",
+            "avatar_color_copper": "Copper",
+            "avatar_color_vibe_pink": "Vibe pink",
+            "avatar_color_violet": "Violet",
+            "avatar_color_ocean": "Ocean",
+            "avatar_color_mint": "Mint",
+            "avatar_color_sunset": "Sunset",
+            "avatar_color_graphite": "Graphite",
+
+            "avatar_background_rose": "Rose",
+            "avatar_background_plum": "Plum",
+            "avatar_background_sky": "Sky",
+            "avatar_background_mint": "Mint",
+            "avatar_background_sun": "Sun",
+            "avatar_background_night": "Night",
+
+            "saved_title": "Saved content",
+            "saved_description": "Keep your favorite media, links and stickers in one place.",
+
+            "saved_capacity_title": "Saved collection",
+            "saved_free_plan": "Free collection",
+            "saved_capacity_future": "More capacity will be available in Shop",
+            "saved_capacity_remaining": "{remaining} saving slots remaining",
+            "saved_capacity_full": "Your saved collection is full",
+            "saved_capacity_error": "Your saved capacity could not be calculated.",
+
+            "saved_tabs_label": "Saved content categories",
+            "saved_tab_media": "Media",
+            "saved_tab_links": "Links",
+            "saved_tab_stickers": "Stickers",
+
+            "saved_media_filters_label": "Media filters",
+            "saved_filter_all": "All",
+            "saved_filter_photos": "Photos",
+            "saved_filter_videos": "Videos",
+
+            "saved_empty_media_title": "No media saved",
+            "saved_empty_media_description": "Photos and videos you save will appear here.",
+            "saved_empty_photos_title": "No photos saved",
+            "saved_empty_photos_description": "Photos you save will appear here.",
+            "saved_empty_videos_title": "No videos saved",
+            "saved_empty_videos_description": "Videos you save will appear here.",
+
+            "saved_empty_links_title": "No links saved",
+            "saved_empty_links_description": "Links you save from conversations will appear here.",
+
+            "saved_empty_stickers_title": "No stickers saved",
+            "saved_empty_stickers_description": "Your favorite stickers will appear here.",
+
+            "saved_loading": "Loading saved content...",
+            "saved_loading_more": "Loading...",
+            "saved_load_more": "Load more",
+            "saved_load_error": "Your saved content could not be loaded.",
+            "saved_login_required": "Sign in to view your saved content.",
+
+            "saved_delete_button": "Remove from saved content",
+            "saved_delete_confirm": "Remove this item from your saved content?",
+            "saved_delete_error": "This item could not be removed.",
+
+            "saved_photo_preview_alt": "Saved photo",
+            "saved_video_preview_alt": "Saved video preview",
+            "saved_sticker_preview_alt": "Saved sticker",
+
+            "saved_link_default_title": "Saved link",
+            "saved_invalid_link": "Invalid link",
+            "saved_invalid_content": "This saved content is no longer available.",
+
+            "common_back": "Back",
+
+            "emotions_title": "Preferred emotions",
+            "emotions_desc": "Choose up to 5 states you would like to experience in your conversations.",
+
+            "emotions_information_title": "Improve your compatibility",
+            "emotions_information_description": "These choices are optional and help us prioritize people who want similar conversation experiences.",
+
+            "emotions_selection_counter": "{count} of {max} selected",
+            "emotions_clear_selection": "Clear selection",
+            "emotions_optional_hint": "Leave everything unselected if you prefer completely random matching.",
+
+            "emotions_status_loading": "Loading preferences...",
+            "emotions_status_pending": "Waiting to save...",
+            "emotions_status_saving": "Saving preferences...",
+            "emotions_status_saved": "Preferences saved",
+            "emotions_status_disabled": "Emotional matching disabled",
+            "emotions_status_error": "Preferences could not be saved",
+            "emotions_status_login_required": "Sign in to manage your preferences.",
+
+            "emotions_limit_message": "You can select up to 5 emotions.",
+            "emotions_load_error": "Your emotional preferences could not be loaded.",
+            "emotions_save_error": "Your emotional preferences could not be saved. Please try again.",
+
+            "emotions_category_joy": "Joy & lightness",
+            "emotions_category_calm": "Calm & balance",
+            "emotions_category_connection": "Connection & care",
+            "emotions_category_growth": "Growth & discovery",
+
+            "emo_Happy": "Happy",
+            "emo_Enthusiastic": "Enthusiastic",
+            "emo_Delighted": "Delighted",
+            "emo_Optimistic": "Optimistic",
+            "emo_Hopeful": "Hopeful",
+            "emo_Playful": "Playful",
+
+            "emo_Calm": "Calm",
+            "emo_Relaxed": "Relaxed",
+            "emo_Serene": "Serene",
+            "emo_Peaceful": "Peaceful",
+            "emo_Relief": "Relieved",
+            "emo_Satisfied": "Satisfied",
+
+            "emo_Loved": "Loved",
+            "emo_Grateful": "Grateful",
+            "emo_Admiring": "Admiration",
+            "emo_Respect": "Respect",
+            "emo_Compassion": "Compassion",
+            "emo_Trust": "Trust",
+
+            "emo_Curious": "Curious",
+            "emo_Fascinated": "Fascinated",
+            "emo_Inspired": "Inspired",
+            "emo_Motivated": "Motivated",
+            "emo_Brave": "Brave",
+            "emo_Fulfillment": "Fulfilled",
+
             "cookie_policy_brand_title": "VibeLink Legal",
             "cookie_policy_brand_badge": "Draft policy",
             "cookie_policy_nav_label": "Navigation",
@@ -1371,8 +1571,7 @@ const LanguageProvider = {
             "settings_notifications_runtime_limit_title": "Daily limit exceeded",
             "settings_notifications_runtime_limit_body": "You have used VibeLink for {used} minutes. Your limit for today is {limit} minutes.",
             "settings_notifications_runtime_close": "Close notification",
-            
-            "emotions_title": "Preferred Emotions", "emotions_desc": "Select the emotions you want to track.",
+        
             
             "explicit_title": "Sensitive Content",
             "explicit_desc": "Choose how VibeLink handles media that may contain sensitive content.",
@@ -1760,6 +1959,206 @@ const LanguageProvider = {
 
         },
         ro: {
+
+            "avatar_title": "Creează-ți avatarul",
+            "avatar_description": "Construiește un personaj care să te reprezinte în VibeLink.",
+            "avatar_preview_title": "Avatarul tău",
+            "avatar_preview_hint": "Modificările se salvează automat",
+            "avatar_preview_aria": "Previzualizarea avatarului",
+            "avatar_customization_title": "Personalizare",
+            "avatar_categories_label": "Categorii pentru personalizarea avatarului",
+
+            "avatar_randomize": "Generează aleatoriu",
+            "avatar_reset": "Resetează",
+
+            "avatar_status_loading": "Se încarcă avatarul...",
+            "avatar_status_pending": "Se pregătește salvarea...",
+            "avatar_status_saving": "Se salvează...",
+            "avatar_status_saved": "Avatar salvat",
+            "avatar_status_error": "Avatarul nu a putut fi salvat",
+            "avatar_status_login_required": "Conectează-te pentru a-ți personaliza avatarul",
+            "avatar_load_error": "Avatarul tău nu a putut fi încărcat.",
+            "avatar_save_error": "Avatarul tău nu a putut fi salvat. Încearcă din nou.",
+
+            "avatar_category_skin": "Piele",
+            "avatar_category_hair": "Păr",
+            "avatar_category_face": "Față",
+            "avatar_category_outfit": "Ținută",
+            "avatar_category_accessories": "Accesorii",
+            "avatar_category_background": "Fundal",
+
+            "avatar_option_skin_tone": "Nuanța pielii",
+            "avatar_option_hair_style": "Stilul părului",
+            "avatar_option_hair_color": "Culoarea părului",
+            "avatar_option_eyes": "Ochi",
+            "avatar_option_mouth": "Gură",
+            "avatar_option_outfit_style": "Stilul ținutei",
+            "avatar_option_outfit_color": "Culoarea ținutei",
+            "avatar_option_accessory": "Accesoriu",
+            "avatar_option_background": "Culoarea fundalului",
+
+            "avatar_skin_porcelain": "Porțelan",
+            "avatar_skin_light_warm": "Deschis cald",
+            "avatar_skin_warm_medium": "Mediu cald",
+            "avatar_skin_golden_brown": "Maro auriu",
+            "avatar_skin_deep_brown": "Maro închis",
+            "avatar_skin_espresso": "Espresso",
+
+            "avatar_hair_short": "Scurt",
+            "avatar_hair_long": "Lung",
+            "avatar_hair_curly": "Creț",
+            "avatar_hair_bun": "Coc",
+            "avatar_hair_locs": "Șuvițe împletite",
+            "avatar_hair_buzz": "Tuns foarte scurt",
+
+            "avatar_eyes_round": "Rotunzi",
+            "avatar_eyes_soft": "Delicați",
+            "avatar_eyes_happy": "Veseli",
+            "avatar_eyes_wink": "Cu ochiul închis",
+
+            "avatar_mouth_smile": "Zâmbet",
+            "avatar_mouth_grin": "Zâmbet larg",
+            "avatar_mouth_neutral": "Neutră",
+            "avatar_mouth_surprised": "Surprinsă",
+            "avatar_mouth_smirk": "Zâmbet lateral",
+
+            "avatar_outfit_hoodie": "Hanorac",
+            "avatar_outfit_shirt": "Tricou",
+            "avatar_outfit_jacket": "Jachetă",
+            "avatar_outfit_sweater": "Pulover",
+
+            "avatar_accessory_none": "Niciunul",
+            "avatar_accessory_glasses": "Ochelari",
+            "avatar_accessory_sunglasses": "Ochelari de soare",
+            "avatar_accessory_headphones": "Căști",
+            "avatar_accessory_earrings": "Cercei",
+
+            "avatar_color_midnight": "Negru nocturn",
+            "avatar_color_espresso": "Espresso",
+            "avatar_color_chestnut": "Castaniu",
+            "avatar_color_honey": "Miere",
+            "avatar_color_copper": "Arămiu",
+            "avatar_color_vibe_pink": "Roz Vibe",
+            "avatar_color_violet": "Violet",
+            "avatar_color_ocean": "Ocean",
+            "avatar_color_mint": "Mentă",
+            "avatar_color_sunset": "Apus",
+            "avatar_color_graphite": "Grafit",
+
+            "avatar_background_rose": "Roz",
+            "avatar_background_plum": "Prună",
+            "avatar_background_sky": "Cer",
+            "avatar_background_mint": "Mentă",
+            "avatar_background_sun": "Soare",
+            "avatar_background_night": "Noapte",
+
+            "saved_title": "Conținut salvat",
+            "saved_description": "Păstrează într-un singur loc materialele media, linkurile și stickerele preferate.",
+
+            "saved_capacity_title": "Colecția salvată",
+            "saved_free_plan": "Colecție gratuită",
+            "saved_capacity_future": "Mai multă capacitate va fi disponibilă în Magazin",
+            "saved_capacity_remaining": "Mai ai {remaining} de salvări disponibile",
+            "saved_capacity_full": "Colecția ta de conținut salvat este plină",
+            "saved_capacity_error": "Capacitatea colecției nu a putut fi calculată.",
+
+            "saved_tabs_label": "Categorii de conținut salvat",
+            "saved_tab_media": "Media",
+            "saved_tab_links": "Linkuri",
+            "saved_tab_stickers": "Stickere",
+
+            "saved_media_filters_label": "Filtre pentru conținut media",
+            "saved_filter_all": "Toate",
+            "saved_filter_photos": "Poze",
+            "saved_filter_videos": "Videoclipuri",
+
+            "saved_empty_media_title": "Nu ai conținut media salvat",
+            "saved_empty_media_description": "Pozele și videoclipurile salvate vor apărea aici.",
+            "saved_empty_photos_title": "Nu ai poze salvate",
+            "saved_empty_photos_description": "Pozele pe care le salvezi vor apărea aici.",
+            "saved_empty_videos_title": "Nu ai videoclipuri salvate",
+            "saved_empty_videos_description": "Videoclipurile pe care le salvezi vor apărea aici.",
+
+            "saved_empty_links_title": "Nu ai linkuri salvate",
+            "saved_empty_links_description": "Linkurile salvate din conversații vor apărea aici.",
+
+            "saved_empty_stickers_title": "Nu ai stickere salvate",
+            "saved_empty_stickers_description": "Stickerele tale preferate vor apărea aici.",
+
+            "saved_loading": "Se încarcă elementele salvate...",
+            "saved_loading_more": "Se încarcă...",
+            "saved_load_more": "Încarcă mai multe",
+            "saved_load_error": "Conținutul salvat nu a putut fi încărcat.",
+            "saved_login_required": "Conectează-te pentru a vedea conținutul salvat.",
+
+            "saved_delete_button": "Elimină din conținutul salvat",
+            "saved_delete_confirm": "Elimini acest element din conținutul salvat?",
+            "saved_delete_error": "Elementul nu a putut fi eliminat.",
+
+            "saved_photo_preview_alt": "Poză salvată",
+            "saved_video_preview_alt": "Previzualizare videoclip salvat",
+            "saved_sticker_preview_alt": "Sticker salvat",
+
+            "saved_link_default_title": "Link salvat",
+            "saved_invalid_link": "Link invalid",
+            "saved_invalid_content": "Acest conținut salvat nu mai este disponibil.",
+
+            "common_back": "Înapoi",
+
+            "emotions_title": "Emoții preferate",
+            "emotions_desc": "Alege până la 5 stări pe care ai vrea să le trăiești în conversațiile tale.",
+
+            "emotions_information_title": "Îmbunătățește compatibilitatea",
+            "emotions_information_description": "Aceste alegeri sunt opționale și ne ajută să prioritizăm persoane care caută experiențe similare în conversații.",
+
+            "emotions_selection_counter": "{count} din {max} selectate",
+            "emotions_clear_selection": "Șterge selecția",
+            "emotions_optional_hint": "Nu selecta nimic dacă preferi potriviri complet aleatorii.",
+
+            "emotions_status_loading": "Se încarcă preferințele...",
+            "emotions_status_pending": "Se pregătește salvarea...",
+            "emotions_status_saving": "Se salvează preferințele...",
+            "emotions_status_saved": "Preferințe salvate",
+            "emotions_status_disabled": "Compatibilitatea emoțională este dezactivată",
+            "emotions_status_error": "Preferințele nu au putut fi salvate",
+            "emotions_status_login_required": "Conectează-te pentru a-ți administra preferințele.",
+
+            "emotions_limit_message": "Poți selecta maximum 5 emoții.",
+            "emotions_load_error": "Preferințele tale emoționale nu au putut fi încărcate.",
+            "emotions_save_error": "Preferințele tale emoționale nu au putut fi salvate. Încearcă din nou.",
+
+            "emotions_category_joy": "Bucurie și voie bună",
+            "emotions_category_calm": "Calm și echilibru",
+            "emotions_category_connection": "Conexiune și apropiere",
+            "emotions_category_growth": "Dezvoltare și descoperire",
+
+            "emo_Happy": "Fericit",
+            "emo_Enthusiastic": "Entuziasmat",
+            "emo_Delighted": "Încântat",
+            "emo_Optimistic": "Optimist",
+            "emo_Hopeful": "Plin de speranță",
+            "emo_Playful": "Jucăuș",
+
+            "emo_Calm": "Calm",
+            "emo_Relaxed": "Relaxat",
+            "emo_Serene": "Senin",
+            "emo_Peaceful": "Liniștit",
+            "emo_Relief": "Ușurat",
+            "emo_Satisfied": "Mulțumit",
+
+            "emo_Loved": "Iubit",
+            "emo_Grateful": "Recunoscător",
+            "emo_Admiring": "Admirație",
+            "emo_Respect": "Respect",
+            "emo_Compassion": "Compasiune",
+            "emo_Trust": "Încredere",
+
+            "emo_Curious": "Curios",
+            "emo_Fascinated": "Fascinat",
+            "emo_Inspired": "Inspirat",
+            "emo_Motivated": "Motivat",
+            "emo_Brave": "Curajos",
+            "emo_Fulfillment": "Împlinit",
 
             "cookie_policy_brand_title": "VibeLink Legal",
             "cookie_policy_brand_badge": "Politică provizorie",
@@ -2726,7 +3125,7 @@ const LanguageProvider = {
             "settings_notifications_runtime_limit_body": "Ai folosit VibeLink timp de {used} minute. Limita ta pentru astăzi este de {limit} minute.",
             "settings_notifications_runtime_close": "Închide notificarea",
             
-            "emotions_title": "Emoții Preferate", "emotions_desc": "Selectează emoțiile pe care vrei să le urmărești.",
+
             
             "explicit_title": "Conținut Sensibil",
             "explicit_desc": "Alege modul în care VibeLink gestionează conținutul media care poate fi sensibil.",
@@ -2737,8 +3136,6 @@ const LanguageProvider = {
             "explicit_caption_on": "Estompează Previzualizările",
             "explicit_caption_off": "Ascunde Conținutul Sensibil",
             "explicit_options_title": "Nivel de Protecție",
-            "common_back": "Înapoi",
-            "common_close": "Închide",
 
             "sec_account_protection": "PROTECȚIA CONTULUI",
             "sec_checking_session": "Verificare sesiune",

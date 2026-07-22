@@ -1,293 +1,1631 @@
-import { auth, db } from '../login/firebase-config.js'; 
-import { collection, query, where, getDocs, orderBy, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+/* frontend/saved_content/saved_content.script.js */
 
+import {
+    auth,
+    db
+} from '../login/firebase-config.js';
+
+import {
+    collection,
+    deleteDoc,
+    doc,
+    getCountFromServer,
+    getDocs,
+    limit,
+    orderBy,
+    query,
+    startAfter,
+    where
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
+
+import {
+    onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
+
+
+const DEFAULT_SAVED_CAPACITY = 500;
+const PAGE_SIZE = 24;
+const VALID_TABS = new Set([
+    'media',
+    'link',
+    'sticker'
+]);
+
+const VALID_MEDIA_FILTERS = new Set([
+    'all',
+    'image',
+    'video'
+]);
+
+let currentRoot = null;
 let currentUser = null;
-const MAX_STORAGE_BYTES = 1073741824; // 1 GB in bytes
+let authObserverUnsubscribe = null;
 
-// === 1. HTML injected directly ===
-const savedContentHTML = `
-<div class="sc-container">
-    <h3 class="sc-title" data-i18n="saved_title">Saved Items</h3>
-    
-    <!-- === STORAGE PANEL === -->
-    <div class="sc-storage-panel">
-        <div class="sc-storage-header">
-            <span class="sc-storage-title"><i class="fa-solid fa-cloud"></i> <span data-i18n="storage_usage">Cloud Storage</span></span>
-            <span class="sc-storage-text" id="sc-storage-text">0 MB / 1 GB</span>
-        </div>
-        <div class="sc-storage-bar-bg">
-            <div class="sc-storage-bar-fill" id="sc-storage-fill" style="width: 0%;"></div>
-        </div>
-        <div class="sc-storage-footer">
-            <span id="sc-storage-desc" data-i18n="storage_desc">Calculating space...</span>
-        </div>
-    </div>
-    
-    <div class="sc-tabs">
-        <button class="sc-tab-btn active" id="sc-btn-media">
-            <i class="fa-solid fa-photo-film"></i> 
-            <span data-i18n="tab_media">Media</span>
-        </button>
-        <button class="sc-tab-btn" id="sc-btn-link">
-            <i class="fa-solid fa-link"></i> 
-            <span data-i18n="tab_links">Links</span>
-        </button>
-        <button class="sc-tab-btn" id="sc-btn-sticker">
-            <i class="fa-solid fa-face-smile-wink"></i> 
-            <span data-i18n="tab_stickers">Stickers</span>
-        </button>
-    </div>
+let activeTab = 'media';
+let activeMediaFilter = 'all';
+let usedCapacity = 0;
+let maximumCapacity = DEFAULT_SAVED_CAPACITY;
 
-    <div class="sc-content-area">
-        
-        <div id="sc-wrapper-media" class="sc-tab-wrapper" style="display: flex;">
-            <div id="sc-empty-media" class="sc-empty-view">
-                <i class="fa-solid fa-photo-film"></i>
-                <p data-i18n="empty_media">No media saved yet.</p>
-            </div>
-            <div id="sc-grid-media" class="sc-data-grid" style="display: none;"></div>
-        </div>
+const viewStates = new Map();
 
-        <div id="sc-wrapper-link" class="sc-tab-wrapper" style="display: none;">
-            <div id="sc-empty-link" class="sc-empty-view">
-                <i class="fa-solid fa-link"></i>
-                <p data-i18n="empty_links">No links saved yet.</p>
-            </div>
-            <div id="sc-grid-link" class="sc-data-grid list-mode" style="display: none;"></div>
-        </div>
 
-        <div id="sc-wrapper-sticker" class="sc-tab-wrapper" style="display: none;">
-            <div id="sc-empty-sticker" class="sc-empty-view">
-                <i class="fa-solid fa-face-smile-wink"></i>
-                <p data-i18n="empty_stickers">No stickers saved yet.</p>
-            </div>
-            <div id="sc-grid-sticker" class="sc-data-grid" style="display: none;"></div>
-        </div>
+/* TRADUCERI */
 
-    </div>
-</div>
-`;
+function getTranslatedText(translationKey) {
+    const languageProvider =
+        window.LanguageProvider;
 
-// Helper for translations (Fixed context issue)
-const t = (key, fallback) => {
-    return (window.LanguageProvider && typeof window.LanguageProvider.getText === 'function') 
-        ? window.LanguageProvider.getText(key) 
-        : fallback;
-};
+    if (
+        languageProvider &&
+        typeof languageProvider.getText === 'function'
+    ) {
+        const translatedText =
+            languageProvider.getText(
+                translationKey
+            );
 
-// === 2. Initialization ===
-export async function initSavedItems(containerId) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-
-    container.innerHTML = savedContentHTML;
-    if (window.updateContent) window.updateContent();
-    attachTabListeners(container);
-
-    onAuthStateChanged(auth, (user) => {
-        if (user) {
-            currentUser = user;
-            loadDataForTab('media');
-            calculateTotalStorage(); 
-        } else {
-            currentUser = null;
+        if (
+            typeof translatedText === 'string' &&
+            translatedText.trim()
+        ) {
+            return translatedText;
         }
-    });
-}
-
-function attachTabListeners(container) {
-    const btnMedia = container.querySelector('#sc-btn-media');
-    const btnLink = container.querySelector('#sc-btn-link');
-    const btnSticker = container.querySelector('#sc-btn-sticker');
-
-    if (btnMedia) btnMedia.onclick = () => scSwitchTab('media');
-    if (btnLink) btnLink.onclick = () => scSwitchTab('link');
-    if (btnSticker) btnSticker.onclick = () => scSwitchTab('sticker');
-}
-
-// === 3. STORAGE CALCULATION (1 GB Bar) ===
-async function calculateTotalStorage() {
-    if (!currentUser) return;
-    
-    let totalBytes = 0;
-
-    try {
-        const q = query(
-            collection(db, "saved_items"),
-            where("uid", "==", currentUser.uid)
-        );
-        const snapshot = await getDocs(q);
-        
-        snapshot.forEach(doc => {
-            const data = doc.data();
-            
-            // Estimate size per Firestore document
-            let docSize = JSON.stringify(data).length; 
-            
-            // If it's Media, estimate photo weight (default ~2.5MB if actual file size not provided)
-            if(data.type === 'media') {
-                docSize += (data.fileSize || 2621440); 
-            }
-            
-            totalBytes += docSize;
-        });
-
-        updateStorageUI(totalBytes);
-
-    } catch (e) {
-        console.error("Error calculating storage: ", e);
-        const descEl = document.getElementById('sc-storage-desc');
-        if(descEl) descEl.innerText = "Error calculating storage.";
-    }
-}
-
-function updateStorageUI(usedBytes) {
-    const textEl = document.getElementById('sc-storage-text');
-    const fillEl = document.getElementById('sc-storage-fill');
-    const descEl = document.getElementById('sc-storage-desc');
-    if(!textEl || !fillEl || !descEl) return;
-
-    const usedMB = (usedBytes / (1024 * 1024)).toFixed(2);
-    const percent = Math.min((usedBytes / MAX_STORAGE_BYTES) * 100, 100).toFixed(1);
-
-    textEl.innerText = `${usedMB} MB / 1 GB`;
-    fillEl.style.width = `${percent}%`;
-
-    // Change bar color if almost full (>85%)
-    if (percent > 85) {
-        fillEl.style.background = "linear-gradient(90deg, #ff9a9e, #ff4757)";
-        fillEl.style.boxShadow = "0 0 10px rgba(255, 71, 87, 0.4)";
-    } else {
-        fillEl.style.background = "linear-gradient(90deg, var(--nav-icon-active), color-mix(in srgb, var(--nav-icon-active) 70%, white))";
-        fillEl.style.boxShadow = "0 0 10px color-mix(in srgb, var(--nav-icon-active) 30%, transparent)";
     }
 
-    descEl.innerText = t('storage_used', 'You have used {p}% of your free space.').replace('{p}', percent);
+    return translationKey;
 }
 
+function replaceTranslationVariables(
+    text,
+    variables
+) {
+    let result = text;
 
-// === 4. TAB SWITCH LOGIC ===
-async function scSwitchTab(type) {
-    document.querySelectorAll('.sc-tab-btn').forEach(btn => btn.classList.remove('active'));
-    
-    const activeBtn = document.getElementById(`sc-btn-${type}`);
-    if(activeBtn) activeBtn.classList.add('active');
-
-    const wrappers = ['media', 'link', 'sticker'];
-    wrappers.forEach(w => {
-        const el = document.getElementById(`sc-wrapper-${w}`);
-        if(el) el.style.display = 'none';
-    });
-
-    const targetWrapper = document.getElementById(`sc-wrapper-${type}`);
-    if (targetWrapper) {
-        targetWrapper.style.display = 'flex';
-        const emptyDiv = document.getElementById(`sc-empty-${type}`);
-        const gridDiv = document.getElementById(`sc-grid-${type}`);
-        
-        if(gridDiv) gridDiv.innerHTML = ''; 
-        await loadDataForTab(type);
-    }
-}
-
-// === 5. LOAD DATA FROM FIREBASE ===
-async function loadDataForTab(type) {
-    if(!currentUser) return;
-    
-    const q = query(
-        collection(db, "saved_items"),
-        where("uid", "==", currentUser.uid),
-        where("type", "==", type),
-        orderBy("timestamp", "desc")
+    Object.entries(variables).forEach(
+        ([variableName, variableValue]) => {
+            result = result.replaceAll(
+                `{${variableName}}`,
+                String(variableValue)
+            );
+        }
     );
 
+    return result;
+}
+
+function translateStaticContent() {
+    if (
+        window.LanguageProvider &&
+        typeof window.LanguageProvider.translatePage === 'function'
+    ) {
+        window.LanguageProvider.translatePage();
+    }
+}
+
+
+/* STAREA LISTELOR */
+
+function createEmptyViewState() {
+    return {
+        items: [],
+        lastDocument: null,
+        hasMore: true,
+        loaded: false,
+        loading: false
+    };
+}
+
+function getViewKey(
+    tab = activeTab,
+    mediaFilter = activeMediaFilter
+) {
+    if (tab === 'media') {
+        return `media:${mediaFilter}`;
+    }
+
+    return tab;
+}
+
+function getViewState(viewKey) {
+    if (!viewStates.has(viewKey)) {
+        viewStates.set(
+            viewKey,
+            createEmptyViewState()
+        );
+    }
+
+    return viewStates.get(viewKey);
+}
+
+function resetScreenState() {
+    activeTab = 'media';
+    activeMediaFilter = 'all';
+    usedCapacity = 0;
+    maximumCapacity =
+        DEFAULT_SAVED_CAPACITY;
+
+    viewStates.clear();
+}
+
+
+/* ELEMENTE */
+
+function getElement(elementId) {
+    if (!currentRoot) {
+        return null;
+    }
+
+    return currentRoot.querySelector(
+        `#${elementId}`
+    );
+}
+
+function getActiveWrapper() {
+    return getElement(
+        `sc-wrapper-${activeTab}`
+    );
+}
+
+function getActiveGrid() {
+    return getElement(
+        `sc-grid-${activeTab}`
+    );
+}
+
+function getActiveEmptyView() {
+    return getElement(
+        `sc-empty-${activeTab}`
+    );
+}
+
+function getActiveLoadMoreButton() {
+    return getElement(
+        `sc-load-more-${activeTab}`
+    );
+}
+
+
+/* ERORI */
+
+function hideError() {
+    const errorView =
+        getElement('sc-error-view');
+
+    if (errorView) {
+        errorView.hidden = true;
+    }
+}
+
+function showError(translationKey) {
+    const errorView =
+        getElement('sc-error-view');
+
+    const errorText =
+        getElement('sc-error-text');
+
+    if (
+        !errorView ||
+        !errorText
+    ) {
+        return;
+    }
+
+    errorText.textContent =
+        getTranslatedText(
+            translationKey
+        );
+
+    errorView.hidden = false;
+}
+
+
+/* CAPACITATE */
+
+function updateCapacityInterface() {
+    const countElement =
+        getElement('sc-capacity-count');
+
+    const progressElement =
+        getElement('sc-capacity-progress');
+
+    const progressFill =
+        getElement('sc-capacity-progress-fill');
+
+    const descriptionElement =
+        getElement('sc-capacity-description');
+
+    if (
+        !countElement ||
+        !progressElement ||
+        !progressFill ||
+        !descriptionElement
+    ) {
+        return;
+    }
+
+    const safeMaximum =
+        Math.max(maximumCapacity, 1);
+
+    const percentage =
+        Math.min(
+            (usedCapacity / safeMaximum) * 100,
+            100
+        );
+
+    const remaining =
+        Math.max(
+            maximumCapacity - usedCapacity,
+            0
+        );
+
+    countElement.textContent =
+        `${usedCapacity} / ${maximumCapacity}`;
+
+    progressFill.style.width =
+        `${percentage}%`;
+
+    progressElement.setAttribute(
+        'aria-valuemax',
+        String(maximumCapacity)
+    );
+
+    progressElement.setAttribute(
+        'aria-valuenow',
+        String(
+            Math.min(
+                usedCapacity,
+                maximumCapacity
+            )
+        )
+    );
+
+    progressElement.classList.toggle(
+        'is-warning',
+        percentage >= 85 &&
+        percentage < 100
+    );
+
+    progressElement.classList.toggle(
+        'is-full',
+        percentage >= 100
+    );
+
+    if (remaining === 0) {
+        descriptionElement.textContent =
+            getTranslatedText(
+                'saved_capacity_full'
+            );
+    } else {
+        const template =
+            getTranslatedText(
+                'saved_capacity_remaining'
+            );
+
+        descriptionElement.textContent =
+            replaceTranslationVariables(
+                template,
+                {
+                    remaining
+                }
+            );
+    }
+}
+
+async function loadCapacityUsage() {
+    if (!currentUser) {
+        return;
+    }
+
     try {
-        const snapshot = await getDocs(q);
-        const emptyDiv = document.getElementById(`sc-empty-${type}`);
-        const gridDiv = document.getElementById(`sc-grid-${type}`);
+        const capacityQuery =
+            query(
+                collection(
+                    db,
+                    'saved_items'
+                ),
+                where(
+                    'uid',
+                    '==',
+                    currentUser.uid
+                )
+            );
 
-        if (!gridDiv || !emptyDiv) return;
+        const countSnapshot =
+            await getCountFromServer(
+                capacityQuery
+            );
 
-        if (!snapshot.empty) {
-            emptyDiv.style.display = 'none';
-            gridDiv.style.display = (type === 'link') ? 'flex' : 'grid';
-            gridDiv.innerHTML = ''; 
+        usedCapacity =
+            countSnapshot.data().count;
 
-            snapshot.forEach(doc => {
-                gridDiv.appendChild(createCard(doc.data(), doc.id, type));
-            });
+        updateCapacityInterface();
+    } catch (error) {
+        console.error(
+            'Unable to calculate saved capacity:',
+            error
+        );
+
+        showError(
+            'saved_capacity_error'
+        );
+    }
+}
+
+
+/* INTEROGĂRI FIRESTORE */
+
+function buildSavedItemsQuery(
+    append = false
+) {
+    const viewKey =
+        getViewKey();
+
+    const viewState =
+        getViewState(viewKey);
+
+    const constraints = [
+        where(
+            'uid',
+            '==',
+            currentUser.uid
+        ),
+        where(
+            'type',
+            '==',
+            activeTab
+        )
+    ];
+
+    if (
+        activeTab === 'media' &&
+        activeMediaFilter !== 'all'
+    ) {
+        constraints.push(
+            where(
+                'mediaType',
+                '==',
+                activeMediaFilter
+            )
+        );
+    }
+
+    constraints.push(
+        orderBy(
+            'timestamp',
+            'desc'
+        )
+    );
+
+    if (
+        append &&
+        viewState.lastDocument
+    ) {
+        constraints.push(
+            startAfter(
+                viewState.lastDocument
+            )
+        );
+    }
+
+    constraints.push(
+        limit(PAGE_SIZE)
+    );
+
+    return query(
+        collection(
+            db,
+            'saved_items'
+        ),
+        ...constraints
+    );
+}
+
+async function loadActiveView(
+    append = false
+) {
+    if (!currentUser) {
+        return;
+    }
+
+    const requestedViewKey =
+        getViewKey();
+
+    const viewState =
+        getViewState(
+            requestedViewKey
+        );
+
+    if (
+        viewState.loading ||
+        (
+            append &&
+            !viewState.hasMore
+        )
+    ) {
+        return;
+    }
+
+    hideError();
+    viewState.loading = true;
+
+    if (!append) {
+        viewState.items = [];
+        viewState.lastDocument = null;
+        viewState.hasMore = true;
+    }
+
+    renderActiveView();
+
+    try {
+        const snapshot =
+            await getDocs(
+                buildSavedItemsQuery(
+                    append
+                )
+            );
+
+        const loadedItems =
+            snapshot.docs.map(
+                (documentSnapshot) => {
+                    return {
+                        id:
+                            documentSnapshot.id,
+
+                        ...documentSnapshot.data()
+                    };
+                }
+            );
+
+        if (append) {
+            viewState.items.push(
+                ...loadedItems
+            );
         } else {
-            gridDiv.style.display = 'none';
-            emptyDiv.style.display = 'flex';
+            viewState.items =
+                loadedItems;
         }
-    } catch (e) {
-        console.error("Error loading data:", e);
+
+        viewState.lastDocument =
+            snapshot.docs.length > 0
+                ? snapshot.docs[
+                    snapshot.docs.length - 1
+                ]
+                : null;
+
+        viewState.hasMore =
+            snapshot.docs.length ===
+            PAGE_SIZE;
+
+        viewState.loaded = true;
+    } catch (error) {
+        console.error(
+            'Unable to load saved content:',
+            error
+        );
+
+        showError(
+            'saved_load_error'
+        );
+    } finally {
+        viewState.loading = false;
+
+        if (
+            requestedViewKey ===
+            getViewKey()
+        ) {
+            renderActiveView();
+        }
     }
 }
 
-// === 6. CREATE CARDS ===
-function createCard(item, id, type) {
-    const div = document.createElement('div');
-    div.className = 'sc-item-card';
-    
-    div.onclick = () => {
-        handleItemClick(item.content, type);
-    };
 
-    let contentHTML = '';
-    if(type === 'link') {
-         contentHTML = `
-            <div class="sc-link-row">
-                <i class="fa-solid fa-link"></i>
-                <span>${item.content}</span>
-            </div>`;
+/* URL SIGUR */
+
+function getSafeUrl(rawUrl) {
+    if (
+        typeof rawUrl !== 'string' ||
+        !rawUrl.trim()
+    ) {
+        return null;
+    }
+
+    try {
+        const parsedUrl =
+            new URL(
+                rawUrl,
+                window.location.origin
+            );
+
+        if (
+            parsedUrl.protocol !== 'https:' &&
+            parsedUrl.protocol !== 'http:'
+        ) {
+            return null;
+        }
+
+        return parsedUrl.href;
+    } catch {
+        return null;
+    }
+}
+
+function getItemContentUrl(item) {
+    return getSafeUrl(
+        item.content ||
+        item.url ||
+        item.downloadURL ||
+        ''
+    );
+}
+
+function detectMediaType(item) {
+    if (
+        item.mediaType === 'image' ||
+        item.mediaType === 'video'
+    ) {
+        return item.mediaType;
+    }
+
+    if (
+        typeof item.mimeType === 'string' &&
+        item.mimeType.startsWith('video/')
+    ) {
+        return 'video';
+    }
+
+    const contentUrl =
+        getItemContentUrl(item);
+
+    if (
+        contentUrl &&
+        /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(
+            contentUrl
+        )
+    ) {
+        return 'video';
+    }
+
+    return 'image';
+}
+
+
+/* CREAREA CARDURILOR */
+
+function createDeleteButton(
+    itemId
+) {
+    const deleteButton =
+        document.createElement('button');
+
+    deleteButton.type = 'button';
+    deleteButton.className =
+        'sc-delete-button';
+
+    deleteButton.setAttribute(
+        'aria-label',
+        getTranslatedText(
+            'saved_delete_button'
+        )
+    );
+
+    const deleteIcon =
+        document.createElement('i');
+
+    deleteIcon.className =
+        'fa-solid fa-trash';
+
+    deleteIcon.setAttribute(
+        'aria-hidden',
+        'true'
+    );
+
+    deleteButton.appendChild(
+        deleteIcon
+    );
+
+    deleteButton.addEventListener(
+        'click',
+        async (event) => {
+            event.stopPropagation();
+
+            await deleteSavedItem(
+                itemId,
+                deleteButton
+            );
+        }
+    );
+
+    return deleteButton;
+}
+
+function createMediaCard(item) {
+    const card =
+        document.createElement('article');
+
+    card.className =
+        'sc-item-card';
+
+    card.tabIndex = 0;
+    card.setAttribute(
+        'role',
+        'button'
+    );
+
+    const mediaType =
+        detectMediaType(item);
+
+    const contentUrl =
+        getItemContentUrl(item);
+
+    const thumbnailUrl =
+        getSafeUrl(
+            item.thumbnail ||
+            item.thumbnailUrl ||
+            ''
+        );
+
+    const preview =
+        document.createElement('div');
+
+    preview.className =
+        'sc-media-preview';
+
+    if (contentUrl) {
+        if (
+            mediaType === 'video' &&
+            thumbnailUrl
+        ) {
+            const image =
+                document.createElement('img');
+
+            image.src =
+                thumbnailUrl;
+
+            image.alt =
+                getTranslatedText(
+                    'saved_video_preview_alt'
+                );
+
+            image.loading =
+                'lazy';
+
+            preview.appendChild(
+                image
+            );
+        } else if (
+            mediaType === 'video'
+        ) {
+            const video =
+                document.createElement('video');
+
+            video.src =
+                contentUrl;
+
+            video.preload =
+                'metadata';
+
+            video.muted = true;
+            video.playsInline = true;
+
+            preview.appendChild(
+                video
+            );
+        } else {
+            const image =
+                document.createElement('img');
+
+            image.src =
+                contentUrl;
+
+            image.alt =
+                getTranslatedText(
+                    'saved_photo_preview_alt'
+                );
+
+            image.loading =
+                'lazy';
+
+            preview.appendChild(
+                image
+            );
+        }
     } else {
-        const imgClass = (type === 'sticker') ? 'sc-sticker-img' : 'sc-media-img';
-        contentHTML = `<img src="${item.content}" class="${imgClass}" loading="lazy">`;
+        const placeholder =
+            document.createElement('span');
+
+        placeholder.className =
+            'sc-media-placeholder';
+
+        const placeholderIcon =
+            document.createElement('i');
+
+        placeholderIcon.className =
+            mediaType === 'video'
+                ? 'fa-solid fa-video'
+                : 'fa-solid fa-image';
+
+        placeholder.appendChild(
+            placeholderIcon
+        );
+
+        preview.appendChild(
+            placeholder
+        );
     }
 
-    div.innerHTML = `
-        ${contentHTML}
-        <button class="sc-del-btn">
-            <i class="fa-solid fa-trash"></i>
-        </button>
-    `;
+    if (mediaType === 'video') {
+        const videoIndicator =
+            document.createElement('span');
 
-    const delBtn = div.querySelector('.sc-del-btn');
-    delBtn.onclick = async (e) => {
-        e.stopPropagation(); 
-        await scDeleteItem(id, type);
-    };
+        videoIndicator.className =
+            'sc-video-indicator';
 
-    return div;
+        const videoButton =
+            document.createElement('span');
+
+        const playIcon =
+            document.createElement('i');
+
+        playIcon.className =
+            'fa-solid fa-play';
+
+        videoButton.appendChild(
+            playIcon
+        );
+
+        videoIndicator.appendChild(
+            videoButton
+        );
+
+        preview.appendChild(
+            videoIndicator
+        );
+    }
+
+    card.append(
+        preview,
+        createDeleteButton(item.id)
+    );
+
+    bindCardOpenEvent(
+        card,
+        item,
+        'media'
+    );
+
+    return card;
 }
 
-function handleItemClick(content, type) {
-    if (typeof window.openMiniPage === 'function') {
-        window.openMiniPage(content);
-    } else if (typeof window.openWebPage === 'function') {
-        window.openWebPage(content);
+function createStickerCard(item) {
+    const card =
+        document.createElement('article');
+
+    card.className =
+        'sc-item-card';
+
+    card.tabIndex = 0;
+    card.setAttribute(
+        'role',
+        'button'
+    );
+
+    const preview =
+        document.createElement('div');
+
+    preview.className =
+        'sc-sticker-preview';
+
+    const contentUrl =
+        getItemContentUrl(item);
+
+    if (contentUrl) {
+        const image =
+            document.createElement('img');
+
+        image.src =
+            contentUrl;
+
+        image.alt =
+            getTranslatedText(
+                'saved_sticker_preview_alt'
+            );
+
+        image.loading =
+            'lazy';
+
+        preview.appendChild(
+            image
+        );
     } else {
-        window.open(content, '_blank');
+        const placeholder =
+            document.createElement('span');
+
+        placeholder.className =
+            'sc-media-placeholder';
+
+        const icon =
+            document.createElement('i');
+
+        icon.className =
+            'fa-solid fa-face-smile-wink';
+
+        placeholder.appendChild(
+            icon
+        );
+
+        preview.appendChild(
+            placeholder
+        );
     }
+
+    card.append(
+        preview,
+        createDeleteButton(item.id)
+    );
+
+    bindCardOpenEvent(
+        card,
+        item,
+        'sticker'
+    );
+
+    return card;
 }
 
-async function scDeleteItem(id, type) {
-    if(confirm(t('storage_del_confirm', 'Are you sure you want to delete this saved item?'))) {
+function createLinkCard(item) {
+    const card =
+        document.createElement('article');
+
+    card.className =
+        'sc-item-card sc-item-card--link';
+
+    card.tabIndex = 0;
+    card.setAttribute(
+        'role',
+        'button'
+    );
+
+    const contentUrl =
+        getItemContentUrl(item);
+
+    let domain = '';
+
+    if (contentUrl) {
         try {
-            await deleteDoc(doc(db, "saved_items", id));
-            loadDataForTab(type); 
-            calculateTotalStorage(); // Recalculate storage after deletion
-        } catch(e) {
-            console.error("Error deleting:", e);
-            alert(t('storage_del_error', 'Error deleting.'));
+            domain =
+                new URL(contentUrl).hostname;
+        } catch {
+            domain = '';
         }
+    }
+
+    const linkIcon =
+        document.createElement('span');
+
+    linkIcon.className =
+        'sc-link-icon';
+
+    linkIcon.setAttribute(
+        'aria-hidden',
+        'true'
+    );
+
+    const icon =
+        document.createElement('i');
+
+    icon.className =
+        'fa-solid fa-link';
+
+    linkIcon.appendChild(icon);
+
+    const information =
+        document.createElement('div');
+
+    information.className =
+        'sc-link-information';
+
+    const title =
+        document.createElement('strong');
+
+    title.textContent =
+        item.title ||
+        domain ||
+        getTranslatedText(
+            'saved_link_default_title'
+        );
+
+    const address =
+        document.createElement('span');
+
+    address.textContent =
+        contentUrl ||
+        getTranslatedText(
+            'saved_invalid_link'
+        );
+
+    information.append(
+        title,
+        address
+    );
+
+    const openIcon =
+        document.createElement('i');
+
+    openIcon.className =
+        'fa-solid fa-arrow-up-right-from-square sc-link-open-icon';
+
+    openIcon.setAttribute(
+        'aria-hidden',
+        'true'
+    );
+
+    card.append(
+        linkIcon,
+        information,
+        openIcon,
+        createDeleteButton(item.id)
+    );
+
+    bindCardOpenEvent(
+        card,
+        item,
+        'link'
+    );
+
+    return card;
+}
+
+function createSavedItemCard(
+    item,
+    tab
+) {
+    if (tab === 'link') {
+        return createLinkCard(item);
+    }
+
+    if (tab === 'sticker') {
+        return createStickerCard(item);
+    }
+
+    return createMediaCard(item);
+}
+
+
+/* DESCHIDERE */
+
+function openSavedItem(
+    item,
+    type
+) {
+    const contentUrl =
+        getItemContentUrl(item);
+
+    if (!contentUrl) {
+        showError(
+            'saved_invalid_content'
+        );
+
+        return;
+    }
+
+    if (
+        type === 'link' &&
+        typeof window.openWebPage === 'function'
+    ) {
+        window.openWebPage(
+            contentUrl
+        );
+
+        return;
+    }
+
+    if (
+        type !== 'link' &&
+        typeof window.openMiniPage === 'function'
+    ) {
+        window.openMiniPage(
+            contentUrl
+        );
+
+        return;
+    }
+
+    const openedWindow =
+        window.open(
+            contentUrl,
+            '_blank',
+            'noopener,noreferrer'
+        );
+
+    if (openedWindow) {
+        openedWindow.opener = null;
     }
 }
 
-window.initSavedItems = initSavedItems;
-window.initSavedContent = (containerId = 'saved_content') => {
-    const targetId = document.getElementById(containerId) ? containerId : 'saved_content_root';
-    return initSavedItems(targetId);
-};
+function bindCardOpenEvent(
+    card,
+    item,
+    type
+) {
+    card.addEventListener(
+        'click',
+        () => {
+            openSavedItem(
+                item,
+                type
+            );
+        }
+    );
+
+    card.addEventListener(
+        'keydown',
+        (event) => {
+            if (
+                event.key !== 'Enter' &&
+                event.key !== ' '
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+
+            openSavedItem(
+                item,
+                type
+            );
+        }
+    );
+}
+
+
+/* ȘTERGERE */
+
+function removeItemFromCachedViews(
+    itemId
+) {
+    viewStates.forEach(
+        (viewState) => {
+            viewState.items =
+                viewState.items.filter(
+                    (item) => {
+                        return item.id !== itemId;
+                    }
+                );
+        }
+    );
+}
+
+async function deleteSavedItem(
+    itemId,
+    deleteButton
+) {
+    if (!currentUser) {
+        return;
+    }
+
+    const confirmationMessage =
+        getTranslatedText(
+            'saved_delete_confirm'
+        );
+
+    if (
+        !window.confirm(
+            confirmationMessage
+        )
+    ) {
+        return;
+    }
+
+    hideError();
+    deleteButton.disabled = true;
+
+    try {
+        await deleteDoc(
+            doc(
+                db,
+                'saved_items',
+                itemId
+            )
+        );
+
+        removeItemFromCachedViews(
+            itemId
+        );
+
+        usedCapacity =
+            Math.max(
+                usedCapacity - 1,
+                0
+            );
+
+        updateCapacityInterface();
+        renderActiveView();
+    } catch (error) {
+        console.error(
+            'Unable to delete saved item:',
+            error
+        );
+
+        deleteButton.disabled = false;
+
+        showError(
+            'saved_delete_error'
+        );
+    }
+}
+
+
+/* EMPTY STATE MEDIA */
+
+function updateMediaEmptyState() {
+    const icon =
+        getElement(
+            'sc-empty-media-icon'
+        );
+
+    const title =
+        getElement(
+            'sc-empty-media-title'
+        );
+
+    const description =
+        getElement(
+            'sc-empty-media-description'
+        );
+
+    if (
+        !icon ||
+        !title ||
+        !description
+    ) {
+        return;
+    }
+
+    if (activeMediaFilter === 'image') {
+        icon.className =
+            'fa-solid fa-image';
+
+        title.textContent =
+            getTranslatedText(
+                'saved_empty_photos_title'
+            );
+
+        description.textContent =
+            getTranslatedText(
+                'saved_empty_photos_description'
+            );
+
+        return;
+    }
+
+    if (activeMediaFilter === 'video') {
+        icon.className =
+            'fa-solid fa-video';
+
+        title.textContent =
+            getTranslatedText(
+                'saved_empty_videos_title'
+            );
+
+        description.textContent =
+            getTranslatedText(
+                'saved_empty_videos_description'
+            );
+
+        return;
+    }
+
+    icon.className =
+        'fa-solid fa-photo-film';
+
+    title.textContent =
+        getTranslatedText(
+            'saved_empty_media_title'
+        );
+
+    description.textContent =
+        getTranslatedText(
+            'saved_empty_media_description'
+        );
+}
+
+
+/* RANDARE */
+
+function updateTabInterface() {
+    if (!currentRoot) {
+        return;
+    }
+
+    currentRoot
+        .querySelectorAll(
+            '[data-saved-tab]'
+        )
+        .forEach((button) => {
+            const isActive =
+                button.dataset.savedTab ===
+                activeTab;
+
+            button.classList.toggle(
+                'is-active',
+                isActive
+            );
+
+            button.setAttribute(
+                'aria-selected',
+                String(isActive)
+            );
+        });
+
+    currentRoot
+        .querySelectorAll(
+            '[data-tab-panel]'
+        )
+        .forEach((panel) => {
+            panel.hidden =
+                panel.dataset.tabPanel !==
+                activeTab;
+        });
+
+    currentRoot
+        .querySelectorAll(
+            '[data-media-filter]'
+        )
+        .forEach((button) => {
+            const isActive =
+                button.dataset.mediaFilter ===
+                activeMediaFilter;
+
+            button.classList.toggle(
+                'is-active',
+                isActive
+            );
+
+            button.setAttribute(
+                'aria-pressed',
+                String(isActive)
+            );
+        });
+}
+
+function renderActiveView() {
+    if (!currentRoot) {
+        return;
+    }
+
+    updateTabInterface();
+
+    if (activeTab === 'media') {
+        updateMediaEmptyState();
+    }
+
+    const viewState =
+        getViewState(
+            getViewKey()
+        );
+
+    const grid =
+        getActiveGrid();
+
+    const emptyView =
+        getActiveEmptyView();
+
+    const loadingView =
+        getElement('sc-loading-view');
+
+    const loadMoreButton =
+        getActiveLoadMoreButton();
+
+    if (
+        !grid ||
+        !emptyView ||
+        !loadingView ||
+        !loadMoreButton
+    ) {
+        return;
+    }
+
+    const isInitialLoading =
+        viewState.loading &&
+        viewState.items.length === 0;
+
+    loadingView.hidden =
+        !isInitialLoading;
+
+    grid.innerHTML = '';
+
+    if (isInitialLoading) {
+        grid.hidden = true;
+        emptyView.hidden = true;
+        loadMoreButton.hidden = true;
+        return;
+    }
+
+    viewState.items.forEach(
+        (item) => {
+            grid.appendChild(
+                createSavedItemCard(
+                    item,
+                    activeTab
+                )
+            );
+        }
+    );
+
+    const hasItems =
+        viewState.items.length > 0;
+
+    grid.hidden =
+        !hasItems;
+
+    emptyView.hidden =
+        hasItems;
+
+    loadMoreButton.hidden =
+        !hasItems ||
+        !viewState.hasMore;
+
+    loadMoreButton.disabled =
+        viewState.loading;
+
+    loadMoreButton.textContent =
+        viewState.loading
+            ? getTranslatedText(
+                'saved_loading_more'
+            )
+            : getTranslatedText(
+                'saved_load_more'
+            );
+}
+
+
+/* NAVIGARE */
+
+async function switchSavedTab(tab) {
+    if (
+        !VALID_TABS.has(tab) ||
+        tab === activeTab
+    ) {
+        return;
+    }
+
+    activeTab = tab;
+    hideError();
+    updateTabInterface();
+
+    const viewState =
+        getViewState(
+            getViewKey()
+        );
+
+    if (!viewState.loaded) {
+        await loadActiveView(false);
+    } else {
+        renderActiveView();
+    }
+}
+
+async function switchMediaFilter(
+    mediaFilter
+) {
+    if (
+        !VALID_MEDIA_FILTERS.has(
+            mediaFilter
+        ) ||
+        mediaFilter ===
+        activeMediaFilter
+    ) {
+        return;
+    }
+
+    activeMediaFilter =
+        mediaFilter;
+
+    hideError();
+    updateTabInterface();
+
+    const viewState =
+        getViewState(
+            getViewKey()
+        );
+
+    if (!viewState.loaded) {
+        await loadActiveView(false);
+    } else {
+        renderActiveView();
+    }
+}
+
+
+/* EVENIMENTE */
+
+function handleBackButtonClick() {
+    if (
+        typeof window.goBackToSettingsMenu ===
+        'function'
+    ) {
+        window.goBackToSettingsMenu();
+        return;
+    }
+
+    if (
+        typeof window.switchTab ===
+        'function'
+    ) {
+        window.switchTab(
+            null,
+            'edit-profile'
+        );
+    }
+}
+
+function bindScreenEvents() {
+    if (!currentRoot) {
+        return;
+    }
+
+    const backButton =
+        getElement('sc-back-button');
+
+    if (backButton) {
+        backButton.onclick =
+            handleBackButtonClick;
+    }
+
+    currentRoot
+        .querySelectorAll(
+            '[data-saved-tab]'
+        )
+        .forEach((button) => {
+            button.onclick = () => {
+                switchSavedTab(
+                    button.dataset.savedTab
+                );
+            };
+        });
+
+    currentRoot
+        .querySelectorAll(
+            '[data-media-filter]'
+        )
+        .forEach((button) => {
+            button.onclick = () => {
+                switchMediaFilter(
+                    button.dataset.mediaFilter
+                );
+            };
+        });
+
+    VALID_TABS.forEach((tab) => {
+        const loadMoreButton =
+            getElement(
+                `sc-load-more-${tab}`
+            );
+
+        if (loadMoreButton) {
+            loadMoreButton.onclick =
+                () => {
+                    loadActiveView(true);
+                };
+        }
+    });
+}
+
+
+/* INIȚIALIZARE */
+
+export async function initSavedItems(
+    containerId = 'saved_content_root'
+) {
+    const requestedContainer =
+        document.getElementById(
+            containerId
+        );
+
+    currentRoot =
+        requestedContainer ||
+        document.getElementById(
+            'saved_content_root'
+        );
+
+    if (!currentRoot) {
+        return;
+    }
+
+    if (authObserverUnsubscribe) {
+        authObserverUnsubscribe();
+        authObserverUnsubscribe = null;
+    }
+
+    resetScreenState();
+    translateStaticContent();
+    bindScreenEvents();
+    updateCapacityInterface();
+    renderActiveView();
+
+    authObserverUnsubscribe =
+        onAuthStateChanged(
+            auth,
+            async (user) => {
+                currentUser = user;
+                resetScreenState();
+                updateCapacityInterface();
+
+                if (!user) {
+                    renderActiveView();
+
+                    showError(
+                        'saved_login_required'
+                    );
+
+                    return;
+                }
+
+                hideError();
+
+                await Promise.all([
+                    loadCapacityUsage(),
+                    loadActiveView(false)
+                ]);
+            }
+        );
+}
+
+window.initSavedItems =
+    initSavedItems;
+
+window.initSavedContent =
+    function initSavedContent(
+        containerId = 'saved_content_root'
+    ) {
+        return initSavedItems(
+            containerId
+        );
+    };
+
+window.refreshSavedContentTranslations =
+    function refreshSavedContentTranslations() {
+        if (!currentRoot) {
+            return;
+        }
+
+        translateStaticContent();
+        updateCapacityInterface();
+        renderActiveView();
+    };
+
+window.addEventListener(
+    'languageChanged',
+    () => {
+        window
+            .refreshSavedContentTranslations();
+    }
+);
+
+if (document.readyState === 'loading') {
+    document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+            if (
+                document.getElementById(
+                    'saved_content_root'
+                )
+            ) {
+                initSavedItems(
+                    'saved_content_root'
+                );
+            }
+        },
+        {
+            once: true
+        }
+    );
+} else if (
+    document.getElementById(
+        'saved_content_root'
+    )
+) {
+    initSavedItems(
+        'saved_content_root'
+    );
+}

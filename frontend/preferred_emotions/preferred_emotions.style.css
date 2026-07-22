@@ -1,210 +1,742 @@
-/* ============================================================ */
-/* LAYOUT GENERAL */
-/* ============================================================ */
+/* frontend/preferred_emotions/preferred_emotions.style.css */
 
-.emotions-wrapper {
-    max-width: 600px;
+.emotions-settings {
+    --emotions-accent:
+        var(--nav-icon-active);
+
+    --emotions-danger:
+        #d9465f;
+
+    --emotions-success:
+        #2fbf71;
+
+    width: min(600px, 100%);
     margin: 0 auto;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    padding: 20px 15px;
+    padding: 10px 0 52px;
+    color: var(--text-main);
+}
+
+.emotions-settings *,
+.emotions-settings *::before,
+.emotions-settings *::after {
     box-sizing: border-box;
 }
 
+
 /* HEADER */
+
 .emotions-header {
-    text-align: center;
-    margin-bottom: 10px;
-    padding: 0 10px;
-    flex-shrink: 0;
     position: relative;
+    margin-bottom: 22px;
+    padding: 0 48px;
+    text-align: center;
 }
 
-.back-icon {
-    font-size: 20px;
-    color: var(--nav-icon-active);
-    transition: transform 0.2s;
-}
-.back-icon:hover { transform: translateX(-3px); }
-
-.page-title {
-    font-size: 16px; 
-    font-weight: 800; 
-    color: var(--text-color-subtitle);
-    text-transform: uppercase; 
-    margin-top: 10px;
-    letter-spacing: 1px;
+.emotions-header h2 {
+    margin: 0 0 8px;
+    color: var(--text-main);
+    font-size: clamp(25px, 4vw, 32px);
+    font-weight: 800;
+    line-height: 1.18;
 }
 
-.page-subtitle {
-    font-size: 13px; 
-    color: var(--text-color);
-    margin-top: 8px;
-    font-weight: 500;
-    opacity: 0.8;
+.emotions-header p {
+    max-width: 500px;
+    margin: 0 auto;
+    color: var(--text-main);
+    font-size: 13px;
+    line-height: 1.6;
+    opacity: 0.7;
 }
 
-/* ============================================================ */
-/* ZONA DE SCROLL */
-/* ============================================================ */
-
-.emotions-scroll-area {
-    flex: 1; 
-    overflow-y: auto; 
-    padding-right: 5px;
-    padding-bottom: 20px;
-    
-    max-height: 60vh;
-    
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255,255,255,0.3) transparent;
+.emotions-back-button {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    outline: none;
+    background: transparent;
+    color: var(--emotions-accent);
+    font: inherit;
+    font-size: 18px;
+    cursor: pointer;
+    transition:
+        transform 0.18s ease,
+        border-color 0.18s ease,
+        background 0.18s ease;
 }
 
-.emotions-scroll-area::-webkit-scrollbar { width: 6px; }
-.emotions-scroll-area::-webkit-scrollbar-track { background: transparent; }
-.emotions-scroll-area::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.3);
-    border-radius: 10px;
+.emotions-back-button:hover {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 28%,
+            transparent
+        );
+
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 9%,
+            transparent
+        );
+
+    transform:
+        translateX(-2px);
 }
 
-/* ============================================================ */
-/* GRID & CATEGORII */
-/* ============================================================ */
+.emotions-back-button:active {
+    transform:
+        translateX(-2px)
+        scale(0.96);
+}
 
-.emotion-category-title {
+.emotions-back-button:focus-visible {
+    outline:
+        3px solid
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 24%,
+            transparent
+        );
+
+    outline-offset: 2px;
+}
+
+
+/* CARD INFORMAȚII */
+
+.emotions-information {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 28%,
+            var(--border-color)
+        );
+    border-radius: 16px;
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 7%,
+            var(--card-bg)
+        );
+    box-shadow:
+        0 5px 15px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 55%,
+            transparent
+        );
+}
+
+.emotions-information__icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 13px;
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 14%,
+            var(--input-bg)
+        );
+    color: var(--emotions-accent);
+    font-size: 16px;
+}
+
+.emotions-information__content {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.emotions-information__content strong {
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.3;
+}
+
+.emotions-information__content p {
+    margin: 0;
+    color: var(--text-main);
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.68;
+}
+
+
+/* TOOLBAR */
+
+.emotions-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.emotions-selection-counter {
+    margin: 0;
+    color: var(--text-main);
     font-size: 12px;
     font-weight: 700;
-    color: var(--text-color-subtitle);
+    line-height: 1.4;
+    opacity: 0.76;
+}
+
+.clear-emotions-button {
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    outline: none;
+    background: var(--input-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        border-color 0.18s ease,
+        background 0.18s ease,
+        color 0.18s ease,
+        opacity 0.18s ease;
+}
+
+.clear-emotions-button:hover:not(:disabled) {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 42%,
+            var(--border-color)
+        );
+
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 8%,
+            var(--input-bg)
+        );
+
+    color: var(--emotions-accent);
+}
+
+.clear-emotions-button:focus-visible {
+    outline:
+        3px solid
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 24%,
+            transparent
+        );
+
+    outline-offset: 2px;
+}
+
+.clear-emotions-button:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+
+/* FEEDBACK */
+
+.emotions-feedback {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 12px;
+    padding: 11px 13px;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--emotions-danger) 40%,
+            var(--border-color)
+        );
+    border-radius: 12px;
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-danger) 9%,
+            var(--card-bg)
+        );
+    color: var(--emotions-danger);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.emotions-feedback[hidden] {
+    display: none;
+}
+
+.emotions-feedback > i {
+    margin-top: 2px;
+}
+
+
+/* ZONA CU SCROLL */
+
+.emotions-scroll-area {
+    display: grid;
+    gap: 22px;
+
+    max-height:
+        clamp(
+            360px,
+            62dvh,
+            600px
+        );
+
+    padding:
+        2px 8px 10px 2px;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    overscroll-behavior:
+        contain;
+
+    scrollbar-gutter:
+        stable;
+
+    scrollbar-width:
+        thin;
+
+    scrollbar-color:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 55%,
+            transparent
+        )
+        transparent;
+}
+
+.emotions-scroll-area::-webkit-scrollbar {
+    width: 7px;
+}
+
+.emotions-scroll-area::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.emotions-scroll-area::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 55%,
+            transparent
+        );
+    background-clip: padding-box;
+}
+
+.emotions-scroll-area::-webkit-scrollbar-thumb:hover {
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 78%,
+            transparent
+        );
+    background-clip: padding-box;
+}
+
+
+/* CATEGORII */
+
+.emotion-category {
+    min-width: 0;
+}
+
+.emotion-category__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    line-height: 1.3;
     text-transform: uppercase;
-    margin: 20px 0 10px 0;
-    letter-spacing: 1px;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    padding-bottom: 5px;
-    display: inline-block;
+    opacity: 0.7;
+}
+
+.emotion-category__title::after {
+    min-width: 20px;
+    height: 1px;
+    flex: 1;
+    background:
+        color-mix(
+            in srgb,
+            var(--border-color) 78%,
+            transparent
+        );
+    content: "";
 }
 
 .emotion-grid {
     display: grid;
-    /* 3 coloane */
-    grid-template-columns: repeat(3, 1fr); 
-    gap: 10px; /* Spațiu mai mic */
-    margin-bottom: 10px;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+    gap: 10px;
 }
 
-/* ============================================================ */
-/* CARD EMOȚIE (MAI MIC ȘI COMPACT) */
-/* ============================================================ */
+
+/* CARD EMOȚIE */
 
 .emotion-item {
+    position: relative;
     display: flex;
+    min-width: 0;
+    min-height: 92px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    
-    background-color: var(--card-bg); 
+    gap: 8px;
+    padding: 12px 8px;
     border: 1px solid var(--border-color);
-    border-radius: 14px; /* Rotunjire un pic mai mică */
-    backdrop-filter: blur(5px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    
-    /* MODIFICAT: Înălțime redusă */
-    height: 80px; 
-    padding: 5px;
-    
-    cursor: pointer;
-    transition: all 0.2s ease;
+    border-radius: 16px;
+    outline: none;
+    background: var(--card-bg);
+    color: var(--text-main);
+    font: inherit;
     text-align: center;
+    cursor: pointer;
+    box-shadow:
+        0 5px 15px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 65%,
+            transparent
+        );
+    transition:
+        transform 0.18s ease,
+        border-color 0.18s ease,
+        background 0.18s ease,
+        box-shadow 0.18s ease,
+        opacity 0.18s ease;
 }
 
-.emotion-item:hover {
-    background-color: var(--nav-hover-bg);
-    transform: translateY(-2px);
+.emotion-item:hover:not(:disabled) {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 42%,
+            var(--border-color)
+        );
+
+    transform:
+        translateY(-2px);
 }
 
-/* Iconița (Mai mică) */
-.emotion-icon {
-    font-size: 22px; /* Redus de la 26px */
-    color: var(--text-color); 
-    opacity: 0.7;
-    margin-bottom: 5px;
-    transition: all 0.2s ease;
+.emotion-item:active:not(:disabled) {
+    transform:
+        scale(0.98);
 }
 
-/* Textul (Mai mic) */
-.emotion-name {
-    font-size: 10px; /* Redus de la 11px */
-    font-weight: 600;
-    color: var(--text-color);
-    line-height: 1.1;
-    transition: all 0.2s ease;
-    
+.emotion-item:focus-visible {
+    outline:
+        3px solid
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 24%,
+            transparent
+        );
+
+    outline-offset: 2px;
+}
+
+.emotion-item:disabled {
+    cursor: wait;
+    opacity: 0.56;
+}
+
+.emotion-item__icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-size: 17px;
+    opacity: 0.72;
+    transition:
+        color 0.18s ease,
+        background 0.18s ease,
+        opacity 0.18s ease,
+        transform 0.18s ease;
+}
+
+.emotion-item__name {
+    width: 100%;
     overflow: hidden;
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
     text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
+    white-space: nowrap;
 }
 
-/* ============================================================ */
-/* STARE SELECTATĂ */
-/* ============================================================ */
-
-.emotion-item.selected {
-    border: 2px solid var(--nav-icon-active);
-    background-color: rgba(69, 104, 220, 0.1); 
+.emotion-item__check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--emotions-accent);
+    color: #ffffff;
+    font-size: 9px;
+    opacity: 0;
+    transform:
+        scale(0.7);
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease;
 }
 
-/* Dark Mode Background Fix */
-@media (prefers-color-scheme: dark) {
-    .emotion-item.selected {
-        background-color: rgba(255, 255, 255, 0.1);
+.emotion-item.is-selected {
+    border-color: var(--emotions-accent);
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 9%,
+            var(--card-bg)
+        );
+    box-shadow:
+        0 8px 20px
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 14%,
+            transparent
+        );
+}
+
+.emotion-item.is-selected
+.emotion-item__icon {
+    background:
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 14%,
+            var(--input-bg)
+        );
+    color: var(--emotions-accent);
+    opacity: 1;
+    transform:
+        scale(1.04);
+}
+
+.emotion-item.is-selected
+.emotion-item__name {
+    color: var(--emotions-accent);
+}
+
+.emotion-item.is-selected
+.emotion-item__check {
+    opacity: 1;
+    transform:
+        scale(1);
+}
+
+
+/* FOOTER ȘI SALVARE AUTOMATĂ */
+
+.emotions-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+}
+
+.emotions-footer > p {
+    max-width: 350px;
+    margin: 0;
+    color: var(--text-main);
+    font-size: 11px;
+    line-height: 1.45;
+    text-align: right;
+    opacity: 0.6;
+}
+
+.emotions-save-status {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    opacity: 0.74;
+}
+
+.emotions-save-status__indicator {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.emotions-save-status[data-state="loading"],
+.emotions-save-status[data-state="saving"] {
+    color: var(--emotions-accent);
+}
+
+.emotions-save-status[data-state="saving"]
+.emotions-save-status__indicator {
+    animation:
+        emotions-status-pulse
+        0.8s ease-in-out
+        infinite alternate;
+}
+
+.emotions-save-status[data-state="saved"] {
+    color: var(--emotions-success);
+}
+
+.emotions-save-status[data-state="disabled"] {
+    color: var(--text-main);
+}
+
+.emotions-save-status[data-state="error"] {
+    color: var(--emotions-danger);
+}
+
+@keyframes emotions-status-pulse {
+    from {
+        opacity: 0.35;
+        transform:
+            scale(0.85);
+    }
+
+    to {
+        opacity: 1;
+        transform:
+            scale(1.12);
     }
 }
 
-.emotion-item.selected .emotion-icon {
-    color: var(--nav-icon-active);
-    opacity: 1;
-    transform: scale(1.1);
+
+/* RESPONSIVE WEB */
+
+@media (max-width: 640px) {
+    .emotions-settings {
+        padding: 4px 0 34px;
+    }
+
+    .emotions-header {
+        margin-bottom: 18px;
+        padding: 0 44px;
+    }
+
+    .emotions-information {
+        padding: 13px 14px;
+    }
+
+    .emotions-scroll-area {
+        max-height:
+            clamp(
+                320px,
+                58dvh,
+                520px
+            );
+    }
+
+    .emotion-item {
+        min-height: 88px;
+        border-radius: 14px;
+    }
+
+    .emotion-item__icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+    }
 }
 
-.emotion-item.selected .emotion-name {
-    color: var(--nav-icon-active);
-    font-weight: 700;
+@media (max-width: 520px) {
+    .emotion-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .emotions-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .emotions-footer > p {
+        max-width: none;
+        text-align: left;
+    }
 }
 
-/* ============================================================ */
-/* FOOTER FIX & BUTON (CULORILE TEMEI) */
-/* ============================================================ */
+@media (max-width: 390px) {
+    .emotions-header {
+        padding-right: 40px;
+        padding-left: 40px;
+    }
 
-.emotions-footer {
-    padding-top: 15px;
-    flex-shrink: 0;
-    border-top: 1px solid rgba(255,255,255,0.1);
+    .emotions-information__icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+    }
+
+    .emotions-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .emotion-grid {
+        gap: 8px;
+    }
+
+    .emotion-item {
+        min-height: 84px;
+        padding: 10px 6px;
+    }
+
+    .emotion-item__name {
+        font-size: 11px;
+    }
 }
 
-.save-emotions-btn {
-    width: 100%;
-    padding: 12px; /* Mai subțire puțin */
-    border-radius: 25px;
-    border: none;
-    
-    /* MODIFICAT: Folosim variabila temei (Albastru sau Roz automat) */
-    background-color: var(--nav-icon-active); 
-    color: #FFFFFF;
-    
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    cursor: pointer;
-    transition: transform 0.1s, opacity 0.2s;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-    text-transform: uppercase;
+@media (max-height: 650px) {
+    .emotions-scroll-area {
+        max-height: 300px;
+    }
 }
 
-.save-emotions-btn:hover {
-    opacity: 0.9;
-    transform: scale(1.02);
-}
-.save-emotions-btn:active {
-    transform: scale(0.98);
+@media (prefers-reduced-motion: reduce) {
+    .emotions-settings * {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition: none !important;
+    }
 }

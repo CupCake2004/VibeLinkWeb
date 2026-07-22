@@ -1,206 +1,1089 @@
 /* frontend/preferred_emotions/preferred_emotions.script.js */
 
-import { auth, db } from '../login/firebase-config.js';
-import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import {
+    auth,
+    db
+} from '../login/firebase-config.js';
 
-console.log("Emotions UI: Root Sync (user_settings) 🎭☁️");
+import {
+    doc,
+    getDoc,
+    serverTimestamp,
+    setDoc
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
-const EMOTIONS_DATA = {
-    'JOY & POSITIVITY': [
-        { key: 'Happy', icon: 'fa-face-smile' }, { key: 'Enthusiastic', icon: 'fa-face-grin-stars' },
-        { key: 'Loved', icon: 'fa-heart' }, { key: 'Grateful', icon: 'fa-hands-praying' },
-        { key: 'Calm', icon: 'fa-spa' }, { key: 'Delighted', icon: 'fa-face-grin-beam' },
-        { key: 'Optimistic', icon: 'fa-sun' }, { key: 'Satisfied', icon: 'fa-circle-check' },
-        { key: 'Relaxed', icon: 'fa-cloud' }, { key: 'Hopeful', icon: 'fa-rainbow' },
-        { key: 'Playful', icon: 'fa-gamepad' }, { key: 'Inspired', icon: 'fa-lightbulb' },
-        { key: 'Motivated', icon: 'fa-arrow-trend-up' }, { key: 'Serene', icon: 'fa-snowflake' },
-        { key: 'Peaceful', icon: 'fa-music' }, { key: 'Dreamy', icon: 'fa-wand-magic-sparkles' },
-        { key: 'Ecstasy', icon: 'fa-champagne-glasses' }, { key: 'Fascinated', icon: 'fa-microscope' },
-        { key: 'Relief', icon: 'fa-face-smile-wink' }, { key: 'Fulfillment', icon: 'fa-list-check' }
-    ],
-    'SADNESS & DISCOMFORT': [
-        { key: 'Sad', icon: 'fa-face-frown' }, { key: 'Lonely', icon: 'fa-user-xmark' },
-        { key: 'Frustrated', icon: 'fa-face-tired' }, { key: 'Tired', icon: 'fa-bed' },
-        { key: 'Anxious', icon: 'fa-bolt-lightning' }, { key: 'Melancholy', icon: 'fa-cloud-rain' },
-        { key: 'Disappointed', icon: 'fa-face-frown-open' }, { key: 'Guilty', icon: 'fa-triangle-exclamation' },
-        { key: 'Pitiful', icon: 'fa-face-thermometer' }, { key: 'Ashamed', icon: 'fa-eye-slash' },
-        { key: 'Afraid', icon: 'fa-ghost' }, { key: 'Shy', icon: 'fa-face-flushed' },
-        { key: 'Bored', icon: 'fa-hourglass' }, { key: 'Empty', icon: 'fa-circle-notch' },
-        { key: 'Apathy', icon: 'fa-face-meh' }, { key: 'Hurt', icon: 'fa-heart-crack' },
-        { key: 'Vulnerable', icon: 'fa-shield-halved' }, { key: 'Abandoned', icon: 'fa-person-walking-arrow-right' },
-        { key: 'Painful', icon: 'fa-face-grimace' }
-    ],
-    'ANGER & IRRITATION': [
-        { key: 'Nervous', icon: 'fa-face-grimace' }, { key: 'Upset', icon: 'fa-face-angry' },
-        { key: 'Manic', icon: 'fa-fire' }, { key: 'Agitated', icon: 'fa-wind' },
-        { key: 'Irritated', icon: 'fa-bullhorn' }, { key: 'Eager', icon: 'fa-clock' },
-        { key: 'Jealous', icon: 'fa-eye' }, { key: 'Envy', icon: 'fa-scale-unbalanced' },
-        { key: 'Annoyed', icon: 'fa-face-rolling-eyes' }, { key: 'Resentment', icon: 'fa-ban' },
-        { key: 'Contempt', icon: 'fa-thumbs-down' }, { key: 'Disgust', icon: 'fa-face-dizzy' },
-        { key: 'Tense', icon: 'fa-link' }, { key: 'Stressed', icon: 'fa-explosion' },
-        { key: 'Agony', icon: 'fa-skull' }
-    ],
-    'SURPRISE & CURIOSITY': [
-        { key: 'Surprised', icon: 'fa-face-surprise' }, { key: 'Curious', icon: 'fa-magnifying-glass' },
-        { key: 'Shocked', icon: 'fa-bolt' }, { key: 'Amazed', icon: 'fa-star' },
-        { key: 'Dread', icon: 'fa-exclamation' }, { key: 'Fear', icon: 'fa-spider' },
-        { key: 'Confusion', icon: 'fa-question' }, { key: 'Astonishment', icon: 'fa-poo-storm' }
-    ],
-    'OTHER': [
-        { key: 'Neutral', icon: 'fa-face-meh-blank' }, { key: 'Indifferent', icon: 'fa-minus' },
-        { key: 'Romantic', icon: 'fa-heart-pulse' }, { key: 'Nostalgic', icon: 'fa-book-open' },
-        { key: 'Bold', icon: 'fa-gavel' }, { key: 'Proud', icon: 'fa-medal' },
-        { key: 'Brave', icon: 'fa-shield-cat' }, { key: 'Admiring', icon: 'fa-star-half-stroke' },
-        { key: 'Respect', icon: 'fa-handshake' }, { key: 'Compassion', icon: 'fa-hand-holding-heart' },
-        { key: 'Peace', icon: 'fa-dove' }, { key: 'Trust', icon: 'fa-lock' },
-        { key: 'Depressed', icon: 'fa-cloud-showers-heavy' }
-    ]
-};
+import {
+    onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
+
+
+const MAX_SELECTED_EMOTIONS = 5;
+const AUTO_SAVE_DELAY = 450;
+
+const EMOTION_GROUPS = [
+    {
+        translationKey: 'emotions_category_joy',
+        emotions: [
+            {
+                key: 'Happy',
+                translationKey: 'emo_Happy',
+                icon: 'fa-face-smile'
+            },
+            {
+                key: 'Enthusiastic',
+                translationKey: 'emo_Enthusiastic',
+                icon: 'fa-face-grin-stars'
+            },
+            {
+                key: 'Delighted',
+                translationKey: 'emo_Delighted',
+                icon: 'fa-face-grin-beam'
+            },
+            {
+                key: 'Optimistic',
+                translationKey: 'emo_Optimistic',
+                icon: 'fa-sun'
+            },
+            {
+                key: 'Hopeful',
+                translationKey: 'emo_Hopeful',
+                icon: 'fa-rainbow'
+            },
+            {
+                key: 'Playful',
+                translationKey: 'emo_Playful',
+                icon: 'fa-gamepad'
+            }
+        ]
+    },
+    {
+        translationKey: 'emotions_category_calm',
+        emotions: [
+            {
+                key: 'Calm',
+                translationKey: 'emo_Calm',
+                icon: 'fa-spa'
+            },
+            {
+                key: 'Relaxed',
+                translationKey: 'emo_Relaxed',
+                icon: 'fa-cloud'
+            },
+            {
+                key: 'Serene',
+                translationKey: 'emo_Serene',
+                icon: 'fa-snowflake'
+            },
+            {
+                key: 'Peaceful',
+                translationKey: 'emo_Peaceful',
+                icon: 'fa-dove'
+            },
+            {
+                key: 'Relief',
+                translationKey: 'emo_Relief',
+                icon: 'fa-face-smile-wink'
+            },
+            {
+                key: 'Satisfied',
+                translationKey: 'emo_Satisfied',
+                icon: 'fa-circle-check'
+            }
+        ]
+    },
+    {
+        translationKey: 'emotions_category_connection',
+        emotions: [
+            {
+                key: 'Loved',
+                translationKey: 'emo_Loved',
+                icon: 'fa-heart'
+            },
+            {
+                key: 'Grateful',
+                translationKey: 'emo_Grateful',
+                icon: 'fa-hands-praying'
+            },
+            {
+                key: 'Admiring',
+                translationKey: 'emo_Admiring',
+                icon: 'fa-star-half-stroke'
+            },
+            {
+                key: 'Respect',
+                translationKey: 'emo_Respect',
+                icon: 'fa-handshake'
+            },
+            {
+                key: 'Compassion',
+                translationKey: 'emo_Compassion',
+                icon: 'fa-hand-holding-heart'
+            },
+            {
+                key: 'Trust',
+                translationKey: 'emo_Trust',
+                icon: 'fa-lock'
+            }
+        ]
+    },
+    {
+        translationKey: 'emotions_category_growth',
+        emotions: [
+            {
+                key: 'Curious',
+                translationKey: 'emo_Curious',
+                icon: 'fa-magnifying-glass'
+            },
+            {
+                key: 'Fascinated',
+                translationKey: 'emo_Fascinated',
+                icon: 'fa-microscope'
+            },
+            {
+                key: 'Inspired',
+                translationKey: 'emo_Inspired',
+                icon: 'fa-lightbulb'
+            },
+            {
+                key: 'Motivated',
+                translationKey: 'emo_Motivated',
+                icon: 'fa-arrow-trend-up'
+            },
+            {
+                key: 'Brave',
+                translationKey: 'emo_Brave',
+                icon: 'fa-shield'
+            },
+            {
+                key: 'Fulfillment',
+                translationKey: 'emo_Fulfillment',
+                icon: 'fa-list-check'
+            }
+        ]
+    }
+];
+
+const AVAILABLE_EMOTION_KEYS = new Set(
+    EMOTION_GROUPS.flatMap((group) => {
+        return group.emotions.map((emotion) => emotion.key);
+    })
+);
 
 let selectedEmotions = new Set();
 let currentUser = null;
+let authObserverUnsubscribe = null;
+let autoSaveTimer = null;
+let feedbackTimer = null;
+let saveQueue = Promise.resolve();
+let changeRevision = 0;
+let isLoading = true;
 
-// --- INIT ---
-window.initPreferredEmotions = function() {
-    console.log(">> INIT Emotions...");
-    
-    // Traducere statică (Titlu, Buton)
-    if(window.LanguageProvider) window.LanguageProvider.translatePage();
 
-    onAuthStateChanged(auth, async (user) => {
-        if (user) {
-            currentUser = user;
-            await loadEmotionsFromFirebase(user.uid);
-        } else {
-            // Dacă nu e logat, resetăm lista
-            selectedEmotions.clear();
-            renderEmotionsGrid();
+/* TRADUCERI */
+
+function getTranslatedText(translationKey) {
+    const languageProvider = window.LanguageProvider;
+
+    if (
+        languageProvider &&
+        typeof languageProvider.getText === 'function'
+    ) {
+        const translatedText =
+            languageProvider.getText(translationKey);
+
+        if (
+            typeof translatedText === 'string' &&
+            translatedText.trim()
+        ) {
+            return translatedText;
         }
-    });
-};
-
-// 1. ÎNCĂRCARE DIN FIREBASE (user_settings/emotions)
-async function loadEmotionsFromFirebase(uid) {
-    try {
-        // MODIFICARE: Citim din user_settings/{uid}
-        const docRef = doc(db, "user_settings", uid);
-        const docSnap = await getDoc(docRef);
-
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            
-            // Câmpul se numește 'emotions' (array)
-            if (data.emotions && Array.isArray(data.emotions)) {
-                // Dacă în viitor vrei să folosești formatul cu puncte (emotions.happy), aici faci conversia.
-                // Momentan, salvăm direct cheile UI ('Happy', 'Sad') pentru simplitate.
-                selectedEmotions = new Set(data.emotions);
-                console.log("Emotions loaded:", selectedEmotions);
-            }
-        }
-    } catch (error) {
-        console.error("Error loading emotions:", error);
     }
-    renderEmotionsGrid();
+
+    return translationKey;
 }
 
-// 2. SALVARE ÎN FIREBASE
-window.saveEmotionsSelection = async function() {
-    if (!currentUser) {
-        alert("Please log in to save.");
+function replaceTranslationVariables(
+    text,
+    variables
+) {
+    let result = text;
+
+    Object.entries(variables).forEach(
+        ([variableName, variableValue]) => {
+            result = result.replaceAll(
+                `{${variableName}}`,
+                String(variableValue)
+            );
+        }
+    );
+
+    return result;
+}
+
+function translateStaticContent() {
+    if (
+        window.LanguageProvider &&
+        typeof window.LanguageProvider.translatePage === 'function'
+    ) {
+        window.LanguageProvider.translatePage();
+    }
+}
+
+
+/* ELEMENTE */
+
+function getPageElement() {
+    return document.getElementById(
+        'preferred-emotions-page'
+    );
+}
+
+function getGridElement() {
+    return document.getElementById(
+        'emotions-grid-container'
+    );
+}
+
+function getCounterElement() {
+    return document.getElementById(
+        'emotions-selection-counter'
+    );
+}
+
+function getClearButton() {
+    return document.getElementById(
+        'clear-emotions-button'
+    );
+}
+
+function getFeedbackElement() {
+    return document.getElementById(
+        'emotions-feedback'
+    );
+}
+
+function getFeedbackTextElement() {
+    return document.getElementById(
+        'emotions-feedback-text'
+    );
+}
+
+function getSaveStatusElement() {
+    return document.getElementById(
+        'emotions-save-status'
+    );
+}
+
+function getSaveStatusTextElement() {
+    return document.getElementById(
+        'emotions-save-status-text'
+    );
+}
+
+
+/* STATUS SALVARE */
+
+function setSaveStatus(
+    translationKey,
+    state
+) {
+    const statusElement =
+        getSaveStatusElement();
+
+    const statusTextElement =
+        getSaveStatusTextElement();
+
+    if (
+        !statusElement ||
+        !statusTextElement
+    ) {
         return;
     }
 
-    const btn = document.querySelector('.save-emotions-btn');
-    const originalText = btn.innerText;
-    btn.innerText = "Saving...";
-    
-    // Convertim Set-ul în Array pentru Firestore
-    const listToSave = Array.from(selectedEmotions);
-    
-    try {
-        // MODIFICARE: Salvăm în user_settings/{uid}
-        const docRef = doc(db, "user_settings", currentUser.uid);
-        
-        await setDoc(docRef, { 
-            emotions: listToSave,
-            last_emotions_update: new Date()
-        }, { merge: true }); // merge: true păstrează Țara/Limba/Moneda
+    statusElement.dataset.state = state;
+    statusTextElement.textContent =
+        getTranslatedText(translationKey);
+}
 
-        btn.innerText = "Saved! ✓";
-        btn.style.background = "linear-gradient(135deg, #28a745, #20c997)";
-        console.log("Saved emotions:", listToSave);
 
-    } catch (error) {
-        console.error("Error saving emotions:", error);
-        btn.innerText = "Error!";
-        btn.style.background = "red";
+/* FEEDBACK */
+
+function hideFeedback() {
+    const feedbackElement =
+        getFeedbackElement();
+
+    if (!feedbackElement) {
+        return;
     }
-    
-    setTimeout(() => {
-        btn.innerText = originalText;
-        btn.style.background = ""; 
-    }, 1500);
-};
 
-// 3. RANDARE GRID
+    feedbackElement.hidden = true;
+
+    if (feedbackTimer) {
+        window.clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+    }
+}
+
+function showFeedback(
+    translationKey,
+    autoHide = false
+) {
+    const feedbackElement =
+        getFeedbackElement();
+
+    const feedbackTextElement =
+        getFeedbackTextElement();
+
+    if (
+        !feedbackElement ||
+        !feedbackTextElement
+    ) {
+        return;
+    }
+
+    feedbackTextElement.textContent =
+        getTranslatedText(translationKey);
+
+    feedbackElement.hidden = false;
+
+    if (feedbackTimer) {
+        window.clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+    }
+
+    if (autoHide) {
+        feedbackTimer = window.setTimeout(
+            hideFeedback,
+            2800
+        );
+    }
+}
+
+
+/* ORDINEA SELECȚIILOR */
+
+function getOrderedSelection() {
+    return EMOTION_GROUPS
+        .flatMap((group) => group.emotions)
+        .filter((emotion) => {
+            return selectedEmotions.has(
+                emotion.key
+            );
+        })
+        .map((emotion) => emotion.key);
+}
+
+
+/* CONTOR ȘI CONTROALE */
+
+function updateSelectionInformation() {
+    const counterElement =
+        getCounterElement();
+
+    const clearButton =
+        getClearButton();
+
+    if (counterElement) {
+        const counterTemplate =
+            getTranslatedText(
+                'emotions_selection_counter'
+            );
+
+        counterElement.textContent =
+            replaceTranslationVariables(
+                counterTemplate,
+                {
+                    count:
+                        selectedEmotions.size,
+                    max:
+                        MAX_SELECTED_EMOTIONS
+                }
+            );
+    }
+
+    if (clearButton) {
+        clearButton.disabled =
+            isLoading ||
+            !currentUser ||
+            selectedEmotions.size === 0;
+    }
+}
+
+
+/* RANDARE */
+
+function createEmotionCard(emotion) {
+    const isSelected =
+        selectedEmotions.has(emotion.key);
+
+    const emotionName =
+        getTranslatedText(
+            emotion.translationKey
+        );
+
+    const card =
+        document.createElement('button');
+
+    card.type = 'button';
+
+    card.className =
+        `emotion-item${isSelected ? ' is-selected' : ''}`;
+
+    card.dataset.emotionKey =
+        emotion.key;
+
+    card.disabled =
+        isLoading ||
+        !currentUser;
+
+    card.setAttribute(
+        'aria-pressed',
+        String(isSelected)
+    );
+
+    card.setAttribute(
+        'aria-label',
+        emotionName
+    );
+
+    const iconContainer =
+        document.createElement('span');
+
+    iconContainer.className =
+        'emotion-item__icon';
+
+    iconContainer.setAttribute(
+        'aria-hidden',
+        'true'
+    );
+
+    const icon =
+        document.createElement('i');
+
+    icon.className =
+        `fa-solid ${emotion.icon}`;
+
+    iconContainer.appendChild(icon);
+
+    const name =
+        document.createElement('span');
+
+    name.className =
+        'emotion-item__name';
+
+    name.textContent =
+        emotionName;
+
+    const check =
+        document.createElement('span');
+
+    check.className =
+        'emotion-item__check';
+
+    check.setAttribute(
+        'aria-hidden',
+        'true'
+    );
+
+    const checkIcon =
+        document.createElement('i');
+
+    checkIcon.className =
+        'fa-solid fa-check';
+
+    check.appendChild(checkIcon);
+
+    card.append(
+        iconContainer,
+        name,
+        check
+    );
+
+    return card;
+}
+
 function renderEmotionsGrid() {
-    const container = document.getElementById('emotions-grid-container');
-    if (!container) return;
-    
-    const LP = window.LanguageProvider;
+    const container =
+        getGridElement();
+
+    if (!container) {
+        return;
+    }
+
     container.innerHTML = '';
 
-    for (const [category, emotions] of Object.entries(EMOTIONS_DATA)) {
-        const catTitle = document.createElement('div');
-        catTitle.className = 'emotion-category-title';
-        catTitle.innerText = category;
-        container.appendChild(catTitle);
-        
-        const grid = document.createElement('div');
-        grid.className = 'emotion-grid';
-        
-        emotions.forEach(emo => {
-            const isSelected = selectedEmotions.has(emo.key);
-            
-            // Traducere: emo_Happy, emo_Sad...
-            const translatedName = LP ? LP.getText('emo_' + emo.key) : emo.key;
+    container.setAttribute(
+        'aria-busy',
+        String(isLoading)
+    );
 
-            const card = document.createElement('div');
-            card.className = `emotion-item ${isSelected ? 'selected' : ''}`;
-            card.onclick = () => toggleEmotion(emo.key);
-            
-            card.innerHTML = `
-                <i class="fa-solid ${emo.icon} emotion-icon"></i>
-                <span class="emotion-name">${translatedName}</span>
-            `;
-            
-            grid.appendChild(card);
+    EMOTION_GROUPS.forEach(
+        (group, groupIndex) => {
+            const category =
+                document.createElement('section');
+
+            category.className =
+                'emotion-category';
+
+            const categoryTitle =
+                document.createElement('h3');
+
+            const categoryTitleId =
+                `emotion-category-${groupIndex}`;
+
+            categoryTitle.id =
+                categoryTitleId;
+
+            categoryTitle.className =
+                'emotion-category__title';
+
+            categoryTitle.textContent =
+                getTranslatedText(
+                    group.translationKey
+                );
+
+            const grid =
+                document.createElement('div');
+
+            grid.className =
+                'emotion-grid';
+
+            grid.setAttribute(
+                'role',
+                'group'
+            );
+
+            grid.setAttribute(
+                'aria-labelledby',
+                categoryTitleId
+            );
+
+            group.emotions.forEach(
+                (emotion) => {
+                    grid.appendChild(
+                        createEmotionCard(
+                            emotion
+                        )
+                    );
+                }
+            );
+
+            category.append(
+                categoryTitle,
+                grid
+            );
+
+            container.appendChild(
+                category
+            );
+        }
+    );
+
+    updateSelectionInformation();
+}
+
+
+/* FIREBASE: user_emotions/{uid} */
+
+async function loadEmotionsFromFirebase(uid) {
+    isLoading = true;
+    hideFeedback();
+
+    setSaveStatus(
+        'emotions_status_loading',
+        'loading'
+    );
+
+    renderEmotionsGrid();
+
+    try {
+        const emotionsReference =
+            doc(
+                db,
+                'user_emotions',
+                uid
+            );
+
+        const emotionsSnapshot =
+            await getDoc(
+                emotionsReference
+            );
+
+        let storedEmotions = [];
+
+        if (emotionsSnapshot.exists()) {
+            const emotionsData =
+                emotionsSnapshot.data();
+
+            if (
+                Array.isArray(
+                    emotionsData.emotions
+                )
+            ) {
+                storedEmotions =
+                    emotionsData.emotions;
+            }
+        }
+
+        const validStoredEmotions =
+            storedEmotions.filter(
+                (emotionKey) => {
+                    return AVAILABLE_EMOTION_KEYS.has(
+                        emotionKey
+                    );
+                }
+            );
+
+        selectedEmotions =
+            new Set(
+                validStoredEmotions.slice(
+                    0,
+                    MAX_SELECTED_EMOTIONS
+                )
+            );
+
+        isLoading = false;
+        renderEmotionsGrid();
+
+        if (selectedEmotions.size > 0) {
+            setSaveStatus(
+                'emotions_status_saved',
+                'saved'
+            );
+        } else {
+            setSaveStatus(
+                'emotions_status_disabled',
+                'disabled'
+            );
+        }
+    } catch (error) {
+        console.error(
+            'Unable to load preferred emotions:',
+            error
+        );
+
+        selectedEmotions.clear();
+        isLoading = false;
+        renderEmotionsGrid();
+
+        setSaveStatus(
+            'emotions_status_error',
+            'error'
+        );
+
+        showFeedback(
+            'emotions_load_error'
+        );
+    }
+}
+
+async function persistEmotionSelection(
+    uid,
+    emotionSelection,
+    revision
+) {
+    setSaveStatus(
+        'emotions_status_saving',
+        'saving'
+    );
+
+    try {
+        const emotionsReference =
+            doc(
+                db,
+                'user_emotions',
+                uid
+            );
+
+        await setDoc(
+            emotionsReference,
+            {
+                emotions:
+                    emotionSelection,
+
+                emotional_matching_enabled:
+                    emotionSelection.length > 0,
+
+                last_emotions_update:
+                    serverTimestamp()
+            },
+            {
+                merge: true
+            }
+        );
+
+        if (
+            currentUser &&
+            currentUser.uid === uid &&
+            revision === changeRevision
+        ) {
+            if (emotionSelection.length > 0) {
+                setSaveStatus(
+                    'emotions_status_saved',
+                    'saved'
+                );
+            } else {
+                setSaveStatus(
+                    'emotions_status_disabled',
+                    'disabled'
+                );
+            }
+        }
+    } catch (error) {
+        console.error(
+            'Unable to save preferred emotions:',
+            error
+        );
+
+        if (
+            currentUser &&
+            currentUser.uid === uid &&
+            revision === changeRevision
+        ) {
+            setSaveStatus(
+                'emotions_status_error',
+                'error'
+            );
+
+            showFeedback(
+                'emotions_save_error'
+            );
+        }
+    }
+}
+
+function queueEmotionSave(
+    revision,
+    emotionSelection
+) {
+    if (!currentUser) {
+        setSaveStatus(
+            'emotions_status_login_required',
+            'error'
+        );
+
+        return Promise.resolve();
+    }
+
+    const userId =
+        currentUser.uid;
+
+    saveQueue = saveQueue
+        .catch(() => undefined)
+        .then(() => {
+            return persistEmotionSelection(
+                userId,
+                emotionSelection,
+                revision
+            );
         });
-        
-        container.appendChild(grid);
+
+    return saveQueue;
+}
+
+function scheduleAutomaticSave() {
+    if (!currentUser) {
+        setSaveStatus(
+            'emotions_status_login_required',
+            'error'
+        );
+
+        return;
+    }
+
+    changeRevision += 1;
+
+    const revision =
+        changeRevision;
+
+    setSaveStatus(
+        'emotions_status_pending',
+        'saving'
+    );
+
+    if (autoSaveTimer) {
+        window.clearTimeout(
+            autoSaveTimer
+        );
+    }
+
+    autoSaveTimer =
+        window.setTimeout(
+            () => {
+                autoSaveTimer = null;
+
+                queueEmotionSave(
+                    revision,
+                    getOrderedSelection()
+                );
+            },
+            AUTO_SAVE_DELAY
+        );
+}
+
+
+/* SELECTARE */
+
+function toggleEmotion(emotionKey) {
+    if (
+        isLoading ||
+        !currentUser ||
+        !AVAILABLE_EMOTION_KEYS.has(
+            emotionKey
+        )
+    ) {
+        return;
+    }
+
+    hideFeedback();
+
+    if (
+        selectedEmotions.has(
+            emotionKey
+        )
+    ) {
+        selectedEmotions.delete(
+            emotionKey
+        );
+
+        renderEmotionsGrid();
+        scheduleAutomaticSave();
+        return;
+    }
+
+    if (
+        selectedEmotions.size >=
+        MAX_SELECTED_EMOTIONS
+    ) {
+        showFeedback(
+            'emotions_limit_message',
+            true
+        );
+
+        return;
+    }
+
+    selectedEmotions.add(
+        emotionKey
+    );
+
+    renderEmotionsGrid();
+    scheduleAutomaticSave();
+}
+
+function clearEmotionSelection() {
+    if (
+        isLoading ||
+        !currentUser ||
+        selectedEmotions.size === 0
+    ) {
+        return;
+    }
+
+    selectedEmotions.clear();
+    hideFeedback();
+    renderEmotionsGrid();
+    scheduleAutomaticSave();
+}
+
+
+/* EVENIMENTE */
+
+function handleGridClick(event) {
+    const emotionCard =
+        event.target.closest(
+            '.emotion-item'
+        );
+
+    const container =
+        getGridElement();
+
+    if (
+        !emotionCard ||
+        !container ||
+        !container.contains(emotionCard)
+    ) {
+        return;
+    }
+
+    toggleEmotion(
+        emotionCard.dataset.emotionKey
+    );
+}
+
+function handleBackButtonClick() {
+    if (
+        typeof window.goBackToSettingsMenu ===
+        'function'
+    ) {
+        window.goBackToSettingsMenu();
+        return;
+    }
+
+    if (
+        typeof window.switchTab ===
+        'function'
+    ) {
+        window.switchTab(
+            null,
+            'edit-profile'
+        );
     }
 }
 
-function toggleEmotion(key) {
-    if (selectedEmotions.has(key)) {
-        selectedEmotions.delete(key);
-    } else {
-        selectedEmotions.add(key);
+function bindPageEvents() {
+    const grid =
+        getGridElement();
+
+    const clearButton =
+        getClearButton();
+
+    const backButton =
+        document.getElementById(
+            'emotions-back-button'
+        );
+
+    if (grid) {
+        grid.onclick =
+            handleGridClick;
     }
-    renderEmotionsGrid(); 
+
+    if (clearButton) {
+        clearButton.onclick =
+            clearEmotionSelection;
+    }
+
+    if (backButton) {
+        backButton.onclick =
+            handleBackButtonClick;
+    }
 }
 
-// Navigare Back
-if (typeof window.goBackToSettingsMenu === 'undefined') {
-    window.goBackToSettingsMenu = function() {
-        if(typeof switchTab === 'function') window.switchTab(null, 'edit-profile');
+
+/* INIȚIALIZARE */
+
+window.initPreferredEmotions =
+    function initPreferredEmotions() {
+        if (!getPageElement()) {
+            return;
+        }
+
+        translateStaticContent();
+        bindPageEvents();
+
+        isLoading = true;
+        selectedEmotions.clear();
+        renderEmotionsGrid();
+
+        if (authObserverUnsubscribe) {
+            authObserverUnsubscribe();
+            authObserverUnsubscribe = null;
+        }
+
+        authObserverUnsubscribe =
+            onAuthStateChanged(
+                auth,
+                async (user) => {
+                    currentUser = user;
+
+                    if (!user) {
+                        selectedEmotions.clear();
+                        isLoading = false;
+                        renderEmotionsGrid();
+
+                        setSaveStatus(
+                            'emotions_status_login_required',
+                            'error'
+                        );
+
+                        return;
+                    }
+
+                    await loadEmotionsFromFirebase(
+                        user.uid
+                    );
+                }
+            );
     };
-}
 
-// Pornire
+window.refreshPreferredEmotionsTranslations =
+    function refreshPreferredEmotionsTranslations() {
+        if (!getPageElement()) {
+            return;
+        }
+
+        translateStaticContent();
+        renderEmotionsGrid();
+
+        if (isLoading) {
+            setSaveStatus(
+                'emotions_status_loading',
+                'loading'
+            );
+        } else if (!currentUser) {
+            setSaveStatus(
+                'emotions_status_login_required',
+                'error'
+            );
+        } else if (
+            selectedEmotions.size > 0
+        ) {
+            setSaveStatus(
+                'emotions_status_saved',
+                'saved'
+            );
+        } else {
+            setSaveStatus(
+                'emotions_status_disabled',
+                'disabled'
+            );
+        }
+    };
+
+window.saveEmotionsSelection =
+    function saveEmotionsSelection() {
+        if (
+            !currentUser ||
+            isLoading
+        ) {
+            return Promise.resolve();
+        }
+
+        if (autoSaveTimer) {
+            window.clearTimeout(
+                autoSaveTimer
+            );
+
+            autoSaveTimer = null;
+        }
+
+        changeRevision += 1;
+
+        return queueEmotionSave(
+            changeRevision,
+            getOrderedSelection()
+        );
+    };
+
+
+window.addEventListener(
+    'languageChanged',
+    () => {
+        window
+            .refreshPreferredEmotionsTranslations();
+    }
+);
+
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => window.initPreferredEmotions());
+    document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+            window.initPreferredEmotions();
+        },
+        {
+            once: true
+        }
+    );
 } else {
     window.initPreferredEmotions();
 }

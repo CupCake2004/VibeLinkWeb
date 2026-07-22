@@ -1,18 +1,123 @@
-<div class="settings-page-content emotions-wrapper">
-    <div class="emotions-header">
-        <i class="fa-solid fa-arrow-left back-icon" onclick="window.goBackToSettingsMenu()" style="cursor: pointer; position: absolute; left: 0; top: 5px; padding: 10px;"></i>
-        <div class="header-titles">
-            <h2 class="page-title" data-i18n="emotions_title">PREFERRED EMOTIONS</h2>
-            <p class="page-subtitle" data-i18n="emotions_desc">Select the emotions you want to track.</p>
-        </div>
-    </div>
+<!-- frontend/preferred_emotions/preferred_emotions.html -->
 
-    <div id="emotions-grid-container" class="emotions-scroll-area">
+<div
+    id="preferred-emotions-page"
+    class="settings-page-content emotions-settings"
+>
+    <header class="emotions-header">
+        <button
+            id="emotions-back-button"
+            class="emotions-back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="common_back"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <h2
+            id="emotions-page-title"
+            data-i18n="emotions_title"
+        >
+            Preferred emotions
+        </h2>
+
+        <p data-i18n="emotions_desc">
+            Choose up to 5 states you would like to experience in your conversations.
+        </p>
+    </header>
+
+    <section
+        class="emotions-information"
+        aria-labelledby="emotions-information-title"
+    >
+        <div
+            class="emotions-information__icon"
+            aria-hidden="true"
+        >
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
         </div>
 
-    <div class="emotions-footer">
-        <button class="save-emotions-btn" onclick="saveEmotionsSelection()">
-            Save Preferences
+        <div class="emotions-information__content">
+            <strong
+                id="emotions-information-title"
+                data-i18n="emotions_information_title"
+            >
+                Improve your compatibility
+            </strong>
+
+            <p data-i18n="emotions_information_description">
+                These choices are optional and help us prioritize people who want similar conversation experiences.
+            </p>
+        </div>
+    </section>
+
+    <div class="emotions-toolbar">
+        <p
+            id="emotions-selection-counter"
+            class="emotions-selection-counter"
+            aria-live="polite"
+        >
+            0 of 5 selected
+        </p>
+
+        <button
+            id="clear-emotions-button"
+            class="clear-emotions-button"
+            type="button"
+            disabled
+            data-i18n="emotions_clear_selection"
+        >
+            Clear selection
         </button>
     </div>
+
+    <div
+        id="emotions-feedback"
+        class="emotions-feedback"
+        role="alert"
+        hidden
+    >
+        <i
+            class="fa-solid fa-circle-exclamation"
+            aria-hidden="true"
+        ></i>
+
+        <span id="emotions-feedback-text"></span>
+    </div>
+
+    <div
+        id="emotions-grid-container"
+        class="emotions-scroll-area"
+        aria-labelledby="emotions-page-title"
+        aria-busy="true"
+    ></div>
+
+    <footer class="emotions-footer">
+        <div
+            id="emotions-save-status"
+            class="emotions-save-status"
+            data-state="loading"
+            aria-live="polite"
+        >
+            <span
+                class="emotions-save-status__indicator"
+                aria-hidden="true"
+            ></span>
+
+            <span
+                id="emotions-save-status-text"
+                data-i18n="emotions_status_loading"
+            >
+                Loading preferences...
+            </span>
+        </div>
+
+        <p data-i18n="emotions_optional_hint">
+            Leave everything unselected if you prefer completely random matching.
+        </p>
+    </footer>
 </div>

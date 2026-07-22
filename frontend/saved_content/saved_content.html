@@ -1,1 +1,355 @@
-<div id="saved_content_root" class="settings-page-content"></div>
+<!-- frontend/saved_content/saved_content.html -->
+
+<div
+    id="saved_content_root"
+    class="settings-page-content sc-container"
+>
+    <header class="sc-header">
+        <button
+            id="sc-back-button"
+            class="sc-back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="common_back"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <h2 data-i18n="saved_title">
+            Saved content
+        </h2>
+
+        <p data-i18n="saved_description">
+            Keep your favorite media, links and stickers in one place.
+        </p>
+    </header>
+
+    <section
+        class="sc-capacity-panel"
+        aria-labelledby="sc-capacity-title"
+    >
+        <div class="sc-capacity-header">
+            <div class="sc-capacity-heading">
+                <span
+                    class="sc-capacity-icon"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-bookmark"></i>
+                </span>
+
+                <div>
+                    <strong
+                        id="sc-capacity-title"
+                        data-i18n="saved_capacity_title"
+                    >
+                        Saved collection
+                    </strong>
+
+                    <span data-i18n="saved_free_plan">
+                        Free collection
+                    </span>
+                </div>
+            </div>
+
+            <strong id="sc-capacity-count">
+                0 / 500
+            </strong>
+        </div>
+
+        <div
+            id="sc-capacity-progress"
+            class="sc-capacity-progress"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="500"
+            aria-valuenow="0"
+        >
+            <div
+                id="sc-capacity-progress-fill"
+                class="sc-capacity-progress__fill"
+            ></div>
+        </div>
+
+        <div class="sc-capacity-footer">
+            <span id="sc-capacity-description">
+                500 saving slots remaining
+            </span>
+
+            <span
+                class="sc-capacity-future"
+                data-i18n="saved_capacity_future"
+            >
+                More capacity will be available in Shop
+            </span>
+        </div>
+    </section>
+
+    <nav
+        class="sc-tabs"
+        aria-label="Saved content categories"
+        data-i18n-aria-label="saved_tabs_label"
+    >
+        <button
+            class="sc-tab-btn is-active"
+            type="button"
+            data-saved-tab="media"
+            aria-selected="true"
+        >
+            <i
+                class="fa-solid fa-photo-film"
+                aria-hidden="true"
+            ></i>
+
+            <span data-i18n="saved_tab_media">
+                Media
+            </span>
+        </button>
+
+        <button
+            class="sc-tab-btn"
+            type="button"
+            data-saved-tab="link"
+            aria-selected="false"
+        >
+            <i
+                class="fa-solid fa-link"
+                aria-hidden="true"
+            ></i>
+
+            <span data-i18n="saved_tab_links">
+                Links
+            </span>
+        </button>
+
+        <button
+            class="sc-tab-btn"
+            type="button"
+            data-saved-tab="sticker"
+            aria-selected="false"
+        >
+            <i
+                class="fa-solid fa-face-smile-wink"
+                aria-hidden="true"
+            ></i>
+
+            <span data-i18n="saved_tab_stickers">
+                Stickers
+            </span>
+        </button>
+    </nav>
+
+    <div
+        id="sc-error-view"
+        class="sc-error-view"
+        role="alert"
+        hidden
+    >
+        <i
+            class="fa-solid fa-circle-exclamation"
+            aria-hidden="true"
+        ></i>
+
+        <span id="sc-error-text"></span>
+    </div>
+
+    <main class="sc-content-area">
+        <section
+            id="sc-wrapper-media"
+            class="sc-tab-wrapper"
+            data-tab-panel="media"
+        >
+            <div
+                class="sc-media-filters"
+                role="group"
+                aria-label="Media filters"
+                data-i18n-aria-label="saved_media_filters_label"
+            >
+                <button
+                    class="sc-filter-btn is-active"
+                    type="button"
+                    data-media-filter="all"
+                    aria-pressed="true"
+                    data-i18n="saved_filter_all"
+                >
+                    All
+                </button>
+
+                <button
+                    class="sc-filter-btn"
+                    type="button"
+                    data-media-filter="image"
+                    aria-pressed="false"
+                >
+                    <i
+                        class="fa-solid fa-image"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span data-i18n="saved_filter_photos">
+                        Photos
+                    </span>
+                </button>
+
+                <button
+                    class="sc-filter-btn"
+                    type="button"
+                    data-media-filter="video"
+                    aria-pressed="false"
+                >
+                    <i
+                        class="fa-solid fa-video"
+                        aria-hidden="true"
+                    ></i>
+
+                    <span data-i18n="saved_filter_videos">
+                        Videos
+                    </span>
+                </button>
+            </div>
+
+            <div
+                id="sc-grid-media"
+                class="sc-data-grid"
+                hidden
+            ></div>
+
+            <div
+                id="sc-empty-media"
+                class="sc-empty-view"
+                hidden
+            >
+                <span class="sc-empty-view__icon">
+                    <i
+                        id="sc-empty-media-icon"
+                        class="fa-solid fa-photo-film"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <strong id="sc-empty-media-title">
+                    No media saved
+                </strong>
+
+                <p id="sc-empty-media-description">
+                    Photos and videos you save will appear here.
+                </p>
+            </div>
+
+            <button
+                id="sc-load-more-media"
+                class="sc-load-more-button"
+                type="button"
+                hidden
+                data-i18n="saved_load_more"
+            >
+                Load more
+            </button>
+        </section>
+
+        <section
+            id="sc-wrapper-link"
+            class="sc-tab-wrapper"
+            data-tab-panel="link"
+            hidden
+        >
+            <div
+                id="sc-grid-link"
+                class="sc-data-grid sc-data-grid--list"
+                hidden
+            ></div>
+
+            <div
+                id="sc-empty-link"
+                class="sc-empty-view"
+                hidden
+            >
+                <span class="sc-empty-view__icon">
+                    <i
+                        class="fa-solid fa-link"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <strong data-i18n="saved_empty_links_title">
+                    No links saved
+                </strong>
+
+                <p data-i18n="saved_empty_links_description">
+                    Links you save from conversations will appear here.
+                </p>
+            </div>
+
+            <button
+                id="sc-load-more-link"
+                class="sc-load-more-button"
+                type="button"
+                hidden
+                data-i18n="saved_load_more"
+            >
+                Load more
+            </button>
+        </section>
+
+        <section
+            id="sc-wrapper-sticker"
+            class="sc-tab-wrapper"
+            data-tab-panel="sticker"
+            hidden
+        >
+            <div
+                id="sc-grid-sticker"
+                class="sc-data-grid"
+                hidden
+            ></div>
+
+            <div
+                id="sc-empty-sticker"
+                class="sc-empty-view"
+                hidden
+            >
+                <span class="sc-empty-view__icon">
+                    <i
+                        class="fa-solid fa-face-smile-wink"
+                        aria-hidden="true"
+                    ></i>
+                </span>
+
+                <strong data-i18n="saved_empty_stickers_title">
+                    No stickers saved
+                </strong>
+
+                <p data-i18n="saved_empty_stickers_description">
+                    Your favorite stickers will appear here.
+                </p>
+            </div>
+
+            <button
+                id="sc-load-more-sticker"
+                class="sc-load-more-button"
+                type="button"
+                hidden
+                data-i18n="saved_load_more"
+            >
+                Load more
+            </button>
+        </section>
+
+        <div
+            id="sc-loading-view"
+            class="sc-loading-view"
+            hidden
+        >
+            <span
+                class="sc-loading-view__spinner"
+                aria-hidden="true"
+            ></span>
+
+            <span data-i18n="saved_loading">
+                Loading saved content...
+            </span>
+        </div>
+    </main>
+</div>
