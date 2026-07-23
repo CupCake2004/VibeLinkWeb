@@ -22,32 +22,100 @@
     margin-top: 0;
 }
 
+
+/* =========================================================
+   PAGE HEADER
+   ========================================================= */
+
 .add-account-header {
-    margin-bottom: 25px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.add-account-back {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--add-account-accent);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.add-account-back i {
+    color: inherit;
+    font-size: 14px;
+}
+
+.add-account-back:hover {
+    border-color: color-mix(
+        in srgb,
+        var(--add-account-accent) 35%,
+        var(--border-color)
+    );
+    background: color-mix(
+        in srgb,
+        var(--add-account-accent) 9%,
+        var(--card-bg)
+    );
+    transform: translateX(-1px);
+}
+
+.add-account-back:active {
+    transform: translateX(-2px) scale(0.97);
+}
+
+.add-account-back:focus-visible {
+    outline: 3px solid color-mix(
+        in srgb,
+        var(--add-account-accent) 22%,
+        transparent
+    );
+    outline-offset: 2px;
+}
+
+.add-account-header__copy {
+    min-width: 0;
 }
 
 .add-account-eyebrow {
     display: block;
     color: var(--add-account-accent);
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 850;
     letter-spacing: 1.3px;
     line-height: 1.3;
 }
 
 .add-account-header h2 {
-    margin: 6px 0 8px;
-    font-size: clamp(26px, 4vw, 34px);
+    margin: 5px 0 6px;
+    font-size: clamp(25px, 4vw, 33px);
     line-height: 1.15;
 }
 
 .add-account-header p {
     max-width: 610px;
     margin-bottom: 0;
-    font-size: 14px;
-    line-height: 1.65;
-    opacity: 0.72;
+    font-size: 13px;
+    line-height: 1.55;
+    opacity: 0.68;
 }
+
+
+/* =========================================================
+   ACCOUNT OPTIONS
+   ========================================================= */
 
 .add-account-actions {
     display: grid;
@@ -129,13 +197,7 @@
             var(--add-account-accent) 28%,
             var(--border-color)
         );
-
-    /*
-     * Colțul din dreapta sus rămâne drept.
-     * Celelalte trei colțuri sunt rotunjite.
-     */
     border-radius: 15px 0 15px 15px;
-
     background: color-mix(
         in srgb,
         var(--add-account-accent) 8%,
@@ -150,9 +212,6 @@
         transform 0.2s ease;
 }
 
-/*
- * Ambele iconițe folosesc aceeași formă asimetrică.
- */
 .add-account-option__icon--create {
     border-radius: 15px 0 15px 15px;
 }
@@ -212,10 +271,6 @@
     transform: translateX(2px);
 }
 
-/*
- * Separatorul nu mai este necesar deoarece fiecare opțiune
- * are propriul fundal standard de card.
- */
 .add-account-separator {
     display: none;
 }
@@ -230,6 +285,11 @@
 .add-account-page-status[hidden] {
     display: none;
 }
+
+
+/* =========================================================
+   MODAL
+   ========================================================= */
 
 .add-account-modal {
     position: fixed;
@@ -333,6 +393,11 @@
 .add-account-dialog__close:hover {
     color: var(--add-account-danger);
 }
+
+
+/* =========================================================
+   FORMS
+   ========================================================= */
 
 .add-account-form {
     display: grid;
@@ -502,6 +567,11 @@
     color: var(--add-account-danger);
 }
 
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+
 .add-account-toast {
     position: fixed;
     z-index: 1300;
@@ -594,9 +664,22 @@ body.add-account-modal-open {
     overflow: hidden;
 }
 
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 560px) {
     .add-account-page {
         padding-bottom: 32px;
+    }
+
+    .add-account-header {
+        align-items: start;
+    }
+
+    .add-account-back {
+        margin-top: 2px;
     }
 
     .add-account-dialog {

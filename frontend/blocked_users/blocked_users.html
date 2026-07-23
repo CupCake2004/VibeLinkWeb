@@ -4,31 +4,50 @@
     aria-labelledby="blocked-page-title"
 >
     <header class="blocked-page-heading">
-        <p
-            class="blocked-eyebrow"
-            data-i18n="blocked_page_eyebrow"
+        <button
+            id="blocked-page-back-button"
+            class="blocked-page-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
-            SIGURANȚĂ ȘI CONTROL
-        </p>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <h1
-            id="blocked-page-title"
-            data-i18n="blocked_page_title"
-        >
-            Conturi blocate
-        </h1>
+        <div class="blocked-page-heading__copy">
+            <p
+                class="blocked-eyebrow"
+                data-i18n="blocked_page_eyebrow"
+            >
+                SIGURANȚĂ ȘI CONTROL
+            </p>
 
-        <p
-            class="blocked-page-subtitle"
-            data-i18n="blocked_page_subtitle"
-        >
-            Gestionează persoanele care nu îți pot vedea profilul sau contacta.
-        </p>
+            <h1
+                id="blocked-page-title"
+                data-i18n="blocked_page_title"
+            >
+                Conturi blocate
+            </h1>
+
+            <p
+                class="blocked-page-subtitle"
+                data-i18n="blocked_page_subtitle"
+            >
+                Gestionează persoanele care nu îți pot vedea profilul sau contacta.
+            </p>
+        </div>
     </header>
 
     <article class="blocked-panel">
         <header class="blocked-panel-header">
-            <div class="blocked-panel-icon" aria-hidden="true">
+            <div
+                class="blocked-panel-icon"
+                aria-hidden="true"
+            >
                 <i class="fa-solid fa-user-slash"></i>
             </div>
 
@@ -103,7 +122,11 @@
                     </h2>
                 </div>
 
-                <div id="blocked-count" class="blocked-count" hidden>
+                <div
+                    id="blocked-count"
+                    class="blocked-count"
+                    hidden
+                >
                     <span data-i18n="blocked_count_label">
                         Conturi
                     </span>
@@ -117,7 +140,10 @@
                 class="blocked-state blocked-loading-state"
                 role="status"
             >
-                <div class="blocked-spinner" aria-hidden="true"></div>
+                <div
+                    class="blocked-spinner"
+                    aria-hidden="true"
+                ></div>
 
                 <p data-i18n="blocked_loading">
                     Se încarcă lista conturilor blocate...
@@ -129,7 +155,10 @@
                 class="blocked-state blocked-empty-state"
                 hidden
             >
-                <div class="blocked-state-icon" aria-hidden="true">
+                <div
+                    class="blocked-state-icon"
+                    aria-hidden="true"
+                >
                     <i class="fa-solid fa-shield-heart"></i>
                 </div>
 
@@ -150,7 +179,10 @@
                 role="alert"
                 hidden
             >
-                <div class="blocked-state-icon" aria-hidden="true">
+                <div
+                    class="blocked-state-icon"
+                    aria-hidden="true"
+                >
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
 
@@ -185,7 +217,10 @@
                 class="blocked-state blocked-auth-state"
                 hidden
             >
-                <div class="blocked-state-icon" aria-hidden="true">
+                <div
+                    class="blocked-state-icon"
+                    aria-hidden="true"
+                >
                     <i class="fa-solid fa-lock"></i>
                 </div>
 
@@ -210,7 +245,10 @@
         </section>
 
         <footer class="blocked-panel-note">
-            <div class="blocked-note-icon" aria-hidden="true">
+            <div
+                class="blocked-note-icon"
+                aria-hidden="true"
+            >
                 <i class="fa-solid fa-circle-info"></i>
             </div>
 
@@ -233,7 +271,10 @@
         aria-describedby="blocked-dialog-description"
     >
         <div class="blocked-dialog-content">
-            <div class="blocked-dialog-icon" aria-hidden="true">
+            <div
+                class="blocked-dialog-icon"
+                aria-hidden="true"
+            >
                 <i class="fa-solid fa-user-check"></i>
             </div>
 
@@ -304,7 +345,11 @@
         </div>
     </dialog>
 
-    <div class="blocked-copy-source" hidden aria-hidden="true">
+    <div
+        class="blocked-copy-source"
+        hidden
+        aria-hidden="true"
+    >
         <span
             id="blocked-unknown-user-copy"
             data-i18n="blocked_unknown_user"
@@ -321,7 +366,10 @@
     </div>
 
     <template id="blocked-user-card-template">
-        <article class="blocked-user-card" role="listitem">
+        <article
+            class="blocked-user-card"
+            role="listitem"
+        >
             <div class="blocked-user-profile">
                 <div class="blocked-avatar-wrapper">
                     <img
@@ -342,7 +390,10 @@
 
                 <div class="blocked-user-details">
                     <h3 class="blocked-user-name"></h3>
-                    <p class="blocked-user-username" hidden></p>
+                    <p
+                        class="blocked-user-username"
+                        hidden
+                    ></p>
                 </div>
             </div>
 

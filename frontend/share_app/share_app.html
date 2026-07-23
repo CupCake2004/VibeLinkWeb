@@ -3,23 +3,39 @@
     aria-labelledby="share-app-title"
 >
     <header class="share-app-header">
-        <span
-            class="share-app-eyebrow"
-            data-i18n="settings_share_app_eyebrow"
+        <button
+            id="share-app-back-button"
+            class="share-app-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
-            INVITE
-        </span>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <h2
-            id="share-app-title"
-            data-i18n="settings_share_app_title"
-        >
-            Share VibeLink
-        </h2>
+        <div class="share-app-header__copy">
+            <span
+                class="share-app-eyebrow"
+                data-i18n="settings_share_app_eyebrow"
+            >
+                INVITE
+            </span>
 
-        <p data-i18n="settings_share_app_subtitle">
-            Invite the people you want to connect with on VibeLink.
-        </p>
+            <h2
+                id="share-app-title"
+                data-i18n="settings_share_app_title"
+            >
+                Share VibeLink
+            </h2>
+
+            <p data-i18n="settings_share_app_subtitle">
+                Invite the people you want to connect with on VibeLink.
+            </p>
+        </div>
     </header>
 
     <section

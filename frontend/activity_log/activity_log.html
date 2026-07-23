@@ -1,11 +1,27 @@
 <section class="al-container">
     <aside class="al-sidebar">
-        <h2
-            class="al-main-title"
-            data-i18n="al_main_title"
-        >
-            Activitatea ta
-        </h2>
+        <header class="al-sidebar-header">
+            <button
+                id="activity-log-back-button"
+                class="al-back"
+                type="button"
+                aria-label="Back"
+                data-i18n-aria-label="settings_back"
+                onclick="window.goBackToSettingsMenu()"
+            >
+                <i
+                    class="fa-solid fa-arrow-left"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <h2
+                class="al-main-title"
+                data-i18n="al_main_title"
+            >
+                Activitatea ta
+            </h2>
+        </header>
 
         <nav
             class="al-navigation"

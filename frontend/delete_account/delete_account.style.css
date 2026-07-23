@@ -46,12 +46,68 @@
    ========================================================= */
 
 .account-deletion__header {
-  display: block;
-  padding: 7px 2px 23px;
-  border-bottom: 1px solid var(--deletion-border);
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 7px 2px 0;
+}
+
+.account-deletion__back {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--deletion-border);
+  border-radius: 50%;
+  background: var(--deletion-surface);
+  color: var(--deletion-accent);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.account-deletion__back i {
+  color: inherit;
+  font-size: 0.86rem;
+}
+
+.account-deletion__back:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 35%,
+      var(--deletion-border)
+    );
+  background:
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 9%,
+      var(--deletion-surface)
+    );
+  transform: translateX(-1px);
+}
+
+.account-deletion__back:active {
+  transform: translateX(-2px) scale(0.97);
+}
+
+.account-deletion__back:focus-visible {
+  outline: 3px solid
+    color-mix(
+      in srgb,
+      var(--deletion-accent) 22%,
+      transparent
+    );
+  outline-offset: 2px;
 }
 
 .account-deletion__header-copy {
+  min-width: 0;
   max-width: 670px;
 }
 
@@ -67,7 +123,7 @@
 }
 
 .account-deletion__eyebrow {
-  margin-bottom: 7px;
+  margin-bottom: 0;
 }
 
 .account-deletion__header h2,
@@ -77,18 +133,18 @@
 }
 
 .account-deletion__header h2 {
+  margin: 5px 0 6px;
   color: var(--deletion-text);
-  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  font-size: clamp(25px, 4vw, 33px);
   line-height: 1.15;
 }
 
 .account-deletion__header p {
   max-width: 630px;
-  margin-top: 9px;
   color: var(--deletion-muted);
-  font-size: 0.86rem;
-  line-height: 1.58;
-  opacity: 0.72;
+  font-size: 13px;
+  line-height: 1.55;
+  opacity: 0.68;
 }
 
 
@@ -1117,6 +1173,14 @@
 @media (max-width: 620px) {
   .account-deletion {
     padding: 18px 14px 34px;
+  }
+
+  .account-deletion__header {
+    align-items: start;
+  }
+
+  .account-deletion__back {
+    margin-top: 2px;
   }
 
   .account-deletion__steps {

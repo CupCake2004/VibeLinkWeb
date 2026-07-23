@@ -3,26 +3,40 @@
   aria-labelledby="delete-account-title"
 >
   <header class="account-deletion__header">
-  <div class="account-deletion__header-copy">
-    <span
-      class="account-deletion__eyebrow"
-      data-i18n="delete_account_eyebrow"
+    <button
+      id="delete-account-back-button"
+      class="account-deletion__back"
+      type="button"
+      aria-label="Back"
+      data-i18n-aria-label="settings_back"
+      onclick="window.goBackToSettingsMenu()"
     >
-      ACCOUNT MANAGEMENT
-    </span>
+      <i
+        class="fa-solid fa-arrow-left"
+        aria-hidden="true"
+      ></i>
+    </button>
 
-    <h2
-      id="delete-account-title"
-      data-i18n="delete_account_title"
-    >
-      Delete account
-    </h2>
+    <div class="account-deletion__header-copy">
+      <span
+        class="account-deletion__eyebrow"
+        data-i18n="delete_account_eyebrow"
+      >
+        ACCOUNT MANAGEMENT
+      </span>
 
-    <p data-i18n="delete_account_description">
-      Review the process, keep anything you need, then submit a protected deletion request.
-    </p>
-  </div>
-</header>
+      <h2
+        id="delete-account-title"
+        data-i18n="delete_account_title"
+      >
+        Delete account
+      </h2>
+
+      <p data-i18n="delete_account_description">
+        Review the process, keep anything you need, then submit a protected deletion request.
+      </p>
+    </div>
+  </header>
 
   <div
     id="delete-account-error"

@@ -3,23 +3,39 @@
     aria-labelledby="data-export-title"
 >
     <header class="data-export-header">
-        <span
-            class="data-export-eyebrow"
-            data-i18n="settings_data_export_eyebrow"
+        <button
+            id="data-export-back-button"
+            class="data-export-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
-            DATA AND PRIVACY
-        </span>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <h2
-            id="data-export-title"
-            data-i18n="settings_data_export_title"
-        >
-            Download your data
-        </h2>
+        <div class="data-export-header__copy">
+            <span
+                class="data-export-eyebrow"
+                data-i18n="settings_data_export_eyebrow"
+            >
+                DATA AND PRIVACY
+            </span>
 
-        <p data-i18n="settings_data_export_subtitle">
-            Request a portable copy of the information associated with your VibeLink account.
-        </p>
+            <h2
+                id="data-export-title"
+                data-i18n="settings_data_export_title"
+            >
+                Download your data
+            </h2>
+
+            <p data-i18n="settings_data_export_subtitle">
+                Request a portable copy of the information associated with your VibeLink account.
+            </p>
+        </div>
     </header>
 
     <div class="data-export-layout">

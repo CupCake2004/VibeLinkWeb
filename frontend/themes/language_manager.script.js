@@ -15,6 +15,8 @@ const LanguageProvider = {
     translations: {
         en: {
 
+            "saved_eyebrow": "YOUR COLLECTION",
+
             "avatar_title": "Create your avatar",
             "avatar_description": "Build a character that represents you across VibeLink.",
             "avatar_preview_title": "Your avatar",
@@ -1959,6 +1961,8 @@ const LanguageProvider = {
 
         },
         ro: {
+
+            "saved_eyebrow": "COLECȚIA TA",
 
             "avatar_title": "Creează-ți avatarul",
             "avatar_description": "Construiește un personaj care să te reprezinte în VibeLink.",

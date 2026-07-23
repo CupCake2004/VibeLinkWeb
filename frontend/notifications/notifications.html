@@ -3,6 +3,20 @@
     aria-labelledby="notification-settings-title"
 >
     <header class="notification-settings__header">
+        <button
+            id="notification-settings-back"
+            class="notification-settings__back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
         <div class="notification-settings__title">
             <span
                 class="notification-eyebrow"
@@ -88,7 +102,6 @@
         class="notification-content"
         hidden
     >
-        <!-- CARD 1: ACTIVITATE -->
         <section
             class="notification-panel notification-panel--activity"
             aria-labelledby="notification-types-title"
@@ -393,7 +406,6 @@
             </div>
         </section>
 
-        <!-- CARD 2: LIVRARE -->
         <section
             class="notification-panel notification-panel--delivery"
             aria-labelledby="notification-delivery-title"
@@ -524,7 +536,6 @@
             </div>
         </section>
 
-        <!-- CARD 3: MOD LINIȘTIT -->
         <section
             class="notification-panel notification-panel--quiet"
             aria-labelledby="notification-quiet-title"
@@ -643,7 +654,11 @@
                                 data-i18n-aria-label="settings_notifications_quiet_start_aria"
                             >
                                 <span id="notification-quiet-start-value">22:00</span>
-                                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+
+                                <i
+                                    class="fa-solid fa-chevron-down"
+                                    aria-hidden="true"
+                                ></i>
                             </button>
 
                             <div
@@ -681,7 +696,11 @@
                                 data-i18n-aria-label="settings_notifications_quiet_end_aria"
                             >
                                 <span id="notification-quiet-end-value">08:00</span>
-                                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+
+                                <i
+                                    class="fa-solid fa-chevron-down"
+                                    aria-hidden="true"
+                                ></i>
                             </button>
 
                             <div
@@ -704,7 +723,6 @@
                         Alege două ore diferite.
                     </p>
                 </div>
-
             </div>
         </section>
     </div>

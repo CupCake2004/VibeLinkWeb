@@ -22,13 +22,83 @@
     min-width: 0;
 }
 
+
+/* =========================================================
+   SIDEBAR HEADER
+   ========================================================= */
+
+.al-sidebar-header {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.al-back {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--al-accent);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.al-back i {
+    color: inherit;
+    font-size: 14px;
+}
+
+.al-back:hover {
+    border-color: color-mix(
+        in srgb,
+        var(--al-accent) 35%,
+        var(--border-color)
+    );
+    background: color-mix(
+        in srgb,
+        var(--al-accent) 9%,
+        var(--card-bg)
+    );
+    transform: translateX(-1px);
+}
+
+.al-back:active {
+    transform: translateX(-2px) scale(0.97);
+}
+
+.al-back:focus-visible {
+    outline: 3px solid
+        color-mix(
+            in srgb,
+            var(--al-accent) 22%,
+            transparent
+        );
+    outline-offset: 2px;
+}
+
 .al-main-title {
-    margin: 0 0 22px;
-    padding-left: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
     font-size: clamp(24px, 3vw, 30px);
     font-weight: 800;
     line-height: 1.2;
 }
+
+
+/* =========================================================
+   SIDEBAR NAVIGATION
+   ========================================================= */
 
 .al-navigation {
     display: grid;
@@ -145,6 +215,11 @@
     transform: translateX(0);
 }
 
+
+/* =========================================================
+   CONTENT
+   ========================================================= */
+
 .al-content {
     min-width: 0;
 }
@@ -211,6 +286,11 @@
     opacity: 0.68;
 }
 
+
+/* =========================================================
+   FILTERS
+   ========================================================= */
+
 .al-filters {
     display: inline-flex;
     flex: 0 0 auto;
@@ -266,6 +346,11 @@
             transparent
         );
 }
+
+
+/* =========================================================
+   TIMELINE
+   ========================================================= */
 
 .al-timeline {
     display: grid;
@@ -384,6 +469,11 @@ button.al-log-card:focus-visible {
     opacity: 0.6;
 }
 
+
+/* =========================================================
+   EMPTY STATE
+   ========================================================= */
+
 .al-empty-card {
     display: flex;
     min-height: 300px;
@@ -429,14 +519,15 @@ button.al-log-card:focus-visible {
     opacity: 0.67;
 }
 
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 850px) {
     .al-container {
         grid-template-columns: 1fr;
         gap: 27px;
-    }
-
-    .al-main-title {
-        margin-bottom: 15px;
     }
 
     .al-navigation {
@@ -474,6 +565,11 @@ button.al-log-card:focus-visible {
 }
 
 @media (max-width: 420px) {
+    .al-sidebar-header {
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 12px;
+    }
+
     .al-nav-item {
         grid-template-columns: 40px minmax(0, 1fr) 12px;
         padding: 12px;
@@ -493,6 +589,11 @@ button.al-log-card:focus-visible {
         height: 38px;
     }
 }
+
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
     .al-container * {

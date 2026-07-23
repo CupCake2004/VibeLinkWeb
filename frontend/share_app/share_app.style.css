@@ -21,32 +21,100 @@
     margin-top: 0;
 }
 
+
+/* =========================================================
+   PAGE HEADER
+   ========================================================= */
+
 .share-app-header {
-    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.share-app-back {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--share-accent);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.share-app-back i {
+    color: inherit;
+    font-size: 14px;
+}
+
+.share-app-back:hover {
+    border-color: color-mix(
+        in srgb,
+        var(--share-accent) 35%,
+        var(--border-color)
+    );
+    background: color-mix(
+        in srgb,
+        var(--share-accent) 9%,
+        var(--card-bg)
+    );
+    transform: translateX(-1px);
+}
+
+.share-app-back:active {
+    transform: translateX(-2px) scale(0.97);
+}
+
+.share-app-back:focus-visible {
+    outline: 3px solid color-mix(
+        in srgb,
+        var(--share-accent) 22%,
+        transparent
+    );
+    outline-offset: 2px;
+}
+
+.share-app-header__copy {
+    min-width: 0;
 }
 
 .share-app-eyebrow {
     display: block;
     color: var(--share-accent);
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 850;
     letter-spacing: 1.3px;
     line-height: 1.3;
 }
 
 .share-app-header h2 {
-    margin: 6px 0 8px;
-    font-size: clamp(26px, 4vw, 34px);
+    margin: 5px 0 6px;
+    font-size: clamp(25px, 4vw, 33px);
     line-height: 1.15;
 }
 
 .share-app-header p {
     max-width: 610px;
     margin-bottom: 0;
-    font-size: 14px;
-    line-height: 1.65;
-    opacity: 0.72;
+    font-size: 13px;
+    line-height: 1.55;
+    opacity: 0.68;
 }
+
+
+/* =========================================================
+   SHARE CARD
+   ========================================================= */
 
 .share-app-card {
     position: relative;
@@ -74,6 +142,11 @@
     content: "";
     pointer-events: none;
 }
+
+
+/* =========================================================
+   CARD INTRO
+   ========================================================= */
 
 .share-app-intro {
     position: relative;
@@ -121,6 +194,11 @@
     line-height: 1.55;
     opacity: 0.68;
 }
+
+
+/* =========================================================
+   INVITATION LINK
+   ========================================================= */
 
 .share-app-link {
     position: relative;
@@ -212,6 +290,11 @@
     opacity: 0.6;
 }
 
+
+/* =========================================================
+   SHARE BUTTON
+   ========================================================= */
+
 .share-app-submit {
     position: relative;
     z-index: 1;
@@ -287,6 +370,11 @@
     animation: share-app-spin 0.8s linear infinite;
 }
 
+
+/* =========================================================
+   STATUS
+   ========================================================= */
+
 .share-app-status {
     position: relative;
     z-index: 1;
@@ -330,9 +418,22 @@
     }
 }
 
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 560px) {
     .share-app-settings {
         padding-bottom: 32px;
+    }
+
+    .share-app-header {
+        align-items: start;
+    }
+
+    .share-app-back {
+        margin-top: 2px;
     }
 
     .share-app-card {
@@ -384,6 +485,11 @@
         height: 44px;
     }
 }
+
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
     .share-app-settings * {

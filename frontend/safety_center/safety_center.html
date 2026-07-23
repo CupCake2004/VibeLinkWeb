@@ -4,26 +4,39 @@
     aria-labelledby="safety-page-title"
 >
     <header class="safety-page-header">
-        <p
-            class="safety-eyebrow"
-            data-i18n="safety_page_eyebrow"
+        <button
+            id="safety-page-back-button"
+            class="safety-page-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
-            PROTECȚIA COMUNITĂȚII
-        </p>
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        </button>
 
-        <h1
-            id="safety-page-title"
-            data-i18n="safety_page_title"
-        >
-            Centrul de siguranță
-        </h1>
+        <div class="safety-page-header__copy">
+            <p
+                class="safety-eyebrow"
+                data-i18n="safety_page_eyebrow"
+            >
+                PROTECȚIA COMUNITĂȚII
+            </p>
 
-        <p
-            class="safety-page-subtitle"
-            data-i18n="safety_page_subtitle"
-        >
-            Descoperă instrumentele și informațiile care te ajută să controlezi interacțiunile, să recunoști situațiile periculoase și să ceri ajutor.
-        </p>
+            <h1
+                id="safety-page-title"
+                data-i18n="safety_page_title"
+            >
+                Centrul de siguranță
+            </h1>
+
+            <p
+                class="safety-page-subtitle"
+                data-i18n="safety_page_subtitle"
+            >
+                Descoperă instrumentele și informațiile care te ajută să controlezi interacțiunile, să recunoști situațiile periculoase și să ceri ajutor.
+            </p>
+        </div>
     </header>
 
     <section
@@ -298,10 +311,7 @@
                         aria-expanded="false"
                         aria-controls="safety-harassment-details"
                     >
-                        <span
-                            data-expand-label
-                            data-i18n="safety_expand_guide"
-                        >
+                        <span data-expand-label data-i18n="safety_expand_guide">
                             Deschide ghidul
                         </span>
 
@@ -371,6 +381,7 @@
                             type="button"
                         >
                             <i class="fa-solid fa-flag" aria-hidden="true"></i>
+
                             <span data-i18n="safety_report_action">
                                 Raportează
                             </span>
@@ -423,10 +434,7 @@
                         aria-expanded="false"
                         aria-controls="safety-impersonation-details"
                     >
-                        <span
-                            data-expand-label
-                            data-i18n="safety_expand_guide"
-                        >
+                        <span data-expand-label data-i18n="safety_expand_guide">
                             Deschide ghidul
                         </span>
 
@@ -438,10 +446,7 @@
                             Ascunde ghidul
                         </span>
 
-                        <i
-                            class="fa-solid fa-chevron-down"
-                            aria-hidden="true"
-                        ></i>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
 
                     <div
@@ -535,10 +540,7 @@
                         aria-expanded="false"
                         aria-controls="safety-phishing-details"
                     >
-                        <span
-                            data-expand-label
-                            data-i18n="safety_expand_guide"
-                        >
+                        <span data-expand-label data-i18n="safety_expand_guide">
                             Deschide ghidul
                         </span>
 
@@ -550,10 +552,7 @@
                             Ascunde ghidul
                         </span>
 
-                        <i
-                            class="fa-solid fa-chevron-down"
-                            aria-hidden="true"
-                        ></i>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
 
                     <div
@@ -649,10 +648,7 @@
                         aria-expanded="false"
                         aria-controls="safety-private-details"
                     >
-                        <span
-                            data-expand-label
-                            data-i18n="safety_expand_guide"
-                        >
+                        <span data-expand-label data-i18n="safety_expand_guide">
                             Deschide ghidul
                         </span>
 
@@ -664,10 +660,7 @@
                             Ascunde ghidul
                         </span>
 
-                        <i
-                            class="fa-solid fa-chevron-down"
-                            aria-hidden="true"
-                        ></i>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
 
                     <div
@@ -722,6 +715,7 @@
                             type="button"
                         >
                             <i class="fa-solid fa-flag" aria-hidden="true"></i>
+
                             <span data-i18n="safety_report_action">
                                 Raportează
                             </span>
@@ -774,10 +768,7 @@
                         aria-expanded="false"
                         aria-controls="safety-contact-details"
                     >
-                        <span
-                            data-expand-label
-                            data-i18n="safety_expand_guide"
-                        >
+                        <span data-expand-label data-i18n="safety_expand_guide">
                             Deschide ghidul
                         </span>
 
@@ -789,10 +780,7 @@
                             Ascunde ghidul
                         </span>
 
-                        <i
-                            class="fa-solid fa-chevron-down"
-                            aria-hidden="true"
-                        ></i>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                     </button>
 
                     <div
@@ -851,7 +839,10 @@
         aria-labelledby="safety-checklist-title"
     >
         <header class="safety-checklist-header">
-            <div class="safety-checklist-icon" aria-hidden="true">
+            <div
+                class="safety-checklist-icon"
+                aria-hidden="true"
+            >
                 <i class="fa-solid fa-list-check"></i>
             </div>
 
@@ -1094,7 +1085,10 @@
     </section>
 
     <section class="safety-final-card">
-        <div class="safety-final-icon" aria-hidden="true">
+        <div
+            class="safety-final-icon"
+            aria-hidden="true"
+        >
             <i class="fa-solid fa-life-ring"></i>
         </div>
 

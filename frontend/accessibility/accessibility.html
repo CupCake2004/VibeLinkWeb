@@ -3,6 +3,20 @@
     aria-labelledby="accessibility-title"
 >
     <header class="accessibility-header">
+        <button
+            id="accessibility-back-button"
+            class="accessibility-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
         <div class="accessibility-header__copy">
             <span
                 class="accessibility-eyebrow"
@@ -139,9 +153,7 @@
                             ></i>
                         </span>
 
-                        <span
-                            data-i18n="settings_accessibility_appearance_eyebrow"
-                        >
+                        <span data-i18n="settings_accessibility_appearance_eyebrow">
                             Theme
                         </span>
                     </dt>
@@ -162,9 +174,7 @@
                             aria-hidden="true"
                         ></i>
 
-                        <span
-                            data-i18n="settings_accessibility_preview_motion"
-                        >
+                        <span data-i18n="settings_accessibility_preview_motion">
                             Motion
                         </span>
                     </span>
@@ -185,9 +195,7 @@
                             aria-hidden="true"
                         ></i>
 
-                        <span
-                            data-i18n="settings_accessibility_preview_focus"
-                        >
+                        <span data-i18n="settings_accessibility_preview_focus">
                             Focus
                         </span>
                     </span>
@@ -208,9 +216,7 @@
                             aria-hidden="true"
                         ></i>
 
-                        <span
-                            data-i18n="settings_accessibility_preview_announcements"
-                        >
+                        <span data-i18n="settings_accessibility_preview_announcements">
                             Announcements
                         </span>
                     </span>
@@ -264,15 +270,11 @@
                         </span>
 
                         <span class="accessibility-theme-option__copy">
-                            <strong
-                                data-i18n="settings_accessibility_theme_light"
-                            >
+                            <strong data-i18n="settings_accessibility_theme_light">
                                 Light
                             </strong>
 
-                            <small
-                                data-i18n="settings_accessibility_theme_light_description"
-                            >
+                            <small data-i18n="settings_accessibility_theme_light_description">
                                 Clear and bright
                             </small>
                         </span>
@@ -300,15 +302,11 @@
                         </span>
 
                         <span class="accessibility-theme-option__copy">
-                            <strong
-                                data-i18n="settings_accessibility_theme_dark"
-                            >
+                            <strong data-i18n="settings_accessibility_theme_dark">
                                 Dark
                             </strong>
 
-                            <small
-                                data-i18n="settings_accessibility_theme_dark_description"
-                            >
+                            <small data-i18n="settings_accessibility_theme_dark_description">
                                 Easier on the eyes
                             </small>
                         </span>
@@ -344,9 +342,7 @@
                                 Text size
                             </h3>
 
-                            <p
-                                data-i18n="settings_accessibility_font_description"
-                            >
+                            <p data-i18n="settings_accessibility_font_description">
                                 Make interface text easier to read.
                             </p>
                         </div>
@@ -380,9 +376,7 @@
                             Normal
                         </span>
 
-                        <span
-                            data-i18n="settings_accessibility_font_extra_large"
-                        >
+                        <span data-i18n="settings_accessibility_font_extra_large">
                             Larger
                         </span>
                     </div>
@@ -412,9 +406,7 @@
                                 Contrast
                             </h3>
 
-                            <p
-                                data-i18n="settings_accessibility_contrast_description"
-                            >
+                            <p data-i18n="settings_accessibility_contrast_description">
                                 Increase separation between interface elements.
                             </p>
                         </div>
@@ -444,15 +436,11 @@
                         class="accessibility-range-labels"
                         aria-hidden="true"
                     >
-                        <span
-                            data-i18n="settings_accessibility_contrast_standard"
-                        >
+                        <span data-i18n="settings_accessibility_contrast_standard">
                             Standard
                         </span>
 
-                        <span
-                            data-i18n="settings_accessibility_contrast_high"
-                        >
+                        <span data-i18n="settings_accessibility_contrast_high">
                             Strong
                         </span>
                     </div>
@@ -496,15 +484,11 @@
                 </span>
 
                 <span class="accessibility-feature-card__copy">
-                    <strong
-                        data-i18n="settings_accessibility_reduce_motion_title"
-                    >
+                    <strong data-i18n="settings_accessibility_reduce_motion_title">
                         Reduce motion
                     </strong>
 
-                    <small
-                        data-i18n="settings_accessibility_reduce_motion_description"
-                    >
+                    <small data-i18n="settings_accessibility_reduce_motion_description">
                         Limit transitions, movement and animated effects.
                     </small>
                 </span>
@@ -534,17 +518,12 @@
                 </span>
 
                 <span class="accessibility-feature-card__copy">
-                    <strong
-                        data-i18n="settings_accessibility_highlight_title"
-                    >
+                    <strong data-i18n="settings_accessibility_highlight_title">
                         Strong focus indicators
                     </strong>
 
-                    <small
-                        data-i18n="settings_accessibility_highlight_description"
-                    >
-                        Make selected buttons, links and controls easier to
-                        identify.
+                    <small data-i18n="settings_accessibility_highlight_description">
+                        Make selected buttons, links and controls easier to identify.
                     </small>
                 </span>
 
@@ -573,15 +552,11 @@
                 </span>
 
                 <span class="accessibility-feature-card__copy">
-                    <strong
-                        data-i18n="settings_accessibility_reader_title"
-                    >
+                    <strong data-i18n="settings_accessibility_reader_title">
                         Accessibility announcements
                     </strong>
 
-                    <small
-                        data-i18n="settings_accessibility_reader_description"
-                    >
+                    <small data-i18n="settings_accessibility_reader_description">
                         Announce important changes for assistive technologies.
                     </small>
                 </span>

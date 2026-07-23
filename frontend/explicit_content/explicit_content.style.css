@@ -26,15 +26,74 @@
    ========================================================= */
 
 .content-safety__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 28px;
-    margin-bottom: 25px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
 }
 
 .content-safety__header-copy {
     min-width: 0;
+}
+
+.content-safety-back {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--content-safety-border);
+    border-radius: 50%;
+    background: var(--content-safety-surface);
+    color: var(--nav-icon-active);
+    box-shadow: 0 8px 22px var(--shadow-color);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition:
+        transform 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease,
+        background-color 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.content-safety-back:hover {
+    transform: translateX(-2px);
+    border-color: var(--nav-icon-active);
+    background:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 8%,
+            var(--content-safety-surface)
+        );
+    box-shadow:
+        0 9px 24px
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 14%,
+            var(--shadow-color)
+        );
+}
+
+.content-safety-back:active {
+    transform: translateX(-1px) scale(0.96);
+}
+
+.content-safety-back i {
+    color: inherit;
+}
+
+.content-safety-back:focus-visible {
+    outline:
+        3px solid
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 42%,
+            transparent
+        );
+    outline-offset: 3px;
 }
 
 .content-safety__eyebrow,
@@ -49,10 +108,10 @@
 }
 
 .content-safety__header h2 {
-    margin: 6px 0 8px;
+    margin: 5px 0 6px;
     color: var(--text-main);
-    font-size: 29px;
-    line-height: 1.12;
+    font-size: clamp(25px, 4vw, 33px);
+    line-height: 1.15;
 }
 
 .content-safety__header p {
@@ -1094,11 +1153,18 @@ input:checked
     }
 
     .content-safety__header {
-        display: block;
+        grid-template-columns: 42px minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .content-safety-back {
+        margin-top: 2px;
     }
 
     .content-safety-reset {
-        margin-top: 15px;
+        grid-column: 2;
+        justify-self: start;
+        margin-top: 1px;
     }
 
     .content-safety-main-card,

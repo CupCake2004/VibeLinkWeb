@@ -3,6 +3,20 @@
     aria-labelledby="content-safety-title"
 >
     <header class="content-safety__header">
+        <button
+            id="content-safety-back-button"
+            class="content-safety-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
         <div class="content-safety__header-copy">
             <span
                 class="content-safety__eyebrow"

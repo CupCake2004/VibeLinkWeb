@@ -22,33 +22,101 @@
     margin-top: 0;
 }
 
+
+/* =========================================================
+   PAGE HEADER
+   ========================================================= */
+
 .data-export-header {
-    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.data-export-back {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--data-export-accent);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.data-export-back i {
+    color: inherit;
+    font-size: 14px;
+}
+
+.data-export-back:hover {
+    border-color: color-mix(
+        in srgb,
+        var(--data-export-accent) 35%,
+        var(--border-color)
+    );
+    background: color-mix(
+        in srgb,
+        var(--data-export-accent) 9%,
+        var(--card-bg)
+    );
+    transform: translateX(-1px);
+}
+
+.data-export-back:active {
+    transform: translateX(-2px) scale(0.97);
+}
+
+.data-export-back:focus-visible {
+    outline: 3px solid color-mix(
+        in srgb,
+        var(--data-export-accent) 22%,
+        transparent
+    );
+    outline-offset: 2px;
+}
+
+.data-export-header__copy {
+    min-width: 0;
 }
 
 .data-export-eyebrow,
 .data-export-section-label {
     display: block;
     color: var(--data-export-accent);
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 850;
     letter-spacing: 1.3px;
     line-height: 1.3;
 }
 
 .data-export-header h2 {
-    margin: 6px 0 8px;
-    font-size: clamp(26px, 4vw, 34px);
+    margin: 5px 0 6px;
+    font-size: clamp(25px, 4vw, 33px);
     line-height: 1.15;
 }
 
 .data-export-header p {
     max-width: 680px;
     margin-bottom: 0;
-    font-size: 14px;
-    line-height: 1.65;
-    opacity: 0.72;
+    font-size: 13px;
+    line-height: 1.55;
+    opacity: 0.68;
 }
+
+
+/* =========================================================
+   LAYOUT
+   ========================================================= */
 
 .data-export-layout {
     display: grid;
@@ -58,6 +126,11 @@
     align-items: start;
     gap: 18px;
 }
+
+
+/* =========================================================
+   CARDS
+   ========================================================= */
 
 .data-export-card,
 .data-export-history {
@@ -109,6 +182,11 @@
     line-height: 1.55;
     opacity: 0.68;
 }
+
+
+/* =========================================================
+   ARCHIVE FORMAT
+   ========================================================= */
 
 .data-export-format {
     display: grid;
@@ -167,6 +245,11 @@
     letter-spacing: 0.7px;
 }
 
+
+/* =========================================================
+   INCLUDED DATA
+   ========================================================= */
+
 .data-export-includes {
     margin-top: 20px;
 }
@@ -204,6 +287,11 @@
     flex: 0 0 auto;
 }
 
+
+/* =========================================================
+   PRIVACY NOTE
+   ========================================================= */
+
 .data-export-privacy-note {
     display: flex;
     align-items: flex-start;
@@ -236,130 +324,15 @@
     opacity: 0.72;
 }
 
+
+/* =========================================================
+   ACTIONS
+   ========================================================= */
+
 .data-export-actions {
     display: flex;
     justify-content: flex-end;
     margin-top: 18px;
-}
-
-/* Toasturile sunt adăugate în body,
-   deci variabilele trebuie declarate și aici. */
-.data-export-toast-region {
-    --data-export-accent: var(--nav-icon-active);
-    --data-export-success: #20ad7c;
-    --data-export-danger: #dc4c64;
-
-    position: fixed;
-    top: auto;
-    right: 20px;
-    bottom: 22px;
-    z-index: 12000;
-
-    display: grid;
-    gap: 10px;
-
-    width: min(
-        360px,
-        calc(100vw - 32px)
-    );
-
-    pointer-events: none;
-}
-
-.data-export-toast {
-    display: grid;
-    grid-template-columns:
-        38px minmax(0, 1fr) 30px;
-    align-items: center;
-    gap: 11px;
-
-    padding: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 14px 6px 14px 14px;
-
-    background: var(--card-bg);
-    color: var(--text-main);
-
-    box-shadow:
-        0 16px 45px rgba(0, 0, 0, 0.28);
-
-    pointer-events: auto;
-
-    animation:
-        data-export-toast-in
-        0.24s ease both;
-}
-
-.data-export-toast.is-leaving {
-    animation:
-        data-export-toast-out
-        0.2s ease both;
-}
-
-.data-export-toast__icon {
-    display: grid;
-    width: 38px;
-    height: 38px;
-    place-items: center;
-    border-radius: 11px;
-
-    background: color-mix(
-        in srgb,
-        var(--data-export-accent) 12%,
-        var(--input-bg)
-    );
-
-    color: var(--data-export-accent);
-}
-
-.data-export-toast[data-state="success"]
-.data-export-toast__icon {
-    background: color-mix(
-        in srgb,
-        var(--data-export-success) 13%,
-        var(--input-bg)
-    );
-
-    color: var(--data-export-success);
-}
-
-.data-export-toast[data-state="error"]
-.data-export-toast__icon {
-    background: color-mix(
-        in srgb,
-        var(--data-export-danger) 13%,
-        var(--input-bg)
-    );
-
-    color: var(--data-export-danger);
-}
-
-.data-export-toast__message {
-    font-size: 12px;
-    font-weight: 650;
-    line-height: 1.5;
-}
-
-.data-export-toast__close {
-    display: grid;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    place-items: center;
-
-    border: 0;
-    border-radius: 9px;
-
-    background: transparent;
-    color: var(--text-main);
-
-    cursor: pointer;
-    opacity: 0.55;
-}
-
-.data-export-toast__close:hover {
-    background: var(--input-bg);
-    opacity: 1;
 }
 
 .data-export-action,
@@ -378,13 +351,11 @@
     padding: 10px 17px;
     border-radius: 11px;
     font-size: 12px;
-
     box-shadow: 0 10px 24px color-mix(
         in srgb,
         var(--data-export-accent) 25%,
         transparent
     );
-
     transition:
         transform 0.2s ease,
         filter 0.2s ease,
@@ -437,6 +408,11 @@
         0.8s linear infinite;
 }
 
+
+/* =========================================================
+   HISTORY
+   ========================================================= */
+
 .data-export-history {
     overflow: hidden;
 }
@@ -470,13 +446,11 @@
     margin-bottom: 13px;
     place-items: center;
     border-radius: 15px;
-
     background: color-mix(
         in srgb,
         var(--data-export-accent) 10%,
         var(--input-bg)
     );
-
     color: var(--data-export-accent);
     font-size: 19px;
 }
@@ -505,13 +479,11 @@
     margin-bottom: 13px;
     place-items: center;
     border-radius: 16px 7px 16px 16px;
-
     background: color-mix(
         in srgb,
         var(--data-export-accent) 11%,
         var(--input-bg)
     );
-
     color: var(--data-export-accent);
     font-size: 18px;
 }
@@ -523,7 +495,6 @@
         var(--data-export-success) 12%,
         var(--input-bg)
     );
-
     color: var(--data-export-success);
 }
 
@@ -534,7 +505,6 @@
         var(--data-export-danger) 12%,
         var(--input-bg)
     );
-
     color: var(--data-export-danger);
 }
 
@@ -545,7 +515,6 @@
         var(--data-export-warning) 12%,
         var(--input-bg)
     );
-
     color: var(--data-export-warning);
 }
 
@@ -573,11 +542,9 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-
     width: 100%;
     margin-top: 17px;
     padding: 10px 12px;
-
     border-radius: 10px;
     font-size: 11px;
 }
@@ -586,18 +553,14 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
-
     margin: 0;
     padding: 13px 18px;
-
     border-top: 1px solid var(--border-color);
-
     background: color-mix(
         in srgb,
         var(--data-export-accent) 4%,
         var(--input-bg)
     );
-
     font-size: 10px;
     line-height: 1.5;
     opacity: 0.65;
@@ -607,6 +570,118 @@
     margin-top: 2px;
     color: var(--data-export-accent);
 }
+
+
+/* =========================================================
+   TOASTS
+   ========================================================= */
+
+.data-export-toast-region {
+    --data-export-accent: var(--nav-icon-active);
+    --data-export-success: #20ad7c;
+    --data-export-danger: #dc4c64;
+
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 12000;
+    display: grid;
+    gap: 10px;
+    width: min(
+        360px,
+        calc(100vw - 32px)
+    );
+    pointer-events: none;
+}
+
+.data-export-toast {
+    display: grid;
+    grid-template-columns:
+        38px minmax(0, 1fr) 30px;
+    align-items: center;
+    gap: 11px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 14px 6px 14px 14px;
+    background: var(--card-bg);
+    color: var(--text-main);
+    box-shadow:
+        0 16px 45px rgba(0, 0, 0, 0.28);
+    pointer-events: auto;
+    animation:
+        data-export-toast-in
+        0.24s ease both;
+}
+
+.data-export-toast.is-leaving {
+    animation:
+        data-export-toast-out
+        0.2s ease both;
+}
+
+.data-export-toast__icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 11px;
+    background: color-mix(
+        in srgb,
+        var(--data-export-accent) 12%,
+        var(--input-bg)
+    );
+    color: var(--data-export-accent);
+}
+
+.data-export-toast[data-state="success"]
+.data-export-toast__icon {
+    background: color-mix(
+        in srgb,
+        var(--data-export-success) 13%,
+        var(--input-bg)
+    );
+    color: var(--data-export-success);
+}
+
+.data-export-toast[data-state="error"]
+.data-export-toast__icon {
+    background: color-mix(
+        in srgb,
+        var(--data-export-danger) 13%,
+        var(--input-bg)
+    );
+    color: var(--data-export-danger);
+}
+
+.data-export-toast__message {
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.data-export-toast__close {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-main);
+    cursor: pointer;
+    opacity: 0.55;
+}
+
+.data-export-toast__close:hover {
+    background: var(--input-bg);
+    opacity: 1;
+}
+
+
+/* =========================================================
+   ANIMATIONS
+   ========================================================= */
 
 @keyframes data-export-spin {
     to {
@@ -646,6 +721,11 @@
     }
 }
 
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 780px) {
     .data-export-layout {
         grid-template-columns: 1fr;
@@ -659,6 +739,14 @@
 @media (max-width: 540px) {
     .data-export-settings {
         padding-bottom: 32px;
+    }
+
+    .data-export-header {
+        align-items: start;
+    }
+
+    .data-export-back {
+        margin-top: 2px;
     }
 
     .data-export-card {
@@ -700,13 +788,17 @@
     }
 
     .data-export-toast-region {
-        top: auto;
         right: 16px;
         bottom: 14px;
         left: 16px;
         width: auto;
     }
 }
+
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
     .data-export-settings * {

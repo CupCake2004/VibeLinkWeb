@@ -10,7 +10,8 @@
             class="sc-back-button"
             type="button"
             aria-label="Back"
-            data-i18n-aria-label="common_back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
             <i
                 class="fa-solid fa-arrow-left"
@@ -18,13 +19,22 @@
             ></i>
         </button>
 
-        <h2 data-i18n="saved_title">
-            Saved content
-        </h2>
+        <div class="sc-header__copy">
+            <span
+                class="sc-eyebrow"
+                data-i18n="saved_eyebrow"
+            >
+                YOUR COLLECTION
+            </span>
 
-        <p data-i18n="saved_description">
-            Keep your favorite media, links and stickers in one place.
-        </p>
+            <h2 data-i18n="saved_title">
+                Saved content
+            </h2>
+
+            <p data-i18n="saved_description">
+                Keep your favorite media, links and stickers in one place.
+            </p>
+        </div>
     </header>
 
     <section

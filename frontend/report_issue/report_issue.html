@@ -3,23 +3,39 @@
     aria-labelledby="report-issue-title"
 >
     <header class="report-issue-header">
-        <span
-            class="report-issue-eyebrow"
-            data-i18n="settings_report_issue_eyebrow"
+        <button
+            id="report-issue-back-button"
+            class="report-issue-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
-            SUPPORT
-        </span>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <h2
-            id="report-issue-title"
-            data-i18n="settings_report_issue_title"
-        >
-            Report a problem
-        </h2>
+        <div class="report-issue-header__copy">
+            <span
+                class="report-issue-eyebrow"
+                data-i18n="settings_report_issue_eyebrow"
+            >
+                SUPPORT
+            </span>
 
-        <p data-i18n="settings_report_issue_subtitle">
-            Describe the problem and add any evidence that can help us investigate it.
-        </p>
+            <h2
+                id="report-issue-title"
+                data-i18n="settings_report_issue_title"
+            >
+                Report a problem
+            </h2>
+
+            <p data-i18n="settings_report_issue_subtitle">
+                Describe the problem and add any evidence that can help us investigate it.
+            </p>
+        </div>
     </header>
 
     <form

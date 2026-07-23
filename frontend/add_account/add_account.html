@@ -3,23 +3,39 @@
     aria-labelledby="add-account-title"
 >
     <header class="add-account-header">
-        <span
-            class="add-account-eyebrow"
-            data-i18n="settings_add_account_eyebrow"
+        <button
+            id="add-account-back-button"
+            class="add-account-back"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
-            ACCOUNTS
-        </span>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <h2
-            id="add-account-title"
-            data-i18n="settings_add_account_title"
-        >
-            Add another account
-        </h2>
+        <div class="add-account-header__copy">
+            <span
+                class="add-account-eyebrow"
+                data-i18n="settings_add_account_eyebrow"
+            >
+                ACCOUNTS
+            </span>
 
-        <p data-i18n="settings_add_account_subtitle">
-            Connect an existing account or create a new VibeLink profile.
-        </p>
+            <h2
+                id="add-account-title"
+                data-i18n="settings_add_account_title"
+            >
+                Add another account
+            </h2>
+
+            <p data-i18n="settings_add_account_subtitle">
+                Connect an existing account or create a new VibeLink profile.
+            </p>
+        </div>
     </header>
 
     <div class="add-account-actions">
