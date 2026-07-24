@@ -1,19 +1,42 @@
+<!-- frontend/currency/currency.html -->
+
 <section
     class="currency-settings"
     aria-labelledby="currency-page-title"
 >
     <header class="currency-header">
-        <h2
-            id="currency-page-title"
-            data-i18n="curr_app_title"
+        <button
+            id="currency-back-button"
+            class="currency-back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
         >
-            Select currency
-        </h2>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <p data-i18n="curr_desc">
-            Choose the currency you want to use for purchases in VibeLink.
-.
-        </p>
+        <div class="currency-header__copy">
+            <span
+                class="currency-eyebrow"
+                data-i18n="curr_eyebrow"
+            >
+                PAYMENTS
+            </span>
+
+            <h2
+                id="currency-page-title"
+                data-i18n="curr_app_title"
+            >
+                Select currency
+            </h2>
+
+            <p data-i18n="curr_desc">
+                Choose the currency you want to use for purchases in VibeLink.
+            </p>
+        </div>
     </header>
 
     <div class="currency-search">

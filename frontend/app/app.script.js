@@ -1,4 +1,5 @@
 import { auth } from '../login/firebase-config.js';
+import '../time_management/time_tracker.script.js';
 import { signOut, deleteUser, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
@@ -8,10 +9,26 @@ const isLocalhost = window.location.hostname === '127.0.0.1' || window.location.
 const BASE_PATH = isLocalhost ? '/frontend' : '';
 
 window.settingsPaths = {
-    'time_management': { html: `${BASE_PATH}/time_management/time_management.html`, script: `${BASE_PATH}/time_management/time_management.script.js` },
-    'daily_limit': { html: `${BASE_PATH}/daily_limit/daily_limit.html`, script: `${BASE_PATH}/daily_limit/daily_limit.script.js` },
-    'activity_log': { html: `${BASE_PATH}/activity_log/activity_log.html`, script: `${BASE_PATH}/activity_log/activity_log.script.js` },
-    'saved_content': { html: `${BASE_PATH}/saved_content/saved_content.html`, script: `${BASE_PATH}/saved_content/saved_content.script.js` }
+    'time_management': {
+        html: `${BASE_PATH}/time_management/time_management.html`,
+        script: `${BASE_PATH}/time_management/time_management.script.js`,
+        initializer: 'initTimeManagement'
+    },
+    'daily_limit': {
+        html: `${BASE_PATH}/daily_limit/daily_limit.html`,
+        script: `${BASE_PATH}/daily_limit/daily_limit.script.js`,
+        initializer: 'initDailyLimit'
+    },
+    'activity_log': {
+        html: `${BASE_PATH}/activity_log/activity_log.html`,
+        script: `${BASE_PATH}/activity_log/activity_log.script.js`,
+        initializer: 'initActivityLog'
+    },
+    'saved_content': {
+        html: `${BASE_PATH}/saved_content/saved_content.html`,
+        script: `${BASE_PATH}/saved_content/saved_content.script.js`,
+        initializer: 'initSavedContent'
+    }
 };
 
 window.switchTab = function(event, tabId) {
@@ -45,13 +62,38 @@ window.switchTab = function(event, tabId) {
 
 window.loadSettingsModule = function(moduleName) {
     const config = window.settingsPaths[moduleName];
-    if (!config) return; 
+    if (!config) return;
 
     const container = document.getElementById(moduleName);
-    if (!container || container.innerHTML.trim() !== "") return;
+    if (!container) return;
+
+    const initializeModule = () => {
+        const initializer =
+            window[config.initializer];
+
+        if (
+            typeof initializer ===
+            'function'
+        ) {
+            initializer();
+        }
+    };
+
+    if (container.innerHTML.trim() !== "") {
+        initializeModule();
+        return;
+    }
 
     fetch(config.html)
-        .then(res => res.text())
+        .then(res => {
+            if (!res.ok) {
+                throw new Error(
+                    `Missing settings file: ${config.html}`
+                );
+            }
+
+            return res.text();
+        })
         .then(html => {
             container.innerHTML = html;
             
@@ -59,12 +101,47 @@ window.loadSettingsModule = function(moduleName) {
                 window.LanguageProvider.translatePage();
             }
 
-            if(config.script && !document.querySelector(`script[src="${config.script}"]`)) {
-                 const script = document.createElement('script');
-                 script.src = config.script;
-                 script.type = "module"; 
-                 document.body.appendChild(script);
+            if (
+                config.script &&
+                !document.querySelector(
+                    `script[src="${config.script}"]`
+                )
+            ) {
+                const script =
+                    document.createElement(
+                        'script'
+                    );
+
+                script.src =
+                    config.script;
+
+                script.type =
+                    'module';
+
+                script.onload =
+                    initializeModule;
+
+                script.onerror =
+                    () => {
+                        console.error(
+                            `Settings script failed to load: ${config.script}`
+                        );
+                    };
+
+                document.body.appendChild(
+                    script
+                );
+
+                return;
             }
+
+            initializeModule();
+        })
+        .catch(error => {
+            console.error(
+                'Settings module load failed:',
+                error
+            );
         });
 };
 

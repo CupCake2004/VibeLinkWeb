@@ -10,7 +10,8 @@
             class="emotions-back-button"
             type="button"
             aria-label="Back"
-            data-i18n-aria-label="common_back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
             <i
                 class="fa-solid fa-arrow-left"
@@ -18,16 +19,25 @@
             ></i>
         </button>
 
-        <h2
-            id="emotions-page-title"
-            data-i18n="emotions_title"
-        >
-            Preferred emotions
-        </h2>
+        <div class="emotions-header__copy">
+            <span
+                class="emotions-eyebrow"
+                data-i18n="emotions_eyebrow"
+            >
+                MATCHING PREFERENCES
+            </span>
 
-        <p data-i18n="emotions_desc">
-            Choose up to 5 states you would like to experience in your conversations.
-        </p>
+            <h2
+                id="emotions-page-title"
+                data-i18n="emotions_title"
+            >
+                Preferred emotions
+            </h2>
+
+            <p data-i18n="emotions_desc">
+                Choose up to 5 states you would like to experience in your conversations.
+            </p>
+        </div>
     </header>
 
     <section

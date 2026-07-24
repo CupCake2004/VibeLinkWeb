@@ -3,23 +3,39 @@
     aria-labelledby="country-region-title"
 >
     <header class="country-region-header">
-        <span
-            class="country-region-eyebrow"
-            data-i18n="country_eyebrow"
+        <button
+            id="country-region-back-button"
+            class="country-region-back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
+            onclick="window.goBackToSettingsMenu()"
         >
-            LOCALIZATION
-        </span>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <h2
-            id="country-region-title"
-            data-i18n="country_title"
-        >
-            COUNTRY & REGION
-        </h2>
+        <div class="country-region-header__copy">
+            <span
+                class="country-region-eyebrow"
+                data-i18n="country_eyebrow"
+            >
+                LOCALIZATION
+            </span>
 
-        <p data-i18n="country_desc">
-            Select your country for localized content and regional preferences.
-        </p>
+            <h2
+                id="country-region-title"
+                data-i18n="country_title"
+            >
+                COUNTRY & REGION
+            </h2>
+
+            <p data-i18n="country_desc">
+                Select your country for localized content and regional preferences.
+            </p>
+        </div>
     </header>
 
     <div class="country-region-search">

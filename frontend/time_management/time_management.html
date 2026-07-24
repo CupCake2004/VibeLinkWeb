@@ -1,18 +1,42 @@
+<!-- frontend/time_management/time_management.html -->
+
 <section
     class="time-management"
     aria-labelledby="time-management-title"
 >
     <header class="time-management__header">
-        <h2
-            id="time-management-title"
-            data-i18n="time_title"
+        <button
+            id="time-management-back"
+            class="time-management__back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
         >
-            Time spent
-        </h2>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <p data-i18n="time_desc">
-            See how much active time you spend on VibeLink.
-        </p>
+        <div class="time-management__header-copy">
+            <span
+                class="time-management__eyebrow"
+                data-i18n="time_eyebrow"
+            >
+                DIGITAL WELLBEING
+            </span>
+
+            <h2
+                id="time-management-title"
+                data-i18n="time_title"
+            >
+                Time spent
+            </h2>
+
+            <p data-i18n="time_desc">
+                See how much active time you spend on VibeLink.
+            </p>
+        </div>
     </header>
 
     <section

@@ -18,7 +18,10 @@ import {
 const TIME_MANAGEMENT_TARGET =
     'time_management';
 
-const DAILY_LIMIT_STORAGE_KEY =
+const DAILY_LIMIT_STORAGE_PREFIX =
+    'vibelink_daily_limit_';
+
+const LEGACY_DAILY_LIMIT_STORAGE_KEY =
     'dailyLimit';
 
 const LIMIT_OPTIONS =
@@ -41,18 +44,62 @@ function isValidLimit(value) {
 }
 
 
-function readLocalLimit() {
+function readStorageLimit(key) {
+    const rawValue =
+        localStorage.getItem(
+            key
+        );
+
+    if (rawValue === null) {
+        return null;
+    }
+
+    const value =
+        Number(rawValue);
+
+    return isValidLimit(value)
+        ? value
+        : null;
+}
+
+
+function getLocalLimitKey(uid) {
+    return uid
+        ? `${DAILY_LIMIT_STORAGE_PREFIX}${uid}`
+        : LEGACY_DAILY_LIMIT_STORAGE_KEY;
+}
+
+
+function readLocalLimit(uid = null) {
     try {
-        const value =
-            Number(
-                localStorage.getItem(
-                    DAILY_LIMIT_STORAGE_KEY
-                )
+        if (uid) {
+            const scopedValue =
+                readStorageLimit(
+                    getLocalLimitKey(uid)
+                );
+
+            if (scopedValue !== null) {
+                return scopedValue;
+            }
+        }
+
+        const legacyValue =
+            readStorageLimit(
+                LEGACY_DAILY_LIMIT_STORAGE_KEY
             );
 
-        return isValidLimit(value)
-            ? value
-            : 0;
+        if (legacyValue === null) {
+            return 0;
+        }
+
+        if (uid) {
+            saveLocalLimit(
+                legacyValue,
+                uid
+            );
+        }
+
+        return legacyValue;
     } catch (error) {
         console.error(
             'Daily limit local read failed:',
@@ -64,10 +111,13 @@ function readLocalLimit() {
 }
 
 
-function saveLocalLimit(minutes) {
+function saveLocalLimit(
+    minutes,
+    uid = null
+) {
     try {
         localStorage.setItem(
-            DAILY_LIMIT_STORAGE_KEY,
+            getLocalLimitKey(uid),
             String(minutes)
         );
 
@@ -562,7 +612,9 @@ const DailyLimitPage = {
 
         if (
             !saveLocalLimit(
-                numericLimit
+                numericLimit,
+                this.currentUser?.uid ||
+                    auth.currentUser?.uid
             )
         ) {
             this.selectedLimit =
@@ -601,7 +653,9 @@ const DailyLimitPage = {
                 previousLimit;
 
             saveLocalLimit(
-                previousLimit
+                previousLimit,
+                this.currentUser?.uid ||
+                    auth.currentUser?.uid
             );
 
             this.setSaving(false);
@@ -700,7 +754,9 @@ const DailyLimitPage = {
 
         return {
             minutes:
-                readLocalLimit(),
+                readLocalLimit(
+                    user.uid
+                ),
 
             requiresMigration:
                 true
@@ -731,7 +787,8 @@ const DailyLimitPage = {
                 result.minutes;
 
             saveLocalLimit(
-                result.minutes
+                result.minutes,
+                user.uid
             );
 
             this.renderList();
@@ -844,7 +901,9 @@ const DailyLimitPage = {
             auth.currentUser;
 
         this.selectedLimit =
-            readLocalLimit();
+            readLocalLimit(
+                this.currentUser?.uid
+            );
 
         this.eventController =
             new AbortController();
@@ -903,11 +962,25 @@ const DailyLimitPage = {
                         this.syncRevision;
 
                     if (user) {
+                        this.selectedLimit =
+                            readLocalLimit(
+                                user.uid
+                            );
+
+                        this.renderList();
+
                         this.syncFromCloud(
                             user,
                             syncId
                         );
+
+                        return;
                     }
+
+                    this.selectedLimit =
+                        0;
+
+                    this.renderList();
                 }
             );
     },

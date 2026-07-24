@@ -788,7 +788,7 @@ const TimeTracker = {
 
     startIntervals() {
         if (!this.heartbeatIntervalId) {
-            this.heartbeatIntervalIdInterval =
+            this.heartbeatIntervalId =
                 window.setInterval(
                     () => {
                         this.heartbeat();
@@ -973,5 +973,5 @@ window.destroyTimeTracker =
         return TimeTracker.destroy();
     };
 
-
 TimeTracker.init();
+

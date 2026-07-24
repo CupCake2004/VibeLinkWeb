@@ -200,6 +200,7 @@ function consumeReturnTarget() {
 
 const CurrencyPage = {
     root: null,
+    backButton: null,
     list: null,
     searchInput: null,
     emptyState: null,
@@ -284,6 +285,24 @@ const CurrencyPage = {
                     );
                 }
             });
+    },
+
+
+    goBack() {
+        if (
+            typeof window
+                .goBackToSettingsMenu ===
+                'function'
+        ) {
+            window
+                .goBackToSettingsMenu();
+
+            return;
+        }
+
+        console.error(
+            'Settings back navigation is not available.'
+        );
     },
 
 
@@ -810,6 +829,11 @@ const CurrencyPage = {
             return;
         }
 
+        const backButton =
+            root.querySelector(
+                '#currency-back-button'
+            );
+
         const list =
             root.querySelector(
                 '#currency-list'
@@ -831,6 +855,7 @@ const CurrencyPage = {
             );
 
         if (
+            !backButton ||
             !list ||
             !searchInput ||
             !emptyState ||
@@ -844,6 +869,8 @@ const CurrencyPage = {
         }
 
         this.root = root;
+        this.backButton =
+            backButton;
         this.list = list;
         this.searchInput = searchInput;
         this.emptyState = emptyState;
@@ -869,6 +896,16 @@ const CurrencyPage = {
 
         this.translatePage();
         this.renderList();
+
+        backButton.addEventListener(
+            'click',
+            () => {
+                this.goBack();
+            },
+            {
+                signal
+            }
+        );
 
         searchInput.addEventListener(
             'input',
@@ -938,6 +975,7 @@ const CurrencyPage = {
             );
 
         this.root = null;
+        this.backButton = null;
         this.list = null;
         this.searchInput = null;
         this.emptyState = null;

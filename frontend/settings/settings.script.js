@@ -1,5 +1,84 @@
 const isLocalhost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
 const BASE_PATH = isLocalhost ? '/frontend' : '';
+const SETTINGS_ASSET_SESSION_VERSION =
+    Date.now().toString();
+
+
+function getVersionedSettingsPath(
+    path,
+    version = SETTINGS_ASSET_SESSION_VERSION
+) {
+    if (
+        !isLocalhost ||
+        !path
+    ) {
+        return path;
+    }
+
+    const separator =
+        path.includes('?')
+            ? '&'
+            : '?';
+
+    return `${path}${separator}v=${version}`;
+}
+
+
+function findSettingsAsset(
+    type,
+    path
+) {
+    const selector =
+        type === 'css'
+            ? 'link[rel="stylesheet"]'
+            : 'script[src]';
+
+    const attribute =
+        type === 'css'
+            ? 'href'
+            : 'src';
+
+    const targetUrl =
+        new URL(
+            path,
+            window.location.href
+        );
+
+    return Array.from(
+        document.querySelectorAll(
+            selector
+        )
+    ).find((element) => {
+        if (
+            element.dataset
+                .settingsAsset === path
+        ) {
+            return true;
+        }
+
+        const source =
+            element.getAttribute(
+                attribute
+            );
+
+        if (!source) {
+            return false;
+        }
+
+        const sourceUrl =
+            new URL(
+                source,
+                window.location.href
+            );
+
+        return (
+            sourceUrl.origin ===
+                targetUrl.origin &&
+            sourceUrl.pathname ===
+                targetUrl.pathname
+        );
+    });
+}
 
 const settingsPaths = {
     'theme_manager': { script: `${BASE_PATH}/themes/theme_manager.script.js`, isModule: true },
@@ -135,7 +214,13 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
     }
 
     const runLogic = () => {
-        window.injectAsset('css', config.style);
+        window.injectAsset(
+            'css',
+            config.style,
+            null,
+            false,
+            isLocalhost
+        );
         
         window.injectAsset('js', config.script, () => {
             if (config.extraScript) {
@@ -154,12 +239,26 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
     };
 
     const shouldFetchHtml = config.html && (
+        isLocalhost ||
         (mode === 'overlay' || config.type === 'overlay') || 
         (container && container.innerHTML.trim() === "")
     );
 
     if (shouldFetchHtml) {
-        fetch(config.html)
+        const htmlPath =
+            getVersionedSettingsPath(
+                config.html,
+                Date.now().toString()
+            );
+
+        fetch(
+            htmlPath,
+            isLocalhost
+                ? {
+                    cache: 'no-store'
+                }
+                : undefined
+        )
             .then(res => res.text())
             .then(html => {
                 const cleanHtml = html.replace(/<link\b[^>]*>/gi, '');
@@ -172,25 +271,104 @@ window.loadSettingsModule = function(moduleName, mode = 'tab') {
     }
 };
 
-window.injectAsset = function(type, path, callback, isModule = false) {
+window.injectAsset = function(
+    type,
+    path,
+    callback,
+    isModule = false,
+    forceReload = false
+) {
     if (!path) { if (callback) callback(); return; }
+
     if (type === 'css') {
-        if (!document.querySelector(`link[href="${path}"]`)) {
-            const link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = path;
-            document.head.appendChild(link);
+        const existingLink =
+            findSettingsAsset(
+                'css',
+                path
+            );
+
+        const cssPath =
+            getVersionedSettingsPath(
+                path,
+                forceReload
+                    ? Date.now().toString()
+                    : SETTINGS_ASSET_SESSION_VERSION
+            );
+
+        if (existingLink) {
+            existingLink.dataset
+                .settingsAsset = path;
+
+            if (forceReload) {
+                existingLink.href =
+                    cssPath;
+            }
+
+            if (callback) {
+                callback();
+            }
+
+            return;
+        }
+
+        const link =
+            document.createElement(
+                'link'
+            );
+
+        link.rel = 'stylesheet';
+        link.href = cssPath;
+        link.dataset.settingsAsset =
+            path;
+
+        document.head.appendChild(
+            link
+        );
+
+        if (callback) {
+            callback();
         }
     } else if (type === 'js') {
-        const existingScript = document.querySelector(`script[src="${path}"]`);
+        const existingScript =
+            findSettingsAsset(
+                'js',
+                path
+            );
+
         if (!existingScript) {
-            const script = document.createElement('script');
-            script.src = path;
-            if (isModule) script.type = 'module';
-            script.onload = () => { if (callback) callback(); };
-            document.body.appendChild(script);
+            const script =
+                document.createElement(
+                    'script'
+                );
+
+            script.src =
+                getVersionedSettingsPath(
+                    path
+                );
+
+            script.dataset.settingsAsset =
+                path;
+
+            if (isModule) {
+                script.type = 'module';
+            }
+
+            script.onload = () => {
+                if (callback) {
+                    callback();
+                }
+            };
+
+            document.body.appendChild(
+                script
+            );
         } else {
-            if (callback) callback();
+            existingScript.dataset
+                .settingsAsset = path;
+
+            if (callback) {
+                callback();
+            }
         }
     }
 };

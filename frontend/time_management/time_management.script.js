@@ -16,9 +16,119 @@ import {
 const DAILY_LIMIT_TARGET =
     'daily_limit';
 
+const DAILY_LIMIT_STORAGE_PREFIX =
+    'vibelink_daily_limit_';
+
+const LEGACY_DAILY_LIMIT_STORAGE_KEY =
+    'dailyLimit';
+
+const SUPPORTED_DAILY_LIMITS =
+    Object.freeze([
+        0,
+        15,
+        30,
+        45,
+        60,
+        90,
+        120,
+        180
+    ]);
+
+
+function isSupportedDailyLimit(value) {
+    return SUPPORTED_DAILY_LIMITS
+        .includes(
+            Number(value)
+        );
+}
+
+
+function readStoredDailyLimit(uid) {
+    try {
+        const scopedRawValue =
+            uid
+                ? localStorage.getItem(
+                    `${DAILY_LIMIT_STORAGE_PREFIX}${uid}`
+                )
+                : null;
+
+        const scopedValue =
+            scopedRawValue === null
+                ? Number.NaN
+                : Number(
+                    scopedRawValue
+                );
+
+        if (
+            isSupportedDailyLimit(
+                scopedValue
+            )
+        ) {
+            return scopedValue;
+        }
+
+        const legacyRawValue =
+            localStorage.getItem(
+                LEGACY_DAILY_LIMIT_STORAGE_KEY
+            );
+
+        const legacyValue =
+            legacyRawValue === null
+                ? Number.NaN
+                : Number(
+                    legacyRawValue
+                );
+
+        return isSupportedDailyLimit(
+            legacyValue
+        )
+            ? legacyValue
+            : 0;
+    } catch (error) {
+        console.error(
+            'Daily limit local fallback failed:',
+            error
+        );
+
+        return 0;
+    }
+}
+
+
+function saveStoredDailyLimit(
+    uid,
+    minutes
+) {
+    if (
+        !uid ||
+        !isSupportedDailyLimit(
+            minutes
+        )
+    ) {
+        return false;
+    }
+
+    try {
+        localStorage.setItem(
+            `${DAILY_LIMIT_STORAGE_PREFIX}${uid}`,
+            String(minutes)
+        );
+
+        return true;
+    } catch (error) {
+        console.error(
+            'Daily limit local cache failed:',
+            error
+        );
+
+        return false;
+    }
+}
+
 
 const TimeManagementPage = {
     root: null,
+    backButton: null,
     chart: null,
     todayValue: null,
     averageValue: null,
@@ -481,6 +591,24 @@ const TimeManagementPage = {
     /* DAILY LIMIT                                              */
     /* ======================================================== */
 
+    applyLocalSettings(user) {
+        const minutes =
+            readStoredDailyLimit(
+                user?.uid
+            );
+
+        this.settings = {
+            dailyLimitEnabled:
+                minutes > 0,
+
+            dailyLimitMinutes:
+                minutes
+        };
+
+        this.renderSettings();
+    },
+
+
     renderSettings() {
         if (!this.dailyLimitStatus) {
             return;
@@ -545,23 +673,47 @@ const TimeManagementPage = {
                     ? snapshot.data()
                     : {};
 
+            const enabled =
+                Boolean(
+                    data
+                        .dailyLimitEnabled
+                );
+
+            const minutes =
+                Number(
+                    data
+                        .dailyLimitMinutes
+                );
+
+            if (
+                typeof data
+                    .dailyLimitEnabled !==
+                    'boolean' ||
+                !isSupportedDailyLimit(
+                    minutes
+                ) ||
+                enabled !==
+                    (minutes > 0)
+            ) {
+                this.applyLocalSettings(
+                    user
+                );
+
+                return;
+            }
+
             this.settings = {
                 dailyLimitEnabled:
-                    Boolean(
-                        data
-                            .dailyLimitEnabled
-                    ),
+                    enabled,
 
                 dailyLimitMinutes:
-                    Math.max(
-                        0,
-
-                        Number(
-                            data
-                                .dailyLimitMinutes
-                        ) || 0
-                    )
+                    minutes
             };
+
+            saveStoredDailyLimit(
+                user.uid,
+                minutes
+            );
 
             this.renderSettings();
         } catch (error) {
@@ -569,7 +721,36 @@ const TimeManagementPage = {
                 'Time settings load failed:',
                 error
             );
+
+            if (
+                syncId ===
+                    this.syncRevision &&
+                this.currentUser?.uid ===
+                    user.uid
+            ) {
+                this.applyLocalSettings(
+                    user
+                );
+            }
         }
+    },
+
+
+    goBack() {
+        if (
+            typeof window
+                .goBackToSettingsMenu ===
+                'function'
+        ) {
+            window
+                .goBackToSettingsMenu();
+
+            return;
+        }
+
+        console.error(
+            'Settings back navigation is not available.'
+        );
     },
 
 
@@ -636,6 +817,11 @@ const TimeManagementPage = {
             return;
         }
 
+        const backButton =
+            root.querySelector(
+                '#time-management-back'
+            );
+
         const chart =
             root.querySelector(
                 '#weekly-chart'
@@ -662,6 +848,7 @@ const TimeManagementPage = {
             );
 
         if (
+            !backButton ||
             !chart ||
             !todayValue ||
             !averageValue ||
@@ -677,6 +864,9 @@ const TimeManagementPage = {
 
         this.root =
             root;
+
+        this.backButton =
+            backButton;
 
         this.chart =
             chart;
@@ -696,6 +886,12 @@ const TimeManagementPage = {
         this.currentUser =
             auth.currentUser;
 
+        if (this.currentUser) {
+            this.applyLocalSettings(
+                this.currentUser
+            );
+        }
+
         this.eventController =
             new AbortController();
 
@@ -709,6 +905,18 @@ const TimeManagementPage = {
         this.translatePage();
         this.renderStatistics();
         this.renderSettings();
+
+        backButton.addEventListener(
+            'click',
+
+            () => {
+                this.goBack();
+            },
+
+            {
+                signal
+            }
+        );
 
         dailyLimitButton.addEventListener(
             'click',
@@ -749,17 +957,28 @@ const TimeManagementPage = {
         window.addEventListener(
             'vibelink:daily-limit-changed',
 
-            () => {
-                if (!this.currentUser) {
-                    return;
+            (event) => {
+                const minutes =
+                    Number(
+                        event.detail
+                            ?.minutes
+                    );
+
+                if (
+                    isSupportedDailyLimit(
+                        minutes
+                    )
+                ) {
+                    this.settings = {
+                        dailyLimitEnabled:
+                            minutes > 0,
+
+                        dailyLimitMinutes:
+                            minutes
+                    };
+
+                    this.renderSettings();
                 }
-
-                this.syncRevision += 1;
-
-                void this.loadSettings(
-                    this.currentUser,
-                    this.syncRevision
-                );
             },
 
             {
@@ -790,6 +1009,10 @@ const TimeManagementPage = {
                     this.syncRevision += 1;
 
                     if (user) {
+                        this.applyLocalSettings(
+                            user
+                        );
+
                         void this.loadSettings(
                             user,
                             this.syncRevision
@@ -838,6 +1061,9 @@ const TimeManagementPage = {
             );
 
         this.root =
+            null;
+
+        this.backButton =
             null;
 
         this.chart =

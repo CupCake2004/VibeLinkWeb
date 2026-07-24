@@ -23,12 +23,33 @@
 /* HEADER */
 
 .currency-header {
+    display: grid;
+    grid-template-columns:
+        42px
+        minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
     margin-bottom: 22px;
-    text-align: center;
+    text-align: left;
+}
+
+.currency-header__copy {
+    min-width: 0;
+}
+
+.currency-eyebrow {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--currency-accent);
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 1.25px;
+    line-height: 1.3;
+    text-transform: uppercase;
 }
 
 .currency-header h2 {
-    margin: 0 0 8px;
+    margin: 0 0 6px;
     color: var(--text-main);
     font-size: clamp(25px, 4vw, 32px);
     font-weight: 800;
@@ -37,11 +58,79 @@
 
 .currency-header p {
     max-width: 500px;
-    margin: 0 auto;
+    margin: 0;
     color: var(--text-main);
     font-size: 13px;
     line-height: 1.6;
     opacity: 0.7;
+}
+
+.currency-back-button {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    outline: none;
+    background: var(--card-bg);
+    color: var(--currency-accent);
+    box-shadow:
+        0 6px 16px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 68%,
+            transparent
+        );
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    transition:
+        transform 0.18s ease,
+        border-color 0.18s ease,
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.currency-back-button:hover {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 42%,
+            var(--border-color)
+        );
+    background:
+        color-mix(
+            in srgb,
+            var(--currency-accent) 9%,
+            var(--card-bg)
+        );
+    box-shadow:
+        0 8px 18px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 82%,
+            transparent
+        );
+    transform: translateX(-2px);
+}
+
+.currency-back-button:active {
+    transform:
+        translateX(-2px)
+        scale(0.96);
+}
+
+.currency-back-button:focus-visible {
+    outline:
+        3px solid
+        color-mix(
+            in srgb,
+            var(--currency-accent) 28%,
+            transparent
+        );
+    outline-offset: 2px;
 }
 
 
@@ -465,8 +554,16 @@
     }
 
     .currency-header {
+        grid-template-columns:
+            40px
+            minmax(0, 1fr);
+        gap: 12px;
         margin-bottom: 18px;
-        padding: 0 4px;
+    }
+
+    .currency-back-button {
+        width: 40px;
+        height: 40px;
     }
 
     .currency-list {

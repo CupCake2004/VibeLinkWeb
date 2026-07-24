@@ -1,18 +1,42 @@
+<!-- frontend/language/language.html -->
+
 <section
     class="language-settings"
     aria-labelledby="language-page-title"
 >
     <header class="language-header">
-        <h2
-            id="language-page-title"
-            data-i18n="lang_title"
+        <button
+            id="language-back-button"
+            class="language-back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="settings_back"
         >
-            App language
-        </h2>
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-        <p data-i18n="lang_desc">
-            Choose your preferred language for the VibeLink interface.
-        </p>
+        <div class="language-header__copy">
+            <span
+                class="language-eyebrow"
+                data-i18n="lang_eyebrow"
+            >
+                INTERFACE
+            </span>
+
+            <h2
+                id="language-page-title"
+                data-i18n="lang_title"
+            >
+                App language
+            </h2>
+
+            <p data-i18n="lang_desc">
+                Choose your preferred language for the VibeLink interface.
+            </p>
+        </div>
     </header>
 
     <div class="language-search">

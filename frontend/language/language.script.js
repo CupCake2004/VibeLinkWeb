@@ -390,6 +390,7 @@ function resolveInitialLanguage() {
 
 const LanguagePage = {
     root: null,
+    backButton: null,
     list: null,
     searchInput: null,
     feedback: null,
@@ -476,6 +477,24 @@ const LanguagePage = {
                     );
                 }
             });
+    },
+
+
+    goBack() {
+        if (
+            typeof window
+                .goBackToSettingsMenu ===
+                'function'
+        ) {
+            window
+                .goBackToSettingsMenu();
+
+            return;
+        }
+
+        console.error(
+            'Settings back navigation is not available.'
+        );
     },
 
 
@@ -879,20 +898,6 @@ const LanguagePage = {
     },
 
 
-    notifyLanguageChanged(code) {
-        window.dispatchEvent(
-            new CustomEvent(
-                'vibelink:language-changed',
-                {
-                    detail: {
-                        language: code
-                    }
-                }
-            )
-        );
-    },
-
-
     async selectLanguage(code) {
         if (
             this.isChanging ||
@@ -946,9 +951,6 @@ const LanguagePage = {
                 this.showSyncError();
             }
 
-            this.notifyLanguageChanged(
-                code
-            );
         } catch (error) {
             console.error(
                 'Language change failed:',
@@ -1033,9 +1035,6 @@ const LanguagePage = {
                     this.translatePage();
                     this.renderList();
 
-                    this.notifyLanguageChanged(
-                        cloudLanguage
-                    );
                 }
 
                 return;
@@ -1097,6 +1096,11 @@ const LanguagePage = {
             return;
         }
 
+        const backButton =
+            root.querySelector(
+                '#language-back-button'
+            );
+
         const list =
             root.querySelector(
                 '#language-list-wrapper'
@@ -1118,6 +1122,7 @@ const LanguagePage = {
             );
 
         if (
+            !backButton ||
             !list ||
             !searchInput ||
             !feedback ||
@@ -1131,6 +1136,8 @@ const LanguagePage = {
         }
 
         this.root = root;
+        this.backButton =
+            backButton;
         this.list = list;
         this.searchInput = searchInput;
         this.feedback = feedback;
@@ -1159,6 +1166,16 @@ const LanguagePage = {
 
         this.translatePage();
         this.renderList();
+
+        backButton.addEventListener(
+            'click',
+            () => {
+                this.goBack();
+            },
+            {
+                signal
+            }
+        );
 
         searchInput.addEventListener(
             'input',
@@ -1228,6 +1245,7 @@ const LanguagePage = {
             );
 
         this.root = null;
+        this.backButton = null;
         this.list = null;
         this.searchInput = null;
         this.feedback = null;

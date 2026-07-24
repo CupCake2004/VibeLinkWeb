@@ -1,54 +1,403 @@
-<div class="visibility-wrapper">
-    
-    <div class="vis-header-nav">
-        <button class="back-arrow-btn" onclick="window.returnToEditProfile()">
-            <i class="fa-solid fa-arrow-left"></i>
+<!-- frontend/visibility/visibility.html -->
+
+<section
+    class="visibility-settings"
+    aria-labelledby="visibility-page-title"
+    aria-busy="true"
+>
+    <header class="visibility-header">
+        <button
+            id="visibility-back-button"
+            class="visibility-back-button"
+            type="button"
+            aria-label="Back"
+            data-i18n-aria-label="common_back"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
         </button>
-        <div class="header-titles">
-            <h2 data-i18n="privacy_mgmt_title">Confidențialitate</h2>
+
+        <div class="visibility-header__copy">
+            <span
+                class="visibility-eyebrow"
+                data-i18n="visibility_eyebrow"
+            >
+                PRIVACY CONTROLS
+            </span>
+
+            <h2
+                id="visibility-page-title"
+                data-i18n="privacy_mgmt_title"
+            >
+                Privacy
+            </h2>
+
+            <p data-i18n="visibility_subtitle">
+                Choose how people outside your connections can interact with your profile.
+            </p>
         </div>
+    </header>
+
+    <div
+        id="visibility-feedback"
+        class="visibility-feedback"
+        role="alert"
+        hidden
+    >
+        <span
+            class="visibility-feedback__icon"
+            aria-hidden="true"
+        >
+            <i class="fa-solid fa-circle-exclamation"></i>
+        </span>
+
+        <div class="visibility-feedback__copy">
+            <strong data-i18n="visibility_error_title">
+                Visibility settings are unavailable
+            </strong>
+
+            <span
+                id="visibility-feedback-message"
+                data-i18n="visibility_error_load"
+            >
+                Your saved preference could not be loaded.
+            </span>
+        </div>
+
+        <button
+            id="visibility-retry-button"
+            type="button"
+            data-i18n="visibility_retry"
+        >
+            Retry
+        </button>
     </div>
 
-    <div class="vis-hero-card">
-        <div class="hero-content">
-            <div class="hero-icon">
+    <section
+        id="visibility-main-card"
+        class="visibility-main-card"
+        data-mode="loading"
+        aria-labelledby="visibility-mode-title"
+    >
+        <div class="visibility-main-card__top">
+            <span
+                id="visibility-main-icon"
+                class="visibility-main-icon"
+                aria-hidden="true"
+            >
                 <i class="fa-solid fa-user-shield"></i>
+            </span>
+
+            <div class="visibility-main-card__heading">
+                <span
+                    id="visibility-state-label"
+                    class="visibility-state-badge"
+                    data-state="loading"
+                    data-i18n="visibility_state_loading"
+                >
+                    Loading
+                </span>
+
+                <h3
+                    id="visibility-mode-title"
+                    data-i18n="private_mode_title"
+                >
+                    Restricted profile
+                </h3>
             </div>
-            <div class="hero-text">
-                <h4 data-i18n="private_mode_title">Mod Profil Restricționat</h4>
-                <p data-i18n="private_mode_desc">Doar conexiunile validate îți pot vedea conținutul. Restul văd doar numele.</p>
-            </div>
+
+            <label
+                class="visibility-switch"
+                for="private-account-toggle"
+            >
+                <input
+                    id="private-account-toggle"
+                    type="checkbox"
+                    role="switch"
+                    aria-describedby="visibility-mode-description"
+                    disabled
+                >
+
+                <span
+                    class="visibility-switch__track"
+                    aria-hidden="true"
+                >
+                    <span class="visibility-switch__thumb"></span>
+                </span>
+            </label>
         </div>
-        
-        <label class="switch-container">
-            <input type="checkbox" id="private-account-toggle">
-            <span class="slider round"></span>
-        </label>
+
+        <p
+            id="visibility-mode-description"
+            class="visibility-main-card__description"
+            data-i18n="private_mode_desc"
+        >
+            When enabled, only approved connections can access your full profile and content.
+        </p>
+
+        <div class="visibility-save-hint">
+            <i
+                class="fa-solid fa-cloud-arrow-up"
+                aria-hidden="true"
+            ></i>
+
+            <span data-i18n="visibility_save_hint">
+                Changes are saved automatically.
+            </span>
+        </div>
+    </section>
+
+    <section
+        class="visibility-policy-section"
+        aria-labelledby="visibility-policy-title"
+    >
+        <header class="visibility-policy-heading">
+            <span
+                class="visibility-eyebrow"
+                data-i18n="system_mechanics_title"
+            >
+                WHAT CHANGES
+            </span>
+
+            <h3
+                id="visibility-policy-title"
+                data-i18n="visibility_policy_title"
+            >
+                One control, complete protection
+            </h3>
+
+            <p data-i18n="visibility_policy_description">
+                The restricted mode applies the following rules together.
+            </p>
+        </header>
+
+        <div class="visibility-policy-grid">
+            <article
+                class="visibility-policy-card"
+                data-visibility-policy
+                data-active="false"
+            >
+                <div class="visibility-policy-card__top">
+                    <span
+                        class="visibility-policy-icon visibility-policy-icon--connections"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-user-check"></i>
+                    </span>
+
+                    <span
+                        class="visibility-policy-state"
+                        data-visibility-policy-state
+                        data-i18n="visibility_status_inactive"
+                    >
+                        Inactive
+                    </span>
+                </div>
+
+                <strong data-i18n="connection_req_title">
+                    Connection approval
+                </strong>
+
+                <p data-i18n="connection_req_desc">
+                    New connections require your approval before gaining access.
+                </p>
+            </article>
+
+            <article
+                class="visibility-policy-card"
+                data-visibility-policy
+                data-active="false"
+            >
+                <div class="visibility-policy-card__top">
+                    <span
+                        class="visibility-policy-icon visibility-policy-icon--media"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-solid fa-eye-slash"></i>
+                    </span>
+
+                    <span
+                        class="visibility-policy-state"
+                        data-visibility-policy-state
+                        data-i18n="visibility_status_inactive"
+                    >
+                        Inactive
+                    </span>
+                </div>
+
+                <strong data-i18n="public_indexing_title">
+                    Media protection
+                </strong>
+
+                <p data-i18n="public_indexing_desc">
+                    Profile media is marked for protection outside your connections.
+                </p>
+            </article>
+
+            <article
+                class="visibility-policy-card"
+                data-visibility-policy
+                data-active="false"
+            >
+                <div class="visibility-policy-card__top">
+                    <span
+                        class="visibility-policy-icon visibility-policy-icon--messages"
+                        aria-hidden="true"
+                    >
+                        <i class="fa-regular fa-envelope"></i>
+                    </span>
+
+                    <span
+                        class="visibility-policy-state"
+                        data-visibility-policy-state
+                        data-i18n="visibility_status_inactive"
+                    >
+                        Inactive
+                    </span>
+                </div>
+
+                <strong data-i18n="msg_filtering_title">
+                    Message requests
+                </strong>
+
+                <p data-i18n="msg_filtering_desc">
+                    Messages from non-connections are routed to requests.
+                </p>
+            </article>
+        </div>
+    </section>
+
+    <div
+        id="visibility-toast"
+        class="visibility-toast"
+        data-type="success"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        aria-hidden="true"
+    >
+        <span
+            class="visibility-toast__icon"
+            aria-hidden="true"
+        >
+            <i class="fa-solid fa-circle-check"></i>
+        </span>
+
+        <div class="visibility-toast__copy">
+            <strong id="visibility-toast-title"></strong>
+            <span id="visibility-toast-message"></span>
+        </div>
+
+        <button
+            id="visibility-toast-close"
+            class="visibility-toast__close"
+            type="button"
+            aria-label="Close"
+            data-i18n-aria-label="common_close"
+        >
+            <i
+                class="fa-solid fa-xmark"
+                aria-hidden="true"
+            ></i>
+        </button>
     </div>
 
-    <div class="vis-divider-text" data-i18n="system_mechanics_title">MECANISME DE FUNCȚIONARE</div>
+    <div
+        class="visibility-copy-bank"
+        hidden
+        aria-hidden="true"
+    >
+        <span
+            data-visibility-copy="visibility_state_loading"
+            data-i18n="visibility_state_loading"
+        >
+            Loading
+        </span>
 
-    <div class="vis-details-list">
-        <div class="detail-item">
-            <div class="detail-icon"><i class="fa-solid fa-user-check"></i></div>
-            <div class="detail-content">
-                <strong data-i18n="connection_req_title">Solicitări de Conexiune</strong>
-                <p data-i18n="connection_req_desc">Controlezi cine intră în rețeaua ta prin aprobare manuală.</p>
-            </div>
-        </div>
-        <div class="detail-item">
-            <div class="detail-icon"><i class="fa-solid fa-lock"></i></div>
-            <div class="detail-content">
-                <strong data-i18n="public_indexing_title">Criptare Vizuală</strong>
-                <p data-i18n="public_indexing_desc">Pozele sunt blocate (blur) pentru străini până la accept.</p>
-            </div>
-        </div>
-        <div class="detail-item no-border">
-            <div class="detail-icon"><i class="fa-regular fa-envelope"></i></div>
-            <div class="detail-content">
-                <strong data-i18n="msg_filtering_title">Filtru Mesaje</strong>
-                <p data-i18n="msg_filtering_desc">Mesajele străine merg direct în Spam/Solicitări.</p>
-            </div>
-        </div>
+        <span
+            data-visibility-copy="visibility_state_public"
+            data-i18n="visibility_state_public"
+        >
+            Public
+        </span>
+
+        <span
+            data-visibility-copy="visibility_state_restricted"
+            data-i18n="visibility_state_restricted"
+        >
+            Restricted
+        </span>
+
+        <span
+            data-visibility-copy="visibility_status_active"
+            data-i18n="visibility_status_active"
+        >
+            Active
+        </span>
+
+        <span
+            data-visibility-copy="visibility_status_inactive"
+            data-i18n="visibility_status_inactive"
+        >
+            Inactive
+        </span>
+
+        <span
+            data-visibility-copy="visibility_error_load"
+            data-i18n="visibility_error_load"
+        >
+            Your saved preference could not be loaded.
+        </span>
+
+        <span
+            data-visibility-copy="visibility_error_save"
+            data-i18n="visibility_error_save"
+        >
+            Your preference could not be saved.
+        </span>
+
+        <span
+            data-visibility-copy="visibility_error_auth"
+            data-i18n="visibility_error_auth"
+        >
+            Sign in again to manage this preference.
+        </span>
+
+        <span
+            data-visibility-copy="visibility_toast_saved_title"
+            data-i18n="visibility_toast_saved_title"
+        >
+            Preference saved
+        </span>
+
+        <span
+            data-visibility-copy="visibility_toast_restricted"
+            data-i18n="visibility_toast_restricted"
+        >
+            Restricted profile mode is active.
+        </span>
+
+        <span
+            data-visibility-copy="visibility_toast_public"
+            data-i18n="visibility_toast_public"
+        >
+            Your profile is public again.
+        </span>
+
+        <span
+            data-visibility-copy="visibility_toast_error_title"
+            data-i18n="visibility_toast_error_title"
+        >
+            Change not saved
+        </span>
     </div>
-</div>
+
+    <div
+        id="visibility-announcer"
+        class="visibility-sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
+</section>

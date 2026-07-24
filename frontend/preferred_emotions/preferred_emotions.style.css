@@ -26,14 +26,33 @@
 /* HEADER */
 
 .emotions-header {
-    position: relative;
+    display: grid;
+    grid-template-columns:
+        42px
+        minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
     margin-bottom: 22px;
-    padding: 0 48px;
-    text-align: center;
+    text-align: left;
+}
+
+.emotions-header__copy {
+    min-width: 0;
+}
+
+.emotions-eyebrow {
+    display: block;
+    margin: 0;
+    color: var(--emotions-accent);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    line-height: 1.3;
+    text-transform: uppercase;
 }
 
 .emotions-header h2 {
-    margin: 0 0 8px;
+    margin: 5px 0 6px;
     color: var(--text-main);
     font-size: clamp(25px, 4vw, 32px);
     font-weight: 800;
@@ -42,7 +61,7 @@
 
 .emotions-header p {
     max-width: 500px;
-    margin: 0 auto;
+    margin: 0;
     color: var(--text-main);
     font-size: 13px;
     line-height: 1.6;
@@ -50,50 +69,50 @@
 }
 
 .emotions-back-button {
-    position: absolute;
-    top: -4px;
-    left: 0;
     display: grid;
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     place-items: center;
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
     outline: none;
-    background: transparent;
+    background: var(--card-bg);
     color: var(--emotions-accent);
+    box-shadow:
+        0 8px 22px
+        var(--shadow-color);
     font: inherit;
-    font-size: 18px;
+    font-size: 14px;
     cursor: pointer;
     transition:
         transform 0.18s ease,
         border-color 0.18s ease,
-        background 0.18s ease;
+        background 0.18s ease,
+        box-shadow 0.18s ease;
 }
 
 .emotions-back-button:hover {
-    border-color:
-        color-mix(
-            in srgb,
-            var(--emotions-accent) 28%,
-            transparent
-        );
-
+    border-color: var(--emotions-accent);
     background:
         color-mix(
             in srgb,
-            var(--emotions-accent) 9%,
-            transparent
+            var(--emotions-accent) 8%,
+            var(--card-bg)
         );
-
-    transform:
-        translateX(-2px);
+    box-shadow:
+        0 9px 24px
+        color-mix(
+            in srgb,
+            var(--emotions-accent) 14%,
+            var(--shadow-color)
+        );
+    transform: translateX(-2px);
 }
 
 .emotions-back-button:active {
     transform:
-        translateX(-2px)
+        translateX(-1px)
         scale(0.96);
 }
 
@@ -102,11 +121,14 @@
         3px solid
         color-mix(
             in srgb,
-            var(--emotions-accent) 24%,
+            var(--emotions-accent) 42%,
             transparent
         );
+    outline-offset: 3px;
+}
 
-    outline-offset: 2px;
+.emotions-back-button i {
+    color: inherit;
 }
 
 
@@ -118,7 +140,8 @@
     gap: 12px;
     margin-bottom: 16px;
     padding: 14px 16px;
-    border: 1px solid
+    border:
+        1px solid
         color-mix(
             in srgb,
             var(--emotions-accent) 28%,
@@ -261,7 +284,8 @@
     gap: 9px;
     margin-bottom: 12px;
     padding: 11px 13px;
-    border: 1px solid
+    border:
+        1px solid
         color-mix(
             in srgb,
             var(--emotions-danger) 40%,
@@ -648,8 +672,12 @@
     }
 
     .emotions-header {
+        align-items: start;
         margin-bottom: 18px;
-        padding: 0 44px;
+    }
+
+    .emotions-back-button {
+        margin-top: 2px;
     }
 
     .emotions-information {
@@ -696,11 +724,6 @@
 }
 
 @media (max-width: 390px) {
-    .emotions-header {
-        padding-right: 40px;
-        padding-left: 40px;
-    }
-
     .emotions-information__icon {
         width: 36px;
         height: 36px;
