@@ -1,122 +1,527 @@
-/* DESIGN: IDENTIC CU CURRENCY / LANGUAGE */
+/* =========================================
+   ADVANCED SETTINGS
+========================================= */
+
+#advanced-settings {
+    box-sizing: border-box;
+}
+
+#advanced-settings *,
+#advanced-settings *::before,
+#advanced-settings *::after {
+    box-sizing: border-box;
+}
 
 .advanced-content-wrapper {
-    max-width: 500px; /* Fix-ul de lățime */
-    margin: 0 auto;
-    padding: 20px 10px;
     width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 20px 12px 40px;
 }
 
-/* Header Section */
+/* =========================================
+   HEADER
+========================================= */
+
 .advanced-header-section {
-    margin-bottom: 25px;
-    text-align: center;
-    padding: 0 10px;
+    display: grid;
+    grid-template-columns:
+        42px minmax(0, 1fr);
+    align-items: start;
+    width: 100%;
+    margin-bottom: 24px;
+    column-gap: 14px;
 }
 
-/* Titlul principal (h2) este stilizat global, dar ne asigurăm */
-.advanced-content-wrapper .content-title {
-    margin-bottom: 10px;
-    color: var(--text-main); /* Important pentru ThemeManager */
+.advanced-heading-group {
+    min-width: 0;
+    padding-top: 1px;
+    text-align: left;
+}
+
+.advanced-content-wrapper
+.content-title {
+    margin: 0 0 8px;
+    color:
+        var(
+            --text-main,
+            #1f2937
+        );
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.2;
 }
 
 .advanced-desc {
-    font-size: 13px; 
-    color: var(--text-color-subtitle, #888); /* Fallback */
-    margin-bottom: 20px;
-    line-height: 1.4;
-    opacity: 0.8;
+    max-width: 430px;
+    margin: 0;
+    color:
+        var(
+            --text-color-subtitle,
+            #6b7280
+        );
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.55;
 }
 
-/* LISTA */
+.advanced-back-button {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    border:
+        1px solid
+        var(
+            --border-color,
+            rgba(
+                15,
+                23,
+                42,
+                0.12
+            )
+        );
+    border-radius: 50%;
+    background:
+        var(
+            --card-bg,
+            #ffffff
+        );
+    color:
+        var(
+            --nav-icon-active
+        );
+    box-shadow:
+        0 4px 14px
+        rgba(
+            15,
+            23,
+            42,
+            0.06
+        );
+    font: inherit;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.advanced-back-button i {
+    font-size: 16px;
+}
+
+.advanced-back-button:hover {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 42%,
+            transparent
+        );
+    background:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 10%,
+            transparent
+        );
+    box-shadow:
+        0 6px 18px
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 14%,
+            transparent
+        );
+    transform:
+        translateX(-2px);
+}
+
+.advanced-back-button:active {
+    transform:
+        translateX(-2px)
+        scale(0.96);
+}
+
+.advanced-back-button:focus-visible {
+    outline:
+        3px solid
+        var(
+            --accessibility-focus-ring
+        );
+    outline-offset: 3px;
+}
+
+/* =========================================
+   CATEGORY LIST
+========================================= */
+
 .advanced-list-wrapper {
     display: flex;
     flex-direction: column;
-    gap: 12px; /* Spațiu între carduri */
-    padding-bottom: 40px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    gap: 12px;
 }
 
-/* CARD INDIVIDUAL (Style Card, identic cu Currency) */
+/* =========================================
+   CATEGORY CARD
+========================================= */
+
 .adv-item {
-    background-color: var(--card-bg); /* Fundal dinamic */
-    border-radius: 16px;
-    border: 1px solid var(--border-color, rgba(0,0,0,0.1));
-    padding: 16px 20px;
-    
     display: flex;
     align-items: center;
-    justify-content: space-between; /* Aruncă săgeata în dreapta */
-    
+    justify-content: space-between;
+    width: 100%;
+    min-height: 78px;
+    margin: 0;
+    padding: 15px 18px;
+    border:
+        1px solid
+        var(
+            --border-color,
+            rgba(
+                15,
+                23,
+                42,
+                0.1
+            )
+        );
+    border-radius: 16px;
+    background:
+        var(
+            --card-bg,
+            #ffffff
+        );
+    color:
+        var(
+            --text-main,
+            #1f2937
+        );
+    box-shadow:
+        0 5px 18px
+        rgba(
+            15,
+            23,
+            42,
+            0.035
+        );
+    font: inherit;
+    text-align: left;
     cursor: pointer;
-    backdrop-filter: blur(5px);
-    transition: transform 0.2s ease, filter 0.2s ease;
+    -webkit-backdrop-filter:
+        blur(5px);
+    backdrop-filter:
+        blur(5px);
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
 }
 
-/* Hover Effect */
 .adv-item:hover {
-    filter: brightness(0.96);
-    transform: scale(1.01);
-}
-.adv-item:active {
-    transform: scale(0.98);
+    border-color:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 30%,
+            transparent
+        );
+    background:
+        linear-gradient(
+            90deg,
+            color-mix(
+                in srgb,
+                var(--nav-icon-active) 5.5%,
+                transparent
+            ),
+            var(
+                --card-bg,
+                #ffffff
+            ) 34%
+        );
+    box-shadow:
+        0 9px 24px
+        rgba(
+            15,
+            23,
+            42,
+            0.075
+        );
+    transform:
+        translateY(-2px);
 }
 
-/* Grupul Stânga (Icon + Text) */
+.adv-item:active {
+    box-shadow:
+        0 4px 12px
+        rgba(
+            15,
+            23,
+            42,
+            0.05
+        );
+    transform:
+        translateY(0)
+        scale(0.99);
+}
+
+.adv-item:focus-visible {
+    outline:
+        3px solid
+        var(
+            --accessibility-focus-ring
+        );
+    outline-offset: 3px;
+}
+
 .adv-left-group {
     display: flex;
     align-items: center;
+    min-width: 0;
     gap: 15px;
 }
 
-/* Icon Container (Cercul Colorat) */
+/* =========================================
+   CATEGORY ICONS
+========================================= */
+
 .adv-icon-container {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    display: flex;
+    display: inline-flex;
+    flex: 0 0 44px;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    /* Background-ul și culoarea sunt definite inline în HTML pentru specificitate */
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
 }
 
 .adv-icon-container i {
     font-size: 18px;
-    /* Culoarea vine din stilul inline, nu o suprascriem global */
 }
 
-/* Texte */
+.adv-icon-container--contact {
+    background:
+        rgba(
+            37,
+            99,
+            235,
+            0.14
+        );
+    color: #2563eb;
+}
+
+.adv-icon-container--security {
+    background:
+        rgba(
+            245,
+            124,
+            0,
+            0.15
+        );
+    color: #f57c00;
+}
+
+.adv-icon-container--ownership {
+    background:
+        rgba(
+            236,
+            72,
+            153,
+            0.14
+        );
+    color: #ec4899;
+}
+
+.adv-icon-container--ads {
+    background:
+        rgba(
+            139,
+            92,
+            246,
+            0.14
+        );
+    color: #8b5cf6;
+}
+
+.adv-icon-container--permissions {
+    background:
+        rgba(
+            16,
+            185,
+            129,
+            0.14
+        );
+    color: #10b981;
+}
+
+/* =========================================
+   CATEGORY TEXT
+========================================= */
+
 .adv-text-group {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    gap: 3px;
 }
 
 .adv-main-text {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text-main); /* CRUCIAL: Se schimbă alb/negru */
-    margin-bottom: 2px;
+    color:
+        var(
+            --text-main,
+            #1f2937
+        );
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.3;
 }
 
 .adv-sub-text {
+    color:
+        var(
+            --text-color-subtitle,
+            #6b7280
+        );
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.adv-arrow-icon {
+    flex-shrink: 0;
+    margin-left: 16px;
+    color:
+        var(
+            --text-main,
+            #1f2937
+        );
     font-size: 13px;
-    color: var(--text-main);
-    opacity: 0.6; /* Facem subtitlul puțin mai transparent, dar păstrăm nuanța */
+    opacity: 0.38;
+    transition:
+        color 0.2s ease,
+        opacity 0.2s ease,
+        transform 0.2s ease;
 }
 
-/* Săgeata din dreapta */
-.arrow-icon {
-    font-size: 14px;
-    color: var(--text-main);
-    opacity: 0.4;
+.adv-item:hover
+.adv-arrow-icon {
+    color:
+        var(
+            --nav-icon-active
+        );
+    opacity: 0.85;
+    transform:
+        translateX(3px);
 }
 
-/* Responsive */
+/* =========================================
+   RESPONSIVE
+========================================= */
+
 @media (max-width: 600px) {
     .advanced-content-wrapper {
-        padding: 15px 10px;
+        padding:
+            16px 10px 32px;
     }
+
+    .advanced-header-section {
+        grid-template-columns:
+            38px minmax(0, 1fr);
+        margin-bottom: 20px;
+        column-gap: 12px;
+    }
+
+    .advanced-back-button {
+        width: 38px;
+        height: 38px;
+    }
+
+    .advanced-content-wrapper
+    .content-title {
+        font-size: 22px;
+    }
+
+    .advanced-desc {
+        font-size: 12.5px;
+    }
+
     .adv-item {
-        padding: 14px 15px;
+        min-height: 74px;
+        padding: 14px;
+        border-radius: 15px;
+    }
+
+    .adv-left-group {
+        gap: 12px;
+    }
+
+    .adv-icon-container {
+        width: 41px;
+        height: 41px;
+        flex-basis: 41px;
+    }
+
+    .adv-icon-container i {
+        font-size: 17px;
+    }
+
+    .adv-main-text {
+        font-size: 14px;
+    }
+
+    .adv-sub-text {
+        font-size: 12px;
+    }
+
+    .adv-arrow-icon {
+        margin-left: 10px;
+    }
+}
+
+@media (max-width: 390px) {
+    .advanced-header-section {
+        grid-template-columns:
+            36px minmax(0, 1fr);
+        column-gap: 10px;
+    }
+
+    .advanced-back-button {
+        width: 36px;
+        height: 36px;
+    }
+
+    .adv-sub-text {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient:
+            vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+}
+
+@media (
+    prefers-reduced-motion:
+        reduce
+) {
+    .advanced-back-button,
+    .adv-item,
+    .adv-arrow-icon {
+        transition: none;
+    }
+
+    .advanced-back-button:hover,
+    .advanced-back-button:active,
+    .adv-item:hover,
+    .adv-item:active,
+    .adv-item:hover
+    .adv-arrow-icon {
+        transform: none;
     }
 }

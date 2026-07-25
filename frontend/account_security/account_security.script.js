@@ -2605,10 +2605,21 @@ function bindEvents() {
             () => {
                 if (
                     typeof window
-                        .loadSettingsModule ===
+                        .goBackToSettingsMenu ===
                     'function'
                 ) {
-                    window.loadSettingsModule(
+                    window
+                        .goBackToSettingsMenu();
+
+                    return;
+                }
+
+                if (
+                    typeof window.switchTab ===
+                    'function'
+                ) {
+                    window.switchTab(
+                        null,
                         'edit-profile'
                     );
 

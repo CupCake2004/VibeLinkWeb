@@ -468,18 +468,18 @@ const DailyLimitPage = {
 
     goBack() {
         if (
-            typeof window.switchTab !==
+            typeof window
+                .closeSettingsSubpage !==
             'function'
         ) {
             console.error(
-                'Settings navigation is unavailable.'
+                'Settings subpage navigation is unavailable.'
             );
 
             return;
         }
 
-        window.switchTab(
-            null,
+        window.closeSettingsSubpage(
             TIME_MANAGEMENT_TARGET
         );
     },

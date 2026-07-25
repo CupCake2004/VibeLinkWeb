@@ -1751,6 +1751,45 @@ const LanguageProvider = {
             "settings_accessibility_preview_button": "Explore",
             "settings_accessibility_preview_live": "Live preview",
 
+            "adv_back_button": "Back to settings",
+            "adv_page_title": "Advanced Settings",
+            "adv_page_desc": "Manage your account information, security, data and permissions.",
+            "adv_categories_label": "Advanced settings categories",
+
+            "adv_contact_information_title": "Contact Information",
+            "contact_information_desc": "Gestionează datele pentru securitatea și recuperarea contului.",
+            "contact_information_info_button": "Mai multe informații despre datele de contact",
+            "contact_information_tooltip": "Datele actualizate te ajută să primești alerte de securitate și să-ți recuperezi contul. Acestea rămân private.",
+
+            "adv_password_security_title": "Password & Security",
+            "adv_password_security_desc": "Protect your account and manage security options.",
+
+            "adv_account_ownership_title": "Account Ownership",
+            "adv_account_ownership_desc": "Control the ownership and status of your account.",
+
+            "adv_ads_preferences_title": "Ads Preferences",
+            "adv_ads_preferences_desc": "Choose how ads and advertising data are managed.",
+
+            "adv_information_permissions_title": "Information & Permissions",
+            "adv_information_permissions_desc": "Review your information, connected apps and permissions.",
+
+            "contact_information_back_button": "Back to Advanced Settings",
+            "contact_information_title": "Contact Information",
+            "contact_information_desc": "Manage how VibeLink can contact you and help you recover your account.",
+            "contact_information_options_label": "Contact information options",
+
+            "contact_email_address_title": "Email Address",
+            "contact_email_address_desc": "View, change and verify the email linked to your account.",
+
+            "contact_phone_number_title": "Phone Number",
+            "contact_phone_number_desc": "Add or update the phone number used for your account.",
+
+            "contact_recovery_methods_title": "Recovery Methods",
+            "contact_recovery_methods_desc": "Review the methods available for recovering account access.",
+
+            "contact_information_notice_title": "Keep your details current",
+            "contact_information_notice_desc": "Accurate contact information helps protect your account and makes recovery easier.",
+
             "settings_accessibility_appearance_eyebrow": "APPEARANCE",
             "settings_accessibility_appearance_title": "Set the tone",
             "settings_accessibility_theme_group_aria": "Color theme",
@@ -3112,20 +3151,44 @@ const LanguageProvider = {
 
             "time_settings_error": "Setarea nu a putut fi salvată. Verifică conexiunea și încearcă din nou.",
 
+            "adv_back_button": "Înapoi la setări",
             "adv_page_title": "Setări avansate",
-            "adv_page_desc": "Gestionează securitatea, datele și conexiunile contului tău VibeLink.",
-            
-            "adv_data_title": "Date și publicitate",
-            "adv_data_desc": "Gestionează datele partajate",
-            
-            "adv_email_title": "Schimbă email",
-            "adv_email_desc": "Actualizează adresa de contact",
-            
-            "adv_pass_title": "Schimbă parolă",
-            "adv_pass_desc": "Protejează-ți contul",
-            
-            "adv_2fa_title": "Verificare în doi pași",
-            "adv_2fa_desc": "Securitate sporită",
+            "adv_page_desc": "Gestionează informațiile contului, securitatea, datele și permisiunile.",
+            "adv_categories_label": "Categorii de setări avansate",
+
+            "adv_contact_information_title": "Informații de contact",
+            "adv_contact_information_desc": "Gestionează adresa de e-mail, numărul de telefon și metodele de recuperare.",
+
+            "adv_password_security_title": "Parolă și securitate",
+            "adv_password_security_desc": "Protejează-ți contul și gestionează opțiunile de securitate.",
+
+            "adv_account_ownership_title": "Proprietatea contului",
+            "adv_account_ownership_desc": "Controlează proprietatea și starea contului tău.",
+
+            "adv_ads_preferences_title": "Preferințe pentru reclame",
+            "adv_ads_preferences_desc": "Alege modul în care sunt gestionate reclamele și datele publicitare.",
+
+            "adv_information_permissions_title": "Informații și permisiuni",
+            "adv_information_permissions_desc": "Verifică informațiile, aplicațiile conectate și permisiunile tale.",
+
+            "contact_information_back_button": "Înapoi la Setări avansate",
+            "contact_information_title": "Informații de contact",
+            "contact_information_desc": "Manage details used for account security and recovery.",
+            "contact_information_options_label": "Opțiuni pentru informațiile de contact",
+            "contact_information_info_button": "More information about contact details",
+            "contact_information_tooltip": "Updated details help you receive security alerts and recover your account. They remain private.",   
+
+            "contact_email_address_title": "Adresă de e-mail",
+            "contact_email_address_desc": "Vezi, modifică și verifică adresa de e-mail asociată contului tău.",
+
+            "contact_phone_number_title": "Număr de telefon",
+            "contact_phone_number_desc": "Adaugă sau actualizează numărul de telefon utilizat pentru contul tău.",
+
+            "contact_recovery_methods_title": "Metode de recuperare",
+            "contact_recovery_methods_desc": "Verifică metodele disponibile pentru recuperarea accesului la cont.",
+
+            "contact_information_notice_title": "Păstrează informațiile actualizate",
+            "contact_information_notice_desc": "Informațiile de contact corecte contribuie la protejarea contului și simplifică recuperarea acestuia.",
             
             "country_title": "Țară și Regiune", "country_desc": "Selectează regiunea preferată pentru conținut localizat.", "country_search_hint": "Caută țara...",
             "country_eyebrow": "LOCALIZARE",
@@ -3293,6 +3356,26 @@ const LanguageProvider = {
             "edit_profile_toast_saved_title": "Profil salvat",
             "edit_profile_toast_saved_message": "Identitatea ta publică a fost actualizată.",
             "edit_profile_toast_error_title": "Modificările nu au fost salvate",
+
+            "adv_back_button": "Înapoi la setări",
+            "adv_page_title": "Setări avansate",
+            "adv_page_desc": "Gestionează informațiile contului, securitatea, datele și permisiunile.",
+            "adv_categories_label": "Categorii de setări avansate",
+
+            "adv_contact_information_title": "Informații de contact",
+            "contact_information_desc": "Gestionează datele pentru securitatea și recuperarea contului.",
+
+            "adv_password_security_title": "Parolă și securitate",
+            "adv_password_security_desc": "Protejează-ți contul și gestionează opțiunile de securitate.",
+
+            "adv_account_ownership_title": "Proprietatea contului",
+            "adv_account_ownership_desc": "Controlează proprietatea și starea contului tău.",
+
+            "adv_ads_preferences_title": "Preferințe pentru reclame",
+            "adv_ads_preferences_desc": "Alege cum sunt gestionate reclamele și datele publicitare.",
+
+            "adv_information_permissions_title": "Informații și permisiuni",
+            "adv_information_permissions_desc": "Verifică informațiile, aplicațiile conectate și permisiunile.",
 
             "sec_account_protection": "PROTECȚIA CONTULUI",
             "sec_checking_session": "Verificare sesiune",

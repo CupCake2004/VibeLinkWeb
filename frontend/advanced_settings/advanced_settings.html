@@ -1,65 +1,223 @@
-<div class="advanced-content-wrapper">
-    
-    <div class="advanced-header-section">
-        <h2 class="content-title" data-i18n="adv_page_title">Setări avansate</h2>
-        <p class="advanced-desc" data-i18n="adv_page_desc">
-            Gestionează securitatea, datele și conexiunile contului tău VibeLink.
-        </p>
-    </div>
+<section
+    id="advanced-settings"
+    class="advanced-content-wrapper"
+    aria-labelledby="advanced-settings-title"
+>
+    <header class="advanced-header-section">
+        <button
+            class="advanced-back-button"
+            type="button"
+            data-advanced-back
+            data-i18n-aria-label="adv_back_button"
+            aria-label="Back to settings"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
 
-    <div class="advanced-list-wrapper">
-        
-        <div class="adv-item has-arrow" data-action="data_ads">
-            <div class="adv-left-group">
-                <div class="adv-icon-container" style="background-color: rgba(24, 119, 242, 0.15); color: #1877f2;">
-                    <i class="fa-solid fa-database"></i>
-                </div>
-                <div class="adv-text-group">
-                    <span class="adv-main-text" data-i18n="adv_data_title">Date și publicitate</span>
-                    <span class="adv-sub-text" data-i18n="adv_data_desc">Gestionează datele partajate</span>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-right arrow-icon"></i>
+        <div class="advanced-heading-group">
+            <h2
+                id="advanced-settings-title"
+                class="content-title"
+                data-i18n="adv_page_title"
+            >
+                Advanced Settings
+            </h2>
+
+            <p
+                class="advanced-desc"
+                data-i18n="adv_page_desc"
+            >
+                Manage your account information, security, data and permissions.
+            </p>
         </div>
+    </header>
 
-        <div class="adv-item has-arrow" data-action="change_email">
-             <div class="adv-left-group">
-                <div class="adv-icon-container" style="background-color: rgba(156, 39, 176, 0.15); color: #9c27b0;">
-                    <i class="fa-solid fa-envelope"></i>
-                </div>
-                <div class="adv-text-group">
-                    <span class="adv-main-text" data-i18n="adv_email_title">Schimbă email</span>
-                    <span class="adv-sub-text" data-i18n="adv_email_desc">Actualizează adresa de contact</span>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-right arrow-icon"></i>
-        </div>
+    <nav
+        class="advanced-list-wrapper"
+        data-i18n-aria-label="adv_categories_label"
+        aria-label="Advanced settings categories"
+    >
+        <button
+            class="adv-item"
+            type="button"
+            data-settings-target="contact_information"
+        >
+            <span class="adv-left-group">
+                <span
+                    class="adv-icon-container adv-icon-container--contact"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-address-book"></i>
+                </span>
 
-        <div class="adv-item has-arrow" data-action="change_password">
-            <div class="adv-left-group">
-                <div class="adv-icon-container" style="background-color: rgba(245, 124, 0, 0.15); color: #f57c00;">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
-                <div class="adv-text-group">
-                    <span class="adv-main-text" data-i18n="adv_pass_title">Schimbă parolă</span>
-                    <span class="adv-sub-text" data-i18n="adv_pass_desc">Protejează-ți contul</span>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-right arrow-icon"></i>
-        </div>
+                <span class="adv-text-group">
+                    <span
+                        class="adv-main-text"
+                        data-i18n="adv_contact_information_title"
+                    >
+                        Contact Information
+                    </span>
 
-        <div class="adv-item has-arrow" data-action="two_factor">
-            <div class="adv-left-group">
-                <div class="adv-icon-container" style="background-color: rgba(67, 160, 71, 0.15); color: #43a047;">
-                    <i class="fa-solid fa-user-shield"></i>
-                </div>
-                <div class="adv-text-group">
-                    <span class="adv-main-text" data-i18n="adv_2fa_title">Verificare în doi pași</span>
-                    <span class="adv-sub-text" data-i18n="adv_2fa_desc">Securitate sporită</span>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-right arrow-icon"></i>
-        </div>
+                    <span
+                        class="adv-sub-text"
+                        data-i18n="adv_contact_information_desc"
+                    >
+                        Manage your email, phone number and recovery methods.
+                    </span>
+                </span>
+            </span>
 
-    </div>
-</div>
+            <i
+                class="fa-solid fa-chevron-right adv-arrow-icon"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="adv-item"
+            type="button"
+            data-settings-target="password_security"
+        >
+            <span class="adv-left-group">
+                <span
+                    class="adv-icon-container adv-icon-container--security"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-shield-halved"></i>
+                </span>
+
+                <span class="adv-text-group">
+                    <span
+                        class="adv-main-text"
+                        data-i18n="adv_password_security_title"
+                    >
+                        Password &amp; Security
+                    </span>
+
+                    <span
+                        class="adv-sub-text"
+                        data-i18n="adv_password_security_desc"
+                    >
+                        Protect your account and manage security options.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right adv-arrow-icon"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="adv-item"
+            type="button"
+            data-settings-target="account_ownership"
+        >
+            <span class="adv-left-group">
+                <span
+                    class="adv-icon-container adv-icon-container--ownership"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-user-gear"></i>
+                </span>
+
+                <span class="adv-text-group">
+                    <span
+                        class="adv-main-text"
+                        data-i18n="adv_account_ownership_title"
+                    >
+                        Account Ownership
+                    </span>
+
+                    <span
+                        class="adv-sub-text"
+                        data-i18n="adv_account_ownership_desc"
+                    >
+                        Control the ownership and status of your account.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right adv-arrow-icon"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="adv-item"
+            type="button"
+            data-settings-target="ads_preferences"
+        >
+            <span class="adv-left-group">
+                <span
+                    class="adv-icon-container adv-icon-container--ads"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-rectangle-ad"></i>
+                </span>
+
+                <span class="adv-text-group">
+                    <span
+                        class="adv-main-text"
+                        data-i18n="adv_ads_preferences_title"
+                    >
+                        Ads Preferences
+                    </span>
+
+                    <span
+                        class="adv-sub-text"
+                        data-i18n="adv_ads_preferences_desc"
+                    >
+                        Choose how ads and advertising data are managed.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right adv-arrow-icon"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="adv-item"
+            type="button"
+            data-settings-target="information_permissions"
+        >
+            <span class="adv-left-group">
+                <span
+                    class="adv-icon-container adv-icon-container--permissions"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-key"></i>
+                </span>
+
+                <span class="adv-text-group">
+                    <span
+                        class="adv-main-text"
+                        data-i18n="adv_information_permissions_title"
+                    >
+                        Information &amp; Permissions
+                    </span>
+
+                    <span
+                        class="adv-sub-text"
+                        data-i18n="adv_information_permissions_desc"
+                    >
+                        Review your information, connected apps and permissions.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right adv-arrow-icon"
+                aria-hidden="true"
+            ></i>
+        </button>
+    </nav>
+</section>

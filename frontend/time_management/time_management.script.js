@@ -127,29 +127,47 @@ function saveStoredDailyLimit(
 
 
 const TimeManagementPage = {
-    root: null,
-    backButton: null,
-    chart: null,
-    todayValue: null,
-    averageValue: null,
-    dailyLimitStatus: null,
-    dailyLimitButton: null,
+    root:
+        null,
 
-    currentUser: null,
+    backButton:
+        null,
+
+    chart:
+        null,
+
+    todayValue:
+        null,
+
+    averageValue:
+        null,
+
+    dailyLimitStatus:
+        null,
+
+    dailyLimitButton:
+        null,
+
+    currentUser:
+        null,
 
     settings: {
-        dailyLimitEnabled: false,
-        dailyLimitMinutes: 0
+        dailyLimitEnabled:
+            false,
+
+        dailyLimitMinutes:
+            0
     },
 
-    eventController: null,
-    authUnsubscribe: null,
-    syncRevision: 0,
+    eventController:
+        null,
 
+    authUnsubscribe:
+        null,
 
-    /* ======================================================== */
-    /* TRADUCERI                                                */
-    /* ======================================================== */
+    syncRevision:
+        0,
+
 
     getTranslation(
         key,
@@ -163,7 +181,10 @@ const TimeManagementPage = {
         Object.entries(
             replacements
         ).forEach(
-            ([name, replacement]) => {
+            ([
+                name,
+                replacement
+            ]) => {
                 value =
                     value.replaceAll(
                         `{${name}}`,
@@ -196,22 +217,20 @@ const TimeManagementPage = {
             ?.querySelectorAll(
                 '[data-i18n-aria-label]'
             )
-            .forEach((element) => {
-                element.setAttribute(
-                    'aria-label',
+            .forEach(
+                (element) => {
+                    element.setAttribute(
+                        'aria-label',
 
-                    this.getTranslation(
-                        element.dataset
-                            .i18nAriaLabel
-                    )
-                );
-            });
+                        this.getTranslation(
+                            element.dataset
+                                .i18nAriaLabel
+                        )
+                    );
+                }
+            );
     },
 
-
-    /* ======================================================== */
-    /* FORMATAREA TIMPULUI                                      */
-    /* ======================================================== */
 
     formatDuration(seconds) {
         const safeSeconds =
@@ -292,9 +311,7 @@ const TimeManagementPage = {
                 minutes
             );
 
-        return (
-            `${hourText} ${minuteText}`
-        );
+        return `${hourText} ${minuteText}`;
     },
 
 
@@ -307,10 +324,6 @@ const TimeManagementPage = {
         );
     },
 
-
-    /* ======================================================== */
-    /* DATE IMPLICITE PENTRU GRAFIC                             */
-    /* ======================================================== */
 
     getEmptyWeekData() {
         const now =
@@ -333,10 +346,11 @@ const TimeManagementPage = {
 
         monday.setDate(
             now.getDate() -
-            mondayIndex
+                mondayIndex
         );
 
-        const dates = [];
+        const dates =
+            [];
 
         for (
             let index = 0;
@@ -348,10 +362,12 @@ const TimeManagementPage = {
 
             date.setDate(
                 monday.getDate() +
-                index
+                    index
             );
 
-            dates.push(date);
+            dates.push(
+                date
+            );
         }
 
         return {
@@ -388,10 +404,6 @@ const TimeManagementPage = {
     },
 
 
-    /* ======================================================== */
-    /* STATISTICI                                               */
-    /* ======================================================== */
-
     renderStatistics() {
         const data =
             this.getTrackerData();
@@ -410,13 +422,11 @@ const TimeManagementPage = {
                 );
         }
 
-        this.renderChart(data);
+        this.renderChart(
+            data
+        );
     },
 
-
-    /* ======================================================== */
-    /* GRAFIC SĂPTĂMÂNAL                                        */
-    /* ======================================================== */
 
     renderChart(data) {
         if (!this.chart) {
@@ -473,7 +483,7 @@ const TimeManagementPage = {
             ) => {
                 const isToday =
                     index ===
-                    data.todayIndex;
+                        data.todayIndex;
 
                 const date =
                     dates[index] ||
@@ -486,7 +496,9 @@ const TimeManagementPage = {
 
                 const dayName =
                     fullDayFormatter
-                        .format(date);
+                        .format(
+                            date
+                        );
 
                 const column =
                     document.createElement(
@@ -548,7 +560,9 @@ const TimeManagementPage = {
 
                 label.textContent =
                     shortDayFormatter
-                        .format(date);
+                        .format(
+                            date
+                        );
 
                 const accessibleLabel =
                     this.getTranslation(
@@ -586,10 +600,6 @@ const TimeManagementPage = {
         );
     },
 
-
-    /* ======================================================== */
-    /* DAILY LIMIT                                              */
-    /* ======================================================== */
 
     applyLocalSettings(user) {
         const minutes =
@@ -675,14 +685,12 @@ const TimeManagementPage = {
 
             const enabled =
                 Boolean(
-                    data
-                        .dailyLimitEnabled
+                    data.dailyLimitEnabled
                 );
 
             const minutes =
                 Number(
-                    data
-                        .dailyLimitMinutes
+                    data.dailyLimitMinutes
                 );
 
             if (
@@ -739,43 +747,41 @@ const TimeManagementPage = {
     goBack() {
         if (
             typeof window
-                .goBackToSettingsMenu ===
+                .goBackToSettingsMenu !==
                 'function'
         ) {
-            window
-                .goBackToSettingsMenu();
-
-            return;
-        }
-
-        console.error(
-            'Settings back navigation is not available.'
-        );
-    },
-
-
-    openDailyLimit() {
-        if (
-            typeof window.switchTab !==
-            'function'
-        ) {
             console.error(
-                'Settings navigation is not available.'
+                'Settings back navigation is not available.'
             );
 
             return;
         }
 
-        window.switchTab(
-            null,
-            DAILY_LIMIT_TARGET
-        );
+        window
+            .goBackToSettingsMenu();
     },
 
 
-    /* ======================================================== */
-    /* REFRESH                                                  */
-    /* ======================================================== */
+    openDailyLimit() {
+        if (
+            typeof window
+                .openSettingsSubpage !==
+                'function'
+        ) {
+            console.error(
+                'Settings subpage navigation is not available.'
+            );
+
+            return;
+        }
+
+        window.openSettingsSubpage(
+            DAILY_LIMIT_TARGET,
+            'time_management',
+            this.dailyLimitButton
+        );
+    },
+
 
     refresh() {
         if (!this.root) {
@@ -787,10 +793,6 @@ const TimeManagementPage = {
         this.renderSettings();
     },
 
-
-    /* ======================================================== */
-    /* INIT                                                     */
-    /* ======================================================== */
 
     init() {
         const root =
@@ -811,7 +813,7 @@ const TimeManagementPage = {
 
         if (
             root.dataset.ready ===
-            'true'
+                'true'
         ) {
             this.refresh();
             return;
@@ -897,7 +899,8 @@ const TimeManagementPage = {
 
         const {
             signal
-        } = this.eventController;
+        } =
+            this.eventController;
 
         root.dataset.ready =
             'true';
@@ -1006,7 +1009,8 @@ const TimeManagementPage = {
                     this.currentUser =
                         user;
 
-                    this.syncRevision += 1;
+                    this.syncRevision +=
+                        1;
 
                     if (user) {
                         this.applyLocalSettings(
@@ -1036,10 +1040,6 @@ const TimeManagementPage = {
     },
 
 
-    /* ======================================================== */
-    /* DESTROY                                                  */
-    /* ======================================================== */
-
     destroy() {
         this.eventController
             ?.abort();
@@ -1053,7 +1053,8 @@ const TimeManagementPage = {
         this.authUnsubscribe =
             null;
 
-        this.syncRevision += 1;
+        this.syncRevision +=
+            1;
 
         this.root
             ?.removeAttribute(

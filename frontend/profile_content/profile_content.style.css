@@ -40,10 +40,10 @@
 
 .edit-profile-header {
     display: grid;
+    width: min(760px, 100%);
     grid-template-columns:
         minmax(0, 1fr)
         auto;
-    width: min(760px, 100%);
     align-items: center;
     gap: 14px;
     margin: 0 auto 24px;
@@ -283,6 +283,7 @@
         width 0.3s ease;
 }
 
+
 /* FORM CARDS */
 
 .edit-profile-form-card {
@@ -387,6 +388,13 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transform: scale(1);
+    transform-origin: center;
+}
+
+.edit-profile-avatar-button
+img[src*="default_avatar"] {
+    transform: scale(1.5);
 }
 
 .edit-profile-avatar-button > span {
@@ -547,7 +555,37 @@
     min-height: 42px;
     padding: 9px 36px 9px 38px;
     appearance: none;
+    color-scheme: dark;
     cursor: pointer;
+}
+
+.edit-profile-select select option,
+.edit-profile-select select optgroup {
+    background-color: var(--card-bg);
+    color: var(--text-main);
+}
+
+.edit-profile-select select option {
+    font: inherit;
+}
+
+.edit-profile-select select option:checked {
+    background-color:
+        color-mix(
+            in srgb,
+            var(--edit-profile-accent) 24%,
+            var(--card-bg)
+        );
+    color: var(--text-main);
+}
+
+.edit-profile-select select option:disabled {
+    color:
+        color-mix(
+            in srgb,
+            var(--text-main) 55%,
+            var(--card-bg)
+        );
 }
 
 .edit-profile-select > i:last-child {
@@ -957,14 +995,13 @@
     }
 
     .edit-profile-header {
-        grid-template-columns:
-            minmax(0, 1fr)
-            auto;
+        grid-template-columns: 1fr;
         align-items: start;
     }
 
     .edit-profile-save-status {
-        justify-self: end;
+        grid-column: 1;
+        justify-self: start;
     }
 
     .edit-profile-feedback {

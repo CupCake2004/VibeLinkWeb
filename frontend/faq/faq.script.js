@@ -1305,10 +1305,14 @@ export function destroyFaq() {
     faqUser = null;
     faqOfficialItems = [];
     faqCommunityItems = [];
+    faqCategory = 'general';
+    faqSearchQuery = '';
+    faqSubmitting = false;
     faqOfficialLoaded = false;
     faqCommunityLoaded = false;
     faqOfficialError = false;
     faqCommunityError = false;
+    faqLastFocusedElement = null;
     faqExpandedId = null;
 }
 
@@ -1329,11 +1333,43 @@ export function initFaq(
     faqRoot = root;
     faqRoot.dataset.ready = 'true';
 
+    faqCategory = 'general';
+    faqSearchQuery = '';
+    faqSubmitting = false;
+    faqExpandedId = null;
+
     faqEventController =
         new AbortController();
 
     const { signal } =
         faqEventController;
+
+    const searchInput =
+        faqElement('faq-search');
+
+    if (searchInput) {
+        searchInput.value = '';
+    }
+
+    updateSearchClearButton();
+
+    faqRoot
+        .querySelectorAll('.faq-tab')
+        .forEach((tab) => {
+            const active =
+                tab.dataset.category ===
+                faqCategory;
+
+            tab.classList.toggle(
+                'active',
+                active
+            );
+
+            tab.setAttribute(
+                'aria-pressed',
+                String(active)
+            );
+        });
 
     translateFaqPage();
     renderFaqs();

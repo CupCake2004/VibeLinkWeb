@@ -36,35 +36,76 @@
     width: 42px;
     height: 42px;
     place-items: center;
+    padding: 0;
     border: 1px solid var(--border-color);
-    border-radius: 13px;
+    border-radius: 50%;
     background: var(--card-bg);
-    color: var(--text-main);
+    color: var(--daily-limit-accent);
+    box-shadow:
+        0 6px 16px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 68%,
+            transparent
+        );
     font: inherit;
-    font-size: 15px;
+    font-size: 16px;
     cursor: pointer;
     transition:
         border-color 0.18s ease,
         color 0.18s ease,
         background 0.18s ease,
+        box-shadow 0.18s ease,
         transform 0.18s ease;
+}
+
+.daily-limit-back i {
+    color: inherit;
+    pointer-events: none;
 }
 
 .daily-limit-back:hover {
     border-color:
-        var(--daily-limit-accent);
+        color-mix(
+            in srgb,
+            var(--daily-limit-accent) 42%,
+            var(--border-color)
+        );
+    background:
+        color-mix(
+            in srgb,
+            var(--daily-limit-accent) 9%,
+            var(--card-bg)
+        );
     color:
         var(--daily-limit-accent);
+    box-shadow:
+        0 8px 18px
+        color-mix(
+            in srgb,
+            var(--shadow-color) 82%,
+            transparent
+        );
     transform:
         translateX(-2px);
 }
 
+.daily-limit-back:active {
+    transform:
+        translateX(-2px)
+        scale(0.96);
+}
+
 .daily-limit-back:focus-visible {
-    outline: 3px solid
-        color-mix(
-            in srgb,
-            var(--daily-limit-accent) 24%,
-            transparent
+    outline:
+        3px solid
+        var(
+            --accessibility-focus-ring,
+            color-mix(
+                in srgb,
+                var(--daily-limit-accent) 28%,
+                transparent
+            )
         );
     outline-offset: 2px;
 }
@@ -150,9 +191,6 @@
     border-radius: 16px;
     background: var(--card-bg);
     color: var(--text-main);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
     box-shadow:
         0 5px 15px
         color-mix(
@@ -160,6 +198,9 @@
             var(--shadow-color) 75%,
             transparent
         );
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     transition:
         transform 0.18s ease,
         border-color 0.18s ease,
@@ -182,11 +223,15 @@
 }
 
 .daily-limit-option:focus-visible {
-    outline: 3px solid
-        color-mix(
-            in srgb,
-            var(--daily-limit-accent) 24%,
-            transparent
+    outline:
+        3px solid
+        var(
+            --accessibility-focus-ring,
+            color-mix(
+                in srgb,
+                var(--daily-limit-accent) 24%,
+                transparent
+            )
         );
     outline-offset: 2px;
 }
@@ -269,7 +314,8 @@
     width: 24px;
     height: 24px;
     place-items: center;
-    border: 2px solid
+    border:
+        2px solid
         color-mix(
             in srgb,
             var(--text-main) 38%,
@@ -309,7 +355,8 @@
     gap: 9px;
     margin-bottom: 14px;
     padding: 11px 13px;
-    border: 1px solid
+    border:
+        1px solid
         color-mix(
             in srgb,
             var(--daily-limit-danger) 40%,
