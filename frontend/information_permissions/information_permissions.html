@@ -1,0 +1,178 @@
+<section
+    id="information-permissions"
+    class="information-permissions"
+    aria-labelledby="information-permissions-title"
+>
+    <header class="information-permissions__header">
+        <button
+            id="information-permissions-back"
+            class="information-permissions__back"
+            type="button"
+            data-settings-back
+            data-i18n-aria-label="information_permissions_back_button"
+            aria-label="Back to Advanced Settings"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <div class="information-permissions__heading">
+            <h2
+                id="information-permissions-title"
+                class="information-permissions__title"
+                data-i18n="information_permissions_title"
+            >
+                Information &amp; Permissions
+            </h2>
+
+            <p
+                class="information-permissions__description"
+                data-i18n="information_permissions_desc"
+            >
+                Review your account information, synced contacts and connected apps.
+            </p>
+        </div>
+
+        <div class="information-permissions__tooltip-wrapper">
+            <button
+                id="information-permissions-info"
+                class="information-permissions__info"
+                type="button"
+                aria-describedby="information-permissions-tooltip"
+                aria-expanded="false"
+                data-i18n-aria-label="information_permissions_info_button"
+                aria-label="More information about information and permissions"
+            >
+                <i
+                    class="fa-solid fa-circle-info"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <span
+                id="information-permissions-tooltip"
+                class="information-permissions__tooltip"
+                role="tooltip"
+                data-i18n="information_permissions_tooltip"
+            >
+                Review the information connected to your account and manage its permissions.
+            </span>
+        </div>
+    </header>
+
+    <nav
+        class="information-permissions__list"
+        data-i18n-aria-label="information_permissions_options_label"
+        aria-label="Information and permissions options"
+    >
+        <button
+            class="information-permissions__item"
+            type="button"
+            data-settings-target="access_information"
+        >
+            <span class="information-permissions__left">
+                <span
+                    class="information-permissions__icon information-permissions__icon--access"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-file-shield"></i>
+                </span>
+
+                <span class="information-permissions__text">
+                    <span
+                        class="information-permissions__item-title"
+                        data-i18n="information_permissions_access_title"
+                    >
+                        Access Your Information
+                    </span>
+
+                    <span
+                        class="information-permissions__item-description"
+                        data-i18n="information_permissions_access_desc"
+                    >
+                        Review the information associated with your VibeLink account.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right information-permissions__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="information-permissions__item"
+            type="button"
+            data-settings-target="synced_contacts"
+        >
+            <span class="information-permissions__left">
+                <span
+                    class="information-permissions__icon information-permissions__icon--contacts"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-address-book"></i>
+                </span>
+
+                <span class="information-permissions__text">
+                    <span
+                        class="information-permissions__item-title"
+                        data-i18n="information_permissions_contacts_title"
+                    >
+                        Synced Contacts
+                    </span>
+
+                    <span
+                        class="information-permissions__item-description"
+                        data-i18n="information_permissions_contacts_desc"
+                    >
+                        Manage contacts uploaded or synchronized with VibeLink.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right information-permissions__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="information-permissions__item"
+            type="button"
+            data-settings-target="connected_apps"
+        >
+            <span class="information-permissions__left">
+                <span
+                    class="information-permissions__icon information-permissions__icon--apps"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-puzzle-piece"></i>
+                </span>
+
+                <span class="information-permissions__text">
+                    <span
+                        class="information-permissions__item-title"
+                        data-i18n="information_permissions_apps_title"
+                    >
+                        Connected Apps
+                    </span>
+
+                    <span
+                        class="information-permissions__item-description"
+                        data-i18n="information_permissions_apps_desc"
+                    >
+                        Review apps and services connected to your account.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right information-permissions__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+    </nav>
+</section>

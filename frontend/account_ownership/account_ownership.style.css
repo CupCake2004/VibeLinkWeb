@@ -243,6 +243,11 @@
         transform 0.2s ease;
 }
 
+.account-ownership__info i::before {
+    content:
+        "\f129";
+}
+
 .account-ownership__info:hover,
 .account-ownership__tooltip-wrapper.is-open
 .account-ownership__info {

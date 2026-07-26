@@ -1,0 +1,403 @@
+<section
+  id="email-address"
+  class="email-address is-loading"
+  aria-labelledby="email-address-title"
+  aria-busy="true"
+>
+  <header class="email-address__header">
+    <button
+      id="email-address-back"
+      class="email-address__back"
+      type="button"
+      data-settings-back
+      data-i18n-aria-label="email_address_back_button"
+      aria-label="Back to Contact Information"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+
+    <div class="email-address__heading">
+      <h2
+        id="email-address-title"
+        class="email-address__title"
+        data-i18n="email_address_title"
+      >
+        Email Address
+      </h2>
+
+      <p class="email-address__description" data-i18n="email_address_desc">
+        View, change, and verify your email address.
+      </p>
+    </div>
+  </header>
+
+  <div class="email-address__loading" aria-hidden="true">
+    <span class="email-address__loading-icon">
+      <i class="fa-solid fa-circle-notch fa-spin"></i>
+    </span>
+
+    <span data-i18n="email_address_loading">
+      Loading email information...
+    </span>
+  </div>
+
+  <div class="email-address__content">
+    <section
+      class="email-address__summary"
+      aria-labelledby="email-address-summary-title"
+    >
+      <div class="email-address__summary-icon">
+        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+      </div>
+
+      <div class="email-address__summary-content">
+        <span
+          id="email-address-summary-title"
+          class="email-address__eyebrow"
+          data-i18n="email_address_current_label"
+        >
+          Current email address
+        </span>
+
+        <strong id="email-address-current-value" class="email-address__value">
+          —
+        </strong>
+
+        <div class="email-address__summary-meta">
+          <span id="email-address-provider" class="email-address__provider">
+            —
+          </span>
+
+          <span id="email-address-verification" class="email-address__status">
+            <i class="fa-solid fa-circle" aria-hidden="true"></i>
+            <span>—</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="email-address__section-heading">
+      <h3 data-i18n="email_address_methods_title">
+        Sign-in method
+      </h3>
+
+      <p data-i18n="email_address_methods_desc">
+        Your active method determines how the address can be managed.
+      </p>
+    </div>
+
+    <div class="email-address__providers">
+      <article
+        id="email-address-email-provider"
+        class="email-address__provider-card"
+        data-provider="password"
+      >
+        <div class="email-address__provider-card-header">
+          <span
+            class="email-address__provider-icon email-address__provider-icon--email"
+            aria-hidden="true"
+          >
+            <i class="fa-solid fa-at"></i>
+          </span>
+
+          <div class="email-address__provider-heading">
+            <h3 data-i18n="email_address_email_title">
+              Email
+            </h3>
+
+            <p data-i18n="email_address_email_desc">
+              Manage the address used to sign in to VibeLink.
+            </p>
+          </div>
+
+          <span
+            class="email-address__provider-state"
+            data-provider-state
+          ></span>
+        </div>
+
+        <div class="email-address__provider-body">
+          <div class="email-address__email-details">
+            <div class="email-address__detail-row">
+              <span data-i18n="email_address_email_detail_label">
+                Account email
+              </span>
+
+              <strong id="email-address-email-detail">—</strong>
+            </div>
+
+            <div class="email-address__detail-row">
+              <span data-i18n="email_address_verification_label">
+                Verification
+              </span>
+
+              <strong id="email-address-email-verification">—</strong>
+            </div>
+          </div>
+
+          <div class="email-address__actions">
+            <button
+              id="email-address-change-button"
+              class="email-address__button email-address__button--primary"
+              type="button"
+            >
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+
+              <span data-i18n="email_address_change_button">
+                Change email address
+              </span>
+            </button>
+
+            <button
+              id="email-address-verify-button"
+              class="email-address__button email-address__button--secondary"
+              type="button"
+            >
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+
+              <span data-i18n="email_address_verify_button">
+                Send verification email
+              </span>
+            </button>
+          </div>
+
+          <p
+            id="email-address-verified-note"
+            class="email-address__verified-note"
+            hidden
+          >
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+
+            <span data-i18n="email_address_verified_note">
+              Your email address has already been verified.
+            </span>
+          </p>
+        </div>
+
+        <div class="email-address__disabled-layer" aria-hidden="true">
+          <i class="fa-solid fa-lock"></i>
+
+          <span data-i18n="email_address_email_unavailable">
+            This account uses Google sign-in.
+          </span>
+        </div>
+      </article>
+
+      <article
+        id="email-address-google-provider"
+        class="email-address__provider-card"
+        data-provider="google.com"
+      >
+        <div class="email-address__provider-card-header">
+          <span
+            class="email-address__provider-icon email-address__provider-icon--google"
+            aria-hidden="true"
+          >
+            <i class="fa-brands fa-google"></i>
+          </span>
+
+          <div class="email-address__provider-heading">
+            <h3 data-i18n="email_address_google_title">
+              Google
+            </h3>
+
+            <p data-i18n="email_address_google_desc">
+              View the address supplied by your Google Account.
+            </p>
+          </div>
+
+          <span
+            class="email-address__provider-state"
+            data-provider-state
+          ></span>
+        </div>
+
+        <div class="email-address__provider-body">
+          <div class="email-address__google-information">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+
+            <div>
+              <strong data-i18n="email_address_google_managed_title">
+                Managed by Google
+              </strong>
+
+              <p data-i18n="email_address_google_managed_desc">
+                This address comes from your Google Account and cannot be
+                changed from VibeLink.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="email-address__disabled-layer" aria-hidden="true">
+          <i class="fa-solid fa-lock"></i>
+
+          <span data-i18n="email_address_google_unavailable">
+            This account uses email sign-in.
+          </span>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div id="email-address-drawer" class="email-address-drawer" hidden>
+    <button
+      class="email-address-drawer__backdrop"
+      type="button"
+      data-email-drawer-close
+      data-i18n-aria-label="email_address_drawer_close_label"
+      aria-label="Close change email drawer"
+    ></button>
+
+    <aside
+      class="email-address-drawer__panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="email-address-drawer-title"
+      aria-describedby="email-address-drawer-description"
+    >
+      <header class="email-address-drawer__header">
+        <div>
+          <span
+            class="email-address-drawer__eyebrow"
+            data-i18n="email_address_drawer_eyebrow"
+          >
+            Account security
+          </span>
+
+          <h3
+            id="email-address-drawer-title"
+            data-i18n="email_address_drawer_title"
+          >
+            Change email address
+          </h3>
+        </div>
+
+        <button
+          id="email-address-drawer-close"
+          class="email-address-drawer__close"
+          type="button"
+          data-email-drawer-close
+          data-i18n-aria-label="email_address_drawer_close_label"
+          aria-label="Close change email drawer"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="email-address-drawer__content">
+        <p
+          id="email-address-drawer-description"
+          class="email-address-drawer__description"
+          data-i18n="email_address_drawer_desc"
+        >
+          Enter the new address and your current password. The address changes
+          only after you verify the new one.
+        </p>
+
+        <div class="email-address-drawer__notice">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+
+          <p data-i18n="email_address_drawer_notice">
+            Your current address remains active until the new address is
+            verified.
+          </p>
+        </div>
+
+        <form
+          id="email-address-change-form"
+          class="email-address-drawer__form"
+          novalidate
+        >
+          <label
+            class="email-address-drawer__field"
+            for="email-address-new-email"
+          >
+            <span data-i18n="email_address_new_email_label">
+              New email address
+            </span>
+
+            <span class="email-address-drawer__input">
+              <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+
+              <input
+                id="email-address-new-email"
+                name="newEmail"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                data-i18n-placeholder="email_address_new_email_placeholder"
+                placeholder="name@example.com"
+                required
+              >
+            </span>
+          </label>
+
+          <label
+            class="email-address-drawer__field"
+            for="email-address-current-password"
+          >
+            <span data-i18n="email_address_current_password_label">
+              Current password
+            </span>
+
+            <span class="email-address-drawer__input">
+              <i class="fa-solid fa-lock" aria-hidden="true"></i>
+
+              <input
+                id="email-address-current-password"
+                name="currentPassword"
+                type="password"
+                autocomplete="current-password"
+                data-i18n-placeholder="email_address_current_password_placeholder"
+                placeholder="Enter your current password"
+                required
+              >
+
+              <button
+                id="email-address-password-toggle"
+                class="email-address-drawer__password-toggle"
+                type="button"
+                data-i18n-aria-label="email_address_show_password"
+                aria-label="Show password"
+              >
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              </button>
+            </span>
+          </label>
+
+          <p
+            id="email-address-form-error"
+            class="email-address-drawer__error"
+            role="alert"
+            hidden
+          ></p>
+
+          <div class="email-address-drawer__actions">
+            <button
+              class="email-address-drawer__button email-address-drawer__button--secondary"
+              type="button"
+              data-email-drawer-close
+            >
+              <span data-i18n="email_address_cancel_button">
+                Cancel
+              </span>
+            </button>
+
+            <button
+              id="email-address-submit-button"
+              class="email-address-drawer__button email-address-drawer__button--primary"
+              type="submit"
+            >
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+
+              <span data-i18n="email_address_submit_button">
+                Send verification
+              </span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </div>
+</section>

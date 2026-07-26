@@ -225,6 +225,34 @@ const settingsPaths = {
     isModule: true,
   },
 
+  ads_preferences: {
+    html: `${BASE_PATH}/ads_preferences/ads_preferences.html`,
+
+    script: `${BASE_PATH}/ads_preferences/ads_preferences.script.js`,
+
+    style: `${BASE_PATH}/ads_preferences/ads_preferences.style.css`,
+
+    init: "initAdsPreferences",
+
+    destroy: "destroyAdsPreferences",
+
+    isModule: true,
+  },
+
+  email_address: {
+  html: `${BASE_PATH}/contact_information/email_address/email_address.html`,
+
+  script: `${BASE_PATH}/contact_information/email_address/email_address.script.js`,
+
+  style: `${BASE_PATH}/contact_information/email_address/email_address.style.css`,
+
+  init: "initEmailAddress",
+
+  destroy: "destroyEmailAddress",
+
+  isModule: true,
+  
+},
   change_password: {
     html: `${BASE_PATH}/change_password/change_password.html`,
 
@@ -252,6 +280,20 @@ const settingsPaths = {
 
     isModule: true,
   },
+  
+  information_permissions: {
+    html: `${BASE_PATH}/information_permissions/information_permissions.html`,
+
+    script: `${BASE_PATH}/information_permissions/information_permissions.script.js`,
+
+    style: `${BASE_PATH}/information_permissions/information_permissions.style.css`,
+
+    init: "initInformationPermissions",
+
+    destroy: "destroyInformationPermissions",
+
+    isModule: true,
+},
 
   security_alerts: {
     html: `${BASE_PATH}/security_alerts/security_alerts.html`,
@@ -426,7 +468,7 @@ const settingsPaths = {
   avatar: {
     html: `${BASE_PATH}/avatar/avatar.html`,
 
-    script: `${BASE_PATH}/avatar/avatar.script.js`,
+    script: `${BASE_PATH}/avatar/avatar/avatar.script.js`,
 
     style: `${BASE_PATH}/avatar/avatar.style.css`,
 
@@ -1212,7 +1254,6 @@ function handleSettingsSubpageNavigation(event) {
     }
 
     event.preventDefault();
-
     event.stopPropagation();
 
     const currentEntry = getCurrentSettingsSubpageEntry();
@@ -1244,7 +1285,6 @@ function handleSettingsSubpageNavigation(event) {
   }
 
   event.preventDefault();
-
   event.stopPropagation();
 
   window.closeSettingsSubpage(
@@ -1407,9 +1447,7 @@ window.loadOverlay = async function (event, moduleName) {
     if (window.location.hash === `#${moduleName}`) {
       history.replaceState(
         null,
-
         "",
-
         `${window.location.pathname}${window.location.search}`,
       );
     }
@@ -1489,7 +1527,6 @@ window.loadSettingsModule = async function (
     if (shouldFetchHtml) {
       const htmlPath = getVersionedSettingsPath(
         config.html,
-
         Date.now().toString(),
       );
 
@@ -1525,9 +1562,7 @@ window.loadSettingsModule = async function (
     if (config.extraScript) {
       await ensureSettingsAsset(
         "js",
-
         config.extraScript,
-
         config.extraScriptIsModule,
       );
     }
@@ -1711,7 +1746,6 @@ function runDestroyFunction(funcName, moduleName) {
   } catch (error) {
     console.error(
       `[Settings] Cleanup failed for module "${moduleName}":`,
-
       error,
     );
   }
@@ -1756,9 +1790,7 @@ function initSettingsStartup() {
   if (window.location.hash === "#undefined") {
     history.replaceState(
       null,
-
       "",
-
       `${window.location.pathname}${window.location.search}`,
     );
   }

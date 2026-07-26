@@ -1,0 +1,214 @@
+<section
+    id="ads-preferences"
+    class="ads-preferences"
+    aria-labelledby="ads-preferences-title"
+>
+    <header class="ads-preferences__header">
+        <button
+            id="ads-preferences-back"
+            class="ads-preferences__back"
+            type="button"
+            data-settings-back
+            data-i18n-aria-label="ads_preferences_back_button"
+            aria-label="Back to Advanced Settings"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <div class="ads-preferences__heading">
+            <h2
+                id="ads-preferences-title"
+                class="ads-preferences__title"
+                data-i18n="ads_preferences_title"
+            >
+                Ads Preferences
+            </h2>
+
+            <p
+                class="ads-preferences__description"
+                data-i18n="ads_preferences_desc"
+            >
+                Choose how ads and advertising data are managed.
+            </p>
+        </div>
+
+        <div class="ads-preferences__tooltip-wrapper">
+            <button
+                id="ads-preferences-info"
+                class="ads-preferences__info"
+                type="button"
+                aria-describedby="ads-preferences-tooltip"
+                aria-expanded="false"
+                data-i18n-aria-label="ads_preferences_info_button"
+                aria-label="More information about ads preferences"
+            >
+                <i
+                    class="fa-solid fa-circle-info"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <span
+                id="ads-preferences-tooltip"
+                class="ads-preferences__tooltip"
+                role="tooltip"
+                data-i18n="ads_preferences_tooltip"
+            >
+                Review how ads are personalized, which topics appear and how advertiser data is used.
+            </span>
+        </div>
+    </header>
+
+    <nav
+        class="ads-preferences__list"
+        data-i18n-aria-label="ads_preferences_options_label"
+        aria-label="Ads preferences options"
+    >
+        <button
+            class="ads-preferences__item"
+            type="button"
+            data-settings-target="personalized_ads"
+        >
+            <span class="ads-preferences__left">
+                <span
+                    class="ads-preferences__icon ads-preferences__icon--personalized"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </span>
+
+                <span class="ads-preferences__text">
+                    <span
+                        class="ads-preferences__item-title"
+                        data-i18n="ads_preferences_personalized_title"
+                    >
+                        Personalized Ads
+                    </span>
+
+                    <span
+                        class="ads-preferences__item-description"
+                        data-i18n="ads_preferences_personalized_desc"
+                    >
+                        Control whether ads are tailored using your activity and interests.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right ads-preferences__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="ads-preferences__item"
+            type="button"
+            data-settings-target="ad_topics"
+        >
+            <span class="ads-preferences__left">
+                <span
+                    class="ads-preferences__icon ads-preferences__icon--topics"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-tags"></i>
+                </span>
+
+                <span class="ads-preferences__text">
+                    <span
+                        class="ads-preferences__item-title"
+                        data-i18n="ads_preferences_topics_title"
+                    >
+                        Ad Topics
+                    </span>
+
+                    <span
+                        class="ads-preferences__item-description"
+                        data-i18n="ads_preferences_topics_desc"
+                    >
+                        Choose which advertising topics you want to see less often.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right ads-preferences__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="ads-preferences__item"
+            type="button"
+            data-settings-target="data_used_for_ads"
+        >
+            <span class="ads-preferences__left">
+                <span
+                    class="ads-preferences__icon ads-preferences__icon--data"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-database"></i>
+                </span>
+
+                <span class="ads-preferences__text">
+                    <span
+                        class="ads-preferences__item-title"
+                        data-i18n="ads_preferences_data_title"
+                    >
+                        Data Used for Ads
+                    </span>
+
+                    <span
+                        class="ads-preferences__item-description"
+                        data-i18n="ads_preferences_data_desc"
+                    >
+                        Review the information that may be used to personalize ads.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right ads-preferences__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="ads-preferences__item"
+            type="button"
+            data-settings-target="advertiser_activity"
+        >
+            <span class="ads-preferences__left">
+                <span
+                    class="ads-preferences__icon ads-preferences__icon--advertisers"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-chart-line"></i>
+                </span>
+
+                <span class="ads-preferences__text">
+                    <span
+                        class="ads-preferences__item-title"
+                        data-i18n="ads_preferences_advertiser_activity_title"
+                    >
+                        Advertiser Activity
+                    </span>
+
+                    <span
+                        class="ads-preferences__item-description"
+                        data-i18n="ads_preferences_advertiser_activity_desc"
+                    >
+                        Manage activity shared by advertisers and other partners.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right ads-preferences__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+    </nav>
+</section>
