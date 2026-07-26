@@ -314,6 +314,15 @@ const LanguageProvider = {
             "cookie_policy_updated_label": "Last updated",
             "cookie_policy_updated_value": "Test 38",
 
+            "account_ownership_back_button": "Back to Advanced Settings",
+            "account_ownership_title": "Account Ownership",
+            "account_ownership_desc": "Manage your account status and decide what happens to your account.",
+            "account_ownership_info_button": "More information about account ownership",
+            "account_ownership_tooltip": "These controls can affect access to your profile, conversations and account data. Review each option carefully before continuing.",
+            "account_ownership_options_label": "Account ownership options",
+            "account_ownership_deactivation_title": "Deactivation or Deletion",
+            "account_ownership_deactivation_desc": "Temporarily deactivate your account or permanently delete it.",  
+
             "terms_brand_title": "VibeLink Legal",
             "terms_brand_badge": "Draft document",
             "terms_nav_label": "Contents",
@@ -1751,6 +1760,31 @@ const LanguageProvider = {
             "settings_accessibility_preview_button": "Explore",
             "settings_accessibility_preview_live": "Live preview",
 
+            "password_security_back_button": "Back to Advanced Settings",
+            "password_security_title": "Password & Security",
+            "password_security_desc": "Protect your account and manage how you sign in.",
+            "password_security_info_button": "More information about account security",
+            "password_security_tooltip": "Review these options regularly to keep your account protected and detect unfamiliar access.",
+            "password_security_options_label": "Password and security options",
+
+            "password_security_change_password_title": "Change Password",
+            "password_security_change_password_desc": "Create a new password for your account.",
+
+            "password_security_login_activity_title": "Login Activity",
+            "password_security_login_activity_desc": "See where and when your account was accessed.",
+
+            "password_security_alerts_title": "Security Alerts",
+            "password_security_alerts_desc": "Choose how you receive alerts about unusual activity.",
+
+            "password_security_checkup_title": "Security Checkup",
+            "password_security_checkup_desc": "Review recommended steps for improving account security.",
+
+            "password_security_trusted_devices_title": "Trusted Devices",
+            "password_security_trusted_devices_desc": "Review devices trusted to access your account.",
+
+            "password_security_two_step_title": "Two-Step Verification",
+            "password_security_two_step_desc": "Add an extra verification step when you sign in.",
+
             "adv_back_button": "Back to settings",
             "adv_page_title": "Advanced Settings",
             "adv_page_desc": "Manage your account information, security, data and permissions.",
@@ -2842,6 +2876,40 @@ const LanguageProvider = {
             "feed_time_min": "Acum {n} min",
             "feed_time_hrs": "Acum {n} ore",
             "feed_time_days": "Acum {n} zile",
+
+            "account_ownership_back_button": "Înapoi la Setări avansate",
+            "account_ownership_title": "Proprietatea contului",
+            "account_ownership_desc": "Gestionează starea contului și decide ce se întâmplă cu acesta.",
+            "account_ownership_info_button": "Mai multe informații despre proprietatea contului",
+            "account_ownership_tooltip": "Aceste opțiuni pot afecta accesul la profil, conversații și datele contului. Verifică atent fiecare opțiune înainte de a continua.",
+            "account_ownership_options_label": "Opțiuni pentru proprietatea contului",
+            "account_ownership_deactivation_title": "Dezactivare sau ștergere",
+            "account_ownership_deactivation_desc": "Dezactivează temporar contul sau șterge-l definitiv.",
+
+            "password_security_back_button": "Înapoi la Setări avansate",
+            "password_security_title": "Parolă și securitate",
+            "password_security_desc": "Protejează-ți contul și gestionează modul în care te conectezi.",
+            "password_security_info_button": "Mai multe informații despre securitatea contului",
+            "password_security_tooltip": "Verifică periodic aceste opțiuni pentru a-ți proteja contul și pentru a detecta accesările necunoscute.",
+            "password_security_options_label": "Opțiuni pentru parolă și securitate",
+
+            "password_security_change_password_title": "Schimbă parola",
+            "password_security_change_password_desc": "Creează o parolă nouă pentru contul tău.",
+
+            "password_security_login_activity_title": "Activitatea de conectare",
+            "password_security_login_activity_desc": "Vezi unde și când a fost accesat contul tău.",
+
+            "password_security_alerts_title": "Alerte de securitate",
+            "password_security_alerts_desc": "Alege cum primești alertele despre activitățile neobișnuite.",
+
+            "password_security_checkup_title": "Verificarea securității",
+            "password_security_checkup_desc": "Verifică pașii recomandați pentru îmbunătățirea securității contului.",
+
+            "password_security_trusted_devices_title": "Dispozitive de încredere",
+            "password_security_trusted_devices_desc": "Verifică dispozitivele autorizate să îți acceseze contul.",
+
+            "password_security_two_step_title": "Verificare în doi pași",
+            "password_security_two_step_desc": "Adaugă un pas suplimentar de verificare atunci când te conectezi.",
 
             "login_visual_title": "Descoperă Vibe-ul.",
             "login_visual_subtitle": "Conectează-te cu oameni din întreaga lume.",

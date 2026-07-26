@@ -8,8 +8,6 @@
         #ec4899
     );
 
-    --contact-info-red: #ef4444;
-
     position: relative;
     box-sizing: border-box;
     width: 100%;
@@ -113,7 +111,7 @@
     background: color-mix(
         in srgb,
         var(--contact-accent) 10%,
-        transparent
+        var(--card-bg, #ffffff)
     );
     box-shadow: 0 6px 18px color-mix(
         in srgb,
@@ -164,18 +162,16 @@
     height: 40px;
     margin: 0;
     padding: 0;
-    border: 1px solid color-mix(
-        in srgb,
-        var(--contact-info-red) 24%,
-        transparent
+    border: 1px solid var(
+        --border-color,
+        rgba(15, 23, 42, 0.12)
     );
     border-radius: 50%;
-    background: color-mix(
-        in srgb,
-        var(--contact-info-red) 11%,
-        var(--card-bg, #ffffff)
+    background: var(
+        --card-bg,
+        #ffffff
     );
-    color: var(--contact-info-red);
+    color: var(--contact-accent);
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
     font: inherit;
     cursor: help;
@@ -189,17 +185,22 @@
         transform 0.2s ease;
 }
 
-/* Cercul interior și i-ul */
+/* Cercul interior și simbolul i */
 .contact-information__info i {
     display: inline-flex;
+    flex: 0 0 19px;
     align-items: center;
     justify-content: center;
     width: 19px;
     height: 19px;
-    flex: 0 0 19px;
-    border: 2px solid var(--contact-info-red);
+    border: 2px solid var(--contact-accent);
     border-radius: 50%;
-    color: var(--contact-info-red);
+    background: color-mix(
+        in srgb,
+        var(--contact-accent) 8%,
+        transparent
+    );
+    color: var(--contact-accent);
     font-size: 9px;
     line-height: 1;
     transition:
@@ -215,24 +216,24 @@
 .contact-information__info {
     border-color: color-mix(
         in srgb,
-        var(--contact-info-red) 55%,
-        transparent
+        var(--contact-accent) 48%,
+        var(--border-color, transparent)
     );
     background: color-mix(
         in srgb,
-        var(--contact-info-red) 18%,
+        var(--contact-accent) 12%,
         var(--card-bg, #ffffff)
     );
-    color: var(--contact-info-red);
+    color: var(--contact-accent);
     box-shadow:
         0 7px 20px color-mix(
             in srgb,
-            var(--contact-info-red) 22%,
+            var(--contact-accent) 20%,
             transparent
         ),
         0 0 0 3px color-mix(
             in srgb,
-            var(--contact-info-red) 8%,
+            var(--contact-accent) 7%,
             transparent
         );
     transform: scale(1.07);
@@ -241,16 +242,16 @@
 .contact-information__info:hover i,
 .contact-information__tooltip-wrapper.is-open
 .contact-information__info i {
-    border-color: var(--contact-info-red);
+    border-color: var(--contact-accent);
     background: color-mix(
         in srgb,
-        var(--contact-info-red) 10%,
+        var(--contact-accent) 18%,
         transparent
     );
-    color: var(--contact-info-red);
-    box-shadow: 0 0 8px color-mix(
+    color: var(--contact-accent);
+    box-shadow: 0 0 9px color-mix(
         in srgb,
-        var(--contact-info-red) 28%,
+        var(--contact-accent) 32%,
         transparent
     );
     transform: scale(1.08);
