@@ -1,376 +1,1153 @@
-import { auth, db } from '../login/firebase-config.js';
-import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { getDatabase, ref, remove } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+import {
+  auth,
+  db,
+} from "../login/firebase-config.js";
 
-const DEFAULT_AVATAR = '../assets/default_avatar.png'; // Calea corectată
-let unsubscribeListener = null;
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-(function applyCacheImmediately() {
-    if (window.visitingProfileId) return;
-    try {
-        const cachedAvatar = localStorage.getItem('app_user_avatar');
-        const imgEl = document.getElementById('display-avatar');
-        if (imgEl && cachedAvatar && !cachedAvatar.includes('default')) {
-            if (imgEl.src !== cachedAvatar) imgEl.src = cachedAvatar;
-            imgEl.classList.add('loaded'); 
-            imgEl.style.display = 'block';
-        } 
-        const cachedName = localStorage.getItem('app_user_name');
-        if (cachedName && document.getElementById('display-name')) {
-            document.getElementById('display-name').innerText = cachedName;
-        }
-    } catch (e) {}
-})();
+import {
+  onAuthStateChanged,
+  signOut,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-window.initProfileView = async function(targetUserId = null) {
-    if (unsubscribeListener) {
-        unsubscribeListener();
-        unsubscribeListener = null;
-    }
+import {
+  getDatabase,
+  ref,
+  remove,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
-    setupModalLogic();
-    setTimeout(() => forceProfileLayoutRefresh(), 50);
+const DEFAULT_AVATAR =
+  "../assets/default_avatar.png";
 
-    if (targetUserId) {
-        window.visitingProfileId = targetUserId;
-        loadVisitorProfile(targetUserId);
-        return; 
-    }
+const GENERATED_ANONYMOUS_NAME_PATTERN =
+  /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
 
-    window.visitingProfileId = null;
-    setupMyProfileButtons(); 
+let profileUnsubscribe = null;
+let authUnsubscribe = null;
+let activeProfileUserId = null;
+let visitorRequestRevision = 0;
 
-    onAuthStateChanged(auth, (user) => {
-        if (user) {
-            prefillDataFromAuth(user);
-            startRealTimeListener(user);
-        }
-    });
-};
+function isAnonymousIdentityName(value) {
+  if (
+    typeof value !== "string" ||
+    !value.trim()
+  ) {
+    return true;
+  }
 
-async function loadVisitorProfile(targetId) {
-    const docRef = doc(db, "users_profile", targetId);
-    const settingsBtn = document.getElementById('btn-profile-settings');
-    
-    if(settingsBtn) {
-        settingsBtn.style.display = 'block';
-        settingsBtn.className = "fa-solid fa-ellipsis settings-icon"; 
-        
-        settingsBtn.onclick = (e) => {
-            e.stopPropagation();
-            openSettingsModal('visitor');
-        };
-    }
+  const normalized =
+    value.trim().toLowerCase();
 
-    setupVisitorButtons(targetId);
-
-    try {
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            updateUI(docSnap.data());
-        } else {
-            updateUI({ name: "Utilizator Necunoscut", username: "necunoscut" });
-        }
-        setTimeout(() => forceProfileLayoutRefresh(), 50);
-    } catch (e) {}
+  return (
+    normalized === "anonymous" ||
+    normalized === "anonim" ||
+    normalized === "anonymous user" ||
+    normalized === "utilizator anonim" ||
+    normalized === "user" ||
+    normalized === "utilizator" ||
+    normalized.startsWith(
+      "anonymous_",
+    ) ||
+    normalized.startsWith(
+      "anonim_",
+    ) ||
+    normalized.includes(
+      "încărcare",
+    ) ||
+    normalized.includes(
+      "incarcare",
+    ) ||
+    GENERATED_ANONYMOUS_NAME_PATTERN
+      .test(value.trim())
+  );
 }
 
-function startRealTimeListener(user) {
-    const settingsBtn = document.getElementById('btn-profile-settings');
-    if(settingsBtn) {
-        settingsBtn.style.display = 'block';
-        settingsBtn.className = "fa-solid fa-gear settings-icon"; 
-        
-        settingsBtn.onclick = (e) => {
-            e.stopPropagation();
-            openSettingsModal('owner');
-        };
-    }
-
-    const docRef = doc(db, "users_profile", user.uid);
-    unsubscribeListener = onSnapshot(docRef, (docSnap) => {
-        let data = docSnap.exists() ? docSnap.data() : {
-            name: user.displayName || "Utilizator",
-            username: user.displayName ? user.displayName.replace(/\s/g, '').toLowerCase() : "user",
-            photoUrl: user.photoURL || ""
-        };
-
-        // REGULĂ DE AUR: Dacă ești cu Google, forțăm poza ta în loc de cea default din DB
-        if (user.photoURL && (!data.photoUrl || data.photoUrl.includes('default'))) {
-            data.photoUrl = user.photoURL;
-        }
-
-        updateUI(data);
-        setTimeout(() => forceProfileLayoutRefresh(), 50);
-    }, (error) => {
-        updateUI({
-            name: user.displayName || "Utilizator",
-            username: user.displayName ? user.displayName.replace(/\s/g, '').toLowerCase() : "user",
-            photoUrl: user.photoURL || ""
-        });
-        setTimeout(() => forceProfileLayoutRefresh(), 50);
-    });
+function isUsableProfilePhoto(value) {
+  return (
+    typeof value === "string" &&
+    Boolean(value.trim()) &&
+    !/default_(?:profile_pic|avatar)\.png/i
+      .test(value)
+  );
 }
 
-function updateUI(data) {
-    if (data.name) document.getElementById('display-name').innerText = data.name;
-    
-    const handleText = document.getElementById('display-username');
-    if (handleText) {
-        const username = data.username || ((data.name || "user").replace(/\s/g, '').toLowerCase());
-        handleText.innerText = username.startsWith('@') ? username : `@${username}`;
-    }
-    
-    if (document.getElementById('display-bio')) document.getElementById('display-bio').innerText = data.bio || ""; 
-    if (document.getElementById('val-friends')) document.getElementById('val-friends').innerText = data.friends_count || 0;
-    if (document.getElementById('val-vibes')) document.getElementById('val-vibes').innerText = data.vibes_count || 0;
-    
-    updateAvatarVisuals(data.photoUrl);
+function stopProfileListener() {
+  profileUnsubscribe?.();
+  profileUnsubscribe = null;
+}
+
+function stopAuthListener() {
+  authUnsubscribe?.();
+  authUnsubscribe = null;
 }
 
 function updateAvatarVisuals(url) {
-    const imgEl = document.getElementById('display-avatar');
-    if (!imgEl) return;
-    
-    let finalSrc = (url && !url.includes('default')) ? url : DEFAULT_AVATAR;
-    if (imgEl.src !== finalSrc) imgEl.src = finalSrc;
-    
-    imgEl.classList.add('loaded');
-    imgEl.style.display = 'block';
+  const image =
+    document.getElementById(
+      "display-avatar",
+    );
+
+  if (!image) {
+    return;
+  }
+
+  const finalSource =
+    typeof url === "string" &&
+    url.trim() &&
+    !/default_(?:profile_pic|avatar)\.png/i
+      .test(url)
+      ? url
+      : DEFAULT_AVATAR;
+
+  const revealImage = () => {
+    image.classList.add("loaded");
+    image.style.display = "block";
+  };
+
+  image.onload = revealImage;
+
+  image.onerror = () => {
+    image.onerror = null;
+
+    if (
+      image.getAttribute("src") !==
+      DEFAULT_AVATAR
+    ) {
+      image.src = DEFAULT_AVATAR;
+      return;
+    }
+
+    revealImage();
+  };
+
+  if (
+    image.getAttribute("src") !==
+    finalSource
+  ) {
+    image.src = finalSource;
+  }
+
+  if (
+    image.complete &&
+    image.naturalWidth > 0
+  ) {
+    revealImage();
+  }
 }
 
-function prefillDataFromAuth(user) {
-    const nameText = document.getElementById('display-name'); 
-    if (nameText && (nameText.innerText === '' || nameText.innerText.includes('Încărcare'))) {
-        nameText.innerText = user.displayName || "Utilizator";
-    }
-    
-    const handleText = document.getElementById('display-username');
-    if (handleText && (handleText.innerText === '' || handleText.innerText.includes('incarcare'))) {
-        const fallbackUser = user.displayName ? user.displayName.replace(/\s/g, '').toLowerCase() : "user";
-        handleText.innerText = `@${fallbackUser}`;
-    }
-    
-    if (user.photoURL) {
-        updateAvatarVisuals(user.photoURL);
-    } else {
-        updateAvatarVisuals(DEFAULT_AVATAR);
-    }
+function clearProfileIdentity() {
+  activeProfileUserId = null;
+
+  const name =
+    document.getElementById(
+      "display-name",
+    );
+
+  const username =
+    document.getElementById(
+      "display-username",
+    );
+
+  const bio =
+    document.getElementById(
+      "display-bio",
+    );
+
+  const friends =
+    document.getElementById(
+      "val-friends",
+    );
+
+  const vibes =
+    document.getElementById(
+      "val-vibes",
+    );
+
+  if (name) {
+    name.textContent = "";
+  }
+
+  if (username) {
+    username.textContent = "";
+  }
+
+  if (bio) {
+    bio.textContent = "";
+  }
+
+  if (friends) {
+    friends.textContent = "0";
+  }
+
+  if (vibes) {
+    vibes.textContent = "0";
+  }
+
+  updateAvatarVisuals(
+    DEFAULT_AVATAR,
+  );
 }
+
+function getAuthFallbackProfile(user) {
+  const googleProfile =
+    user.providerData.find(
+      (provider) =>
+        provider.providerId ===
+        "google.com",
+    );
+
+  const fallbackName =
+    user.isAnonymous
+      ? (
+          user.displayName ||
+          "Utilizator"
+        )
+      : (
+          googleProfile?.displayName ||
+          (
+            !isAnonymousIdentityName(
+              user.displayName,
+            )
+              ? user.displayName
+              : ""
+          ) ||
+          user.email?.split("@")[0] ||
+          "Utilizator"
+        );
+
+  return {
+    name: fallbackName,
+
+    username:
+      fallbackName
+        .replace(/\s/g, "")
+        .toLowerCase() ||
+      "user",
+
+    photoUrl:
+      googleProfile?.photoURL ||
+      user.photoURL ||
+      "",
+
+    bio: "",
+
+    friends_count: 0,
+    vibes_count: 0,
+  };
+}
+
+function resolveOwnerProfile(
+  data,
+  user,
+) {
+  const storedProfile =
+    data &&
+    typeof data === "object"
+      ? data
+      : {};
+
+  const authFallback =
+    getAuthFallbackProfile(user);
+
+  const storedName =
+    typeof storedProfile.name ===
+      "string"
+      ? storedProfile.name.trim()
+      : "";
+
+  const storedPhotoUrl =
+    typeof storedProfile.photoUrl ===
+      "string"
+      ? storedProfile.photoUrl.trim()
+      : "";
+
+  return {
+    ...authFallback,
+    ...storedProfile,
+
+    name:
+      user.isAnonymous
+        ? (
+            storedName ||
+            authFallback.name
+          )
+        : (
+            isAnonymousIdentityName(
+              storedName,
+            )
+              ? authFallback.name
+              : storedName
+          ),
+
+    photoUrl:
+      isUsableProfilePhoto(
+        storedPhotoUrl,
+      )
+        ? storedPhotoUrl
+        : authFallback.photoUrl,
+  };
+}
+
+function updateUI(data = {}) {
+  const name =
+    document.getElementById(
+      "display-name",
+    );
+
+  if (name) {
+    name.textContent =
+      data.name ||
+      "";
+  }
+
+  const username =
+    document.getElementById(
+      "display-username",
+    );
+
+  if (username) {
+    const fallbackUsername =
+      (data.name || "user")
+        .replace(/\s/g, "")
+        .toLowerCase();
+
+    const resolvedUsername =
+      data.username ||
+      fallbackUsername;
+
+    username.textContent =
+      resolvedUsername.startsWith("@")
+        ? resolvedUsername
+        : `@${resolvedUsername}`;
+  }
+
+  const bio =
+    document.getElementById(
+      "display-bio",
+    );
+
+  if (bio) {
+    bio.textContent =
+      data.bio ||
+      "";
+  }
+
+  const friends =
+    document.getElementById(
+      "val-friends",
+    );
+
+  if (friends) {
+    friends.textContent =
+      String(
+        data.friends_count ||
+        0,
+      );
+  }
+
+  const vibes =
+    document.getElementById(
+      "val-vibes",
+    );
+
+  if (vibes) {
+    vibes.textContent =
+      String(
+        data.vibes_count ||
+        0,
+      );
+  }
+
+  updateAvatarVisuals(
+    data.photoUrl,
+  );
+}
+
+async function loadVisitorProfile(
+  targetId,
+) {
+  const revision =
+    ++visitorRequestRevision;
+
+  const settingsButton =
+    document.getElementById(
+      "btn-profile-settings",
+    );
+
+  if (settingsButton) {
+    settingsButton.style.display =
+      "block";
+
+    settingsButton.className =
+      "fa-solid fa-ellipsis settings-icon";
+
+    settingsButton.onclick =
+      (event) => {
+        event.stopPropagation();
+
+        openSettingsModal(
+          "visitor",
+        );
+      };
+  }
+
+  setupVisitorButtons(targetId);
+
+  try {
+    const snapshot =
+      await getDoc(
+        doc(
+          db,
+          "users_profile",
+          targetId,
+        ),
+      );
+
+    if (
+      revision !==
+        visitorRequestRevision ||
+      window.visitingProfileId !==
+        targetId
+    ) {
+      return;
+    }
+
+    if (snapshot.exists()) {
+      updateUI(snapshot.data());
+    } else {
+      updateUI({
+        name:
+          "Utilizator Necunoscut",
+
+        username:
+          "necunoscut",
+      });
+    }
+
+    window.setTimeout(
+      forceProfileLayoutRefresh,
+      50,
+    );
+  } catch (error) {
+    console.error(
+      "Visitor profile loading failed:",
+      error,
+    );
+  }
+}
+
+function startRealTimeListener(user) {
+  stopProfileListener();
+
+  const settingsButton =
+    document.getElementById(
+      "btn-profile-settings",
+    );
+
+  if (settingsButton) {
+    settingsButton.style.display =
+      "block";
+
+    settingsButton.className =
+      "fa-solid fa-gear settings-icon";
+
+    settingsButton.onclick =
+      (event) => {
+        event.stopPropagation();
+
+        openSettingsModal(
+          "owner",
+        );
+      };
+  }
+
+  const profileReference = doc(
+    db,
+    "users_profile",
+    user.uid,
+  );
+
+  profileUnsubscribe = onSnapshot(
+    profileReference,
+    (snapshot) => {
+      if (
+        activeProfileUserId !==
+          user.uid ||
+        auth.currentUser?.uid !==
+          user.uid
+      ) {
+        return;
+      }
+
+      const profile =
+        snapshot.exists()
+          ? resolveOwnerProfile(
+              snapshot.data(),
+              user,
+            )
+          : getAuthFallbackProfile(
+              user,
+            );
+
+      updateUI(profile);
+
+      window.setTimeout(
+        forceProfileLayoutRefresh,
+        50,
+      );
+    },
+    (error) => {
+      console.error(
+        "Profile listener failed:",
+        error,
+      );
+
+      if (
+        activeProfileUserId !==
+          user.uid ||
+        auth.currentUser?.uid !==
+          user.uid
+      ) {
+        return;
+      }
+
+      updateUI(
+        getAuthFallbackProfile(user),
+      );
+
+      window.setTimeout(
+        forceProfileLayoutRefresh,
+        50,
+      );
+    },
+  );
+}
+
+window.initProfileView =
+  async function (
+    targetUserId = null,
+  ) {
+    stopProfileListener();
+    stopAuthListener();
+
+    visitorRequestRevision += 1;
+
+    setupModalLogic();
+
+    window.setTimeout(
+      forceProfileLayoutRefresh,
+      50,
+    );
+
+    if (targetUserId) {
+      clearProfileIdentity();
+
+      window.visitingProfileId =
+        targetUserId;
+
+      void loadVisitorProfile(
+        targetUserId,
+      );
+
+      return;
+    }
+
+    window.visitingProfileId = null;
+
+    clearProfileIdentity();
+    setupMyProfileButtons();
+
+    authUnsubscribe =
+      onAuthStateChanged(
+        auth,
+        (user) => {
+          stopProfileListener();
+          clearProfileIdentity();
+
+          if (!user) {
+            return;
+          }
+
+          activeProfileUserId =
+            user.uid;
+
+          startRealTimeListener(user);
+        },
+      );
+  };
 
 function setupMyProfileButtons() {
-    const btn1 = document.getElementById('btn-action-primary');
-    const btn2 = document.getElementById('btn-action-secondary');
+  const primaryButton =
+    document.getElementById(
+      "btn-action-primary",
+    );
 
-    if (btn1) {
-        btn1.innerText = "Editare profil";
-        btn1.className = "action-btn-wide"; 
-        btn1.onclick = (e) => {
-            e.stopPropagation();
-            sessionStorage.setItem('settings_initial_tab', 'edit-profile'); // Setăm tab-ul dorit
-            let settingsTrigger = document.querySelector('[data-page="settings"]');
-            if(settingsTrigger) settingsTrigger.click(); // Deschidem overlay-ul Setări
-        };
-    }
-    
-    if (btn2) {
-        btn2.innerText = "Arhivă";
-        btn2.className = "action-btn-wide";
-        btn2.style.display = "block";
-        btn2.onclick = () => alert("Arhivă (În curând)");
-    }
+  const secondaryButton =
+    document.getElementById(
+      "btn-action-secondary",
+    );
+
+  if (primaryButton) {
+    primaryButton.textContent =
+      "Editare profil";
+
+    primaryButton.className =
+      "action-btn-wide";
+
+    primaryButton.onclick =
+      (event) => {
+        event.stopPropagation();
+
+        sessionStorage.setItem(
+          "settings_initial_tab",
+          "edit-profile",
+        );
+
+        document
+          .querySelector(
+            '[data-page="settings"]',
+          )
+          ?.click();
+      };
+  }
+
+  if (secondaryButton) {
+    secondaryButton.textContent =
+      "Arhivă";
+
+    secondaryButton.className =
+      "action-btn-wide";
+
+    secondaryButton.style.display =
+      "block";
+
+    secondaryButton.onclick =
+      () => {
+        alert(
+          "Arhivă (În curând)",
+        );
+      };
+  }
 }
 
-function setupVisitorButtons(targetId) {
-    const btn1 = document.getElementById('btn-action-primary');
-    const btn2 = document.getElementById('btn-action-secondary');
+function setupVisitorButtons() {
+  const primaryButton =
+    document.getElementById(
+      "btn-action-primary",
+    );
 
-    if (btn1) {
-        btn1.innerText = "Adaugă Prieten";
-        btn1.className = "action-btn-wide"; 
-        btn1.onclick = () => {
-            alert("Cerere de prietenie trimisă!");
-            btn1.innerText = "Cerere Trimisă";
-            btn1.className = "action-btn-wide request-sent-mode"; 
-        };
-    }
-    
-    if (btn2) {
-        btn2.innerText = "Mesaj";
-        btn2.className = "action-btn-wide";
-        btn2.style.display = "block";
-        btn2.onclick = () => alert("Mesaje (În curând)");
-    }
+  const secondaryButton =
+    document.getElementById(
+      "btn-action-secondary",
+    );
+
+  if (primaryButton) {
+    primaryButton.textContent =
+      "Adaugă Prieten";
+
+    primaryButton.className =
+      "action-btn-wide";
+
+    primaryButton.onclick =
+      () => {
+        alert(
+          "Cerere de prietenie trimisă!",
+        );
+
+        primaryButton.textContent =
+          "Cerere Trimisă";
+
+        primaryButton.className =
+          "action-btn-wide request-sent-mode";
+      };
+  }
+
+  if (secondaryButton) {
+    secondaryButton.textContent =
+      "Mesaj";
+
+    secondaryButton.className =
+      "action-btn-wide";
+
+    secondaryButton.style.display =
+      "block";
+
+    secondaryButton.onclick =
+      () => {
+        alert(
+          "Mesaje (În curând)",
+        );
+      };
+  }
 }
 
 function setupModalLogic() {
-    if (!window.hasGlobalModalListener) {
-        document.addEventListener('click', (e) => {
-            const overlay = document.getElementById('modal-settings-overlay');
-            if (!overlay || overlay.style.display === 'none' || overlay.style.display === '') return;
-            
-            const modalBox = overlay.querySelector('.modal-content-box');
-            const settingsBtn = document.getElementById('btn-profile-settings');
-            
-            const isClickInsideModal = modalBox && modalBox.contains(e.target);
-            const isClickOnGear = settingsBtn && settingsBtn.contains(e.target);
-            
-            if (!isClickInsideModal && !isClickOnGear) {
-                overlay.style.display = 'none';
-            }
-        }, true);
+  if (window.hasGlobalModalListener) {
+    return;
+  }
 
-        window.addEventListener('popstate', () => {
-            const overlay = document.getElementById('modal-settings-overlay');
-            if (overlay) overlay.style.display = 'none';
-        });
+  document.addEventListener(
+    "click",
+    (event) => {
+      const overlay =
+        document.getElementById(
+          "modal-settings-overlay",
+        );
 
-        window.hasGlobalModalListener = true;
-    }
+      if (
+        !overlay ||
+        overlay.style.display ===
+          "none" ||
+        overlay.style.display ===
+          ""
+      ) {
+        return;
+      }
+
+      const modalBox =
+        overlay.querySelector(
+          ".modal-content-box",
+        );
+
+      const settingsButton =
+        document.getElementById(
+          "btn-profile-settings",
+        );
+
+      const clickedInside =
+        modalBox?.contains(
+          event.target,
+        );
+
+      const clickedGear =
+        settingsButton?.contains(
+          event.target,
+        );
+
+      if (
+        !clickedInside &&
+        !clickedGear
+      ) {
+        overlay.style.display =
+          "none";
+      }
+    },
+    true,
+  );
+
+  window.addEventListener(
+    "popstate",
+    () => {
+      const overlay =
+        document.getElementById(
+          "modal-settings-overlay",
+        );
+
+      if (overlay) {
+        overlay.style.display =
+          "none";
+      }
+    },
+  );
+
+  window.hasGlobalModalListener = true;
 }
 
 function openSettingsModal(type) {
-    const overlay = document.getElementById('modal-settings-overlay');
-    const list = document.getElementById('modal-options-list');
-    
-    if(!overlay || !list) return;
+  const overlay =
+    document.getElementById(
+      "modal-settings-overlay",
+    );
 
-    list.innerHTML = ''; 
-    let options = [];
+  const list =
+    document.getElementById(
+      "modal-options-list",
+    );
 
-    if (type === 'owner') {
-        options = [
-            { text: 'Apps and websites', action: () => alert('Aplicații și site-uri web (În curând)') },
-            { text: 'QR code', action: () => { 
-                overlay.style.display = 'none';
-                const profileContainer = document.getElementById('profil-view');
-                if (!profileContainer) return;
+  if (!overlay || !list) {
+    return;
+  }
 
-                fetch('/frontend/qr/qr.html')
-                .then(res => res.text())
-                .then(html => {
-                    profileContainer.innerHTML = html;
+  list.replaceChildren();
 
-                    if (!document.querySelector('link[href="/frontend/qr/qr.style.css"]')) {
-                        const link = document.createElement('link');
-                        link.rel = 'stylesheet';
-                        link.href = '/frontend/qr/qr.style.css';
-                        document.head.appendChild(link);
-                    }
+  let options = [];
 
-                    if (!document.querySelector('script[src="/frontend/qr/qr.script.js"]')) {
-                        const script = document.createElement('script');
-                        script.src = '/frontend/qr/qr.script.js';
-                        script.type = 'module';
-                        script.onload = () => { 
-                            if (typeof window.initQRView === 'function') window.initQRView(); 
-                        };
-                        document.body.appendChild(script);
-                    } else {
-                        if (typeof window.initQRView === 'function') window.initQRView();
-                    }
-                });
-            }},
-            { text: 'Notifications', action: () => { 
-                overlay.style.display = 'none';
-                sessionStorage.setItem('settings_initial_tab', 'notifications');
-                let settingsTrigger = document.querySelector('[data-page="settings"]');
-                if(settingsTrigger) settingsTrigger.click(); 
-            }},
-            { text: 'Settings and privacy', action: () => { 
-                overlay.style.display = 'none';
-                sessionStorage.removeItem('settings_initial_tab');
-                let settingsTrigger = document.querySelector('[data-page="settings"]');
-                if(settingsTrigger) settingsTrigger.click(); 
-            }},
-            { text: 'Log Out', isDanger: true, action: async () => {
-                overlay.style.display = 'none';
-                
-                let toastContainer = document.getElementById('achievement-toast-container');
-                if (!toastContainer) {
-                    toastContainer = document.createElement('div');
-                    toastContainer.id = 'achievement-toast-container';
-                    document.body.appendChild(toastContainer);
-                }
+  if (type === "owner") {
+    options = [
+      {
+        text:
+          "Apps and websites",
 
-                const toast = document.createElement('div');
-                toast.className = 'achievement-toast';
-                toast.style.borderColor = '#ff3b30';
-                toast.style.boxShadow = '0 10px 30px rgba(0,0,0,0.4), 0 0 20px rgba(255,59,48,0.3)';
-                
-                const lang = localStorage.getItem('appLang') || 'ro';
-                const toastText = lang === 'en' ? 'Logging out...' : 'Deconectare...';
+        action: () => {
+          alert(
+            "Aplicații și site-uri web (În curând)",
+          );
+        },
+      },
+      {
+        text: "QR code",
 
-                toast.innerHTML = `
-                    <div class="toast-icon-wrap" style="background: rgba(255, 59, 48, 0.15);">
-                        <i class="fa-solid fa-arrow-right-from-bracket" style="color: #ff3b30; filter: drop-shadow(0 0 5px #ff3b30);"></i>
-                    </div>
-                    <div class="toast-text-wrap">
-                        <span class="toast-title" data-i18n="profile_logging_out">${toastText}</span>
-                    </div>
-                `;
-                toastContainer.appendChild(toast);
-                
-                requestAnimationFrame(() => {
-                    toast.classList.add('show');
-                });
-                
-                try {
-                    if (auth.currentUser) {
-                        const dbRealtime = getDatabase();
-                        const statusRef = ref(dbRealtime, `status/${auth.currentUser.uid}`);
-                        await remove(statusRef);
-                    }
-                } catch (e) {}
+        action: () => {
+          overlay.style.display =
+            "none";
 
-                setTimeout(async () => {
-                    localStorage.clear();
-                    sessionStorage.clear();
-                    await signOut(auth);
-                    window.location.href = '../login/index.html';
-                }, 1500);
-            }}
-        ];
-    } else {
-        options = [
-            { text: 'Block', isDanger: true, action: () => alert('Blocare utilizator...') },
-            { text: 'Restrict', isDanger: true, action: () => alert('Restricționare...') },
-            { text: 'Report', isDanger: true, action: () => alert('Raportare...') },
-            { text: 'Share to...', action: () => alert('Share clicked') },
-            { text: 'About this account', action: () => alert('About clicked') }
-        ];
+          const profileContainer =
+            document.getElementById(
+              "profil-view",
+            );
+
+          if (!profileContainer) {
+            return;
+          }
+
+          fetch(
+            "/frontend/qr/qr.html",
+          )
+            .then(
+              (response) =>
+                response.text(),
+            )
+            .then((html) => {
+              profileContainer.innerHTML =
+                html;
+
+              if (
+                !document.querySelector(
+                  'link[href="/frontend/qr/qr.style.css"]',
+                )
+              ) {
+                const link =
+                  document.createElement(
+                    "link",
+                  );
+
+                link.rel =
+                  "stylesheet";
+
+                link.href =
+                  "/frontend/qr/qr.style.css";
+
+                document.head
+                  .appendChild(link);
+              }
+
+              const existingScript =
+                document.querySelector(
+                  'script[src="/frontend/qr/qr.script.js"]',
+                );
+
+              if (!existingScript) {
+                const script =
+                  document.createElement(
+                    "script",
+                  );
+
+                script.src =
+                  "/frontend/qr/qr.script.js";
+
+                script.type =
+                  "module";
+
+                script.onload =
+                  () => {
+                    window
+                      .initQRView?.();
+                  };
+
+                document.body
+                  .appendChild(script);
+              } else {
+                window.initQRView?.();
+              }
+            })
+            .catch((error) => {
+              console.error(
+                "QR page loading failed:",
+                error,
+              );
+            });
+        },
+      },
+      {
+        text: "Notifications",
+
+        action: () => {
+          overlay.style.display =
+            "none";
+
+          sessionStorage.setItem(
+            "settings_initial_tab",
+            "notifications",
+          );
+
+          document
+            .querySelector(
+              '[data-page="settings"]',
+            )
+            ?.click();
+        },
+      },
+      {
+        text:
+          "Settings and privacy",
+
+        action: () => {
+          overlay.style.display =
+            "none";
+
+          sessionStorage.removeItem(
+            "settings_initial_tab",
+          );
+
+          document
+            .querySelector(
+              '[data-page="settings"]',
+            )
+            ?.click();
+        },
+      },
+      {
+        text: "Log Out",
+        isDanger: true,
+
+        action: async () => {
+          overlay.style.display =
+            "none";
+
+          let toastContainer =
+            document.getElementById(
+              "achievement-toast-container",
+            );
+
+          if (!toastContainer) {
+            toastContainer =
+              document.createElement(
+                "div",
+              );
+
+            toastContainer.id =
+              "achievement-toast-container";
+
+            document.body.appendChild(
+              toastContainer,
+            );
+          }
+
+          const toast =
+            document.createElement(
+              "div",
+            );
+
+          toast.className =
+            "achievement-toast";
+
+          toast.style.borderColor =
+            "#ff3b30";
+
+          toast.style.boxShadow =
+            "0 10px 30px rgba(0,0,0,0.4), 0 0 20px rgba(255,59,48,0.3)";
+
+          const language =
+            localStorage.getItem(
+              "appLang",
+            ) ||
+            "ro";
+
+          const toastText =
+            language === "en"
+              ? "Logging out..."
+              : "Deconectare...";
+
+          toast.innerHTML = `
+            <div
+              class="toast-icon-wrap"
+              style="
+                background: rgba(255, 59, 48, 0.15);
+              "
+            >
+              <i
+                class="fa-solid fa-arrow-right-from-bracket"
+                style="
+                  color: #ff3b30;
+                  filter: drop-shadow(0 0 5px #ff3b30);
+                "
+              ></i>
+            </div>
+
+            <div class="toast-text-wrap">
+              <span
+                class="toast-title"
+                data-i18n="profile_logging_out"
+              ></span>
+            </div>
+          `;
+
+          toast.querySelector(
+            ".toast-title",
+          ).textContent = toastText;
+
+          toastContainer.appendChild(
+            toast,
+          );
+
+          window.requestAnimationFrame(
+            () => {
+              toast.classList.add(
+                "show",
+              );
+            },
+          );
+
+          try {
+            if (auth.currentUser) {
+              const realtimeDatabase =
+                getDatabase();
+
+              const statusReference =
+                ref(
+                  realtimeDatabase,
+                  `status/${auth.currentUser.uid}`,
+                );
+
+              await remove(
+                statusReference,
+              );
+            }
+          } catch (error) {
+            console.warn(
+              "Presence cleanup failed:",
+              error,
+            );
+          }
+
+          window.setTimeout(
+            async () => {
+              stopProfileListener();
+              stopAuthListener();
+
+              localStorage.clear();
+              sessionStorage.clear();
+
+              await signOut(auth);
+
+              window.location.replace(
+                "../login/index.html",
+              );
+            },
+            1500,
+          );
+        },
+      },
+    ];
+  } else {
+    options = [
+      {
+        text: "Block",
+        isDanger: true,
+
+        action: () => {
+          alert(
+            "Blocare utilizator...",
+          );
+        },
+      },
+      {
+        text: "Restrict",
+        isDanger: true,
+
+        action: () => {
+          alert(
+            "Restricționare...",
+          );
+        },
+      },
+      {
+        text: "Report",
+        isDanger: true,
+
+        action: () => {
+          alert(
+            "Raportare...",
+          );
+        },
+      },
+      {
+        text: "Share to...",
+
+        action: () => {
+          alert("Share clicked");
+        },
+      },
+      {
+        text:
+          "About this account",
+
+        action: () => {
+          alert("About clicked");
+        },
+      },
+    ];
+  }
+
+  options.forEach((option) => {
+    const item =
+      document.createElement("li");
+
+    item.textContent =
+      option.text;
+
+    item.className =
+      "modal-item";
+
+    if (option.isDanger) {
+      item.classList.add(
+        "danger-text",
+      );
     }
 
-    options.forEach(opt => {
-        const li = document.createElement('li');
-        li.innerText = opt.text;
-        li.className = 'modal-item';
-        if(opt.isDanger) li.classList.add('danger-text');
-        
-        li.onclick = (e) => {
-            e.stopPropagation();
-            opt.action();
-            if (opt.text !== 'Log Out') overlay.style.display = 'none';
-        };
-        list.appendChild(li);
-    });
+    item.onclick =
+      (event) => {
+        event.stopPropagation();
 
-    overlay.style.display = 'block'; 
+        option.action();
+
+        if (
+          option.text !==
+          "Log Out"
+        ) {
+          overlay.style.display =
+            "none";
+        }
+      };
+
+    list.appendChild(item);
+  });
+
+  overlay.style.display = "block";
 }
 
 function forceProfileLayoutRefresh() {
-    const wrapper = document.getElementById('profile-isolated-scope');
-    if (wrapper) {
-        const forceReflow = wrapper.offsetHeight; 
-    }
+  const wrapper =
+    document.getElementById(
+      "profile-isolated-scope",
+    );
+
+  if (wrapper) {
+    void wrapper.offsetHeight;
+  }
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        window.initProfileView();
-        setTimeout(() => forceProfileLayoutRefresh(), 50);
-    });
-} else if (!window.visitingProfileId) {
-    window.initProfileView();
-}
+window.destroyProfileView =
+  function () {
+    visitorRequestRevision += 1;
+
+    stopProfileListener();
+    stopAuthListener();
+
+    activeProfileUserId = null;
+    window.visitingProfileId = null;
+  };

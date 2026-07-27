@@ -9,6 +9,74 @@ const AppConfig = {
     APP_SEASON: "Season 1", 
 };
 
+const DEFAULT_PROFILE_AVATAR =
+    "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media";
+
+const GENERATED_ANONYMOUS_NAME_PATTERN =
+    /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
+
+function isAnonymousIdentityName(value) {
+    if (typeof value !== "string" || !value.trim()) {
+        return true;
+    }
+
+    const normalized = value.trim().toLowerCase();
+
+    return (
+        normalized === "anonymous" ||
+        normalized === "anonim" ||
+        normalized === "anonymous user" ||
+        normalized === "utilizator anonim" ||
+        normalized === "user" ||
+        normalized === "utilizator" ||
+        normalized.startsWith("anonymous_") ||
+        normalized.startsWith("anonim_") ||
+        normalized.includes("încărcare") ||
+        normalized.includes("incarcare") ||
+        GENERATED_ANONYMOUS_NAME_PATTERN.test(value.trim())
+    );
+}
+
+function isUsableProfilePhoto(value) {
+    return (
+        typeof value === "string" &&
+        Boolean(value.trim()) &&
+        !/default_(?:profile_pic|avatar)\.png/i.test(value)
+    );
+}
+
+function getRegisteredIdentity(user) {
+    const googleProfile = user.providerData.find(
+        (provider) => provider.providerId === "google.com"
+    );
+
+    const emailName =
+        user.email?.split("@")[0]?.trim() ||
+        "Utilizator";
+
+    const displayName =
+        googleProfile?.displayName?.trim() ||
+        (
+            !isAnonymousIdentityName(user.displayName)
+                ? user.displayName?.trim()
+                : ""
+        ) ||
+        emailName;
+
+    const photoURL =
+        googleProfile?.photoURL ||
+        (
+            isUsableProfilePhoto(user.photoURL)
+                ? user.photoURL
+                : DEFAULT_PROFILE_AVATAR
+        );
+
+    return {
+        displayName,
+        photoURL,
+    };
+}
+
 const UserHomeLogic = {
     userUnsubscribe: null, 
     previousTimeBank: null, 
@@ -217,26 +285,116 @@ const UserHomeLogic = {
 
         this.userUnsubscribe = onSnapshot(userRef, async (docSnap) => {
             if (docSnap.exists()) {
-                const data = docSnap.data();
+                const storedData = docSnap.data();
+                let data = storedData;
+
+                if (!user.isAnonymous) {
+                    const registeredIdentity =
+                        getRegisteredIdentity(user);
+
+                    const repairedData = {
+                        ...storedData,
+                    };
+
+                    let needsIdentityRepair = false;
+
+                    if (
+                        isAnonymousIdentityName(
+                            storedData.displayName
+                        )
+                    ) {
+                        repairedData.displayName =
+                            registeredIdentity.displayName;
+
+                        needsIdentityRepair = true;
+                    }
+
+                    if (
+                        !isUsableProfilePhoto(
+                            storedData.photoURL
+                        ) &&
+                        isUsableProfilePhoto(
+                            registeredIdentity.photoURL
+                        )
+                    ) {
+                        repairedData.photoURL =
+                            registeredIdentity.photoURL;
+
+                        needsIdentityRepair = true;
+                    }
+
+                    data = repairedData;
+
+                    if (needsIdentityRepair) {
+                        try {
+                            await updateDoc(
+                                userRef,
+                                {
+                                    displayName:
+                                        repairedData.displayName,
+
+                                    photoURL:
+                                        repairedData.photoURL ||
+                                        DEFAULT_PROFILE_AVATAR,
+
+                                    identityRepairedAt:
+                                        serverTimestamp(),
+                                }
+                            );
+                        } catch (error) {
+                            console.warn(
+                                "Home identity repair failed:",
+                                error
+                            );
+                        }
+                    }
+                }
+
                 this.updatePersonalUI(data); 
                 this.handleStreakLogic(userRef, data);
             } else {
-                let displayNameToUse = user.displayName;
+                let displayNameToUse;
+                let photoUrlToUse =
+                    DEFAULT_PROFILE_AVATAR;
 
-                if (!displayNameToUse || displayNameToUse.includes("Anonim") || displayNameToUse.includes("încărcare")) {
+                if (user.isAnonymous) {
                     const adjectives = ['Swift', 'Bright', 'Clever', 'Wild', 'Silent', 'Golden', 'Shadow', 'Frost', 'Storm', 'Mystic'];
                     const nouns = ['Panda', 'Eagle', 'Ghost', 'Phoenix', 'Comet', 'Viking', 'Wolf', 'Dragon', 'Raven', 'Titan'];
                     const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
                     const noun = nouns[Math.floor(Math.random() * nouns.length)];
                     displayNameToUse = `${adj}${noun}${Math.floor(Math.random() * 1000) + 1}`;
+                } else {
+                    const registeredIdentity =
+                        getRegisteredIdentity(user);
 
-                    try {
-                        await updateProfile(user, { displayName: displayNameToUse });
-                    } catch(e) {}
+                    displayNameToUse =
+                        registeredIdentity.displayName;
+
+                    photoUrlToUse =
+                        registeredIdentity.photoURL;
                 }
+
+                try {
+                    await updateProfile(
+                        user,
+                        {
+                            displayName:
+                                displayNameToUse,
+
+                            photoURL:
+                                isUsableProfilePhoto(
+                                    photoUrlToUse
+                                )
+                                    ? photoUrlToUse
+                                    : null,
+                        }
+                    );
+                } catch(e) {}
 
                 const healingHomeData = {
                     displayName: displayNameToUse,
+                    email: user.email || null,
+                    photoURL: photoUrlToUse,
                     currentStreak: 0,
                     lastStreakUpdate: new Date(0),
                     lastDailyQuest: null,
@@ -249,7 +407,7 @@ const UserHomeLogic = {
 
                 const healingProfileData = {
                     name: displayNameToUse,
-                    photoUrl: "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media",
+                    photoUrl: photoUrlToUse,
                     bio: "Hey there! I am using VibeLink.",
                     website: "",
                     gender: "unspecified",

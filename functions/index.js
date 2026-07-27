@@ -9,22 +9,48 @@ const {
     HttpsError
 } = require("firebase-functions/v2/https");
 
+const {
+    beforeUserSignedIn
+} = require(
+    "firebase-functions/v2/identity"
+);
+
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const admin = require("firebase-admin");
+const {
+    applicationDefault,
+    initializeApp
+} = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const {
+    FieldValue,
+    getFirestore,
+    Timestamp
+} = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
 const { logger } = require("firebase-functions");
 const archiver = require("archiver");
 const crypto = require("node:crypto");
 
-admin.initializeApp();
+initializeApp();
 
-const db = admin.firestore();
-const storageBucket = admin.storage().bucket();
+const authAdmin = getAuth();
+const db = getFirestore();
+const storageBucket = getStorage().bucket();
 
 setGlobalOptions({
     region: "us-central1"
 });
 
+exports.enforceAuthProviderBeforeSignIn =
+    beforeUserSignedIn(
+        {
+            region:
+                "us-central1"
+        },
+
+        async () => undefined
+    );
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [
@@ -214,9 +240,7 @@ async function callGemini(
         `https://aiplatform.googleapis.com/v1/projects/${projectId}` +
         `/locations/global/publishers/google/models/${modelId}:generateContent`;
 
-    const accessToken = await admin
-        .credential
-        .applicationDefault()
+    const accessToken = await applicationDefault()
         .getAccessToken();
 
     const requestBody = {
@@ -359,9 +383,7 @@ async function generateImages(
         `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}` +
         `/locations/${location}/publishers/google/models/${modelId}:predict`;
 
-    const accessToken = await admin
-        .credential
-        .applicationDefault()
+    const accessToken = await applicationDefault()
         .getAccessToken();
 
     const requestBody = {
@@ -579,9 +601,7 @@ exports.addFAQQuestion = onCall(
             );
 
         const timestamp =
-            admin
-                .firestore
-                .FieldValue
+            FieldValue
                 .serverTimestamp();
 
         const batch =
@@ -714,9 +734,7 @@ exports.publishFAQAnswerNotification =
                 );
 
             const timestamp =
-                admin
-                    .firestore
-                    .FieldValue
+                FieldValue
                     .serverTimestamp();
 
             const batch =
@@ -1108,9 +1126,7 @@ const DATA_EXPORT_MEDIA_PREFIXES = [
 
 
 function dataExportTimestamp() {
-    return admin
-        .firestore
-        .FieldValue
+    return FieldValue
         .serverTimestamp();
 }
 
@@ -1755,8 +1771,7 @@ async function loadConversationData(
 
 async function getSafeAuthExport(uid) {
     const user =
-        await admin
-            .auth()
+        await authAdmin
             .getUser(uid);
 
     return {
@@ -2553,9 +2568,7 @@ exports.processDataExport =
                                     dataExportTimestamp(),
 
                                 errorCode:
-                                    admin
-                                        .firestore
-                                        .FieldValue
+                                    FieldValue
                                         .delete()
                             }
                         );
@@ -2626,9 +2639,7 @@ exports.processDataExport =
                                     dataExportTimestamp(),
 
                                 expiresAt:
-                                    admin
-                                        .firestore
-                                        .Timestamp
+                                    Timestamp
                                         .fromDate(
                                             expiresAtDate
                                         ),
@@ -3069,9 +3080,7 @@ exports.cleanupExpiredDataExports =
 
         async () => {
             const now =
-                admin
-                    .firestore
-                    .Timestamp
+                Timestamp
                     .now();
 
             const snapshot =
@@ -3147,9 +3156,7 @@ exports.cleanupExpiredDataExports =
                                 dataExportTimestamp(),
 
                             storagePath:
-                                admin
-                                    .firestore
-                                    .FieldValue
+                                FieldValue
                                     .delete()
                         },
 

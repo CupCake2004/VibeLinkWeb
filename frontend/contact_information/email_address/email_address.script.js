@@ -2,6 +2,7 @@ import { auth } from "../../login/firebase-config.js";
 
 import {
   EmailAuthProvider,
+  getIdTokenResult,
   onAuthStateChanged,
   reauthenticateWithCredential,
   reload,
@@ -9,24 +10,27 @@ import {
   verifyBeforeUpdateEmail,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-console.log("Email Address Script Loaded");
-
 const EMAIL_VERIFICATION_COOLDOWN_MS = 60000;
 const EMAIL_DRAWER_TRANSITION_MS = 340;
+const EMAIL_ACCESS_REDIRECT_DELAY_MS = 260;
+const EMAIL_TOAST_DURATION_MS = 5400;
 
 const EmailAddressPage = {
   root: null,
   currentUser: null,
+  providerType: "unsupported",
+  elements: {},
   eventController: null,
   authUnsubscribe: null,
   drawerCloseTimer: null,
   cooldownTimer: null,
+  accessRedirectTimer: null,
   toastTimer: null,
   lastFocusedElement: null,
   isSubmitting: false,
   isSendingVerification: false,
+  isRedirectingAccess: false,
   syncRevision: 0,
-  elements: {},
 
   getTranslation(key) {
     return window.LanguageProvider?.getText?.(key) || key;
@@ -42,25 +46,34 @@ const EmailAddressPage = {
     return text;
   },
 
+  getTranslationScopes() {
+    return [this.root, this.elements.drawer].filter(Boolean);
+  },
+
   translatePage() {
     window.LanguageProvider?.translatePage?.();
 
-    this.root?.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
-      element.setAttribute(
-        "aria-label",
-        this.getTranslation(element.dataset.i18nAriaLabel),
-      );
-    });
+    this.getTranslationScopes().forEach((scope) => {
+      scope.querySelectorAll("[data-i18n]").forEach((element) => {
+        element.textContent = this.getTranslation(element.dataset.i18n);
+      });
 
-    this.root
-      ?.querySelectorAll("[data-i18n-placeholder]")
-      .forEach((element) => {
+      scope.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+        element.setAttribute(
+          "aria-label",
+          this.getTranslation(element.dataset.i18nAriaLabel),
+        );
+      });
+
+      scope.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
         element.setAttribute(
           "placeholder",
           this.getTranslation(element.dataset.i18nPlaceholder),
         );
       });
+    });
 
+    this.translateVisibleToast();
     this.renderUser();
     this.updatePasswordToggle();
     this.updateVerificationButton();
@@ -68,30 +81,38 @@ const EmailAddressPage = {
 
   cacheElements() {
     this.elements = {
+      backButton: this.root.querySelector("#email-address-back"),
       currentValue: this.root.querySelector("#email-address-current-value"),
+      overviewIcon: this.root.querySelector("#email-address-overview-icon"),
       provider: this.root.querySelector("#email-address-provider"),
       verification: this.root.querySelector("#email-address-verification"),
       emailProvider: this.root.querySelector("#email-address-email-provider"),
       googleProvider: this.root.querySelector("#email-address-google-provider"),
       emailDetail: this.root.querySelector("#email-address-email-detail"),
-
+      googleDetail: this.root.querySelector("#email-address-google-detail"),
       emailVerification: this.root.querySelector(
         "#email-address-email-verification",
       ),
-
+      emailUnavailable: this.root.querySelector(
+        "#email-address-email-unavailable",
+      ),
+      googleUnavailable: this.root.querySelector(
+        "#email-address-google-unavailable",
+      ),
+      googleActiveNote: this.root.querySelector(
+        "#email-address-google-active-note",
+      ),
+      actions: this.root.querySelector(".email-address__actions"),
       changeButton: this.root.querySelector("#email-address-change-button"),
       verifyButton: this.root.querySelector("#email-address-verify-button"),
       verifiedNote: this.root.querySelector("#email-address-verified-note"),
       drawer: this.root.querySelector("#email-address-drawer"),
       drawerPanel: this.root.querySelector(".email-address-drawer__panel"),
-      drawerClose: this.root.querySelector("#email-address-drawer-close"),
       form: this.root.querySelector("#email-address-change-form"),
       newEmail: this.root.querySelector("#email-address-new-email"),
-
       currentPassword: this.root.querySelector(
         "#email-address-current-password",
       ),
-
       passwordToggle: this.root.querySelector("#email-address-password-toggle"),
       formError: this.root.querySelector("#email-address-form-error"),
       submitButton: this.root.querySelector("#email-address-submit-button"),
@@ -102,28 +123,91 @@ const EmailAddressPage = {
     return Object.values(this.elements).every(Boolean);
   },
 
-  getProviderType(user = this.currentUser) {
-    if (!user || user.isAnonymous) {
-      return "anonymous";
+  portalDrawer() {
+    if (
+      this.elements.drawer &&
+      this.elements.drawer.parentElement !== document.body
+    ) {
+      document.body.appendChild(this.elements.drawer);
     }
+  },
 
-    const providerIds = new Set(
-      user.providerData.map((provider) => provider.providerId),
-    );
-
-    if (providerIds.has("password")) {
+  normalizeProvider(providerId) {
+    if (providerId === "password") {
       return "password";
     }
 
-    if (providerIds.has("google.com")) {
+    if (providerId === "google.com") {
       return "google.com";
+    }
+
+    if (providerId === "anonymous") {
+      return "anonymous";
+    }
+
+    return "unsupported";
+  },
+
+  async resolveProviderType(user) {
+    if (!user) {
+      return "signed-out";
+    }
+
+    if (user.isAnonymous) {
+      return "anonymous";
+    }
+
+    try {
+      const tokenResult = await getIdTokenResult(user);
+
+      const sessionProvider =
+        tokenResult.signInProvider ||
+        tokenResult.claims?.firebase?.sign_in_provider;
+
+      const normalizedSessionProvider =
+        this.normalizeProvider(sessionProvider);
+
+      if (normalizedSessionProvider !== "unsupported") {
+        return normalizedSessionProvider;
+      }
+    } catch (error) {
+      console.warn(
+        "Unable to read the active Firebase sign-in provider.",
+        error,
+      );
+    }
+
+    const linkedProviders = new Set(
+      user.providerData.map((provider) => provider.providerId),
+    );
+
+    if (
+      linkedProviders.has("google.com") &&
+      !linkedProviders.has("password")
+    ) {
+      return "google.com";
+    }
+
+    if (
+      linkedProviders.has("password") &&
+      !linkedProviders.has("google.com")
+    ) {
+      return "password";
+    }
+
+    if (linkedProviders.has("google.com")) {
+      return "google.com";
+    }
+
+    if (linkedProviders.has("password")) {
+      return "password";
     }
 
     return "unsupported";
   },
 
   isEmailProvider() {
-    return this.getProviderType() === "password";
+    return this.providerType === "password";
   },
 
   setLoading(isLoading) {
@@ -136,23 +220,17 @@ const EmailAddressPage = {
   },
 
   setProviderState(card, isActive) {
-    if (!card) {
-      return;
-    }
-
     card.classList.toggle("is-active", isActive);
     card.classList.toggle("is-disabled", !isActive);
     card.setAttribute("aria-disabled", String(!isActive));
 
     const state = card.querySelector("[data-provider-state]");
 
-    if (state) {
-      state.textContent = this.getTranslation(
-        isActive
-          ? "email_address_provider_active"
-          : "email_address_provider_unavailable",
-      );
-    }
+    state.textContent = this.getTranslation(
+      isActive
+        ? "email_address_provider_active"
+        : "email_address_provider_unavailable",
+    );
   },
 
   renderVerification(isVerified) {
@@ -174,8 +252,25 @@ const EmailAddressPage = {
       this.getTranslation(statusKey);
 
     emailVerification.textContent = this.getTranslation(statusKey);
-    verifiedNote.hidden = !isVerified;
-    verifyButton.hidden = isVerified;
+    verifiedNote.hidden = !this.isEmailProvider() || !isVerified;
+    verifyButton.hidden = !this.isEmailProvider() || isVerified;
+  },
+
+  renderOverviewProvider() {
+    const isEmail = this.providerType === "password";
+    const isGoogle = this.providerType === "google.com";
+
+    this.elements.provider.textContent = this.getTranslation(
+      isEmail
+        ? "email_address_method_email"
+        : isGoogle
+          ? "email_address_method_google"
+          : "email_address_method_unknown",
+    );
+
+    this.elements.overviewIcon.className = isGoogle
+      ? "fa-brands fa-google"
+      : "fa-solid fa-envelope";
   },
 
   renderUser() {
@@ -188,9 +283,8 @@ const EmailAddressPage = {
       return;
     }
 
-    const providerType = this.getProviderType();
-    const isEmail = providerType === "password";
-    const isGoogle = providerType === "google.com";
+    const isEmail = this.providerType === "password";
+    const isGoogle = this.providerType === "google.com";
 
     const email =
       this.currentUser.email ||
@@ -198,23 +292,20 @@ const EmailAddressPage = {
 
     this.elements.currentValue.textContent = email;
     this.elements.emailDetail.textContent = email;
+    this.elements.googleDetail.textContent = email;
 
-    this.elements.provider.textContent = this.getTranslation(
-      isEmail
-        ? "email_address_method_email"
-        : isGoogle
-          ? "email_address_method_google"
-          : "email_address_method_unknown",
-    );
-
+    this.renderOverviewProvider();
     this.setProviderState(this.elements.emailProvider, isEmail);
     this.setProviderState(this.elements.googleProvider, isGoogle);
-
     this.renderVerification(Boolean(this.currentUser.emailVerified));
 
+    this.elements.actions.hidden = !isEmail;
+    this.elements.emailUnavailable.hidden = isEmail;
+    this.elements.googleUnavailable.hidden = isGoogle;
+    this.elements.googleActiveNote.hidden = !isGoogle;
+
     this.elements.changeButton.disabled =
-      !isEmail ||
-      this.isSubmitting;
+      !isEmail || this.isSubmitting;
 
     this.updateVerificationButton();
   },
@@ -237,8 +328,7 @@ const EmailAddressPage = {
 
   startVerificationCooldown() {
     const cooldownEnd =
-      Date.now() +
-      EMAIL_VERIFICATION_COOLDOWN_MS;
+      Date.now() + EMAIL_VERIFICATION_COOLDOWN_MS;
 
     sessionStorage.setItem(
       this.getCooldownStorageKey(),
@@ -266,18 +356,19 @@ const EmailAddressPage = {
 
     this.clearCooldownTimer();
 
-    if (this.currentUser.emailVerified) {
+    if (
+      !this.isEmailProvider() ||
+      this.currentUser.emailVerified
+    ) {
       button.hidden = true;
       return;
     }
 
     button.hidden = false;
 
-    const cooldownEnd = this.getCooldownEnd();
-
     const remainingMilliseconds = Math.max(
       0,
-      cooldownEnd - Date.now(),
+      this.getCooldownEnd() - Date.now(),
     );
 
     const remainingSeconds = Math.ceil(
@@ -313,38 +404,61 @@ const EmailAddressPage = {
       return;
     }
 
-    button.disabled = !this.isEmailProvider();
+    button.disabled = false;
 
     label.textContent = this.getTranslation(
       "email_address_verify_button",
     );
   },
 
-  createToastRegion() {
-    let region = document.getElementById(
-      "email-address-toast-region",
-    );
-
-    if (region) {
-      return region;
-    }
-
-    region = document.createElement("div");
-
-    region.id = "email-address-toast-region";
-    region.className = "email-address-toast-region";
-
-    region.setAttribute("aria-live", "polite");
-    region.setAttribute("aria-atomic", "true");
-
-    document.body.appendChild(region);
-
-    return region;
+  getVisibleToast() {
+    return document.querySelector(".email-address-toast");
   },
 
-  removeToast(toast) {
+  translateVisibleToast() {
+    const toast = this.getVisibleToast();
+
     if (!toast) {
       return;
+    }
+
+    const title = toast.querySelector(
+      ".email-address-toast__copy strong",
+    );
+
+    const message = toast.querySelector(
+      ".email-address-toast__copy span",
+    );
+
+    const closeButton = toast.querySelector(
+      ".email-address-toast__close",
+    );
+
+    title.textContent = this.getTranslation(
+      toast.dataset.titleKey,
+    );
+
+    message.textContent = this.getTranslation(
+      toast.dataset.messageKey,
+    );
+
+    closeButton.setAttribute(
+      "aria-label",
+      this.getTranslation("email_address_toast_close"),
+    );
+  },
+
+  removeToast(
+    toast = this.getVisibleToast(),
+    clearTimer = true,
+  ) {
+    if (!toast) {
+      return;
+    }
+
+    if (clearTimer && this.toastTimer) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
     }
 
     toast.classList.remove("is-visible");
@@ -355,17 +469,22 @@ const EmailAddressPage = {
   },
 
   showToast(type, titleKey, messageKey) {
+    const currentToast = this.getVisibleToast();
+
+    if (currentToast) {
+      currentToast.remove();
+    }
+
     if (this.toastTimer) {
       window.clearTimeout(this.toastTimer);
     }
 
-    const region = this.createToastRegion();
-
-    region.replaceChildren();
-
     const toast = document.createElement("div");
 
-    toast.className = `email-address-toast is-${type}`;
+    toast.className = "email-address-toast";
+    toast.dataset.type = type;
+    toast.dataset.titleKey = titleKey;
+    toast.dataset.messageKey = messageKey;
 
     toast.setAttribute(
       "role",
@@ -386,27 +505,15 @@ const EmailAddressPage = {
         <i class="fa-solid ${iconClass}"></i>
       </span>
 
-      <div class="email-address-toast__content">
-        <strong class="email-address-toast__title"></strong>
-        <p class="email-address-toast__message"></p>
+      <div class="email-address-toast__copy">
+        <strong></strong>
+        <span></span>
       </div>
 
-      <button
-        class="email-address-toast__close"
-        type="button"
-        aria-label="${this.getTranslation("email_address_toast_close")}"
-      >
+      <button class="email-address-toast__close" type="button">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     `;
-
-    toast.querySelector(
-      ".email-address-toast__title",
-    ).textContent = this.getTranslation(titleKey);
-
-    toast.querySelector(
-      ".email-address-toast__message",
-    ).textContent = this.getTranslation(messageKey);
 
     toast
       .querySelector(".email-address-toast__close")
@@ -420,22 +527,23 @@ const EmailAddressPage = {
         },
       );
 
-    region.appendChild(toast);
+    document.body.appendChild(toast);
+    this.translateVisibleToast();
 
     window.requestAnimationFrame(() => {
       toast.classList.add("is-visible");
     });
 
     this.toastTimer = window.setTimeout(() => {
-      this.removeToast(toast);
-    }, 5200);
+      this.removeToast(toast, false);
+    }, EMAIL_TOAST_DURATION_MS);
   },
 
   showFormError(key) {
-    const error = this.elements.formError;
+    this.elements.formError.textContent =
+      this.getTranslation(key);
 
-    error.textContent = this.getTranslation(key);
-    error.hidden = false;
+    this.elements.formError.hidden = false;
   },
 
   clearFormError() {
@@ -451,8 +559,7 @@ const EmailAddressPage = {
       return;
     }
 
-    const isVisible =
-      input.type === "text";
+    const isVisible = input.type === "text";
 
     button.setAttribute(
       "aria-label",
@@ -463,9 +570,7 @@ const EmailAddressPage = {
       ),
     );
 
-    const icon = button.querySelector("i");
-
-    icon.className = `fa-solid ${
+    button.querySelector("i").className = `fa-solid ${
       isVisible
         ? "fa-eye-slash"
         : "fa-eye"
@@ -473,10 +578,8 @@ const EmailAddressPage = {
   },
 
   togglePasswordVisibility() {
-    const input = this.elements.currentPassword;
-
-    input.type =
-      input.type === "password"
+    this.elements.currentPassword.type =
+      this.elements.currentPassword.type === "password"
         ? "text"
         : "password";
 
@@ -499,10 +602,9 @@ const EmailAddressPage = {
 
     this.clearDrawerCloseTimer();
     this.clearFormError();
-
     this.elements.form.reset();
-    this.elements.currentPassword.type = "password";
 
+    this.elements.currentPassword.type = "password";
     this.updatePasswordToggle();
 
     this.lastFocusedElement = document.activeElement;
@@ -531,7 +633,6 @@ const EmailAddressPage = {
     }
 
     this.clearDrawerCloseTimer();
-
     this.elements.drawer.classList.remove("is-open");
 
     document.body.classList.remove(
@@ -545,8 +646,11 @@ const EmailAddressPage = {
       : EMAIL_DRAWER_TRANSITION_MS;
 
     this.drawerCloseTimer = window.setTimeout(() => {
-      this.elements.drawer.hidden = true;
+      if (!this.elements.drawer) {
+        return;
+      }
 
+      this.elements.drawer.hidden = true;
       this.elements.form.reset();
       this.clearFormError();
 
@@ -580,8 +684,7 @@ const EmailAddressPage = {
     passwordToggle.disabled = isSubmitting;
 
     changeButton.disabled =
-      isSubmitting ||
-      !this.isEmailProvider();
+      isSubmitting || !this.isEmailProvider();
 
     submitButton.querySelector("span").textContent =
       this.getTranslation(
@@ -590,11 +693,10 @@ const EmailAddressPage = {
           : "email_address_submit_button",
       );
 
-    const icon = submitButton.querySelector("i");
-
-    icon.className = isSubmitting
-      ? "fa-solid fa-circle-notch fa-spin"
-      : "fa-solid fa-paper-plane";
+    submitButton.querySelector("i").className =
+      isSubmitting
+        ? "fa-solid fa-circle-notch fa-spin"
+        : "fa-solid fa-paper-plane";
   },
 
   getErrorKey(error) {
@@ -625,6 +727,9 @@ const EmailAddressPage = {
 
       "auth/user-disabled":
         "email_address_error_account_disabled",
+
+      "auth/operation-not-allowed":
+        "email_address_error_operation_not_allowed",
     };
 
     return (
@@ -643,7 +748,6 @@ const EmailAddressPage = {
       );
 
       this.elements.newEmail.focus();
-
       return false;
     }
 
@@ -656,7 +760,6 @@ const EmailAddressPage = {
       );
 
       this.elements.newEmail.focus();
-
       return false;
     }
 
@@ -666,7 +769,6 @@ const EmailAddressPage = {
       );
 
       this.elements.currentPassword.focus();
-
       return false;
     }
 
@@ -730,15 +832,12 @@ const EmailAddressPage = {
       );
     } catch (error) {
       console.error(
-        "Email address update verification failed:",
+        "Email address update verification failed.",
         error,
       );
 
       this.setSubmitting(false);
-
-      this.showFormError(
-        this.getErrorKey(error),
-      );
+      this.showFormError(this.getErrorKey(error));
     }
   },
 
@@ -757,10 +856,7 @@ const EmailAddressPage = {
     this.updateVerificationButton();
 
     try {
-      await sendEmailVerification(
-        this.currentUser,
-      );
-
+      await sendEmailVerification(this.currentUser);
       this.startVerificationCooldown();
 
       this.showToast(
@@ -770,7 +866,7 @@ const EmailAddressPage = {
       );
     } catch (error) {
       console.error(
-        "Email verification failed:",
+        "Email verification failed.",
         error,
       );
 
@@ -785,6 +881,27 @@ const EmailAddressPage = {
     }
   },
 
+  async applyAuthenticatedUser(user) {
+    const revision = ++this.syncRevision;
+
+    const providerType =
+      await this.resolveProviderType(user);
+
+    if (
+      revision !== this.syncRevision ||
+      !this.root
+    ) {
+      return;
+    }
+
+    this.currentUser = user;
+    this.providerType = providerType;
+    this.isRedirectingAccess = false;
+
+    this.setLoading(false);
+    this.renderUser();
+  },
+
   async refreshUser() {
     if (
       !this.currentUser ||
@@ -793,32 +910,86 @@ const EmailAddressPage = {
       return;
     }
 
-    const revision =
-      ++this.syncRevision;
+    const user = this.currentUser;
 
     try {
-      await reload(
-        this.currentUser,
-      );
+      await reload(user);
 
-      if (
-        revision !== this.syncRevision ||
-        !this.root
-      ) {
+      if (!this.root) {
         return;
       }
 
-      this.currentUser =
-        auth.currentUser ||
-        this.currentUser;
-
-      this.renderUser();
+      await this.applyAuthenticatedUser(
+        auth.currentUser || user,
+      );
     } catch (error) {
       console.error(
-        "Email address refresh failed:",
+        "Email address refresh failed.",
         error,
       );
     }
+  },
+
+  requestSubpageClose() {
+    if (
+      typeof window.closeSettingsSubpage === "function"
+    ) {
+      window.closeSettingsSubpage(
+        "contact_information",
+      );
+
+      return;
+    }
+
+    this.elements.backButton?.click();
+  },
+
+  handleRestrictedAccess(reason) {
+    if (this.isRedirectingAccess) {
+      return;
+    }
+
+    this.isRedirectingAccess = true;
+    this.setLoading(false);
+
+    if (reason === "anonymous") {
+      this.showToast(
+        "info",
+        "email_address_toast_account_required_title",
+        "email_address_toast_account_required_message",
+      );
+    } else {
+      this.showToast(
+        "error",
+        "email_address_toast_session_required_title",
+        "email_address_toast_session_required_message",
+      );
+    }
+
+    this.accessRedirectTimer = window.setTimeout(() => {
+      this.requestSubpageClose();
+    }, EMAIL_ACCESS_REDIRECT_DELAY_MS);
+  },
+
+  async handleAuthState(user) {
+    if (!user) {
+      this.currentUser = null;
+      this.providerType = "signed-out";
+
+      this.handleRestrictedAccess("signed-out");
+      return;
+    }
+
+    if (user.isAnonymous) {
+      this.currentUser = user;
+      this.providerType = "anonymous";
+
+      this.handleRestrictedAccess("anonymous");
+      return;
+    }
+
+    await this.applyAuthenticatedUser(user);
+    void this.refreshUser();
   },
 
   handleFocusTrap(event) {
@@ -834,8 +1005,7 @@ const EmailAddressPage = {
         "button:not(:disabled), input:not(:disabled)",
       ),
     ).filter(
-      (element) =>
-        element.offsetParent !== null,
+      (element) => element.offsetParent !== null,
     );
 
     if (focusable.length === 0) {
@@ -876,7 +1046,7 @@ const EmailAddressPage = {
     this.handleFocusTrap(event);
   },
 
-  handleClick(event) {
+  handleRootClick(event) {
     if (
       event.target.closest(
         "#email-address-change-button",
@@ -892,9 +1062,10 @@ const EmailAddressPage = {
       )
     ) {
       void this.sendVerification();
-      return;
     }
+  },
 
+  handleDrawerClick(event) {
     if (
       event.target.closest(
         "#email-address-password-toggle",
@@ -913,31 +1084,24 @@ const EmailAddressPage = {
     }
   },
 
-  handleAnonymousAccess() {
-    this.showToast(
-      "info",
-      "email_address_toast_account_required_title",
-      "email_address_toast_account_required_message",
-    );
-
-    window.requestAnimationFrame(() => {
-      window.closeSettingsSubpage?.(
-        "contact_information",
-      );
-    });
-  },
-
   bindEvents() {
-    this.eventController =
-      new AbortController();
-
-    const { signal } =
-      this.eventController;
+    this.eventController = new AbortController();
+    const { signal } = this.eventController;
 
     this.root.addEventListener(
       "click",
       (event) => {
-        this.handleClick(event);
+        this.handleRootClick(event);
+      },
+      {
+        signal,
+      },
+    );
+
+    this.elements.drawer.addEventListener(
+      "click",
+      (event) => {
+        this.handleDrawerClick(event);
       },
       {
         signal,
@@ -1010,9 +1174,7 @@ const EmailAddressPage = {
 
   init(containerId) {
     const container =
-      document.getElementById(
-        containerId,
-      );
+      document.getElementById(containerId);
 
     const root = container?.matches?.(
       "#email-address",
@@ -1034,21 +1196,15 @@ const EmailAddressPage = {
     }
 
     if (
-      this.root &&
-      this.root !== root
-    ) {
-      this.destroy();
-    }
-
-    if (
+      this.root === root &&
       root.dataset.ready === "true"
     ) {
-      this.root = root;
-
-      this.cacheElements();
       this.refresh();
-
       return;
+    }
+
+    if (this.root) {
+      this.destroy();
     }
 
     this.root = root;
@@ -1059,35 +1215,24 @@ const EmailAddressPage = {
         "Email Address structure is incomplete.",
       );
 
+      this.root = null;
+      this.elements = {};
+
       return;
     }
 
     root.dataset.ready = "true";
 
+    this.portalDrawer();
     this.bindEvents();
     this.translatePage();
 
-    this.authUnsubscribe =
-      onAuthStateChanged(
-        auth,
-        (user) => {
-          this.currentUser = user;
-
-          if (
-            !user ||
-            user.isAnonymous
-          ) {
-            this.setLoading(false);
-            this.handleAnonymousAccess();
-            return;
-          }
-
-          this.setLoading(false);
-          this.renderUser();
-
-          void this.refreshUser();
-        },
-      );
+    this.authUnsubscribe = onAuthStateChanged(
+      auth,
+      (user) => {
+        void this.handleAuthState(user);
+      },
+    );
   },
 
   destroy() {
@@ -1096,6 +1241,12 @@ const EmailAddressPage = {
     this.clearCooldownTimer();
     this.clearDrawerCloseTimer();
 
+    if (this.accessRedirectTimer) {
+      window.clearTimeout(
+        this.accessRedirectTimer,
+      );
+    }
+
     this.authUnsubscribe?.();
     this.eventController?.abort();
 
@@ -1103,21 +1254,23 @@ const EmailAddressPage = {
       "email-address-drawer-open",
     );
 
-    this.root?.removeAttribute(
-      "data-ready",
-    );
+    this.elements.drawer?.remove();
+    this.root?.removeAttribute("data-ready");
 
     this.root = null;
     this.currentUser = null;
+    this.providerType = "unsupported";
+    this.elements = {};
     this.eventController = null;
     this.authUnsubscribe = null;
     this.drawerCloseTimer = null;
     this.cooldownTimer = null;
+    this.accessRedirectTimer = null;
     this.toastTimer = null;
     this.lastFocusedElement = null;
     this.isSubmitting = false;
     this.isSendingVerification = false;
-    this.elements = {};
+    this.isRedirectingAccess = false;
   },
 };
 
@@ -1131,8 +1284,5 @@ export function destroyEmailAddress() {
   EmailAddressPage.destroy();
 }
 
-window.initEmailAddress =
-  initEmailAddress;
-
-window.destroyEmailAddress =
-  destroyEmailAddress;
+window.initEmailAddress = initEmailAddress;
+window.destroyEmailAddress = destroyEmailAddress;

@@ -16,23 +16,23 @@
       <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
     </button>
 
-    <div class="email-address__heading">
-      <h2
-        id="email-address-title"
-        class="email-address__title"
-        data-i18n="email_address_title"
-      >
-        Email Address
+    <div class="email-address__header-copy">
+      <span class="email-address__eyebrow" data-i18n="email_address_eyebrow">
+        Contact information
+      </span>
+
+      <h2 id="email-address-title" data-i18n="email_address_title">
+        Email address
       </h2>
 
-      <p class="email-address__description" data-i18n="email_address_desc">
-        View, change, and verify your email address.
+      <p data-i18n="email_address_desc">
+        Check your sign-in method, verification status, and email security.
       </p>
     </div>
   </header>
 
-  <div class="email-address__loading" aria-hidden="true">
-    <span class="email-address__loading-icon">
+  <div class="email-address__loading" role="status">
+    <span class="email-address__loading-icon" aria-hidden="true">
       <i class="fa-solid fa-circle-notch fa-spin"></i>
     </span>
 
@@ -43,81 +43,109 @@
 
   <div class="email-address__content">
     <section
-      class="email-address__summary"
-      aria-labelledby="email-address-summary-title"
+      class="email-address__overview"
+      aria-labelledby="email-address-overview-title"
     >
-      <div class="email-address__summary-icon">
-        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
-      </div>
-
-      <div class="email-address__summary-content">
-        <span
-          id="email-address-summary-title"
-          class="email-address__eyebrow"
-          data-i18n="email_address_current_label"
-        >
-          Current email address
+      <div class="email-address__overview-main">
+        <span class="email-address__overview-icon" aria-hidden="true">
+          <i id="email-address-overview-icon" class="fa-solid fa-envelope"></i>
         </span>
 
-        <strong id="email-address-current-value" class="email-address__value">
-          —
-        </strong>
+        <div class="email-address__overview-copy">
+          <span
+            id="email-address-overview-title"
+            class="email-address__section-label"
+            data-i18n="email_address_current_label"
+          >
+            Current email address
+          </span>
 
-        <div class="email-address__summary-meta">
-          <span id="email-address-provider" class="email-address__provider">
+          <strong id="email-address-current-value">
             —
-          </span>
+          </strong>
 
-          <span id="email-address-verification" class="email-address__status">
-            <i class="fa-solid fa-circle" aria-hidden="true"></i>
-            <span>—</span>
-          </span>
+          <p data-i18n="email_address_current_desc">
+            This address is connected to your VibeLink account.
+          </p>
         </div>
+      </div>
+
+      <div class="email-address__overview-status">
+        <span id="email-address-provider" class="email-address__pill">
+          —
+        </span>
+
+        <span
+          id="email-address-verification"
+          class="email-address__pill email-address__pill--status"
+        >
+          <i class="fa-solid fa-circle" aria-hidden="true"></i>
+          <span>—</span>
+        </span>
       </div>
     </section>
 
-    <div class="email-address__section-heading">
-      <h3 data-i18n="email_address_methods_title">
-        Sign-in method
-      </h3>
-
-      <p data-i18n="email_address_methods_desc">
-        Your active method determines how the address can be managed.
-      </p>
-    </div>
-
-    <div class="email-address__providers">
-      <article
-        id="email-address-email-provider"
-        class="email-address__provider-card"
-        data-provider="password"
-      >
-        <div class="email-address__provider-card-header">
+    <section
+      class="email-address__methods"
+      aria-labelledby="email-address-methods-title"
+    >
+      <div class="email-address__section-heading">
+        <div>
           <span
-            class="email-address__provider-icon email-address__provider-icon--email"
-            aria-hidden="true"
+            class="email-address__section-label"
+            data-i18n="email_address_methods_label"
           >
-            <i class="fa-solid fa-at"></i>
+            Account access
           </span>
 
-          <div class="email-address__provider-heading">
-            <h3 data-i18n="email_address_email_title">
-              Email
-            </h3>
+          <h3
+            id="email-address-methods-title"
+            data-i18n="email_address_methods_title"
+          >
+            Your sign-in method
+          </h3>
+        </div>
+
+        <p data-i18n="email_address_methods_desc">
+          The method used for this session determines where your email can be
+          managed.
+        </p>
+      </div>
+
+      <div class="email-address__provider-grid">
+        <article
+          id="email-address-email-provider"
+          class="email-address__provider-card"
+          data-provider="password"
+          aria-labelledby="email-address-email-title"
+        >
+          <div class="email-address__provider-top">
+            <span
+              class="email-address__provider-icon email-address__provider-icon--email"
+              aria-hidden="true"
+            >
+              <i class="fa-solid fa-at"></i>
+            </span>
+
+            <span class="email-address__provider-state" data-provider-state>
+              —
+            </span>
+          </div>
+
+          <div class="email-address__provider-copy">
+            <h4
+              id="email-address-email-title"
+              data-i18n="email_address_email_title"
+            >
+              Email and password
+            </h4>
 
             <p data-i18n="email_address_email_desc">
-              Manage the address used to sign in to VibeLink.
+              Manage and verify the address used with your VibeLink password.
             </p>
           </div>
 
-          <span
-            class="email-address__provider-state"
-            data-provider-state
-          ></span>
-        </div>
-
-        <div class="email-address__provider-body">
-          <div class="email-address__email-details">
+          <div class="email-address__provider-details">
             <div class="email-address__detail-row">
               <span data-i18n="email_address_email_detail_label">
                 Account email
@@ -141,7 +169,7 @@
               class="email-address__button email-address__button--primary"
               type="button"
             >
-              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
 
               <span data-i18n="email_address_change_button">
                 Change email address
@@ -161,6 +189,18 @@
             </button>
           </div>
 
+          <div
+            id="email-address-email-unavailable"
+            class="email-address__provider-unavailable"
+            hidden
+          >
+            <i class="fa-solid fa-lock" aria-hidden="true"></i>
+
+            <span data-i18n="email_address_email_unavailable">
+              Email changes are unavailable because this session uses Google.
+            </span>
+          </div>
+
           <p
             id="email-address-verified-note"
             class="email-address__verified-note"
@@ -169,52 +209,63 @@
             <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
 
             <span data-i18n="email_address_verified_note">
-              Your email address has already been verified.
+              Your email address is already verified.
             </span>
           </p>
-        </div>
+        </article>
 
-        <div class="email-address__disabled-layer" aria-hidden="true">
-          <i class="fa-solid fa-lock"></i>
+        <article
+          id="email-address-google-provider"
+          class="email-address__provider-card"
+          data-provider="google.com"
+          aria-labelledby="email-address-google-title"
+        >
+          <div class="email-address__provider-top">
+            <span
+              class="email-address__provider-icon email-address__provider-icon--google"
+              aria-hidden="true"
+            >
+              <i class="fa-brands fa-google"></i>
+            </span>
 
-          <span data-i18n="email_address_email_unavailable">
-            This account uses Google sign-in.
-          </span>
-        </div>
-      </article>
+            <span class="email-address__provider-state" data-provider-state>
+              —
+            </span>
+          </div>
 
-      <article
-        id="email-address-google-provider"
-        class="email-address__provider-card"
-        data-provider="google.com"
-      >
-        <div class="email-address__provider-card-header">
-          <span
-            class="email-address__provider-icon email-address__provider-icon--google"
-            aria-hidden="true"
-          >
-            <i class="fa-brands fa-google"></i>
-          </span>
-
-          <div class="email-address__provider-heading">
-            <h3 data-i18n="email_address_google_title">
+          <div class="email-address__provider-copy">
+            <h4
+              id="email-address-google-title"
+              data-i18n="email_address_google_title"
+            >
               Google
-            </h3>
+            </h4>
 
             <p data-i18n="email_address_google_desc">
-              View the address supplied by your Google Account.
+              Your address and sign-in security are managed by your Google
+              Account.
             </p>
           </div>
 
-          <span
-            class="email-address__provider-state"
-            data-provider-state
-          ></span>
-        </div>
+          <div class="email-address__google-account">
+            <span class="email-address__google-avatar" aria-hidden="true">
+              <i class="fa-solid fa-envelope"></i>
+            </span>
 
-        <div class="email-address__provider-body">
-          <div class="email-address__google-information">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <div>
+              <span data-i18n="email_address_google_email_label">
+                Google email
+              </span>
+
+              <strong id="email-address-google-detail">—</strong>
+            </div>
+          </div>
+
+          <div
+            id="email-address-google-active-note"
+            class="email-address__managed-note"
+          >
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
 
             <div>
               <strong data-i18n="email_address_google_managed_title">
@@ -222,22 +273,43 @@
               </strong>
 
               <p data-i18n="email_address_google_managed_desc">
-                This address comes from your Google Account and cannot be
-                changed from VibeLink.
+                Change this address from your Google Account. VibeLink cannot
+                edit it.
               </p>
             </div>
           </div>
-        </div>
 
-        <div class="email-address__disabled-layer" aria-hidden="true">
-          <i class="fa-solid fa-lock"></i>
+          <div
+            id="email-address-google-unavailable"
+            class="email-address__provider-unavailable"
+            hidden
+          >
+            <i class="fa-solid fa-lock" aria-hidden="true"></i>
 
-          <span data-i18n="email_address_google_unavailable">
-            This account uses email sign-in.
-          </span>
-        </div>
-      </article>
-    </div>
+            <span data-i18n="email_address_google_unavailable">
+              Google management is unavailable because this session uses email
+              and password.
+            </span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="email-address__security-note">
+      <span class="email-address__security-icon" aria-hidden="true">
+        <i class="fa-solid fa-shield-heart"></i>
+      </span>
+
+      <div>
+        <strong data-i18n="email_address_security_title">
+          Your account stays protected
+        </strong>
+
+        <p data-i18n="email_address_security_desc">
+          VibeLink requires verification before an email address is changed.
+        </p>
+      </div>
+    </section>
   </div>
 
   <div id="email-address-drawer" class="email-address-drawer" hidden>
@@ -291,16 +363,15 @@
           class="email-address-drawer__description"
           data-i18n="email_address_drawer_desc"
         >
-          Enter the new address and your current password. The address changes
-          only after you verify the new one.
+          Enter a new address and confirm your identity with your current
+          password.
         </p>
 
         <div class="email-address-drawer__notice">
           <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
 
           <p data-i18n="email_address_drawer_notice">
-            Your current address remains active until the new address is
-            verified.
+            Your current address stays active until you verify the new one.
           </p>
         </div>
 

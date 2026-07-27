@@ -27,7 +27,6 @@ import {
     setDoc
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
-
 const SECONDARY_APP_NAME =
     'vibelink-secondary-account';
 
@@ -167,7 +166,6 @@ async function getSecondaryFirebase() {
             addAccountSecondaryDb
     };
 }
-
 
 function setPageStatus(
     translationKey = ''
