@@ -46,16 +46,11 @@ function isUsableProfilePhoto(value) {
 }
 
 function getRegisteredIdentity(user) {
-    const googleProfile = user.providerData.find(
-        (provider) => provider.providerId === "google.com"
-    );
-
     const emailName =
         user.email?.split("@")[0]?.trim() ||
         "Utilizator";
 
     const displayName =
-        googleProfile?.displayName?.trim() ||
         (
             !isAnonymousIdentityName(user.displayName)
                 ? user.displayName?.trim()
@@ -64,7 +59,6 @@ function getRegisteredIdentity(user) {
         emailName;
 
     const photoURL =
-        googleProfile?.photoURL ||
         (
             isUsableProfilePhoto(user.photoURL)
                 ? user.photoURL

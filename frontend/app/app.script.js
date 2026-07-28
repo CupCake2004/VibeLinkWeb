@@ -19,6 +19,46 @@ const isLocalhost =
 
 const BASE_PATH = isLocalhost ? '/frontend' : '';
 
+let isClosingUnsupportedSession = false;
+
+function isSupportedAuthSession(user) {
+    if (!user || user.isAnonymous) {
+        return true;
+    }
+
+    return (
+        user.providerData.length > 0 &&
+        user.providerData.every(
+            (provider) =>
+                provider.providerId ===
+                'password'
+        )
+    );
+}
+
+onAuthStateChanged(
+    auth,
+    async (user) => {
+        if (
+            !user ||
+            isSupportedAuthSession(user) ||
+            isClosingUnsupportedSession
+        ) {
+            return;
+        }
+
+        isClosingUnsupportedSession = true;
+
+        try {
+            await signOut(auth);
+        } finally {
+            window.location.replace(
+                `${BASE_PATH}/login/index.html`
+            );
+        }
+    }
+);
+
 document.addEventListener('DOMContentLoaded', () => {
     const rawProverbs = [
         {

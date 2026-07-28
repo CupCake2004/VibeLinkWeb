@@ -193,31 +193,17 @@ function clearProfileIdentity() {
 }
 
 function getAuthFallbackProfile(user) {
-  const googleProfile =
-    user.providerData.find(
-      (provider) =>
-        provider.providerId ===
-        "google.com",
-    );
-
   const fallbackName =
     user.isAnonymous
-      ? (
-          user.displayName ||
-          "Utilizator"
-        )
-      : (
-          googleProfile?.displayName ||
-          (
-            !isAnonymousIdentityName(
-              user.displayName,
-            )
-              ? user.displayName
-              : ""
-          ) ||
-          user.email?.split("@")[0] ||
-          "Utilizator"
-        );
+      ? user.displayName || "Utilizator"
+      : !isAnonymousIdentityName(
+            user.displayName,
+          )
+        ? user.displayName
+        : (
+            user.email?.split("@")[0] ||
+            "Utilizator"
+          );
 
   return {
     name: fallbackName,
@@ -229,7 +215,6 @@ function getAuthFallbackProfile(user) {
       "user",
 
     photoUrl:
-      googleProfile?.photoURL ||
       user.photoURL ||
       "",
 

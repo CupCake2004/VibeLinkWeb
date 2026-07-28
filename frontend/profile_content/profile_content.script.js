@@ -858,13 +858,6 @@ const EditProfilePage = {
         ? user.photoURL
         : "";
 
-    const googleProfile =
-      user?.providerData?.find(
-        (provider) =>
-          provider.providerId ===
-          "google.com",
-      );
-
     const storedName =
       typeof source.name ===
         "string"
@@ -873,20 +866,14 @@ const EditProfilePage = {
 
     const authName =
       user?.isAnonymous
-        ? (
-            user.displayName?.trim() ||
-            storedName ||
-            "Utilizator"
-          )
-        : (
-            googleProfile?.displayName?.trim() ||
-            (
-              !isAnonymousIdentityName(
-                user?.displayName,
-              )
-                ? user.displayName.trim()
-                : ""
-            ) ||
+        ? user.displayName?.trim() ||
+          storedName ||
+          "Utilizator"
+        : !isAnonymousIdentityName(
+              user?.displayName,
+            )
+          ? user.displayName.trim()
+          : (
             user?.email?.split("@")[0] ||
             ""
           );

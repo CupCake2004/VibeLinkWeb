@@ -1,1954 +1,3244 @@
-import {
-  auth,
-  db,
-  googleProvider,
-} from "./firebase-config.js";
+import { auth, db } from "./firebase-config.js";
 
 import {
-  signInWithPopup,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signInAnonymously,
-  sendEmailVerification,
-  signOut,
-  sendPasswordResetEmail,
-  onAuthStateChanged,
-  getIdTokenResult,
-  updateProfile,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signInAnonymously,
+    sendEmailVerification,
+    signOut,
+    sendPasswordResetEmail,
+    onAuthStateChanged,
+    updateProfile,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
 import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  serverTimestamp,
-  collection,
-  addDoc,
+    doc,
+    getDoc,
+    setDoc,
+    updateDoc,
+    serverTimestamp,
+    collection,
+    addDoc,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
 const DEFAULT_ANDROID_AVATAR =
-  "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media";
+    "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media";
 
 const DEFAULT_TIME_BANK = 30;
-
-let verificationPollInterval = null;
-let isRegistering = false;
-let isAuthenticating = false;
-let isRedirecting = false;
+const PASSWORD_MIN_LENGTH = 8;
+const VERIFICATION_POLL_DELAY = 4000;
+const RESEND_COOLDOWN_DELAY = 30000;
 
 const GENERATED_ANONYMOUS_NAME_PATTERN =
-  /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
+    /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
+
+let verificationPollInterval = null;
+let resendCooldownTimeout = null;
+let authObserverUnsubscribe = null;
+let isRegistering = false;
+let isAuthenticating = false;
+let isAwaitingVerification = false;
+let isRedirecting = false;
+let isVerificationCheckRunning = false;
+
+function getText(key) {
+    const provider = window.LanguageProvider;
+
+    if (provider && typeof provider.getText === "function") {
+        const translatedValue = provider.getText(key);
+
+        if (
+            typeof translatedValue === "string" &&
+            translatedValue.trim()
+        ) {
+            return translatedValue;
+        }
+    }
+
+    return key;
+}
+
+function translateCurrentPage() {
+    const provider = window.LanguageProvider;
+
+    if (
+        provider &&
+        typeof provider.translatePage === "function"
+    ) {
+        provider.translatePage();
+    }
+}
 
 function isDefaultAvatar(value) {
-  if (
-    typeof value !== "string" ||
-    !value.trim()
-  ) {
-    return true;
-  }
+    if (
+        typeof value !== "string" ||
+        !value.trim()
+    ) {
+        return true;
+    }
 
-  return /default_(?:profile_pic|avatar)\.png/i
-    .test(value);
+    return /default_(?:profile_pic|avatar)\.png/i.test(value);
 }
 
 function isAnonymousIdentityName(value) {
-  if (
-    typeof value !== "string" ||
-    !value.trim()
-  ) {
-    return true;
-  }
+    if (
+        typeof value !== "string" ||
+        !value.trim()
+    ) {
+        return true;
+    }
 
-  const normalized =
-    value.trim().toLowerCase();
+    const normalized =
+        value.trim().toLowerCase();
 
-  return (
-    normalized === "anonymous" ||
-    normalized === "anonim" ||
-    normalized === "anonymous user" ||
-    normalized === "utilizator anonim" ||
-    normalized === "user" ||
-    normalized === "utilizator" ||
-    normalized.startsWith(
-      "anonymous_",
-    ) ||
-    normalized.startsWith(
-      "anonim_",
-    ) ||
-    normalized.includes(
-      "încărcare",
-    ) ||
-    normalized.includes(
-      "incarcare",
-    ) ||
-    GENERATED_ANONYMOUS_NAME_PATTERN
-      .test(value.trim())
-  );
+    return (
+        normalized === "anonymous" ||
+        normalized === "anonim" ||
+        normalized === "anonymous user" ||
+        normalized === "utilizator anonim" ||
+        normalized === "user" ||
+        normalized === "utilizator" ||
+        normalized.startsWith("anonymous_") ||
+        normalized.startsWith("anonim_") ||
+        GENERATED_ANONYMOUS_NAME_PATTERN.test(value.trim())
+    );
 }
 
 function getRegisteredAuthIdentity(
-  user,
-  authMethod,
+    user,
+    registrationData = null,
 ) {
-  const googleProfile =
-    user.providerData.find(
-      (provider) =>
-        provider.providerId ===
-        "google.com",
-    );
+    const registrationName = registrationData
+        ? `${registrationData.firstName} ${registrationData.lastName}`.trim()
+        : "";
 
-  const emailName =
-    user.email?.split("@")[0]?.trim() ||
-    "User";
+    const emailName =
+        user.email?.split("@")[0]?.trim() ||
+        "User";
 
-  const isGoogleSession =
-    authMethod === "google.com";
+    const name =
+        registrationName ||
+        (!isAnonymousIdentityName(user.displayName)
+            ? user.displayName?.trim()
+            : "") ||
+        emailName;
 
-  const name =
-    isGoogleSession
-      ? (
-          googleProfile?.displayName?.trim() ||
-          (
-            !isAnonymousIdentityName(
-              user.displayName,
-            )
-              ? user.displayName?.trim()
-              : ""
-          ) ||
-          emailName
-        )
-      : emailName;
-
-  const photoUrl =
-    isGoogleSession
-      ? (
-          googleProfile?.photoURL ||
-          user.photoURL ||
-          DEFAULT_ANDROID_AVATAR
-        )
-      : DEFAULT_ANDROID_AVATAR;
-
-  return {
-    name,
-    photoUrl,
-  };
+    return {
+        name,
+        photoUrl:
+            user.photoURL ||
+            DEFAULT_ANDROID_AVATAR,
+    };
 }
 
-async function sendNotification(
-  targetUserId,
-  title,
-  body,
-  type,
-) {
-  try {
-    await addDoc(
-      collection(db, "notifications"),
-      {
-        userId: targetUserId,
-        title,
-        body,
-        type,
-        read: false,
-        timestamp: serverTimestamp(),
-      },
-    );
-  } catch (error) {
-    console.error(
-      "Notification delivery failed:",
-      error,
-    );
-  }
-}
-
-async function getPublicIP() {
-  try {
-    const response = await fetch(
-      "https://api.ipify.org?format=json",
-    );
-
-    const data = await response.json();
-
-    return data.ip;
-  } catch {
-    return "Unknown";
-  }
-}
-
-function getOS() {
-  let os = "Unknown OS";
-
-  if (
-    navigator.userAgent.indexOf("Win") !== -1
-  ) {
-    os = "Windows";
-  }
-
-  if (
-    navigator.userAgent.indexOf("Mac") !== -1
-  ) {
-    os = "MacOS";
-  }
-
-  if (
-    navigator.userAgent.indexOf("Linux") !== -1
-  ) {
-    os = "Linux";
-  }
-
-  if (
-    navigator.userAgent.indexOf("Android") !== -1
-  ) {
-    os = "Android";
-  }
-
-  if (
-    navigator.userAgent.indexOf("iPhone") !== -1
-  ) {
-    os = "iOS";
-  }
-
-  return os;
-}
-
-async function getActiveAuthMethod(user) {
-  if (!user) {
-    return "unknown";
-  }
-
-  if (user.isAnonymous) {
-    return "anonymous";
-  }
-
-  try {
-    const tokenResult =
-      await getIdTokenResult(user);
-
-    const providerId =
-      tokenResult.signInProvider ||
-      tokenResult.claims
-        ?.firebase
-        ?.sign_in_provider;
-
-    if (providerId) {
-      return providerId;
+function isSupportedAuthSession(user) {
+    if (!user || user.isAnonymous) {
+        return true;
     }
-  } catch (error) {
-    console.warn(
-      "Could not read the active authentication provider:",
-      error,
-    );
-  }
 
-  return (
-    user.providerData[0]?.providerId ||
-    "password"
-  );
+    return (
+        user.providerData.length > 0 &&
+        user.providerData.every(
+            (provider) =>
+                provider.providerId === "password",
+        )
+    );
+}
+
+function getActiveAuthMethod(user) {
+    if (!user) {
+        return "unknown";
+    }
+
+    return user.isAnonymous
+        ? "anonymous"
+        : "password";
 }
 
 function redirectToApp() {
-  if (isRedirecting) {
-    return;
-  }
+    if (isRedirecting) {
+        return;
+    }
 
-  isRedirecting = true;
+    isRedirecting = true;
 
-  window.location.replace(
-    "../app/app.html",
-  );
+    window.location.replace(
+        "../app/app.html",
+    );
 }
 
-document.addEventListener(
-  "DOMContentLoaded",
-  async () => {
-    fetch("login_visual.html")
-      .then((response) => response.text())
-      .then((html) => {
-        const placeholder =
-          document.getElementById(
-            "visual-placeholder",
-          );
-
-        if (!placeholder) {
-          return;
-        }
-
-        placeholder.innerHTML = html;
-
-        if (
-          window.LanguageProvider &&
-          typeof window.LanguageProvider
-            .translatePage === "function"
-        ) {
-          window.LanguageProvider
-            .translatePage();
-        }
-
-        if (
-          typeof window.initLoginVisual ===
-          "function"
-        ) {
-          window.initLoginVisual();
-        }
-      })
-      .catch((error) => {
+async function sendNotification(
+    targetUserId,
+    title,
+    body,
+    type,
+) {
+    try {
+        await addDoc(
+            collection(db, "notifications"),
+            {
+                userId: targetUserId,
+                title,
+                body,
+                type,
+                read: false,
+                timestamp: serverTimestamp(),
+            },
+        );
+    } catch (error) {
         console.error(
-          "Login visual loading failed:",
-          error,
+            "Notification delivery failed:",
+            error,
         );
-      });
-
-    const keysToRemove = [
-      "appLang",
-      "appCurrency",
-      "appCountryCode",
-      "dailyLimit",
-      "explicitContentSettings",
-      "notificationSettings",
-      "accountSecurityState",
-      "app_user_name",
-      "app_user_avatar",
-    ];
-
-    keysToRemove.forEach((key) => {
-      localStorage.removeItem(key);
-    });
-
-    const socialLoginView =
-      document.getElementById(
-        "social-login-view",
-      );
-
-    const emailFormView =
-      document.getElementById(
-        "email-form-view",
-      );
-
-    const registerFormView =
-      document.getElementById(
-        "register-form-view",
-      );
-
-    const forgotPasswordView =
-      document.getElementById(
-        "forgot-password-view",
-      );
-
-    const verifyEmailView =
-      document.getElementById(
-        "verify-email-view",
-      );
-
-    const loader =
-      document.getElementById("loader");
-
-    function showLoader(show) {
-      if (!loader) {
-        return;
-      }
-
-      loader.classList.toggle(
-        "hidden",
-        !show,
-      );
     }
+}
 
-    function showToast(
-      message,
-      type = "error",
-    ) {
-      const container =
-        document.getElementById(
-          "toast-container",
-        );
-
-      if (!container) {
-        alert(message);
-        return;
-      }
-
-      const toast =
-        document.createElement("div");
-
-      toast.className =
-        `custom-toast ${type}`;
-
-      let iconClass =
-        "fa-circle-exclamation";
-
-      let color = "#ff3b30";
-
-      if (type === "success") {
-        iconClass = "fa-circle-check";
-        color = "#34c759";
-      } else if (type === "info") {
-        iconClass = "fa-circle-info";
-        color = "#007aff";
-      }
-
-      toast.innerHTML = `
-        <div
-          class="toast-icon-wrap"
-          style="background: ${color}20;"
-        >
-          <i
-            class="fa-solid ${iconClass}"
-            style="
-              color: ${color};
-              filter: drop-shadow(0 0 5px ${color});
-            "
-          ></i>
-        </div>
-
-        <div class="toast-text-wrap">
-          <span class="toast-title"></span>
-        </div>
-      `;
-
-      toast.querySelector(
-        ".toast-title",
-      ).textContent = message;
-
-      container.appendChild(toast);
-
-      window.requestAnimationFrame(() => {
-        window.setTimeout(() => {
-          toast.classList.add("show");
-        }, 10);
-      });
-
-      window.setTimeout(() => {
-        toast.classList.remove("show");
-
-        toast.addEventListener(
-          "transitionend",
-          () => {
-            toast.remove();
-          },
-          {
-            once: true,
-          },
-        );
-      }, 4000);
-    }
-
-    onAuthStateChanged(
-      auth,
-      async (user) => {
-        if (
-          !user ||
-          isRegistering ||
-          isAuthenticating ||
-          isRedirecting
-        ) {
-          return;
-        }
-
-        if (
-          !user.isAnonymous &&
-          !user.emailVerified
-        ) {
-          console.warn(
-            "Unverified session detected. Signing out automatically.",
-          );
-
-          await signOut(auth);
-
-          return;
-        }
-
-        await createOrUpdateUserProfile(
-          user,
-        );
-
-        redirectToApp();
-      },
-    );
-
-    async function detectLocationAndDefaults() {
-      try {
+async function getPublicIP() {
+    try {
         const response = await fetch(
-          "https://ipapi.co/json/",
+            "https://api.ipify.org?format=json",
         );
 
-        const data =
-          await response.json();
+        if (!response.ok) {
+            return "Unknown";
+        }
 
-        return {
-          country:
-            data.country_name ||
-            "United States",
+        const data = await response.json();
 
-          country_code:
-            data.country_code ||
-            "US",
+        return data.ip || "Unknown";
+    } catch (error) {
+        console.warn(
+            "Public IP detection failed:",
+            error,
+        );
 
-          currency:
-            data.currency ||
-            "USD",
+        return "Unknown";
+    }
+}
 
-          language:
-            data.country_code === "RO" ||
-            data.country_code === "MD"
-              ? "ro"
-              : "en",
-        };
-      } catch {
-        return {
-          country: "United States",
-          country_code: "US",
-          currency: "USD",
-          language: "en",
-        };
-      }
+function getOS() {
+    const userAgent = navigator.userAgent;
+
+    if (userAgent.includes("Android")) {
+        return "Android";
     }
 
-    function generateRandomNameAndroidStyle() {
-      const adjectives = [
+    if (
+        userAgent.includes("iPhone") ||
+        userAgent.includes("iPad")
+    ) {
+        return "iOS";
+    }
+
+    if (userAgent.includes("Win")) {
+        return "Windows";
+    }
+
+    if (userAgent.includes("Mac")) {
+        return "MacOS";
+    }
+
+    if (userAgent.includes("Linux")) {
+        return "Linux";
+    }
+
+    return "Unknown OS";
+}
+
+async function detectLocationAndDefaults() {
+    try {
+        const response = await fetch(
+            "https://ipapi.co/json/",
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                "Location request failed.",
+            );
+        }
+
+        const data = await response.json();
+
+        return {
+            country:
+                data.country_name ||
+                "United States",
+
+            country_code:
+                data.country_code ||
+                "US",
+
+            currency:
+                data.currency ||
+                "USD",
+
+            language:
+                data.country_code === "RO" ||
+                data.country_code === "MD"
+                    ? "ro"
+                    : "en",
+        };
+    } catch (error) {
+        console.warn(
+            "Location detection failed:",
+            error,
+        );
+
+        return {
+            country: "United States",
+            country_code: "US",
+            currency: "USD",
+            language: "en",
+        };
+    }
+}
+
+function generateRandomNameAndroidStyle() {
+    const adjectives = [
         "Swift",
         "Bright",
         "Clever",
         "Wild",
         "Silent",
         "Golden",
-      ];
+    ];
 
-      const nouns = [
+    const nouns = [
         "Panda",
         "Eagle",
         "Ghost",
         "Phoenix",
         "Comet",
         "Viking",
-      ];
+    ];
 
-      const adjective =
+    const adjective =
         adjectives[
-          Math.floor(
-            Math.random() *
-            adjectives.length,
-          )
+            Math.floor(
+                Math.random() *
+                adjectives.length,
+            )
         ];
 
-      const noun =
+    const noun =
         nouns[
-          Math.floor(
-            Math.random() *
-            nouns.length,
-          )
+            Math.floor(
+                Math.random() *
+                nouns.length,
+            )
         ];
 
-      const number =
+    const number =
         Math.floor(
-          Math.random() * 1000,
+            Math.random() * 1000,
         ) + 1;
 
-      return `${adjective}${noun}${number}`;
-    }
+    return `${adjective}${noun}${number}`;
+}
 
-    async function createOrUpdateUserProfile(
-      user,
-    ) {
-      const userRef = doc(
+async function createOrUpdateUserProfile(
+    user,
+    registrationData = null,
+) {
+    const userRef = doc(
         db,
         "users",
         user.uid,
-      );
+    );
 
-      const profileRef = doc(
+    const profileRef = doc(
         db,
         "users_profile",
         user.uid,
-      );
+    );
 
-      const settingsRef = doc(
+    const settingsRef = doc(
         db,
         "user_settings",
         user.uid,
-      );
+    );
 
-      const securityRef = doc(
+    const securityRef = doc(
         db,
         "user_security",
         user.uid,
-      );
+    );
 
-      const visibilityRef = doc(
+    const visibilityRef = doc(
         db,
         "user_visibility",
         user.uid,
-      );
+    );
 
-      const homeRef = doc(
+    const homeRef = doc(
         db,
         "home",
         user.uid,
-      );
+    );
 
-      try {
+    try {
         const [
-          userSnapshot,
-          profileSnapshot,
-          homeSnapshot,
+            userSnapshot,
+            profileSnapshot,
+            homeSnapshot,
         ] = await Promise.all([
-          getDoc(userRef),
-          getDoc(profileRef),
-          getDoc(homeRef),
+            getDoc(userRef),
+            getDoc(profileRef),
+            getDoc(homeRef),
         ]);
 
         const authMethod =
-          await getActiveAuthMethod(user);
+            getActiveAuthMethod(user);
 
         const existingUserData =
-          userSnapshot.exists()
-            ? userSnapshot.data()
-            : {};
+            userSnapshot.exists()
+                ? userSnapshot.data()
+                : {};
 
         const wasAnonymousAccount =
-          existingUserData.accountType ===
-            "anonymous" ||
-          existingUserData.auth_method ===
-            "anonymous";
+            existingUserData.accountType ===
+                "anonymous" ||
+            existingUserData.auth_method ===
+                "anonymous";
 
         const registeredIdentity =
-          getRegisteredAuthIdentity(
-            user,
-            authMethod,
-          );
+            getRegisteredAuthIdentity(
+                user,
+                registrationData,
+            );
 
-        let name = "User";
+        let name = user.isAnonymous
+            ? generateRandomNameAndroidStyle()
+            : registeredIdentity.name;
 
-        let photoUrl =
-          DEFAULT_ANDROID_AVATAR;
-
-        if (user.isAnonymous) {
-          name =
-            generateRandomNameAndroidStyle();
-        } else if (user.photoURL) {
-          name =
-            registeredIdentity.name;
-
-          photoUrl =
-            registeredIdentity.photoUrl;
-        } else if (user.email) {
-          name =
-            registeredIdentity.name;
-
-          photoUrl =
-            registeredIdentity.photoUrl;
-        }
+        let photoUrl = user.isAnonymous
+            ? DEFAULT_ANDROID_AVATAR
+            : registeredIdentity.photoUrl;
 
         const userAccountData = {
-          uid: user.uid,
+            uid: user.uid,
+            email: user.email || null,
 
-          email:
-            user.email ||
-            null,
+            accountType: user.isAnonymous
+                ? "anonymous"
+                : "registered",
 
-          accountType:
-            user.isAnonymous
-              ? "anonymous"
-              : "registered",
-
-          last_auth_method:
-            authMethod,
+            last_auth_method: authMethod,
         };
 
-        if (
-          !existingUserData.createdAt
-        ) {
-          userAccountData.createdAt =
-            serverTimestamp();
+        if (!existingUserData.createdAt) {
+            userAccountData.createdAt =
+                serverTimestamp();
         }
 
         if (
-          typeof existingUserData
-            .is2FAEnabled !==
-          "boolean"
+            typeof existingUserData.is2FAEnabled !==
+            "boolean"
         ) {
-          userAccountData.is2FAEnabled =
-            false;
+            userAccountData.is2FAEnabled =
+                false;
         }
 
         await setDoc(
-          userRef,
-          userAccountData,
-          {
-            merge: true,
-          },
+            userRef,
+            userAccountData,
+            {
+                merge: true,
+            },
         );
 
         if (!profileSnapshot.exists()) {
-          await setDoc(
-            profileRef,
-            {
-              name,
-              photoUrl,
+            const newProfileData = {
+                name,
+                photoUrl,
+                bio: "",
+                website: "",
 
-              bio:
-                "Hey there! I am using VibeLink.",
+                gender:
+                    registrationData?.gender ||
+                    "unspecified",
 
-              website: "",
+                showSuggestions: true,
+                lastUpdated: serverTimestamp(),
+            };
 
-              gender:
-                "unspecified",
+            if (registrationData) {
+                newProfileData.firstName =
+                    registrationData.firstName;
 
-              showSuggestions:
-                true,
+                newProfileData.lastName =
+                    registrationData.lastName;
 
-              lastUpdated:
-                serverTimestamp(),
-            },
-            {
-              merge: true,
-            },
-          );
-        } else {
-          const profileData =
-            profileSnapshot.data();
-
-          const storedName =
-            typeof profileData.name ===
-              "string"
-              ? profileData.name.trim()
-              : "";
-
-          const storedPhotoUrl =
-            typeof profileData.photoUrl ===
-              "string"
-              ? profileData.photoUrl.trim()
-              : "";
-
-          if (user.isAnonymous) {
-            name =
-              storedName ||
-              name;
-
-            photoUrl =
-              storedPhotoUrl ||
-              photoUrl;
-          } else {
-            const hasAnonymousProfileIdentity =
-              wasAnonymousAccount ||
-              isAnonymousIdentityName(
-                storedName,
-              );
-
-            const shouldRepairName =
-              hasAnonymousProfileIdentity;
-
-            const shouldRepairPhoto =
-              hasAnonymousProfileIdentity ||
-              isDefaultAvatar(
-                storedPhotoUrl,
-              );
-
-            name =
-              shouldRepairName
-                ? registeredIdentity.name
-                : storedName;
-
-            photoUrl =
-              shouldRepairPhoto
-                ? registeredIdentity.photoUrl
-                : storedPhotoUrl;
-
-            if (
-              name !== storedName ||
-              photoUrl !== storedPhotoUrl
-            ) {
-              await setDoc(
-                profileRef,
-                {
-                  name,
-                  photoUrl,
-
-                  lastUpdated:
-                    serverTimestamp(),
-                },
-                {
-                  merge: true,
-                },
-              );
+                newProfileData.dateOfBirth =
+                    registrationData.dateOfBirth;
             }
-          }
+
+            await setDoc(
+                profileRef,
+                newProfileData,
+                {
+                    merge: true,
+                },
+            );
+        } else {
+            const profileData =
+                profileSnapshot.data();
+
+            const storedName =
+                typeof profileData.name ===
+                "string"
+                    ? profileData.name.trim()
+                    : "";
+
+            const storedPhotoUrl =
+                typeof profileData.photoUrl ===
+                "string"
+                    ? profileData.photoUrl.trim()
+                    : "";
+
+            if (user.isAnonymous) {
+                name = storedName || name;
+
+                photoUrl =
+                    storedPhotoUrl ||
+                    photoUrl;
+            } else {
+                const hasAnonymousProfileIdentity =
+                    wasAnonymousAccount ||
+                    isAnonymousIdentityName(
+                        storedName,
+                    );
+
+                const shouldRepairName =
+                    !storedName ||
+                    hasAnonymousProfileIdentity;
+
+                const shouldRepairPhoto =
+                    !storedPhotoUrl ||
+                    hasAnonymousProfileIdentity ||
+                    isDefaultAvatar(
+                        storedPhotoUrl,
+                    );
+
+                name = shouldRepairName
+                    ? registeredIdentity.name
+                    : storedName;
+
+                photoUrl = shouldRepairPhoto
+                    ? registeredIdentity.photoUrl
+                    : storedPhotoUrl;
+
+                const profileRepairData = {};
+
+                if (name !== storedName) {
+                    profileRepairData.name =
+                        name;
+                }
+
+                if (
+                    photoUrl !==
+                    storedPhotoUrl
+                ) {
+                    profileRepairData.photoUrl =
+                        photoUrl;
+                }
+
+                if (registrationData) {
+                    profileRepairData.firstName =
+                        registrationData.firstName;
+
+                    profileRepairData.lastName =
+                        registrationData.lastName;
+
+                    profileRepairData.dateOfBirth =
+                        registrationData.dateOfBirth;
+
+                    profileRepairData.gender =
+                        registrationData.gender;
+                }
+
+                if (
+                    Object.keys(
+                        profileRepairData,
+                    ).length > 0
+                ) {
+                    profileRepairData.lastUpdated =
+                        serverTimestamp();
+
+                    await setDoc(
+                        profileRef,
+                        profileRepairData,
+                        {
+                            merge: true,
+                        },
+                    );
+                }
+            }
         }
 
         if (!user.isAnonymous) {
-          const authProfileUpdate = {
-            displayName:
-              name,
-          };
+            const authProfileUpdate = {
+                displayName: name,
+            };
 
-          if (!isDefaultAvatar(photoUrl)) {
-            authProfileUpdate.photoURL =
-              photoUrl;
-          } else if (
-            isDefaultAvatar(user.photoURL)
-          ) {
-            authProfileUpdate.photoURL =
-              null;
-          }
-
-          const shouldUpdateAuthName =
-            user.displayName !==
-            authProfileUpdate.displayName;
-
-          const shouldUpdateAuthPhoto =
-            Object.prototype
-              .hasOwnProperty.call(
-                authProfileUpdate,
-                "photoURL",
-              ) &&
-            user.photoURL !==
-              authProfileUpdate.photoURL;
-
-          if (
-            shouldUpdateAuthName ||
-            shouldUpdateAuthPhoto
-          ) {
-            try {
-              await updateProfile(
-                user,
-                authProfileUpdate,
-              );
-            } catch (error) {
-              console.warn(
-                "Firebase Auth profile synchronization failed:",
-                error,
-              );
+            if (!isDefaultAvatar(photoUrl)) {
+                authProfileUpdate.photoURL =
+                    photoUrl;
+            } else if (
+                isDefaultAvatar(user.photoURL)
+            ) {
+                authProfileUpdate.photoURL =
+                    null;
             }
-          }
+
+            const shouldUpdateAuthName =
+                user.displayName !==
+                authProfileUpdate.displayName;
+
+            const shouldUpdateAuthPhoto =
+                Object.prototype.hasOwnProperty.call(
+                    authProfileUpdate,
+                    "photoURL",
+                ) &&
+                user.photoURL !==
+                authProfileUpdate.photoURL;
+
+            if (
+                shouldUpdateAuthName ||
+                shouldUpdateAuthPhoto
+            ) {
+                try {
+                    await updateProfile(
+                        user,
+                        authProfileUpdate,
+                    );
+                } catch (error) {
+                    console.warn(
+                        "Firebase Auth profile synchronization failed:",
+                        error,
+                    );
+                }
+            }
         }
 
         const settingsSnapshot =
-          await getDoc(settingsRef);
+            await getDoc(settingsRef);
 
         if (!settingsSnapshot.exists()) {
-          const defaults =
-            await detectLocationAndDefaults();
+            const defaults =
+                await detectLocationAndDefaults();
 
-          await setDoc(
-            settingsRef,
-            {
-              language:
+            await setDoc(settingsRef, {
+                language: defaults.language,
+                currency: defaults.currency,
+                country: defaults.country,
+
+                country_code:
+                    defaults.country_code,
+
+                theme: "light",
+
+                explicit_content: {
+                    isEnabled: false,
+                    filterLevel: null,
+                },
+
+                notifications: {
+                    master: true,
+                    vib_general: true,
+                    vib_app: true,
+                    vib_messages: true,
+                },
+
+                daily_limit: 0,
+                auto_detected: true,
+            });
+
+            localStorage.setItem(
+                "appLang",
                 defaults.language,
+            );
 
-              currency:
+            localStorage.setItem(
+                "appCurrency",
                 defaults.currency,
-
-              country:
-                defaults.country,
-
-              country_code:
-                defaults.country_code,
-
-              theme: "light",
-
-              explicit_content: {
-                isEnabled: false,
-                filterLevel: null,
-              },
-
-              notifications: {
-                master: true,
-                vib_general: true,
-                vib_app: true,
-                vib_messages: true,
-              },
-
-              daily_limit: 0,
-              auto_detected: true,
-            },
-          );
-
-          localStorage.setItem(
-            "appLang",
-            defaults.language,
-          );
-
-          localStorage.setItem(
-            "appCurrency",
-            defaults.currency,
-          );
+            );
         }
 
         const securitySnapshot =
-          await getDoc(securityRef);
+            await getDoc(securityRef);
 
         if (!securitySnapshot.exists()) {
-          const realIP =
-            await getPublicIP();
+            const realIP =
+                await getPublicIP();
 
-          await setDoc(
-            securityRef,
-            {
-              real_ip: realIP,
-              real_os: getOS(),
-
-              auth_method:
-                authMethod,
-
-              first_login:
-                serverTimestamp(),
-            },
-          );
+            await setDoc(securityRef, {
+                real_ip: realIP,
+                real_os: getOS(),
+                auth_method: authMethod,
+                first_login: serverTimestamp(),
+            });
         }
 
         const visibilitySnapshot =
-          await getDoc(visibilityRef);
+            await getDoc(visibilityRef);
 
         if (!visibilitySnapshot.exists()) {
-          await setDoc(
-            visibilityRef,
-            {
-              isPrivate: false,
-
-              updatedAt:
-                serverTimestamp(),
-            },
-          );
+            await setDoc(visibilityRef, {
+                isPrivate: false,
+                updatedAt: serverTimestamp(),
+            });
         }
 
         if (!homeSnapshot.exists()) {
-          await setDoc(
-            homeRef,
-            {
-              email:
-                user.email ||
-                null,
+            await setDoc(homeRef, {
+                email: user.email || null,
+                displayName: name,
+                photoURL: photoUrl,
+                currentStreak: 0,
+                lastDailyQuest: null,
+                lastValidActivity: null,
+                lastStreakUpdate: new Date(0),
 
-              displayName:
-                name,
+                lastLoginDate:
+                    new Date().toISOString(),
 
-              photoURL:
-                photoUrl,
+                timeBank: DEFAULT_TIME_BANK,
+                createdAt: serverTimestamp(),
+                themePreference: "system",
+                recentHistory: [],
+            });
 
-              currentStreak:
-                0,
+            await sendNotification(
+                user.uid,
 
-              lastDailyQuest:
-                null,
+                getText(
+                    "notification_welcome_title",
+                ),
 
-              lastValidActivity:
-                null,
+                getText(
+                    "notification_welcome_body",
+                ),
 
-              lastStreakUpdate:
-                new Date(0),
-
-              lastLoginDate:
-                new Date()
-                  .toISOString(),
-
-              timeBank:
-                DEFAULT_TIME_BANK,
-
-              createdAt:
-                serverTimestamp(),
-
-              themePreference:
                 "system",
-
-              recentHistory:
-                [],
-            },
-          );
-
-          await sendNotification(
-            user.uid,
-            "Bun venit pe VibeLink! 🎉",
-            "Ne bucurăm să te avem în comunitate. Fii primul care sparge gheața în secțiunea Live Feed!",
-            "system",
-          );
+            );
         } else {
-          const homeData = {
-            lastLoginDate:
-              new Date()
-                .toISOString(),
-          };
+            const homeData = {
+                lastLoginDate:
+                    new Date().toISOString(),
+            };
 
-          if (!user.isAnonymous) {
-            homeData.email =
-              user.email ||
-              null;
+            if (!user.isAnonymous) {
+                homeData.email =
+                    user.email || null;
 
-            homeData.displayName =
-              name;
+                homeData.displayName =
+                    name;
 
-            homeData.photoURL =
-              photoUrl;
-          }
+                homeData.photoURL =
+                    photoUrl;
+            }
 
-          await updateDoc(
-            homeRef,
-            homeData,
-          );
+            await updateDoc(
+                homeRef,
+                homeData,
+            );
         }
-      } catch (error) {
+    } catch (error) {
         console.error(
-          "Profile initialization failed:",
-          error,
+            "Profile initialization failed:",
+            error,
         );
-      }
     }
+}
 
-    const handleLogin =
-      async (method) => {
-        if (isAuthenticating) {
-          return;
-        }
+document.addEventListener(
+    "DOMContentLoaded",
+    () => {
+        const views = {
+            entry:
+                document.getElementById(
+                    "entry-view",
+                ),
 
-        isAuthenticating = true;
-        showLoader(true);
+            login:
+                document.getElementById(
+                    "login-view",
+                ),
 
-        try {
-          let result;
+            register:
+                document.getElementById(
+                    "register-view",
+                ),
 
-          if (method === "anon") {
-            result =
-              await signInAnonymously(auth);
-          } else if (
-            method === "google"
-          ) {
-            googleProvider
-              .setCustomParameters({
-                prompt:
-                  "select_account",
-              });
+            forgot:
+                document.getElementById(
+                    "forgot-password-view",
+                ),
 
-            result =
-              await signInWithPopup(
-                auth,
-                googleProvider,
-              );
-          }
+            verify:
+                document.getElementById(
+                    "verify-email-view",
+                ),
+        };
 
-          if (result?.user) {
-            await createOrUpdateUserProfile(
-              result.user,
+        const authPanel =
+            document.querySelector(
+                ".auth-panel",
             );
 
-            redirectToApp();
-          }
-        } catch (error) {
-          isAuthenticating = false;
-
-          let message =
-            error.message;
-
-          if (
-            error.code ===
-            "auth/account-exists-with-different-credential"
-          ) {
-            message =
-              "This email is already registered with another sign-in method. Use the original method for this account.";
-          }
-
-          showToast(
-            message,
-            "error",
-          );
-
-          showLoader(false);
-        }
-      };
-
-    const handleEmailAuth =
-      async (event) => {
-        event.preventDefault();
-
-        if (isAuthenticating) {
-          return;
-        }
-
-        const email =
-          document
-            .getElementById("email")
-            .value
-            .trim();
-
-        const password =
-          document.getElementById(
-            "password",
-          ).value;
-
-        isAuthenticating = true;
-        showLoader(true);
-
-        try {
-          const result =
-            await signInWithEmailAndPassword(
-              auth,
-              email,
-              password,
+        const loader =
+            document.getElementById(
+                "loader",
             );
 
-          if (!result?.user) {
-            throw new Error(
-              "The authenticated user is unavailable.",
-            );
-          }
-
-          if (
-            !result.user.emailVerified
-          ) {
-            await signOut(auth);
-
-            isAuthenticating = false;
-
-            showToast(
-              "Please verify your email address. Check your inbox or spam folder.",
-              "error",
+        const emailForm =
+            document.getElementById(
+                "email-form",
             );
 
-            showLoader(false);
+        const registerForm =
+            document.getElementById(
+                "register-form",
+            );
 
-            return;
-          }
+        const forgotForm =
+            document.getElementById(
+                "forgot-form",
+            );
 
-          await createOrUpdateUserProfile(
-            result.user,
-          );
+        const verificationEmail =
+            document.getElementById(
+                "verification-email",
+            );
 
-          redirectToApp();
-        } catch (error) {
-          isAuthenticating = false;
+        const resendVerificationButton =
+            document.getElementById(
+                "resend-verification-btn",
+            );
 
-          let message =
-            error.message;
+        const passwordOverlay =
+            document.getElementById(
+                "password-overlay",
+            );
 
-          if (
-            error.code ===
-            "auth/invalid-email"
-          ) {
-            message =
-              "Invalid email format.";
-          }
+        const registrationPasswordInput =
+            document.getElementById(
+                "reg-password",
+            );
 
-          if (
-            error.code ===
-              "auth/user-not-found" ||
-            error.code ===
-              "auth/wrong-password" ||
-            error.code ===
-              "auth/invalid-credential"
-          ) {
-            message =
-              "Invalid email or password.";
-          }
+        const suggestedText =
+            document.getElementById(
+                "overlay-suggested-password",
+            );
 
-          showToast(
-            message,
-            "error",
-          );
+        const useSuggestedButton =
+            document.getElementById(
+                "overlay-use-suggested-btn",
+            );
 
-          showLoader(false);
+        const useOwnButton =
+            document.getElementById(
+                "overlay-use-own-btn",
+            );
+
+        const strengthContainer =
+            document.getElementById(
+                "password-strength-container",
+            );
+
+        const strengthFill =
+            document.getElementById(
+                "strength-fill",
+            );
+
+        const strengthCriteria = {
+            length:
+                document.getElementById(
+                    "crit-length",
+                ),
+
+            upper:
+                document.getElementById(
+                    "crit-upper",
+                ),
+
+            lower:
+                document.getElementById(
+                    "crit-lower",
+                ),
+
+            number:
+                document.getElementById(
+                    "crit-number",
+                ),
+        };
+
+        let hasPasswordPromptBeenShown =
+            false;
+
+        let viewportResizeFrame = null;
+
+        const customSelectControllers =
+            new Map();
+
+        function fitLoginViewport() {
+            const layout =
+                document.querySelector(
+                    ".split-layout",
+                );
+
+            if (!layout) {
+                return;
+            }
+
+            layout.style.width = "100vw";
+            layout.style.height = "100dvh";
+
+            window.requestAnimationFrame(
+                () => {
+                    const layoutRect =
+                        layout.getBoundingClientRect();
+
+                    const widthRatio =
+                        layoutRect.width /
+                        window.innerWidth;
+
+                    const heightRatio =
+                        layoutRect.height /
+                        window.innerHeight;
+
+                    if (
+                        widthRatio > 0 &&
+                        widthRatio < 0.98
+                    ) {
+                        layout.style.width =
+                            `${100 / widthRatio}vw`;
+                    }
+
+                    if (
+                        heightRatio > 0 &&
+                        heightRatio < 0.98
+                    ) {
+                        layout.style.height =
+                            `${100 / heightRatio}dvh`;
+                    }
+                },
+            );
         }
-      };
 
-    const handleRegisterAuth =
-      async (event) => {
-        event.preventDefault();
+        function scheduleViewportFit() {
+            if (viewportResizeFrame) {
+                window.cancelAnimationFrame(
+                    viewportResizeFrame,
+                );
+            }
 
-        const honeypot =
-          document.getElementById(
-            "reg-honeypot",
-          );
+            viewportResizeFrame =
+                window.requestAnimationFrame(
+                    () => {
+                        viewportResizeFrame =
+                            null;
 
-        if (
-          honeypot &&
-          honeypot.value !== ""
+                        fitLoginViewport();
+                    },
+                );
+        }
+
+        function showLoader(show) {
+            if (!loader) {
+                return;
+            }
+
+            if (show) {
+                closePasswordPrompt();
+                closeAllCustomSelects();
+            }
+
+            loader.classList.toggle(
+                "hidden",
+                !show,
+            );
+
+            loader.setAttribute(
+                "aria-hidden",
+                String(!show),
+            );
+
+            authPanel?.setAttribute(
+                "aria-busy",
+                String(show),
+            );
+
+            document.body.classList.toggle(
+                "is-auth-loading",
+                show,
+            );
+        }
+
+        function showView(viewName) {
+            Object.values(views).forEach(
+                (view) => {
+                    view?.classList.add(
+                        "hidden",
+                    );
+                },
+            );
+
+            views[viewName]?.classList.remove(
+                "hidden",
+            );
+
+            authPanel?.scrollTo({
+                top: 0,
+                behavior: "smooth",
+            });
+        }
+
+        function showToast(
+            translationKey,
+            type = "error",
         ) {
-          return;
-        }
+            const container =
+                document.getElementById(
+                    "toast-container",
+                );
 
-        const email =
-          document
-            .getElementById("reg-email")
-            .value
-            .trim();
+            if (!container) {
+                return;
+            }
 
-        const password =
-          document.getElementById(
-            "reg-password",
-          ).value;
+            const toast =
+                document.createElement(
+                    "div",
+                );
 
-        const passwordInput =
-          document.getElementById(
-            "reg-password",
-          );
+            toast.className =
+                `custom-toast ${type}`;
 
-        passwordInput?.dispatchEvent(
-          new Event("input"),
-        );
+            let iconClass =
+                "fa-circle-exclamation";
 
-        const lengthRegex = /.{6,}/;
-        const upperRegex = /[A-Z]/;
-        const lowerRegex = /[a-z]/;
+            if (type === "success") {
+                iconClass =
+                    "fa-circle-check";
+            } else if (type === "info") {
+                iconClass =
+                    "fa-circle-info";
+            }
 
-        const numberSymbolRegex =
-          /[0-9\W_]/;
+            const iconWrapper =
+                document.createElement(
+                    "div",
+                );
 
-        if (
-          !lengthRegex.test(password) ||
-          !upperRegex.test(password) ||
-          !lowerRegex.test(password) ||
-          !numberSymbolRegex.test(
-            password,
-          )
-        ) {
-          showToast(
-            "Please check the password requirements marked in red.",
-            "error",
-          );
+            iconWrapper.className =
+                "toast-icon-wrap";
 
-          return;
-        }
+            const icon =
+                document.createElement(
+                    "i",
+                );
 
-        showLoader(true);
-        isRegistering = true;
+            icon.className =
+                `fa-solid ${iconClass}`;
 
-        try {
-          const result =
-            await createUserWithEmailAndPassword(
-              auth,
-              email,
-              password,
+            icon.setAttribute(
+                "aria-hidden",
+                "true",
             );
 
-          if (!result?.user) {
-            throw new Error(
-              "The registered user is unavailable.",
+            const message =
+                document.createElement(
+                    "span",
+                );
+
+            message.className =
+                "toast-title";
+
+            message.textContent =
+                getText(translationKey);
+
+            iconWrapper.appendChild(icon);
+
+            toast.append(
+                iconWrapper,
+                message,
             );
-          }
 
-          await createOrUpdateUserProfile(
-            result.user,
-          );
+            container.appendChild(toast);
 
-          await sendEmailVerification(
-            result.user,
-          );
+            window.requestAnimationFrame(
+                () => {
+                    window.setTimeout(() => {
+                        toast.classList.add(
+                            "show",
+                        );
+                    }, 10);
+                },
+            );
 
-          registerFormView
-            ?.classList
-            .add("hidden");
+            window.setTimeout(() => {
+                toast.classList.remove(
+                    "show",
+                );
 
-          verifyEmailView
-            ?.classList
-            .remove("hidden");
+                toast.addEventListener(
+                    "transitionend",
+                    () => {
+                        toast.remove();
+                    },
+                    {
+                        once: true,
+                    },
+                );
+            }, 4500);
+        }
 
-          document
-            .getElementById("email-form")
-            ?.reset();
+        async function loadLoginVisual() {
+            const placeholder =
+                document.getElementById(
+                    "visual-placeholder",
+                );
 
-          document
-            .getElementById("register-form")
-            ?.reset();
+            if (!placeholder) {
+                return;
+            }
 
-          showLoader(false);
+            try {
+                const response = await fetch(
+                    "login_visual.html",
+                );
 
-          verificationPollInterval =
-            window.setInterval(
-              async () => {
-                if (!auth.currentUser) {
-                  return;
+                if (!response.ok) {
+                    throw new Error(
+                        "Login visual request failed.",
+                    );
                 }
 
-                await auth.currentUser
-                  .reload();
+                placeholder.innerHTML =
+                    await response.text();
+
+                translateCurrentPage();
 
                 if (
-                  !auth.currentUser
-                    .emailVerified
+                    typeof window.initLoginVisual ===
+                    "function"
                 ) {
-                  return;
+                    window.initLoginVisual();
                 }
+            } catch (error) {
+                console.error(
+                    "Login visual loading failed:",
+                    error,
+                );
+            }
+        }
 
+        function clearLegacyIdentityCache() {
+            const keysToRemove = [
+                "app_user_name",
+                "app_user_avatar",
+            ];
+
+            keysToRemove.forEach((key) => {
+                localStorage.removeItem(key);
+            });
+        }
+
+        function stopVerificationPolling() {
+            if (verificationPollInterval) {
                 window.clearInterval(
-                  verificationPollInterval,
+                    verificationPollInterval,
                 );
 
                 verificationPollInterval =
-                  null;
-
-                await signOut(auth);
-
-                isRegistering = false;
-
-                verifyEmailView
-                  ?.classList
-                  .add("hidden");
-
-                emailFormView
-                  ?.classList
-                  .remove("hidden");
-
-                showToast(
-                  "Email verified successfully! You can now log in.",
-                  "success",
-                );
-              },
-              3000,
-            );
-        } catch (error) {
-          isRegistering = false;
-
-          let message =
-            error.message;
-
-          if (
-            error.code ===
-            "auth/email-already-in-use"
-          ) {
-            message =
-              "This email is already registered. Use the original sign-in method for this account.";
-          } else if (
-            error.code ===
-            "auth/invalid-email"
-          ) {
-            message =
-              "Invalid email format.";
-          } else if (
-            error.code ===
-            "auth/weak-password"
-          ) {
-            message =
-              "Password is too weak.";
-          } else if (
-            error.code ===
-            "auth/missing-password"
-          ) {
-            message =
-              "Please enter a password.";
-          } else if (
-            message.includes("Firebase:")
-          ) {
-            message =
-              "Registration failed. Please check your details.";
-          }
-
-          showToast(
-            message,
-            "error",
-          );
-
-          showLoader(false);
-        }
-      };
-
-    const handleForgotPassword =
-      async (event) => {
-        event.preventDefault();
-
-        const email =
-          document
-            .getElementById("forgot-email")
-            .value
-            .trim();
-
-        if (!email) {
-          showToast(
-            "Please enter your email address.",
-            "error",
-          );
-
-          return;
-        }
-
-        showLoader(true);
-
-        try {
-          await sendPasswordResetEmail(
-            auth,
-            email,
-          );
-
-          showToast(
-            "Password reset link sent! Please check your email.",
-            "success",
-          );
-
-          document
-            .getElementById("forgot-form")
-            ?.reset();
-
-          forgotPasswordView
-            ?.classList
-            .add("hidden");
-
-          emailFormView
-            ?.classList
-            .remove("hidden");
-
-          showLoader(false);
-        } catch (error) {
-          let message =
-            error.message;
-
-          if (
-            error.code ===
-            "auth/invalid-email"
-          ) {
-            message =
-              "Invalid email format.";
-          }
-
-          if (
-            error.code ===
-            "auth/user-not-found"
-          ) {
-            message =
-              "No user found with this email.";
-          }
-
-          showToast(
-            message,
-            "error",
-          );
-
-          showLoader(false);
-        }
-      };
-
-    document
-      .getElementById(
-        "anonymous-signin-btn",
-      )
-      ?.addEventListener(
-        "click",
-        () => {
-          void handleLogin("anon");
-        },
-      );
-
-    document
-      .getElementById(
-        "google-signin-btn",
-      )
-      ?.addEventListener(
-        "click",
-        () => {
-          void handleLogin("google");
-        },
-      );
-
-    document
-      .getElementById("email-form")
-      ?.addEventListener(
-        "submit",
-        handleEmailAuth,
-      );
-
-    document
-      .getElementById("register-form")
-      ?.addEventListener(
-        "submit",
-        handleRegisterAuth,
-      );
-
-    document
-      .getElementById("forgot-form")
-      ?.addEventListener(
-        "submit",
-        handleForgotPassword,
-      );
-
-    document
-      .getElementById(
-        "email-signin-btn",
-      )
-      ?.addEventListener(
-        "click",
-        () => {
-          socialLoginView
-            ?.classList
-            .add("hidden");
-
-          emailFormView
-            ?.classList
-            .remove("hidden");
-        },
-      );
-
-    document
-      .getElementById(
-        "back-to-social-btn",
-      )
-      ?.addEventListener(
-        "click",
-        () => {
-          emailFormView
-            ?.classList
-            .add("hidden");
-
-          socialLoginView
-            ?.classList
-            .remove("hidden");
-        },
-      );
-
-    document
-      .getElementById(
-        "toggle-register-btn",
-      )
-      ?.addEventListener(
-        "click",
-        (event) => {
-          event.preventDefault();
-
-          emailFormView
-            ?.classList
-            .add("hidden");
-
-          registerFormView
-            ?.classList
-            .remove("hidden");
-        },
-      );
-
-    document
-      .getElementById(
-        "back-to-login-btn",
-      )
-      ?.addEventListener(
-        "click",
-        (event) => {
-          event.preventDefault();
-
-          registerFormView
-            ?.classList
-            .add("hidden");
-
-          emailFormView
-            ?.classList
-            .remove("hidden");
-        },
-      );
-
-    document
-      .getElementById(
-        "forgot-password-btn",
-      )
-      ?.addEventListener(
-        "click",
-        (event) => {
-          event.preventDefault();
-
-          emailFormView
-            ?.classList
-            .add("hidden");
-
-          forgotPasswordView
-            ?.classList
-            .remove("hidden");
-        },
-      );
-
-    document
-      .getElementById(
-        "back-to-login-from-forgot-btn",
-      )
-      ?.addEventListener(
-        "click",
-        (event) => {
-          event.preventDefault();
-
-          forgotPasswordView
-            ?.classList
-            .add("hidden");
-
-          emailFormView
-            ?.classList
-            .remove("hidden");
-        },
-      );
-
-    document
-      .querySelectorAll(
-        ".toggle-pass-btn",
-      )
-      .forEach((button) => {
-        button.addEventListener(
-          "click",
-          (event) => {
-            event.preventDefault();
-
-            const input =
-              button
-                .closest(
-                  ".password-wrapper",
-                )
-                ?.querySelector("input");
-
-            const icon =
-              button.querySelector("i");
-
-            if (!input || !icon) {
-              return;
+                    null;
             }
 
-            const showPassword =
-              input.type === "password";
+            isVerificationCheckRunning =
+                false;
+        }
 
-            input.type =
-              showPassword
-                ? "text"
-                : "password";
+        function clearResendCooldown() {
+            if (resendCooldownTimeout) {
+                window.clearTimeout(
+                    resendCooldownTimeout,
+                );
 
-            icon.className =
-              showPassword
-                ? "fa-solid fa-eye-slash"
-                : "fa-solid fa-eye";
-          },
-        );
-      });
+                resendCooldownTimeout =
+                    null;
+            }
 
-    const passwordOverlay =
-      document.getElementById(
-        "password-overlay",
-      );
+            if (resendVerificationButton) {
+                resendVerificationButton.disabled =
+                    false;
+            }
+        }
 
-    const registrationPasswordInput =
-      document.getElementById(
-        "reg-password",
-      );
+        function startResendCooldown() {
+            clearResendCooldown();
 
-    const suggestedText =
-      document.getElementById(
-        "overlay-suggested-password",
-      );
+            if (
+                !resendVerificationButton
+            ) {
+                return;
+            }
 
-    const useSuggestedButton =
-      document.getElementById(
-        "overlay-use-suggested-btn",
-      );
+            resendVerificationButton.disabled =
+                true;
 
-    const useOwnButton =
-      document.getElementById(
-        "overlay-use-own-btn",
-      );
+            resendCooldownTimeout =
+                window.setTimeout(() => {
+                    resendVerificationButton.disabled =
+                        false;
 
-    const strengthContainer =
-      document.getElementById(
-        "password-strength-container",
-      );
+                    resendCooldownTimeout =
+                        null;
+                }, RESEND_COOLDOWN_DELAY);
+        }
 
-    const strengthFill =
-      document.getElementById(
-        "strength-fill",
-      );
+        async function completeVerification() {
+            const verifiedEmail =
+                auth.currentUser?.email ||
+                "";
 
-    const criterionLength =
-      document.getElementById(
-        "crit-length",
-      );
+            stopVerificationPolling();
+            clearResendCooldown();
 
-    const criterionUpper =
-      document.getElementById(
-        "crit-upper",
-      );
+            await signOut(auth);
 
-    const criterionLower =
-      document.getElementById(
-        "crit-lower",
-      );
+            isRegistering = false;
+            isAuthenticating = false;
+            isAwaitingVerification = false;
 
-    const criterionNumber =
-      document.getElementById(
-        "crit-number",
-      );
+            const loginEmailInput =
+                document.getElementById(
+                    "email",
+                );
 
-    if (
-      registrationPasswordInput &&
-      passwordOverlay
-    ) {
-      registrationPasswordInput
-        .addEventListener(
-          "input",
-          () => {
-            const value =
-              registrationPasswordInput
-                .value;
+            if (loginEmailInput) {
+                loginEmailInput.value =
+                    verifiedEmail;
+            }
 
-            let score = 0;
+            showLoader(false);
+            showView("login");
 
-            strengthContainer
-              ?.classList
-              .remove("hidden");
+            showToast(
+                "auth_email_verified_success",
+                "success",
+            );
+        }
 
-            const lengthRegex =
-              /.{6,}/;
+        async function checkVerificationState() {
+            if (
+                isVerificationCheckRunning ||
+                !auth.currentUser ||
+                auth.currentUser.isAnonymous
+            ) {
+                return;
+            }
 
-            const upperRegex =
-              /[A-Z]/;
+            isVerificationCheckRunning =
+                true;
 
-            const lowerRegex =
-              /[a-z]/;
+            try {
+                await auth.currentUser.reload();
 
-            const numberSymbolRegex =
-              /[0-9\W_]/;
+                if (
+                    auth.currentUser
+                        ?.emailVerified
+                ) {
+                    await completeVerification();
+                }
+            } catch (error) {
+                console.error(
+                    "Email verification check failed:",
+                    error,
+                );
+            } finally {
+                isVerificationCheckRunning =
+                    false;
+            }
+        }
 
-            const criteria = [
-              {
-                valid:
-                  lengthRegex.test(value),
+        function startVerificationPolling() {
+            stopVerificationPolling();
 
-                element:
-                  criterionLength,
-              },
-              {
-                valid:
-                  upperRegex.test(value),
+            verificationPollInterval =
+                window.setInterval(() => {
+                    void checkVerificationState();
+                }, VERIFICATION_POLL_DELAY);
+        }
 
-                element:
-                  criterionUpper,
-              },
-              {
-                valid:
-                  lowerRegex.test(value),
+        function openVerificationView(user) {
+            isAwaitingVerification =
+                true;
 
-                element:
-                  criterionLower,
-              },
-              {
-                valid:
-                  numberSymbolRegex
-                    .test(value),
+            if (verificationEmail) {
+                verificationEmail.textContent =
+                    user.email || "";
+            }
 
-                element:
-                  criterionNumber,
-              },
-            ];
+            showLoader(false);
+            showView("verify");
+            startVerificationPolling();
+        }
 
-            criteria.forEach(
-              ({
-                valid,
-                element,
-              }) => {
-                if (element) {
-                  element.className =
-                    valid
-                      ? "valid"
-                      : "invalid";
+        async function leaveVerificationView() {
+            stopVerificationPolling();
+            clearResendCooldown();
+
+            try {
+                await signOut(auth);
+            } catch (error) {
+                console.error(
+                    "Sign out after verification view failed:",
+                    error,
+                );
+            }
+
+            isRegistering = false;
+            isAuthenticating = false;
+            isAwaitingVerification = false;
+
+            showLoader(false);
+            showView("login");
+        }
+
+        async function handleAnonymousLogin() {
+            if (isAuthenticating) {
+                return;
+            }
+
+            isAuthenticating = true;
+            showLoader(true);
+
+            try {
+                const result =
+                    await signInAnonymously(
+                        auth,
+                    );
+
+                if (!result?.user) {
+                    throw new Error(
+                        "Anonymous user is unavailable.",
+                    );
                 }
 
-                if (valid) {
-                  score += 1;
+                await createOrUpdateUserProfile(
+                    result.user,
+                );
+
+                redirectToApp();
+            } catch (error) {
+                console.error(
+                    "Anonymous authentication failed:",
+                    error,
+                );
+
+                isAuthenticating = false;
+                showLoader(false);
+
+                showToast(
+                    "auth_anonymous_error",
+                    "error",
+                );
+            }
+        }
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                email,
+            );
+        }
+
+        function normalizeName(value) {
+            return value
+                .trim()
+                .replace(/\s+/g, " ");
+        }
+
+        function getPasswordState(value) {
+            return {
+                length:
+                    value.length >=
+                    PASSWORD_MIN_LENGTH,
+
+                upper:
+                    /[A-Z]/.test(value),
+
+                lower:
+                    /[a-z]/.test(value),
+
+                number:
+                    /[0-9\W_]/.test(value),
+            };
+        }
+
+        function isStrongPassword(value) {
+            return Object.values(
+                getPasswordState(value),
+            ).every(Boolean);
+        }
+
+        function getDateOfBirth() {
+            const day = Number(
+                document.getElementById(
+                    "reg-dob-day",
+                )?.value,
+            );
+
+            const month = Number(
+                document.getElementById(
+                    "reg-dob-month",
+                )?.value,
+            );
+
+            const year = Number(
+                document.getElementById(
+                    "reg-dob-year",
+                )?.value,
+            );
+
+            if (!day || !month || !year) {
+                return null;
+            }
+
+            const date = new Date(
+                Date.UTC(
+                    year,
+                    month - 1,
+                    day,
+                ),
+            );
+
+            const isValidDate =
+                date.getUTCFullYear() ===
+                    year &&
+                date.getUTCMonth() ===
+                    month - 1 &&
+                date.getUTCDate() === day &&
+                date <= new Date();
+
+            if (!isValidDate) {
+                return null;
+            }
+
+            return [
+                String(year).padStart(
+                    4,
+                    "0",
+                ),
+
+                String(month).padStart(
+                    2,
+                    "0",
+                ),
+
+                String(day).padStart(
+                    2,
+                    "0",
+                ),
+            ].join("-");
+        }
+
+        async function handleEmailLogin(event) {
+            event.preventDefault();
+
+            if (isAuthenticating) {
+                return;
+            }
+
+            const email =
+                document
+                    .getElementById(
+                        "email",
+                    )
+                    ?.value.trim();
+
+            const password =
+                document.getElementById(
+                    "password",
+                )?.value || "";
+
+            if (
+                !email ||
+                !password ||
+                !isValidEmail(email)
+            ) {
+                showToast(
+                    "auth_login_fields_error",
+                    "error",
+                );
+
+                return;
+            }
+
+            isAuthenticating = true;
+            showLoader(true);
+
+            try {
+                const result =
+                    await signInWithEmailAndPassword(
+                        auth,
+                        email,
+                        password,
+                    );
+
+                if (!result?.user) {
+                    throw new Error(
+                        "Authenticated user is unavailable.",
+                    );
                 }
-              },
+
+                if (
+                    !result.user.emailVerified
+                ) {
+                    isAuthenticating =
+                        false;
+
+                    openVerificationView(
+                        result.user,
+                    );
+
+                    showToast(
+                        "auth_email_not_verified",
+                        "info",
+                    );
+
+                    return;
+                }
+
+                await createOrUpdateUserProfile(
+                    result.user,
+                );
+
+                redirectToApp();
+            } catch (error) {
+                console.error(
+                    "Email authentication failed:",
+                    error,
+                );
+
+                isAuthenticating = false;
+                showLoader(false);
+
+                const translationKey =
+                    error.code ===
+                    "auth/too-many-requests"
+                        ? "auth_too_many_requests"
+                        : "auth_invalid_credentials";
+
+                showToast(
+                    translationKey,
+                    "error",
+                );
+            }
+        }
+
+        async function handleRegistration(
+            event,
+        ) {
+            event.preventDefault();
+
+            if (
+                isAuthenticating ||
+                isRegistering
+            ) {
+                return;
+            }
+
+            const honeypot =
+                document.getElementById(
+                    "reg-honeypot",
+                );
+
+            if (honeypot?.value) {
+                return;
+            }
+
+            const firstName =
+                normalizeName(
+                    document.getElementById(
+                        "reg-firstname",
+                    )?.value || "",
+                );
+
+            const lastName =
+                normalizeName(
+                    document.getElementById(
+                        "reg-lastname",
+                    )?.value || "",
+                );
+
+            const email =
+                document
+                    .getElementById(
+                        "reg-email",
+                    )
+                    ?.value.trim();
+
+            const password =
+                registrationPasswordInput
+                    ?.value || "";
+
+            const gender =
+                document.getElementById(
+                    "reg-gender",
+                )?.value || "";
+
+            const dateOfBirth =
+                getDateOfBirth();
+
+            if (
+                !firstName ||
+                !lastName ||
+                !email ||
+                !gender ||
+                !dateOfBirth
+            ) {
+                showToast(
+                    "auth_registration_required",
+                    "error",
+                );
+
+                return;
+            }
+
+            if (!isValidEmail(email)) {
+                showToast(
+                    "auth_invalid_email",
+                    "error",
+                );
+
+                return;
+            }
+
+            if (
+                !isStrongPassword(password)
+            ) {
+                updatePasswordStrength(
+                    password,
+                );
+
+                showToast(
+                    "auth_password_requirements",
+                    "error",
+                );
+
+                return;
+            }
+
+            isRegistering = true;
+            isAuthenticating = true;
+            showLoader(true);
+
+            try {
+                const result =
+                    await createUserWithEmailAndPassword(
+                        auth,
+                        email,
+                        password,
+                    );
+
+                if (!result?.user) {
+                    throw new Error(
+                        "Registered user is unavailable.",
+                    );
+                }
+
+                const registrationData = {
+                    firstName,
+                    lastName,
+                    dateOfBirth,
+                    gender,
+                };
+
+                try {
+                    await updateProfile(
+                        result.user,
+                        {
+                            displayName:
+                                `${firstName} ${lastName}`,
+                        },
+                    );
+                } catch (error) {
+                    console.warn(
+                        "Registered Auth profile update failed:",
+                        error,
+                    );
+                }
+
+                await createOrUpdateUserProfile(
+                    result.user,
+                    registrationData,
+                );
+
+                openVerificationView(
+                    result.user,
+                );
+
+                try {
+                    await sendEmailVerification(
+                        result.user,
+                    );
+
+                    startResendCooldown();
+
+                    showToast(
+                        "auth_verification_sent",
+                        "success",
+                    );
+                } catch (error) {
+                    console.error(
+                        "Initial verification email failed:",
+                        error,
+                    );
+
+                    showToast(
+                        "auth_verification_send_error",
+                        "error",
+                    );
+                }
+
+                registerForm?.reset();
+                updatePasswordStrength("");
+                refreshCustomSelects();
+
+                isAuthenticating = false;
+                showLoader(false);
+            } catch (error) {
+                console.error(
+                    "Account registration failed:",
+                    error,
+                );
+
+                isRegistering = false;
+                isAuthenticating = false;
+                showLoader(false);
+
+                let translationKey =
+                    "auth_registration_error";
+
+                if (
+                    error.code ===
+                    "auth/email-already-in-use"
+                ) {
+                    translationKey =
+                        "auth_email_in_use";
+                } else if (
+                    error.code ===
+                    "auth/invalid-email"
+                ) {
+                    translationKey =
+                        "auth_invalid_email";
+                } else if (
+                    error.code ===
+                    "auth/weak-password"
+                ) {
+                    translationKey =
+                        "auth_password_requirements";
+                } else if (
+                    error.code ===
+                    "auth/too-many-requests"
+                ) {
+                    translationKey =
+                        "auth_too_many_requests";
+                }
+
+                showToast(
+                    translationKey,
+                    "error",
+                );
+            }
+        }
+
+        async function handleForgotPassword(
+            event,
+        ) {
+            event.preventDefault();
+
+            const email =
+                document
+                    .getElementById(
+                        "forgot-email",
+                    )
+                    ?.value.trim();
+
+            if (
+                !email ||
+                !isValidEmail(email)
+            ) {
+                showToast(
+                    "auth_invalid_email",
+                    "error",
+                );
+
+                return;
+            }
+
+            showLoader(true);
+
+            try {
+                await sendPasswordResetEmail(
+                    auth,
+                    email,
+                );
+
+                forgotForm?.reset();
+                showView("login");
+
+                const loginEmailInput =
+                    document.getElementById(
+                        "email",
+                    );
+
+                if (loginEmailInput) {
+                    loginEmailInput.value =
+                        email;
+                }
+
+                showToast(
+                    "auth_reset_sent",
+                    "success",
+                );
+            } catch (error) {
+                console.error(
+                    "Password reset failed:",
+                    error,
+                );
+
+                const translationKey =
+                    error.code ===
+                    "auth/too-many-requests"
+                        ? "auth_too_many_requests"
+                        : "auth_reset_error";
+
+                showToast(
+                    translationKey,
+                    "error",
+                );
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        async function resendVerificationEmail() {
+            const user =
+                auth.currentUser;
+
+            if (
+                !user ||
+                user.isAnonymous ||
+                user.emailVerified
+            ) {
+                showToast(
+                    "auth_verification_session_error",
+                    "error",
+                );
+
+                return;
+            }
+
+            if (
+                resendVerificationButton
+                    ?.disabled
+            ) {
+                return;
+            }
+
+            resendVerificationButton.disabled =
+                true;
+
+            try {
+                await sendEmailVerification(
+                    user,
+                );
+
+                startResendCooldown();
+
+                showToast(
+                    "auth_verification_resent",
+                    "success",
+                );
+            } catch (error) {
+                console.error(
+                    "Verification email resend failed:",
+                    error,
+                );
+
+                resendVerificationButton.disabled =
+                    false;
+
+                const translationKey =
+                    error.code ===
+                    "auth/too-many-requests"
+                        ? "auth_too_many_requests"
+                        : "auth_verification_send_error";
+
+                showToast(
+                    translationKey,
+                    "error",
+                );
+            }
+        }
+
+        function updatePasswordStrength(
+            value,
+        ) {
+            const state =
+                getPasswordState(value);
+
+            const score =
+                Object.values(state)
+                    .filter(Boolean)
+                    .length;
+
+            Object.entries(state).forEach(
+                ([key, isValid]) => {
+                    const element =
+                        strengthCriteria[key];
+
+                    if (element) {
+                        element.className =
+                            isValid
+                                ? "valid"
+                                : "invalid";
+                    }
+                },
             );
 
             const strengthStates = {
-              0: {
-                width: "0%",
-                color: "",
-              },
-              1: {
-                width: "25%",
-                color: "#F44336",
-              },
-              2: {
-                width: "50%",
-                color: "#FF9800",
-              },
-              3: {
-                width: "75%",
-                color: "#FFEB3B",
-              },
-              4: {
-                width: "100%",
-                color: "#4CAF50",
-              },
+                0: {
+                    width: "0%",
+                    color: "transparent",
+                },
+
+                1: {
+                    width: "25%",
+                    color: "#e5484d",
+                },
+
+                2: {
+                    width: "50%",
+                    color: "#ef8b2c",
+                },
+
+                3: {
+                    width: "75%",
+                    color: "#d6af27",
+                },
+
+                4: {
+                    width: "100%",
+                    color: "#24a866",
+                },
             };
 
-            const strengthState =
-              strengthStates[score];
-
             if (strengthFill) {
-              strengthFill.style.width =
-                strengthState.width;
+                strengthFill.style.width =
+                    strengthStates[
+                        score
+                    ].width;
 
-              strengthFill.style
-                .backgroundColor =
-                strengthState.color;
+                strengthFill.style.backgroundColor =
+                    strengthStates[
+                        score
+                    ].color;
             }
 
-            if (!value) {
-              strengthContainer
-                ?.classList
-                .add("hidden");
-            }
-          },
-        );
+            strengthContainer?.classList.toggle(
+                "hidden",
+                !value,
+            );
+        }
 
-      registrationPasswordInput
-        .addEventListener(
-          "focus",
-          () => {
+        function getSecureRandomIndex(max) {
             if (
-              registrationPasswordInput
-                .value
+                window.crypto?.getRandomValues
             ) {
-              strengthContainer
-                ?.classList
-                .remove("hidden");
+                const randomValue =
+                    new Uint32Array(1);
 
-              return;
+                window.crypto.getRandomValues(
+                    randomValue,
+                );
+
+                return (
+                    randomValue[0] %
+                    max
+                );
             }
 
-            const characters =
-              "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+            return Math.floor(
+                Math.random() * max,
+            );
+        }
 
-            let password = "";
+        function generateStrongPassword() {
+            const lower =
+                "abcdefghijklmnopqrstuvwxyz";
+
+            const upper =
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+            const numbers =
+                "0123456789";
+
+            const symbols =
+                "!@#$%^&*";
+
+            const allCharacters =
+                lower +
+                upper +
+                numbers +
+                symbols;
+
+            const characters = [
+                lower[
+                    getSecureRandomIndex(
+                        lower.length,
+                    )
+                ],
+
+                upper[
+                    getSecureRandomIndex(
+                        upper.length,
+                    )
+                ],
+
+                numbers[
+                    getSecureRandomIndex(
+                        numbers.length,
+                    )
+                ],
+
+                symbols[
+                    getSecureRandomIndex(
+                        symbols.length,
+                    )
+                ],
+            ];
+
+            while (
+                characters.length < 16
+            ) {
+                characters.push(
+                    allCharacters[
+                        getSecureRandomIndex(
+                            allCharacters.length,
+                        )
+                    ],
+                );
+            }
 
             for (
-              let index = 0;
-              index < 16;
-              index += 1
+                let index =
+                    characters.length - 1;
+                index > 0;
+                index -= 1
             ) {
-              password +=
-                characters.charAt(
-                  Math.floor(
-                    Math.random() *
-                    characters.length,
-                  ),
-                );
+                const targetIndex =
+                    getSecureRandomIndex(
+                        index + 1,
+                    );
+
+                [
+                    characters[index],
+                    characters[targetIndex],
+                ] = [
+                    characters[targetIndex],
+                    characters[index],
+                ];
             }
 
-            if (suggestedText) {
-              suggestedText.textContent =
-                password;
-            }
+            return characters.join("");
+        }
 
-            passwordOverlay
-              .classList
-              .add("active");
-
-            registrationPasswordInput
-              .blur();
-          },
-        );
-
-      useSuggestedButton
-        ?.addEventListener(
-          "click",
-          (event) => {
-            event.preventDefault();
-
-            registrationPasswordInput
-              .value =
-              suggestedText
-                ?.textContent ||
-              "";
-
-            registrationPasswordInput
-              .type = "text";
-
-            const icon =
-              registrationPasswordInput
-                .parentElement
-                ?.querySelector(
-                  ".toggle-pass-btn i",
-                );
-
-            if (icon) {
-              icon.className =
-                "fa-solid fa-eye-slash";
-            }
-
-            passwordOverlay
-              .classList
-              .remove("active");
-
-            registrationPasswordInput
-              .dispatchEvent(
-                new Event("input"),
-              );
-          },
-        );
-
-      useOwnButton
-        ?.addEventListener(
-          "click",
-          (event) => {
-            event.preventDefault();
-
-            passwordOverlay
-              .classList
-              .remove("active");
-
-            window.setTimeout(() => {
-              const currentValue =
+        function openPasswordPrompt() {
+            if (
+                !passwordOverlay ||
+                !suggestedText ||
+                hasPasswordPromptBeenShown ||
                 registrationPasswordInput
-                  .value;
+                    ?.value
+            ) {
+                return;
+            }
 
-              registrationPasswordInput
-                .value = " ";
+            hasPasswordPromptBeenShown =
+                true;
 
-              registrationPasswordInput
-                .focus();
+            suggestedText.textContent =
+                generateStrongPassword();
 
-              registrationPasswordInput
-                .value = currentValue;
-            }, 10);
-          },
+            passwordOverlay.classList.add(
+                "active",
+            );
+
+            passwordOverlay.inert = false;
+
+            registrationPasswordInput
+                ?.blur();
+
+            useSuggestedButton?.focus();
+        }
+
+        function closePasswordPrompt() {
+            passwordOverlay?.classList.remove(
+                "active",
+            );
+
+            if (passwordOverlay) {
+                passwordOverlay.inert =
+                    true;
+            }
+        }
+
+        function initializeDateSelectors() {
+            const daySelect =
+                document.getElementById(
+                    "reg-dob-day",
+                );
+
+            const yearSelect =
+                document.getElementById(
+                    "reg-dob-year",
+                );
+
+            if (
+                daySelect &&
+                daySelect.options.length ===
+                    1
+            ) {
+                for (
+                    let day = 1;
+                    day <= 31;
+                    day += 1
+                ) {
+                    const option =
+                        document.createElement(
+                            "option",
+                        );
+
+                    option.value =
+                        String(day);
+
+                    option.textContent =
+                        String(day);
+
+                    daySelect.appendChild(
+                        option,
+                    );
+                }
+            }
+
+            if (
+                yearSelect &&
+                yearSelect.options.length ===
+                    1
+            ) {
+                const currentYear =
+                    new Date().getFullYear();
+
+                for (
+                    let year =
+                        currentYear;
+                    year >= 1905;
+                    year -= 1
+                ) {
+                    const option =
+                        document.createElement(
+                            "option",
+                        );
+
+                    option.value =
+                        String(year);
+
+                    option.textContent =
+                        String(year);
+
+                    yearSelect.appendChild(
+                        option,
+                    );
+                }
+            }
+        }
+
+        function rebuildCustomSelectOptions(
+            select,
+        ) {
+            const controller =
+                customSelectControllers.get(
+                    select,
+                );
+
+            if (!controller) {
+                return;
+            }
+
+            controller.menu.replaceChildren();
+
+            Array.from(select.options)
+                .filter(
+                    (option) =>
+                        !option.disabled &&
+                        !option.hidden,
+                )
+                .forEach((option) => {
+                    const item =
+                        document.createElement(
+                            "button",
+                        );
+
+                    item.type = "button";
+                    item.className =
+                        "custom-select-option";
+                    item.dataset.value =
+                        option.value;
+                    item.setAttribute(
+                        "role",
+                        "option",
+                    );
+                    item.textContent =
+                        option.textContent.trim();
+
+                    controller.menu.appendChild(
+                        item,
+                    );
+                });
+        }
+
+        function syncCustomSelect(
+            select,
+            rebuild = false,
+        ) {
+            const controller =
+                customSelectControllers.get(
+                    select,
+                );
+
+            if (!controller) {
+                return;
+            }
+
+            if (rebuild) {
+                rebuildCustomSelectOptions(
+                    select,
+                );
+            }
+
+            const selectedOption =
+                select.options[
+                    select.selectedIndex
+                ] ||
+                select.options[0];
+
+            controller.value.textContent =
+                selectedOption
+                    ?.textContent
+                    .trim() || "";
+
+            controller.trigger.classList.toggle(
+                "is-placeholder",
+                !select.value,
+            );
+
+            controller.menu
+                .querySelectorAll(
+                    ".custom-select-option",
+                )
+                .forEach((item) => {
+                    const isSelected =
+                        item.dataset.value ===
+                        select.value;
+
+                    item.setAttribute(
+                        "aria-selected",
+                        String(isSelected),
+                    );
+
+                    item.tabIndex =
+                        isSelected
+                            ? 0
+                            : -1;
+                });
+        }
+
+        function closeCustomSelect(
+            select,
+            restoreFocus = false,
+        ) {
+            const controller =
+                customSelectControllers.get(
+                    select,
+                );
+
+            if (!controller) {
+                return;
+            }
+
+            controller.shell.classList.remove(
+                "is-open",
+            );
+
+            controller.menu.hidden = true;
+
+            controller.trigger.setAttribute(
+                "aria-expanded",
+                "false",
+            );
+
+            if (restoreFocus) {
+                controller.trigger.focus({
+                    preventScroll: true,
+                });
+            }
+        }
+
+        function closeAllCustomSelects(
+            exceptSelect = null,
+        ) {
+            customSelectControllers.forEach(
+                (_, select) => {
+                    if (
+                        select !==
+                        exceptSelect
+                    ) {
+                        closeCustomSelect(
+                            select,
+                        );
+                    }
+                },
+            );
+        }
+
+        function openCustomSelect(select) {
+            const controller =
+                customSelectControllers.get(
+                    select,
+                );
+
+            if (!controller) {
+                return;
+            }
+
+            closeAllCustomSelects(select);
+            syncCustomSelect(select);
+
+            controller.menu.hidden = false;
+
+            controller.shell.classList.add(
+                "is-open",
+            );
+
+            controller.trigger.setAttribute(
+                "aria-expanded",
+                "true",
+            );
+
+            controller.trigger.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+
+            window.requestAnimationFrame(
+                () => {
+                    const selectedItem =
+                        controller.menu.querySelector(
+                            '.custom-select-option[aria-selected="true"]',
+                        );
+
+                    const firstItem =
+                        controller.menu.querySelector(
+                            ".custom-select-option",
+                        );
+
+                    (
+                        selectedItem ||
+                        firstItem
+                    )?.focus({
+                        preventScroll: true,
+                    });
+                },
+            );
+        }
+
+        function toggleCustomSelect(
+            select,
+        ) {
+            const controller =
+                customSelectControllers.get(
+                    select,
+                );
+
+            if (!controller) {
+                return;
+            }
+
+            if (controller.menu.hidden) {
+                openCustomSelect(select);
+            } else {
+                closeCustomSelect(
+                    select,
+                    true,
+                );
+            }
+        }
+
+        function moveCustomSelectFocus(
+            menu,
+            direction,
+        ) {
+            const options =
+                Array.from(
+                    menu.querySelectorAll(
+                        ".custom-select-option",
+                    ),
+                );
+
+            if (!options.length) {
+                return;
+            }
+
+            const currentIndex =
+                options.indexOf(
+                    document.activeElement,
+                );
+
+            const nextIndex =
+                currentIndex < 0
+                    ? 0
+                    : (
+                        currentIndex +
+                        direction +
+                        options.length
+                    ) %
+                    options.length;
+
+            options[nextIndex].focus({
+                preventScroll: true,
+            });
+        }
+
+        function enhanceSelect(select) {
+            const shell =
+                select.closest(
+                    ".select-shell",
+                );
+
+            if (
+                !shell ||
+                customSelectControllers.has(
+                    select,
+                )
+            ) {
+                return;
+            }
+
+            const trigger =
+                document.createElement(
+                    "button",
+                );
+
+            trigger.type = "button";
+            trigger.className =
+                "custom-select-trigger";
+            trigger.setAttribute(
+                "aria-haspopup",
+                "listbox",
+            );
+            trigger.setAttribute(
+                "aria-expanded",
+                "false",
+            );
+
+            const label =
+                select
+                    .closest(
+                        ".input-group",
+                    )
+                    ?.querySelector(
+                        "label",
+                    )
+                    ?.textContent
+                    .trim();
+
+            if (label) {
+                trigger.setAttribute(
+                    "aria-label",
+                    label,
+                );
+            }
+
+            const value =
+                document.createElement(
+                    "span",
+                );
+
+            value.className =
+                "custom-select-value";
+
+            trigger.appendChild(value);
+
+            const menu =
+                document.createElement(
+                    "div",
+                );
+
+            menu.className =
+                "custom-select-menu";
+            menu.hidden = true;
+            menu.setAttribute(
+                "role",
+                "listbox",
+            );
+
+            shell.classList.add(
+                "custom-select-shell",
+            );
+
+            select.classList.add(
+                "native-select-control",
+            );
+
+            select.hidden = true;
+            select.tabIndex = -1;
+            select.setAttribute(
+                "aria-hidden",
+                "true",
+            );
+
+            shell.append(
+                trigger,
+                menu,
+            );
+
+            customSelectControllers.set(
+                select,
+                {
+                    shell,
+                    trigger,
+                    value,
+                    menu,
+                },
+            );
+
+            rebuildCustomSelectOptions(
+                select,
+            );
+            syncCustomSelect(select);
+
+            trigger.addEventListener(
+                "click",
+                (event) => {
+                    event.stopPropagation();
+                    toggleCustomSelect(
+                        select,
+                    );
+                },
+            );
+
+            trigger.addEventListener(
+                "keydown",
+                (event) => {
+                    if (
+                        [
+                            "ArrowDown",
+                            "ArrowUp",
+                            "Enter",
+                            " ",
+                        ].includes(
+                            event.key,
+                        )
+                    ) {
+                        event.preventDefault();
+                        openCustomSelect(
+                            select,
+                        );
+                    }
+                },
+            );
+
+            menu.addEventListener(
+                "click",
+                (event) => {
+                    const item =
+                        event.target.closest(
+                            ".custom-select-option",
+                        );
+
+                    if (!item) {
+                        return;
+                    }
+
+                    event.stopPropagation();
+
+                    select.value =
+                        item.dataset.value ||
+                        "";
+
+                    select.dispatchEvent(
+                        new Event(
+                            "change",
+                            {
+                                bubbles: true,
+                            },
+                        ),
+                    );
+
+                    syncCustomSelect(
+                        select,
+                    );
+
+                    closeCustomSelect(
+                        select,
+                        true,
+                    );
+                },
+            );
+
+            menu.addEventListener(
+                "keydown",
+                (event) => {
+                    if (
+                        event.key ===
+                        "ArrowDown"
+                    ) {
+                        event.preventDefault();
+                        moveCustomSelectFocus(
+                            menu,
+                            1,
+                        );
+                    } else if (
+                        event.key ===
+                        "ArrowUp"
+                    ) {
+                        event.preventDefault();
+                        moveCustomSelectFocus(
+                            menu,
+                            -1,
+                        );
+                    } else if (
+                        event.key ===
+                        "Escape"
+                    ) {
+                        event.preventDefault();
+                        closeCustomSelect(
+                            select,
+                            true,
+                        );
+                    }
+                },
+            );
+
+            select.addEventListener(
+                "change",
+                () => {
+                    syncCustomSelect(
+                        select,
+                    );
+                },
+            );
+        }
+
+        function initializeCustomSelects() {
+            document
+                .querySelectorAll(
+                    ".select-shell select",
+                )
+                .forEach(enhanceSelect);
+        }
+
+        function refreshCustomSelects() {
+            customSelectControllers.forEach(
+                (_, select) => {
+                    syncCustomSelect(
+                        select,
+                        true,
+                    );
+                },
+            );
+        }
+
+        function initializeLegalOverlay() {
+            const legalOverlay =
+                document.getElementById(
+                    "legal-overlay",
+                );
+
+            const closeLegalButton =
+                document.getElementById(
+                    "close-legal-btn",
+                );
+
+            if (
+                !legalOverlay ||
+                !closeLegalButton
+            ) {
+                return;
+            }
+
+            let isModalOpen = false;
+
+            function closeLegalModal() {
+                isModalOpen = false;
+
+                legalOverlay.classList.remove(
+                    "open",
+                );
+
+                legalOverlay.inert = true;
+
+                window.setTimeout(() => {
+                    legalOverlay
+                        .querySelector(
+                            "#legal-iframe",
+                        )
+                        ?.remove();
+                }, 400);
+            }
+
+            document
+                .querySelectorAll(
+                    ".legal-link",
+                )
+                .forEach((link) => {
+                    link.addEventListener(
+                        "click",
+                        (event) => {
+                            event.preventDefault();
+
+                            const url =
+                                link.getAttribute(
+                                    "href",
+                                );
+
+                            if (!url) {
+                                return;
+                            }
+
+                            legalOverlay
+                                .querySelector(
+                                    "#legal-iframe",
+                                )
+                                ?.remove();
+
+                            const iframe =
+                                document.createElement(
+                                    "iframe",
+                                );
+
+                            iframe.id =
+                                "legal-iframe";
+
+                            iframe.className =
+                                "legal-iframe";
+
+                            iframe.src = url;
+
+                            iframe.title =
+                                getText(
+                                    "login_legal_document",
+                                );
+
+                            legalOverlay.appendChild(
+                                iframe,
+                            );
+
+                            isModalOpen =
+                                true;
+
+                            window.location.hash =
+                                "document-legal";
+
+                            legalOverlay.classList.add(
+                                "open",
+                            );
+
+                            legalOverlay.inert =
+                                false;
+                        },
+                    );
+                });
+
+            closeLegalButton.addEventListener(
+                "click",
+                () => {
+                    if (
+                        window.location.hash ===
+                        "#document-legal"
+                    ) {
+                        window.history.back();
+                    } else {
+                        closeLegalModal();
+                    }
+                },
+            );
+
+            window.addEventListener(
+                "popstate",
+                () => {
+                    if (
+                        isModalOpen &&
+                        window.location.hash !==
+                            "#document-legal"
+                    ) {
+                        closeLegalModal();
+                    }
+                },
+            );
+        }
+
+        document
+            .getElementById(
+                "open-login-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    showView("login");
+
+                    document
+                        .getElementById(
+                            "email",
+                        )
+                        ?.focus();
+                },
+            );
+
+        document
+            .getElementById(
+                "open-register-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    showView("register");
+
+                    document
+                        .getElementById(
+                            "reg-firstname",
+                        )
+                        ?.focus();
+                },
+            );
+
+        document
+            .getElementById(
+                "anonymous-signin-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    void handleAnonymousLogin();
+                },
+            );
+
+        document
+            .getElementById(
+                "back-from-login-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    emailForm?.reset();
+                    showView("entry");
+                },
+            );
+
+        document
+            .getElementById(
+                "back-from-register-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    registerForm?.reset();
+
+                    updatePasswordStrength(
+                        "",
+                    );
+
+                    refreshCustomSelects();
+
+                    showView("entry");
+                },
+            );
+
+        document
+            .getElementById(
+                "toggle-register-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    showView("register");
+                },
+            );
+
+        document
+            .getElementById(
+                "back-to-login-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    showView("login");
+                },
+            );
+
+        document
+            .getElementById(
+                "forgot-password-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    const loginEmail =
+                        document
+                            .getElementById(
+                                "email",
+                            )
+                            ?.value.trim() ||
+                        "";
+
+                    const forgotEmail =
+                        document.getElementById(
+                            "forgot-email",
+                        );
+
+                    if (forgotEmail) {
+                        forgotEmail.value =
+                            loginEmail;
+                    }
+
+                    showView("forgot");
+                    forgotEmail?.focus();
+                },
+            );
+
+        document
+            .getElementById(
+                "back-to-login-from-forgot-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    showView("login");
+                },
+            );
+
+        document
+            .getElementById(
+                "back-to-login-from-verify-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    void leaveVerificationView();
+                },
+            );
+
+        resendVerificationButton
+            ?.addEventListener(
+                "click",
+                () => {
+                    void resendVerificationEmail();
+                },
+            );
+
+        emailForm?.addEventListener(
+            "submit",
+            handleEmailLogin,
         );
-    }
 
-    const daySelect =
-      document.getElementById(
-        "reg-dob-day",
-      );
+        registerForm?.addEventListener(
+            "submit",
+            handleRegistration,
+        );
 
-    if (daySelect) {
-      for (
-        let day = 1;
-        day <= 31;
-        day += 1
-      ) {
-        const option =
-          document.createElement(
-            "option",
-          );
+        forgotForm?.addEventListener(
+            "submit",
+            handleForgotPassword,
+        );
 
-        option.value =
-          String(day);
+        document
+            .querySelectorAll(
+                ".toggle-pass-btn",
+            )
+            .forEach((button) => {
+                button.addEventListener(
+                    "click",
+                    () => {
+                        const input =
+                            button
+                                .closest(
+                                    ".password-wrapper",
+                                )
+                                ?.querySelector(
+                                    "input",
+                                );
 
-        option.textContent =
-          String(day);
+                        const icon =
+                            button.querySelector(
+                                "i",
+                            );
 
-        daySelect.appendChild(option);
-      }
-    }
+                        if (
+                            !input ||
+                            !icon
+                        ) {
+                            return;
+                        }
 
-    const yearSelect =
-      document.getElementById(
-        "reg-dob-year",
-      );
+                        const shouldShow =
+                            input.type ===
+                            "password";
 
-    if (yearSelect) {
-      const currentYear =
-        new Date().getFullYear();
+                        input.type =
+                            shouldShow
+                                ? "text"
+                                : "password";
 
-      for (
-        let year = currentYear;
-        year >= 1905;
-        year -= 1
-      ) {
-        const option =
-          document.createElement(
-            "option",
-          );
+                        icon.className =
+                            shouldShow
+                                ? "fa-solid fa-eye-slash"
+                                : "fa-solid fa-eye";
+                    },
+                );
+            });
 
-        option.value =
-          String(year);
+        registrationPasswordInput
+            ?.addEventListener(
+                "input",
+                () => {
+                    updatePasswordStrength(
+                        registrationPasswordInput.value,
+                    );
+                },
+            );
 
-        option.textContent =
-          String(year);
+        registrationPasswordInput
+            ?.addEventListener(
+                "focus",
+                openPasswordPrompt,
+            );
 
-        yearSelect.appendChild(option);
-      }
-    }
-  },
+        useSuggestedButton
+            ?.addEventListener(
+                "click",
+                () => {
+                    if (
+                        !registrationPasswordInput ||
+                        !suggestedText
+                    ) {
+                        return;
+                    }
+
+                    registrationPasswordInput.value =
+                        suggestedText.textContent ||
+                        "";
+
+                    registrationPasswordInput.type =
+                        "text";
+
+                    const icon =
+                        registrationPasswordInput
+                            .closest(
+                                ".password-wrapper",
+                            )
+                            ?.querySelector(
+                                ".toggle-pass-btn i",
+                            );
+
+                    if (icon) {
+                        icon.className =
+                            "fa-solid fa-eye-slash";
+                    }
+
+                    closePasswordPrompt();
+
+                    updatePasswordStrength(
+                        registrationPasswordInput.value,
+                    );
+
+                    registrationPasswordInput.focus();
+                },
+            );
+
+        useOwnButton?.addEventListener(
+            "click",
+            () => {
+                closePasswordPrompt();
+
+                window.setTimeout(() => {
+                    registrationPasswordInput
+                        ?.focus();
+                }, 20);
+            },
+        );
+
+        passwordOverlay?.addEventListener(
+            "click",
+            (event) => {
+                if (
+                    event.target ===
+                    passwordOverlay
+                ) {
+                    closePasswordPrompt();
+
+                    registrationPasswordInput
+                        ?.focus();
+                }
+            },
+        );
+
+        document.addEventListener(
+            "click",
+            () => {
+                closeAllCustomSelects();
+            },
+        );
+
+        document.addEventListener(
+            "keydown",
+            (event) => {
+                if (
+                    event.key === "Escape"
+                ) {
+                    closeAllCustomSelects();
+                }
+
+                if (
+                    event.key === "Escape" &&
+                    passwordOverlay?.classList.contains(
+                        "active",
+                    )
+                ) {
+                    closePasswordPrompt();
+
+                    registrationPasswordInput
+                        ?.focus();
+                }
+            },
+        );
+
+        initializeDateSelectors();
+        initializeLegalOverlay();
+        clearLegacyIdentityCache();
+        translateCurrentPage();
+        initializeCustomSelects();
+        fitLoginViewport();
+
+        void loadLoginVisual();
+
+        window.addEventListener(
+            "resize",
+            scheduleViewportFit,
+        );
+
+        window.setTimeout(() => {
+            document.body.classList.add(
+                "loaded",
+            );
+
+            document.documentElement.style.backgroundColor =
+                "";
+        }, 10);
+
+        authObserverUnsubscribe =
+            onAuthStateChanged(
+                auth,
+                async (user) => {
+                    if (
+                        !user ||
+                        isRegistering ||
+                        isAuthenticating ||
+                        isRedirecting ||
+                        isAwaitingVerification
+                    ) {
+                        return;
+                    }
+
+                    if (
+                        !isSupportedAuthSession(
+                            user,
+                        )
+                    ) {
+                        await signOut(auth);
+
+                        showToast(
+                            "auth_provider_not_supported",
+                            "error",
+                        );
+
+                        return;
+                    }
+
+                    if (
+                        !user.isAnonymous &&
+                        !user.emailVerified
+                    ) {
+                        openVerificationView(
+                            user,
+                        );
+
+                        return;
+                    }
+
+                    showLoader(true);
+
+                    await createOrUpdateUserProfile(
+                        user,
+                    );
+
+                    redirectToApp();
+                },
+            );
+
+        window.addEventListener(
+            "pagehide",
+            () => {
+                stopVerificationPolling();
+                clearResendCooldown();
+
+                if (
+                    typeof authObserverUnsubscribe ===
+                    "function"
+                ) {
+                    authObserverUnsubscribe();
+
+                    authObserverUnsubscribe =
+                        null;
+                }
+
+                if (
+                    typeof window.destroyLoginVisual ===
+                    "function"
+                ) {
+                    window.destroyLoginVisual();
+                }
+
+                window.removeEventListener(
+                    "resize",
+                    scheduleViewportFit,
+                );
+
+                if (viewportResizeFrame) {
+                    window.cancelAnimationFrame(
+                        viewportResizeFrame,
+                    );
+
+                    viewportResizeFrame =
+                        null;
+                }
+            },
+            {
+                once: true,
+            },
+        );
+    },
 );

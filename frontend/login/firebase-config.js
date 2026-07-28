@@ -1,6 +1,6 @@
 // 1. IMPORT SERVICES
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-storage.js";
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app-check.js";
@@ -29,12 +29,6 @@ const appCheck = initializeAppCheck(app, {
 const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
-
-// 6. GOOGLE AUTH CONFIGURATION
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({
-  prompt: 'select_account'
-});
 
 console.log("Firebase Config Initialized: Auth, DB, Storage, and App Check ready.");
 
@@ -77,4 +71,4 @@ export async function saveItemToCollection(type, content) {
 window.saveItemToCollection = saveItemToCollection;
 
 // 8. EXPORT INSTANCES
-export { auth, db, googleProvider, app, storage, appCheck };
+export { auth, db, app, storage, appCheck };

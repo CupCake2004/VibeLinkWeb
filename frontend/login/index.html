@@ -3,337 +3,922 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VibeLink - Autentificare</title>
+    <title data-i18n="login_page_title">VibeLink - Authentication</title>
 
     <script>
-        (function() {
+        (function () {
             try {
-                const savedTheme = localStorage.getItem('appTheme') || localStorage.getItem('themeMode');
+                const savedTheme =
+                    localStorage.getItem("appTheme") ||
+                    localStorage.getItem("themeMode");
+
                 const root = document.documentElement;
 
-                if (savedTheme === 'dark') {
-                    root.setAttribute('data-theme', 'dark');
-                    root.style.backgroundColor = '#1a1a2e'; 
+                if (savedTheme === "dark") {
+                    root.setAttribute("data-theme", "dark");
+                    root.style.backgroundColor = "#1a1a2e";
                 } else {
-                    root.removeAttribute('data-theme');
-                    root.style.backgroundColor = '#ffffff';
+                    root.removeAttribute("data-theme");
+                    root.style.backgroundColor = "#ffffff";
                 }
-            } catch (e) {}
+            } catch (error) {
+                // The theme manager will apply the default theme after the page loads.
+            }
         })();
     </script>
 
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="login_visual.style.css">
-    
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-</head>
-<body>
 
-    <div id="legal-overlay" class="legal-overlay">
-        <button id="close-legal-btn" class="floating-close-btn">
-            <i class="fa-solid fa-xmark"></i>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    >
+</head>
+
+<body>
+    <div id="legal-overlay" class="legal-overlay" inert>
+        <button id="close-legal-btn" class="floating-close-btn" type="button">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            <span class="sr-only" data-i18n="login_close_document">
+                Close document
+            </span>
         </button>
     </div>
 
-    <div id="password-overlay" class="password-overlay">
-        <div class="password-prompt-card">
-            <i class="fa-solid fa-wand-magic-sparkles prompt-icon"></i>
-            <h3 class="prompt-title" data-i18n="prompt_suggested_title">Parolă Sugerată</h3>
-            <p class="prompt-desc">VibeLink îți sugerează o parolă complexă pentru siguranța contului tău.</p>
+    <div id="password-overlay" class="password-overlay" inert>
+        <div
+            class="password-prompt-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="password-prompt-title"
+        >
+            <div class="prompt-icon-wrap">
+                <i
+                    class="fa-solid fa-wand-magic-sparkles prompt-icon"
+                    aria-hidden="true"
+                ></i>
+            </div>
+
+            <h2
+                id="password-prompt-title"
+                class="prompt-title"
+                data-i18n="prompt_suggested_title"
+            >
+                Suggested password
+            </h2>
+
+            <p class="prompt-desc" data-i18n="prompt_suggested_desc">
+                VibeLink created a strong password for your account.
+            </p>
+
             <p id="overlay-suggested-password" class="suggested-pass"></p>
-            
+
             <div class="prompt-actions">
-                <button type="button" id="overlay-use-suggested-btn" class="prompt-btn confirm" data-i18n="prompt_use_btn">Folosește această parolă</button>
-                <button type="button" id="overlay-use-own-btn" class="prompt-btn cancel" data-i18n="prompt_own_btn">Creează-o pe a mea</button>
+                <button
+                    type="button"
+                    id="overlay-use-suggested-btn"
+                    class="prompt-btn confirm"
+                    data-i18n="prompt_use_btn"
+                >
+                    Use suggested password
+                </button>
+
+                <button
+                    type="button"
+                    id="overlay-use-own-btn"
+                    class="prompt-btn cancel"
+                    data-i18n="prompt_own_btn"
+                >
+                    Create my own
+                </button>
             </div>
         </div>
     </div>
 
-    <div class="split-layout">
-        
-        <div class="split-left" id="visual-placeholder"></div>
+    <div id="loader" class="loader-container hidden" aria-hidden="true">
+        <div class="loader"></div>
+    </div>
 
-        <div class="split-right">
-            <div class="auth-container">
-                <h1 id="main-title" data-i18n="login_welcome">Welcome to VibeLink</h1>
-                
-                <div id="loader" class="loader-container hidden">
-                    <div class="loader"></div>
-                </div>
-                
-                <div id="social-login-view">
-                    <p id="subtitle" class="subtitle" data-i18n="login_subtitle">Log in to continue</p>
-                    <div class="button-group">
-                        <button id="google-signin-btn" class="social-btn">
-                            <img src="google.png" alt="Google Icon" class="icon">
-                            <span data-i18n="login_google">Log in with Google</span>
+    <main class="split-layout">
+        <section
+            class="split-left"
+            id="visual-placeholder"
+            aria-label="VibeLink"
+        ></section>
+
+        <section class="split-right">
+            <div class="auth-panel">
+                <div id="entry-view" class="auth-view">
+                    <header class="auth-header">
+                        <h1 data-i18n="login_welcome">
+                            Welcome to VibeLink
+                        </h1>
+
+                        <p class="subtitle" data-i18n="login_subtitle">
+                            Choose how you want to continue.
+                        </p>
+                    </header>
+
+                    <div class="auth-choice-list">
+                        <button
+                            id="open-login-btn"
+                            class="auth-choice-btn primary"
+                            type="button"
+                        >
+                            <span class="choice-icon">
+                                <i
+                                    class="fa-solid fa-right-to-bracket"
+                                    aria-hidden="true"
+                                ></i>
+                            </span>
+
+                            <span class="choice-copy">
+                                <strong data-i18n="login_action">
+                                    Log in
+                                </strong>
+
+                                <small data-i18n="login_action_desc">
+                                    Access your existing account
+                                </small>
+                            </span>
+
+                            <i
+                                class="fa-solid fa-arrow-right choice-arrow"
+                                aria-hidden="true"
+                            ></i>
                         </button>
-                        <button id="email-signin-btn" class="social-btn">
-                            <img src="../assets/gmail.png" alt="Gmail Icon" class="icon">
-                            <span data-i18n="login_email">Log in with Email</span>
+
+                        <button
+                            id="open-register-btn"
+                            class="auth-choice-btn secondary"
+                            type="button"
+                        >
+                            <span class="choice-icon">
+                                <i
+                                    class="fa-solid fa-user-plus"
+                                    aria-hidden="true"
+                                ></i>
+                            </span>
+
+                            <span class="choice-copy">
+                                <strong data-i18n="signup_action">
+                                    Sign up
+                                </strong>
+
+                                <small data-i18n="signup_action_desc">
+                                    Join VibeLink in a few steps
+                                </small>
+                            </span>
+
+                            <i
+                                class="fa-solid fa-arrow-right choice-arrow"
+                                aria-hidden="true"
+                            ></i>
                         </button>
                     </div>
 
-                    <p class="separator" data-i18n="login_or">or</p>
-                    
-                    <button id="anonymous-signin-btn" class="link-btn" data-i18n="login_anonymous">Continue without an account</button>
-                    
+                    <div class="guest-divider">
+                        <span data-i18n="login_or">or</span>
+                    </div>
+
+                    <button
+                        id="anonymous-signin-btn"
+                        class="guest-btn"
+                        type="button"
+                    >
+                        <i class="fa-regular fa-user" aria-hidden="true"></i>
+
+                        <span data-i18n="login_anonymous">
+                            Continue as guest
+                        </span>
+                    </button>
+
                     <div class="legal-section">
-                        <hr>
-                        <p data-i18n="login_agree">By logging in, you agree to our:</p>
-                        <a href="../privacy_policy/privacy_policy.html" class="legal-link" data-i18n="login_privacy">Privacy Policy</a>
-                        <a href="../terms_and_conditions/terms_and_conditions.html" class="legal-link" data-i18n="login_terms">Terms and Conditions</a>
+                        <p data-i18n="login_agree">
+                            By continuing, you agree to our Privacy Policy and Terms and Conditions.
+                        </p>
+
+                        <div class="legal-links">
+                            <a
+                                href="../privacy_policy/privacy_policy.html"
+                                class="legal-link"
+                                data-i18n="login_privacy"
+                            >
+                                Privacy Policy
+                            </a>
+
+                            <span aria-hidden="true">•</span>
+
+                            <a
+                                href="../terms_and_conditions/terms_and_conditions.html"
+                                class="legal-link"
+                                data-i18n="login_terms"
+                            >
+                                Terms and Conditions
+                            </a>
+                        </div>
                     </div>
                 </div>
 
-                <div id="email-form-view" class="hidden">
-                    <p class="subtitle" data-i18n="login_subtitle_email">Log in with your email</p>
+                <div id="login-view" class="auth-view hidden">
+                    <button
+                        class="view-back-btn"
+                        id="back-from-login-btn"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+
+                        <span data-i18n="login_back_to_start">
+                            Back
+                        </span>
+                    </button>
+
+                    <header class="auth-header compact">
+                        <span class="view-icon">
+                            <i
+                                class="fa-solid fa-right-to-bracket"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
+
+                        <h1 data-i18n="login_form_title">
+                            Welcome back
+                        </h1>
+
+                        <p class="subtitle" data-i18n="login_subtitle_email">
+                            Enter your email and password to continue.
+                        </p>
+                    </header>
+
                     <form id="email-form" class="auth-form" novalidate>
                         <div class="input-group">
-                            <label for="email" data-i18n="login_email_label">Email</label>
-                            <input type="email" id="email" name="email" data-i18n-placeholder="login_email_ph" placeholder="enter your email address" required>
-                        </div>
-                        <div class="input-group">
-                            <label for="password" data-i18n="login_pass_label">Password</label>
-                            <div class="password-wrapper">
-                                <input type="password" id="password" name="password" data-i18n-placeholder="login_pass_ph" placeholder="enter your password" required minlength="6">
-                                <div class="pass-actions">
-                                    <button type="button" class="icon-action-btn toggle-pass-btn" title="Show/Hide Password">
-                                        <i class="fa-solid fa-eye"></i>
-                                    </button>
-                                </div>
+                            <label for="email" data-i18n="login_email_label">
+                                Email address
+                            </label>
+
+                            <div class="input-shell">
+                                <i
+                                    class="fa-regular fa-envelope field-icon"
+                                    aria-hidden="true"
+                                ></i>
+
+                                <input
+                                    type="email"
+                                    id="email"
+                                    name="email"
+                                    data-i18n-placeholder="login_email_ph"
+                                    placeholder="Enter your email address"
+                                    autocomplete="email"
+                                    required
+                                >
                             </div>
                         </div>
-                        
-                        <button type="submit" id="form-submit-btn" class="submit-btn" data-i18n="login_submit">Log In</button>
+
+                        <div class="input-group">
+                            <div class="label-row">
+                                <label for="password" data-i18n="login_pass_label">
+                                    Password
+                                </label>
+
+                                <button
+                                    id="forgot-password-btn"
+                                    class="inline-action"
+                                    type="button"
+                                    data-i18n="login_forgot"
+                                >
+                                    Forgot password?
+                                </button>
+                            </div>
+
+                            <div class="input-shell password-wrapper">
+                                <i
+                                    class="fa-solid fa-lock field-icon"
+                                    aria-hidden="true"
+                                ></i>
+
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    data-i18n-placeholder="login_pass_ph"
+                                    placeholder="Enter your password"
+                                    autocomplete="current-password"
+                                    required
+                                    minlength="6"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="icon-action-btn toggle-pass-btn"
+                                >
+                                    <i
+                                        class="fa-solid fa-eye"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <span
+                                        class="sr-only"
+                                        data-i18n="login_toggle_password"
+                                    >
+                                        Show or hide password
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            id="form-submit-btn"
+                            class="submit-btn"
+                        >
+                            <span data-i18n="login_submit">
+                                Log in
+                            </span>
+
+                            <i
+                                class="fa-solid fa-arrow-right"
+                                aria-hidden="true"
+                            ></i>
+                        </button>
                     </form>
 
-                    <div class="bottom-links-wrapper">
-                        <button id="toggle-register-btn" class="link-btn" data-i18n="login_toggle_register">Don't have an account? Register</button>
-                        <button id="forgot-password-btn" class="link-btn small" data-i18n="login_forgot">Forgot password?</button>
-                        <hr>
-                        <button id="back-to-social-btn" class="link-btn small" data-i18n="login_back">Back to other login options</button>
-                    </div>
+                    <p class="switch-view-copy">
+                        <span data-i18n="login_no_account">
+                            Don’t have an account?
+                        </span>
+
+                        <button
+                            id="toggle-register-btn"
+                            class="inline-action strong"
+                            type="button"
+                            data-i18n="login_toggle_register"
+                        >
+                            Sign up
+                        </button>
+                    </p>
                 </div>
 
-                <div id="register-form-view" class="hidden">
-                    <p class="subtitle" data-i18n="register_subtitle">Create a new account. It's quick and easy.</p>
-                    
+                <div id="register-view" class="auth-view hidden">
+                    <button
+                        class="view-back-btn"
+                        id="back-from-register-btn"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+
+                        <span data-i18n="login_back_to_start">
+                            Back
+                        </span>
+                    </button>
+
+                    <header class="auth-header compact">
+                        <span class="view-icon">
+                            <i
+                                class="fa-solid fa-user-plus"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
+
+                        <h1 data-i18n="register_title">
+                            Create your account
+                        </h1>
+
+                        <p class="subtitle" data-i18n="register_subtitle">
+                            Join VibeLink and start building meaningful connections.
+                        </p>
+                    </header>
+
                     <form id="register-form" class="auth-form" novalidate>
-                        <input type="text" id="reg-honeypot" name="user_website_url" style="display:none" tabindex="-1" autocomplete="off">
+                        <input
+                            type="text"
+                            id="reg-honeypot"
+                            name="user_website_url"
+                            class="honeypot"
+                            tabindex="-1"
+                            autocomplete="off"
+                            aria-hidden="true"
+                        >
 
                         <div class="input-row">
                             <div class="input-group">
-                                <label for="reg-firstname" data-i18n="reg_firstname_label">First Name</label>
-                                <input type="text" id="reg-firstname" name="firstname" data-i18n-placeholder="reg_firstname_ph" placeholder="First Name" required>
-                            </div>
-                            <div class="input-group">
-                                <label for="reg-lastname" data-i18n="reg_lastname_label">Last Name</label>
-                                <input type="text" id="reg-lastname" name="lastname" data-i18n-placeholder="reg_lastname_ph" placeholder="Last Name" required>
-                            </div>
-                        </div>
+                                <label
+                                    for="reg-firstname"
+                                    data-i18n="reg_firstname_label"
+                                >
+                                    First name
+                                </label>
 
-                        <div class="input-group">
-                            <label data-i18n="reg_dob_label">Date of birth</label>
-                            <div class="select-row">
-                                <select id="reg-dob-day" name="dob_day" required>
-                                    <option value="" disabled selected hidden data-i18n="reg_dob_day">Day</option>
-                                </select>
-                                <select id="reg-dob-month" name="dob_month" required>
-                                    <option value="" disabled selected hidden data-i18n="reg_dob_month">Month</option>
-                                    <option value="1" data-i18n="month_jan">Jan</option>
-                                    <option value="2" data-i18n="month_feb">Feb</option>
-                                    <option value="3" data-i18n="month_mar">Mar</option>
-                                    <option value="4" data-i18n="month_apr">Apr</option>
-                                    <option value="5" data-i18n="month_may">May</option>
-                                    <option value="6" data-i18n="month_jun">Jun</option>
-                                    <option value="7" data-i18n="month_jul">Jul</option>
-                                    <option value="8" data-i18n="month_aug">Aug</option>
-                                    <option value="9" data-i18n="month_sep">Sep</option>
-                                    <option value="10" data-i18n="month_oct">Oct</option>
-                                    <option value="11" data-i18n="month_nov">Nov</option>
-                                    <option value="12" data-i18n="month_dec">Dec</option>
-                                </select>
-                                <select id="reg-dob-year" name="dob_year" required>
-                                    <option value="" disabled selected hidden data-i18n="reg_dob_year">Year</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="input-group">
-                            <label for="reg-gender" data-i18n="reg_gender_label">Gender</label>
-                            <select id="reg-gender" name="gender" required>
-                                <option value="" disabled selected hidden data-i18n="reg_gender_select">Select your gender</option>
-                                <option value="female" data-i18n="reg_gender_f">Female</option>
-                                <option value="male" data-i18n="reg_gender_m">Male</option>
-                                <option value="custom" data-i18n="reg_gender_c">Custom</option>
-                                <option value="prefer_not_to_say" data-i18n="reg_gender_p">Prefer not to say</option>
-                            </select>
-                        </div>
-
-                        <div class="input-group">
-                            <label for="reg-email" data-i18n="reg_email_label">Email or Mobile Number</label>
-                            <input type="email" id="reg-email" name="email" data-i18n-placeholder="reg_email_ph" placeholder="Enter your email or mobile" required>
-                        </div>
-
-                        <div class="input-group">
-                            <label for="reg-password" data-i18n="reg_pass_label">New Password</label>
-                            <div class="password-wrapper">
-                                <input type="password" id="reg-password" name="password" data-i18n-placeholder="reg_pass_ph" placeholder="Enter new password" required minlength="6" autocomplete="new-password">
-                                <div class="pass-actions">
-                                    <button type="button" class="icon-action-btn toggle-pass-btn" title="Show/Hide Password">
-                                        <i class="fa-solid fa-eye"></i>
-                                    </button>
+                                <div class="input-shell">
+                                    <input
+                                        type="text"
+                                        id="reg-firstname"
+                                        name="firstname"
+                                        data-i18n-placeholder="reg_firstname_ph"
+                                        placeholder="First name"
+                                        autocomplete="given-name"
+                                        maxlength="40"
+                                        required
+                                    >
                                 </div>
                             </div>
-                            
-                            <div class="password-strength-container hidden" id="password-strength-container">
-                                <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+
+                            <div class="input-group">
+                                <label
+                                    for="reg-lastname"
+                                    data-i18n="reg_lastname_label"
+                                >
+                                    Last name
+                                </label>
+
+                                <div class="input-shell">
+                                    <input
+                                        type="text"
+                                        id="reg-lastname"
+                                        name="lastname"
+                                        data-i18n-placeholder="reg_lastname_ph"
+                                        placeholder="Last name"
+                                        autocomplete="family-name"
+                                        maxlength="40"
+                                        required
+                                    >
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label data-i18n="reg_dob_label">
+                                Date of birth
+                            </label>
+
+                            <div class="select-row">
+                                <div class="select-shell">
+                                    <select
+                                        id="reg-dob-day"
+                                        name="dob_day"
+                                        required
+                                    >
+                                        <option
+                                            value=""
+                                            disabled
+                                            selected
+                                            hidden
+                                            data-i18n="reg_dob_day"
+                                        >
+                                            Day
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="select-shell">
+                                    <select
+                                        id="reg-dob-month"
+                                        name="dob_month"
+                                        required
+                                    >
+                                        <option
+                                            value=""
+                                            disabled
+                                            selected
+                                            hidden
+                                            data-i18n="reg_dob_month"
+                                        >
+                                            Month
+                                        </option>
+
+                                        <option value="1" data-i18n="month_jan">Jan</option>
+                                        <option value="2" data-i18n="month_feb">Feb</option>
+                                        <option value="3" data-i18n="month_mar">Mar</option>
+                                        <option value="4" data-i18n="month_apr">Apr</option>
+                                        <option value="5" data-i18n="month_may">May</option>
+                                        <option value="6" data-i18n="month_jun">Jun</option>
+                                        <option value="7" data-i18n="month_jul">Jul</option>
+                                        <option value="8" data-i18n="month_aug">Aug</option>
+                                        <option value="9" data-i18n="month_sep">Sep</option>
+                                        <option value="10" data-i18n="month_oct">Oct</option>
+                                        <option value="11" data-i18n="month_nov">Nov</option>
+                                        <option value="12" data-i18n="month_dec">Dec</option>
+                                    </select>
+                                </div>
+
+                                <div class="select-shell">
+                                    <select
+                                        id="reg-dob-year"
+                                        name="dob_year"
+                                        required
+                                    >
+                                        <option
+                                            value=""
+                                            disabled
+                                            selected
+                                            hidden
+                                            data-i18n="reg_dob_year"
+                                        >
+                                            Year
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label
+                                for="reg-gender"
+                                data-i18n="reg_gender_label"
+                            >
+                                Gender
+                            </label>
+
+                            <div class="select-shell">
+                                <select
+                                    id="reg-gender"
+                                    name="gender"
+                                    required
+                                >
+                                    <option
+                                        value=""
+                                        disabled
+                                        selected
+                                        hidden
+                                        data-i18n="reg_gender_select"
+                                    >
+                                        Select your gender
+                                    </option>
+
+                                    <option
+                                        value="female"
+                                        data-i18n="reg_gender_f"
+                                    >
+                                        Female
+                                    </option>
+
+                                    <option
+                                        value="male"
+                                        data-i18n="reg_gender_m"
+                                    >
+                                        Male
+                                    </option>
+
+                                    <option
+                                        value="custom"
+                                        data-i18n="reg_gender_c"
+                                    >
+                                        Custom
+                                    </option>
+
+                                    <option
+                                        value="prefer_not_to_say"
+                                        data-i18n="reg_gender_p"
+                                    >
+                                        Prefer not to say
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label
+                                for="reg-email"
+                                data-i18n="reg_email_label"
+                            >
+                                Email address
+                            </label>
+
+                            <div class="input-shell">
+                                <i
+                                    class="fa-regular fa-envelope field-icon"
+                                    aria-hidden="true"
+                                ></i>
+
+                                <input
+                                    type="email"
+                                    id="reg-email"
+                                    name="email"
+                                    data-i18n-placeholder="reg_email_ph"
+                                    placeholder="Enter your email address"
+                                    autocomplete="email"
+                                    required
+                                >
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label
+                                for="reg-password"
+                                data-i18n="reg_pass_label"
+                            >
+                                Create password
+                            </label>
+
+                            <div class="input-shell password-wrapper">
+                                <i
+                                    class="fa-solid fa-lock field-icon"
+                                    aria-hidden="true"
+                                ></i>
+
+                                <input
+                                    type="password"
+                                    id="reg-password"
+                                    name="password"
+                                    data-i18n-placeholder="reg_pass_ph"
+                                    placeholder="Create a strong password"
+                                    autocomplete="new-password"
+                                    required
+                                    minlength="8"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="icon-action-btn toggle-pass-btn"
+                                >
+                                    <i
+                                        class="fa-solid fa-eye"
+                                        aria-hidden="true"
+                                    ></i>
+
+                                    <span
+                                        class="sr-only"
+                                        data-i18n="login_toggle_password"
+                                    >
+                                        Show or hide password
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div
+                                class="password-strength-container hidden"
+                                id="password-strength-container"
+                            >
+                                <div class="strength-bar">
+                                    <div
+                                        class="strength-fill"
+                                        id="strength-fill"
+                                    ></div>
+                                </div>
+
                                 <ul class="strength-criteria">
-                                    <li id="crit-length" class="invalid"><i class="fa-solid fa-xmark"></i> <span data-i18n="crit_length">Min 6 characters</span></li>
-                                    <li id="crit-upper" class="invalid"><i class="fa-solid fa-xmark"></i> <span data-i18n="crit_upper">One uppercase letter</span></li>
-                                    <li id="crit-lower" class="invalid"><i class="fa-solid fa-xmark"></i> <span data-i18n="crit_lower">One lowercase letter</span></li>
-                                    <li id="crit-number" class="invalid"><i class="fa-solid fa-xmark"></i> <span data-i18n="crit_number">One number or symbol</span></li>
+                                    <li id="crit-length" class="invalid">
+                                        <i
+                                            class="fa-solid fa-xmark"
+                                            aria-hidden="true"
+                                        ></i>
+
+                                        <span data-i18n="crit_length">
+                                            At least 8 characters
+                                        </span>
+                                    </li>
+
+                                    <li id="crit-upper" class="invalid">
+                                        <i
+                                            class="fa-solid fa-xmark"
+                                            aria-hidden="true"
+                                        ></i>
+
+                                        <span data-i18n="crit_upper">
+                                            One uppercase letter
+                                        </span>
+                                    </li>
+
+                                    <li id="crit-lower" class="invalid">
+                                        <i
+                                            class="fa-solid fa-xmark"
+                                            aria-hidden="true"
+                                        ></i>
+
+                                        <span data-i18n="crit_lower">
+                                            One lowercase letter
+                                        </span>
+                                    </li>
+
+                                    <li id="crit-number" class="invalid">
+                                        <i
+                                            class="fa-solid fa-xmark"
+                                            aria-hidden="true"
+                                        ></i>
+
+                                        <span data-i18n="crit_number">
+                                            One number or symbol
+                                        </span>
+                                    </li>
                                 </ul>
                             </div>
                         </div>
 
                         <div class="legal-text-small">
                             <p>
-                                <span data-i18n="reg_terms_desc_1">By clicking Sign Up, you agree to our</span> 
-                                <a href="../privacy_policy/privacy_policy.html" class="legal-link inline-link" data-i18n="login_privacy">Privacy Policy</a><br>
-                                <span data-i18n="reg_terms_desc_2">and</span>
-                                <a href="../terms_and_conditions/terms_and_conditions.html" class="legal-link inline-link" data-i18n="login_terms">Terms and Conditions</a>.
+                                <span data-i18n="reg_terms_desc_1">
+                                    By signing up, you agree to our
+                                </span>
+
+                                <a
+                                    href="../privacy_policy/privacy_policy.html"
+                                    class="legal-link inline-link"
+                                    data-i18n="login_privacy"
+                                >
+                                    Privacy Policy
+                                </a>
+
+                                <span data-i18n="reg_terms_desc_2">
+                                    and
+                                </span>
+
+                                <a
+                                    href="../terms_and_conditions/terms_and_conditions.html"
+                                    class="legal-link inline-link"
+                                    data-i18n="login_terms"
+                                >
+                                    Terms and Conditions
+                                </a>.
                             </p>
                         </div>
 
-                        <button type="submit" id="reg-submit-btn" class="submit-btn" data-i18n="reg_submit">Sign Up</button>
+                        <button
+                            type="submit"
+                            id="reg-submit-btn"
+                            class="submit-btn"
+                        >
+                            <span data-i18n="reg_submit">
+                                Sign up
+                            </span>
+
+                            <i
+                                class="fa-solid fa-arrow-right"
+                                aria-hidden="true"
+                            ></i>
+                        </button>
                     </form>
 
-                    <div class="bottom-links-wrapper">
-                        <hr>
-                        <button id="back-to-login-btn" class="link-btn small" data-i18n="reg_back_login">Already have an account? Log In</button>
-                    </div>
+                    <p class="switch-view-copy">
+                        <span data-i18n="register_has_account">
+                            Already have an account?
+                        </span>
+
+                        <button
+                            id="back-to-login-btn"
+                            class="inline-action strong"
+                            type="button"
+                            data-i18n="register_login_action"
+                        >
+                            Log in
+                        </button>
+                    </p>
                 </div>
 
-                <div id="forgot-password-view" class="hidden">
-                    <p class="subtitle" data-i18n="forgot_subtitle">Enter your email to reset your password.</p>
+                <div id="forgot-password-view" class="auth-view hidden">
+                    <button
+                        class="view-back-btn"
+                        id="back-to-login-from-forgot-btn"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+
+                        <span data-i18n="login_back_to_login">
+                            Back to login
+                        </span>
+                    </button>
+
+                    <header class="auth-header compact">
+                        <span class="view-icon">
+                            <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        </span>
+
+                        <h1 data-i18n="forgot_title">
+                            Reset your password
+                        </h1>
+
+                        <p class="subtitle" data-i18n="forgot_subtitle">
+                            Enter your email and we’ll send you a reset link.
+                        </p>
+                    </header>
+
                     <form id="forgot-form" class="auth-form" novalidate>
                         <div class="input-group">
-                            <label for="forgot-email" data-i18n="login_email_label">Email</label>
-                            <input type="email" id="forgot-email" name="email" data-i18n-placeholder="login_email_ph" placeholder="enter your email address" required>
-                        </div>
-                        
-                        <button type="submit" id="forgot-submit-btn" class="submit-btn" data-i18n="btn_send_reset">Send Reset Link</button>
-                    </form>
+                            <label
+                                for="forgot-email"
+                                data-i18n="login_email_label"
+                            >
+                                Email address
+                            </label>
 
-                    <div class="bottom-links-wrapper">
-                        <hr>
-                        <button id="back-to-login-from-forgot-btn" class="link-btn small" data-i18n="reg_back_login">Back to Log In</button>
+                            <div class="input-shell">
+                                <i
+                                    class="fa-regular fa-envelope field-icon"
+                                    aria-hidden="true"
+                                ></i>
+
+                                <input
+                                    type="email"
+                                    id="forgot-email"
+                                    name="email"
+                                    data-i18n-placeholder="login_email_ph"
+                                    placeholder="Enter your email address"
+                                    autocomplete="email"
+                                    required
+                                >
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            id="forgot-submit-btn"
+                            class="submit-btn"
+                        >
+                            <span data-i18n="btn_send_reset">
+                                Send reset link
+                            </span>
+
+                            <i
+                                class="fa-solid fa-paper-plane"
+                                aria-hidden="true"
+                            ></i>
+                        </button>
+                    </form>
+                </div>
+
+                <div id="verify-email-view" class="auth-view hidden">
+                    <button
+                        class="view-back-btn"
+                        id="back-to-login-from-verify-btn"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+
+                        <span data-i18n="login_back_to_login">
+                            Back to login
+                        </span>
+                    </button>
+
+                    <div class="verification-content">
+                        <span class="verification-icon">
+                            <i
+                                class="fa-regular fa-envelope-open"
+                                aria-hidden="true"
+                            ></i>
+                        </span>
+
+                        <h1 data-i18n="verify_email_title">
+                            Check your inbox
+                        </h1>
+
+                        <p data-i18n="verify_email_desc">
+                            We sent a verification link to your email address. Open it to activate your account.
+                        </p>
+
+                        <strong
+                            id="verification-email"
+                            class="verification-email"
+                        ></strong>
+
+                        <div class="verification-note">
+                            <i
+                                class="fa-regular fa-lightbulb"
+                                aria-hidden="true"
+                            ></i>
+
+                            <span data-i18n="verify_email_spam">
+                                If you can’t find the email, check your spam folder.
+                            </span>
+                        </div>
+
+                        <button
+                            id="resend-verification-btn"
+                            class="submit-btn secondary-submit"
+                            type="button"
+                        >
+                            <span data-i18n="verify_resend">
+                                Resend verification email
+                            </span>
+
+                            <i
+                                class="fa-solid fa-rotate-right"
+                                aria-hidden="true"
+                            ></i>
+                        </button>
                     </div>
                 </div>
-
-                <div id="verify-email-view" class="hidden" style="text-align: center; padding: 20px 0;">
-                    <i class="fa-regular fa-envelope-open" style="font-size: 4rem; color: #4CAF50; margin-bottom: 20px;"></i>
-                    <p class="subtitle" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 10px;" data-i18n="verify_email_title">Check Your Inbox!</p>
-                    <p style="color: var(--text-muted); margin-bottom: 25px; line-height: 1.5;" data-i18n="verify_email_desc">We have sent a verification link to your email address. Please click the link to activate your account. Don't forget to check your SPAM folder.</p>
-                </div>
             </div>
-        </div>
-    </div> <div id="toast-container"></div>
+        </section>
+    </main>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Script care injectează vizualul din stânga
-            fetch('login_visual.html')
-                .then(response => response.text())
-                .then(html => {
-                    document.getElementById('visual-placeholder').innerHTML = html;
-                    
-                    // Inițializăm scriptul pentru efectul de parallax după ce HTML-ul s-a încărcat
-                    if (typeof initLoginVisual === 'function') {
-                        initLoginVisual();
-                    }
-                })
-                .catch(err => console.error("Eroare la importul visual-ului: ", err));
-
-            setTimeout(() => {
-                document.body.classList.add('loaded');
-                setTimeout(() => {
-                    document.documentElement.style.backgroundColor = '';
-                }, 300);
-            }, 10);
-            
-            const legalLinks = document.querySelectorAll('.legal-link:not(.inline-link)');
-            const inlineLegalLinks = document.querySelectorAll('.inline-link');
-            const legalOverlay = document.getElementById('legal-overlay');
-            const closeLegalBtn = document.getElementById('close-legal-btn');
-
-            const allLinks = [...legalLinks, ...inlineLegalLinks];
-            let isModalOpen = false;
-
-            function closeLegalModal() {
-                isModalOpen = false;
-                legalOverlay.classList.remove('open');
-                
-                setTimeout(() => { 
-                    const existingIframe = document.getElementById('legal-iframe');
-                    if (existingIframe) {
-                        existingIframe.remove();
-                    }
-                }, 400);
-            }
-
-            allLinks.forEach(link => {
-                link.addEventListener('click', (event) => {
-                    event.preventDefault(); 
-                    const url = link.getAttribute('href');
-                    
-                    isModalOpen = true;
-                    window.location.hash = 'document-legal';
-                    
-                    const oldIframe = document.getElementById('legal-iframe');
-                    if (oldIframe) {
-                        oldIframe.remove();
-                    }
-
-                    const newIframe = document.createElement('iframe');
-                    newIframe.id = 'legal-iframe';
-                    newIframe.className = 'legal-iframe';
-                    newIframe.style.background = 'transparent';
-                    newIframe.src = url;
-                    
-                    legalOverlay.appendChild(newIframe);
-                    legalOverlay.classList.add('open');
-                });
-            });
-
-            closeLegalBtn.addEventListener('click', () => {
-                if (window.location.hash === '#document-legal') {
-                    history.back(); 
-                } else {
-                    closeLegalModal();
-                }
-            });
-
-            window.addEventListener('popstate', (event) => {
-                if (isModalOpen && window.location.hash !== '#document-legal') {
-                    closeLegalModal();
-                }
-            });
-        });
-    </script>
+    <div
+        id="toast-container"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
 
     <script src="login_visual.script.js"></script>
-    
-    <script type="module" src="script.js"></script>
     <script type="module" src="../themes/theme_manager.script.js"></script>
     <script type="module" src="../themes/language_manager.script.js"></script>
+    <script type="module" src="script.js"></script>
     <script type="module" src="../time_management/time_tracker.script.js"></script>
     <script type="module" src="../themes/achievement_engine.script.js"></script>
-
 </body>
 </html>

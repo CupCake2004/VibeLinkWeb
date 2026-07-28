@@ -311,32 +311,20 @@ function showToast(
 }
 
 function getProviderId(user) {
-    return (
-        user?.providerData?.[0]
-            ?.providerId ||
-        'password'
-    );
+    return user?.isAnonymous
+        ? 'anonymous'
+        : 'password';
 }
 
 function getProviderLabel(user) {
     const providerId =
         getProviderId(user);
 
-    const providers = {
-        'google.com': 'Google',
-        'facebook.com': 'Facebook',
-        'apple.com': 'Apple',
-        'github.com': 'GitHub',
-        password:
-            translate(
-                'sec_provider_password'
-            )
-    };
-
-    return (
-        providers[providerId] ||
-        providerId
-    );
+    return providerId === 'password'
+        ? translate(
+            'sec_provider_password'
+        )
+        : providerId;
 }
 
 function parseDate(value) {
