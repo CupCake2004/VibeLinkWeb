@@ -81,6 +81,26 @@
     --toast-accent: #db4b64;
 }
 
+.vibelink-toast[data-category="success"] {
+    --toast-accent:
+        var(--toast-state-success, #15966d);
+}
+
+.vibelink-toast[data-category="error"] {
+    --toast-accent:
+        var(--toast-state-error, #d9465f);
+}
+
+.vibelink-toast[data-category="warning"] {
+    --toast-accent:
+        var(--toast-state-warning, #d97706);
+}
+
+.vibelink-toast[data-category="info"] {
+    --toast-accent:
+        var(--toast-state-info, #3977e8);
+}
+
 .vibelink-toast.is-leaving {
     opacity: 0;
     transform:

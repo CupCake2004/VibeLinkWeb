@@ -20,6 +20,65 @@ let settingsSubpageNavigationRevision = 0;
 
 let settingsSubpageLayerCounter = 0;
 
+function createAdvancedSettingsModule(
+  section,
+  screen = section,
+  options = {},
+) {
+  const folder =
+    screen === section
+      ? section
+      : `${section}/${screen}`;
+
+  const assetBase =
+    `${BASE_PATH}/advanced_settings/${folder}/${screen}`;
+
+  return {
+    html: `${assetBase}.html`,
+    script: `${assetBase}.script.js`,
+    style: `${assetBase}.style.css`,
+    isModule: true,
+    ...options,
+  };
+}
+
+function isSettingsToast(element) {
+  if (!(element instanceof HTMLElement)) {
+    return false;
+  }
+
+  return Array.from(element.classList).some(
+    (className) => className === "toast" || className.endsWith("-toast"),
+  );
+}
+
+function removeSettingsPortaledToasts(owner = null) {
+  document
+    .querySelectorAll("[data-settings-toast-owner]")
+    .forEach((toast) => {
+      if (!owner || toast.dataset.settingsToastOwner === owner) {
+        toast.remove();
+      }
+    });
+}
+
+function portalSettingsToasts(container, owner) {
+  if (!container || !owner) {
+    return;
+  }
+
+  container
+    .querySelectorAll('[role="status"], [role="alert"]')
+    .forEach((element) => {
+      if (!isSettingsToast(element)) {
+        return;
+      }
+
+      element.dataset.settingsToastOwner = owner;
+      document.body.appendChild(element);
+    });
+}
+
 function getVersionedSettingsPath(
   path,
   version = SETTINGS_ASSET_SESSION_VERSION,
@@ -184,172 +243,179 @@ const settingsPaths = {
   },
 
   contact_information: {
-    html: `${BASE_PATH}/contact_information/contact_information.html`,
-
-    script: `${BASE_PATH}/contact_information/contact_information.script.js`,
-
-    style: `${BASE_PATH}/contact_information/contact_information.style.css`,
-
-    init: "initContactInformation",
-
-    destroy: "destroyContactInformation",
-
-    isModule: true,
+    ...createAdvancedSettingsModule(
+      "contact_information",
+      "contact_information",
+      {
+        init: "initContactInformation",
+        destroy: "destroyContactInformation",
+      },
+    ),
   },
 
-  password_security: {
-    html: `${BASE_PATH}/password_security/password_security.html`,
+  password_security: createAdvancedSettingsModule(
+    "password_security",
+    "password_security",
+    {
+      init: "initPasswordSecurity",
+      destroy: "destroyPasswordSecurity",
+    },
+  ),
 
-    script: `${BASE_PATH}/password_security/password_security.script.js`,
+  information_permissions: createAdvancedSettingsModule(
+    "information_permissions",
+    "information_permissions",
+    {
+      init: "initInformationPermissions",
+      destroy: "destroyInformationPermissions",
+    },
+  ),
 
-    style: `${BASE_PATH}/password_security/password_security.style.css`,
+  ads_preferences: createAdvancedSettingsModule(
+    "ads_preferences",
+    "ads_preferences",
+    {
+      init: "initAdsPreferences",
+      destroy: "destroyAdsPreferences",
+    },
+  ),
 
-    init: "initPasswordSecurity",
+  account_ownership: createAdvancedSettingsModule(
+    "account_ownership",
+    "account_ownership",
+    {
+      init: "initAccountOwnership",
+      destroy: "destroyAccountOwnership",
+    },
+  ),
 
-    destroy: "destroyPasswordSecurity",
+  payments_subscriptions: createAdvancedSettingsModule(
+    "payments_subscriptions",
+  ),
 
-    isModule: true,
-  },
+  email_address: createAdvancedSettingsModule(
+    "contact_information",
+    "email_address",
+    {
+      init: "initEmailAddress",
+      destroy: "destroyEmailAddress",
+    },
+  ),
 
-  account_ownership: {
-    html: `${BASE_PATH}/account_ownership/account_ownership.html`,
+  security_checkup: createAdvancedSettingsModule(
+    "password_security",
+    "security_checkup",
+  ),
 
-    script: `${BASE_PATH}/account_ownership/account_ownership.script.js`,
+  change_password: createAdvancedSettingsModule(
+    "password_security",
+    "change_password",
+  ),
 
-    style: `${BASE_PATH}/account_ownership/account_ownership.style.css`,
+  two_step_verification: createAdvancedSettingsModule(
+    "password_security",
+    "two_step_verification",
+  ),
 
-    init: "initAccountOwnership",
+  login_activity: createAdvancedSettingsModule(
+    "password_security",
+    "login_activity",
+  ),
 
-    destroy: "destroyAccountOwnership",
+  trusted_devices: createAdvancedSettingsModule(
+    "password_security",
+    "trusted_devices",
+  ),
 
-    isModule: true,
-  },
+  security_alerts: createAdvancedSettingsModule(
+    "password_security",
+    "security_alerts",
+  ),
 
-  ads_preferences: {
-    html: `${BASE_PATH}/ads_preferences/ads_preferences.html`,
+  recent_security_emails: createAdvancedSettingsModule(
+    "password_security",
+    "recent_security_emails",
+  ),
 
-    script: `${BASE_PATH}/ads_preferences/ads_preferences.script.js`,
+  recovery_methods: createAdvancedSettingsModule(
+    "password_security",
+    "recovery_methods",
+  ),
 
-    style: `${BASE_PATH}/ads_preferences/ads_preferences.style.css`,
+  access_information: createAdvancedSettingsModule(
+    "information_permissions",
+    "access_information",
+  ),
 
-    init: "initAdsPreferences",
+  export_information: createAdvancedSettingsModule(
+    "information_permissions",
+    "export_information",
+  ),
 
-    destroy: "destroyAdsPreferences",
+  search_history: createAdvancedSettingsModule(
+    "information_permissions",
+    "search_history",
+  ),
 
-    isModule: true,
-  },
+  synced_contacts: createAdvancedSettingsModule(
+    "information_permissions",
+    "synced_contacts",
+  ),
 
-  email_address: {
-  html: `${BASE_PATH}/contact_information/email_address/email_address.html`,
+  connected_apps: createAdvancedSettingsModule(
+    "information_permissions",
+    "connected_apps",
+  ),
 
-  script: `${BASE_PATH}/contact_information/email_address/email_address.script.js`,
+  personalized_ads: createAdvancedSettingsModule(
+    "ads_preferences",
+    "personalized_ads",
+  ),
 
-  style: `${BASE_PATH}/contact_information/email_address/email_address.style.css`,
+  ad_topics: createAdvancedSettingsModule(
+    "ads_preferences",
+    "ad_topics",
+  ),
 
-  init: "initEmailAddress",
+  data_used_for_ads: createAdvancedSettingsModule(
+    "ads_preferences",
+    "data_used_for_ads",
+  ),
 
-  destroy: "destroyEmailAddress",
+  advertiser_activity: createAdvancedSettingsModule(
+    "ads_preferences",
+    "advertiser_activity",
+  ),
 
-  isModule: true,
-  
-},
-  change_password: {
-    html: `${BASE_PATH}/change_password/change_password.html`,
+  account_status: createAdvancedSettingsModule(
+    "account_ownership",
+    "account_status",
+  ),
 
-    script: `${BASE_PATH}/change_password/change_password.script.js`,
+  deactivation: createAdvancedSettingsModule(
+    "account_ownership",
+    "deactivation",
+  ),
 
-    style: `${BASE_PATH}/change_password/change_password.style.css`,
+  current_subscription: createAdvancedSettingsModule(
+    "payments_subscriptions",
+    "current_subscription",
+  ),
 
-    init: "initChangePassword",
+  payment_methods: createAdvancedSettingsModule(
+    "payments_subscriptions",
+    "payment_methods",
+  ),
 
-    destroy: "destroyChangePassword",
+  transaction_history: createAdvancedSettingsModule(
+    "payments_subscriptions",
+    "transaction_history",
+  ),
 
-    isModule: true,
-  },
-
-  login_activity: {
-    html: `${BASE_PATH}/login_activity/login_activity.html`,
-
-    script: `${BASE_PATH}/login_activity/login_activity.script.js`,
-
-    style: `${BASE_PATH}/login_activity/login_activity.style.css`,
-
-    init: "initLoginActivity",
-
-    destroy: "destroyLoginActivity",
-
-    isModule: true,
-  },
-  
-  information_permissions: {
-    html: `${BASE_PATH}/information_permissions/information_permissions.html`,
-
-    script: `${BASE_PATH}/information_permissions/information_permissions.script.js`,
-
-    style: `${BASE_PATH}/information_permissions/information_permissions.style.css`,
-
-    init: "initInformationPermissions",
-
-    destroy: "destroyInformationPermissions",
-
-    isModule: true,
-},
-
-  security_alerts: {
-    html: `${BASE_PATH}/security_alerts/security_alerts.html`,
-
-    script: `${BASE_PATH}/security_alerts/security_alerts.script.js`,
-
-    style: `${BASE_PATH}/security_alerts/security_alerts.style.css`,
-
-    init: "initSecurityAlerts",
-
-    destroy: "destroySecurityAlerts",
-
-    isModule: true,
-  },
-
-  security_checkup: {
-    html: `${BASE_PATH}/security_checkup/security_checkup.html`,
-
-    script: `${BASE_PATH}/security_checkup/security_checkup.script.js`,
-
-    style: `${BASE_PATH}/security_checkup/security_checkup.style.css`,
-
-    init: "initSecurityCheckup",
-
-    destroy: "destroySecurityCheckup",
-
-    isModule: true,
-  },
-
-  trusted_devices: {
-    html: `${BASE_PATH}/trusted_devices/trusted_devices.html`,
-
-    script: `${BASE_PATH}/trusted_devices/trusted_devices.script.js`,
-
-    style: `${BASE_PATH}/trusted_devices/trusted_devices.style.css`,
-
-    init: "initTrustedDevices",
-
-    destroy: "destroyTrustedDevices",
-
-    isModule: true,
-  },
-
-  two_step_verification: {
-    html: `${BASE_PATH}/two_step_verification/two_step_verification.html`,
-
-    script: `${BASE_PATH}/two_step_verification/two_step_verification.script.js`,
-
-    style: `${BASE_PATH}/two_step_verification/two_step_verification.style.css`,
-
-    init: "initTwoStepVerification",
-
-    destroy: "destroyTwoStepVerification",
-
-    isModule: true,
-  },
+  manage_subscription: createAdvancedSettingsModule(
+    "payments_subscriptions",
+    "manage_subscription",
+  ),
 
   saved_content: {
     html: `${BASE_PATH}/saved_content/saved_content.html`,
@@ -628,6 +694,8 @@ function closeOverlayVisualOnly() {
   const container = document.getElementById("settings-overlay-container");
 
   if (container) {
+    removeSettingsPortaledToasts(container.id);
+
     container.style.display = "none";
 
     container.innerHTML = "";
@@ -788,6 +856,8 @@ function destroySettingsSubpageEntry(entry) {
 
   runDestroyFunction(config?.destroy, entry.moduleName);
 
+  removeSettingsPortaledToasts(entry.layer?.id);
+
   entry.layer?.remove();
 }
 
@@ -929,6 +999,8 @@ window.openSettingsSubpage = async function (
     !settingsSubpageState
   ) {
     runDestroyFunction(config.destroy, moduleName);
+
+    removeSettingsPortaledToasts(layer.id);
 
     layer.remove();
 
@@ -1552,6 +1624,8 @@ window.loadSettingsModule = async function (
 
       runDestroyFunction(config.destroy, moduleName);
 
+      removeSettingsPortaledToasts(targetId);
+
       container.innerHTML = html.replace(/<link\b[^>]*>/gi, "");
     }
 
@@ -1576,6 +1650,8 @@ window.loadSettingsModule = async function (
     if (!isCurrentRequest()) {
       return false;
     }
+
+    portalSettingsToasts(container, targetId);
 
     window.LanguageProvider?.translatePage?.();
 

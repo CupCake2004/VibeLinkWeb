@@ -690,7 +690,7 @@
     border: 1px solid
         color-mix(
             in srgb,
-            var(--visibility-accent) 34%,
+            var(--toast-state-success, var(--visibility-success)) 42%,
             var(--border-color)
         );
     border-radius: 13px;
@@ -728,7 +728,7 @@
     border-color:
         color-mix(
             in srgb,
-            var(--visibility-danger) 42%,
+            var(--toast-state-error, var(--visibility-danger)) 42%,
             var(--border-color)
         );
 }
@@ -743,10 +743,11 @@
     background:
         color-mix(
             in srgb,
-            var(--visibility-success) 13%,
+            var(--toast-state-success, var(--visibility-success)) 13%,
             transparent
         );
-    color: var(--visibility-success);
+    color:
+        var(--toast-state-success, var(--visibility-success));
 }
 
 .visibility-toast[data-type="error"]
@@ -754,10 +755,11 @@
     background:
         color-mix(
             in srgb,
-            var(--visibility-danger) 13%,
+            var(--toast-state-error, var(--visibility-danger)) 13%,
             transparent
         );
-    color: var(--visibility-danger);
+    color:
+        var(--toast-state-error, var(--visibility-danger));
 }
 
 .visibility-toast__icon i {

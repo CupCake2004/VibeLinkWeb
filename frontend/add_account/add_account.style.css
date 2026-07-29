@@ -589,7 +589,7 @@
     border: 1px solid
         color-mix(
             in srgb,
-            var(--add-account-accent) 34%,
+            var(--toast-state-success, #15966d) 42%,
             var(--border-color)
         );
     border-radius: 13px;
@@ -633,10 +633,10 @@
     border-radius: 10px;
     background: color-mix(
         in srgb,
-        #15966d 13%,
+        var(--toast-state-success, #15966d) 13%,
         transparent
     );
-    color: #15966d;
+    color: var(--toast-state-success, #15966d);
 }
 
 .add-account-toast__copy {

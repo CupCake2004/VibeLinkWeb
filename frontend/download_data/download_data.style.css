@@ -577,9 +577,12 @@
    ========================================================= */
 
 .data-export-toast-region {
-    --data-export-accent: var(--nav-icon-active);
-    --data-export-success: #15966d;
-    --data-export-danger: #d9465f;
+    --data-export-accent:
+        var(--toast-state-info, var(--nav-icon-active));
+    --data-export-success:
+        var(--toast-state-success, #15966d);
+    --data-export-danger:
+        var(--toast-state-error, #d9465f);
 
     position: fixed;
     right: 24px;
@@ -633,6 +636,15 @@
         color-mix(
             in srgb,
             var(--data-export-danger) 42%,
+            var(--border-color)
+        );
+}
+
+.data-export-toast[data-state="success"] {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--data-export-success) 42%,
             var(--border-color)
         );
 }

@@ -123,7 +123,7 @@ function ensureAccessibilityToast() {
 
     toast.innerHTML = `
         <span class="accessibility-toast__icon" aria-hidden="true">
-            <i class="fa-solid fa-check"></i>
+            <i class="fa-solid fa-circle-check"></i>
         </span>
 
         <span class="accessibility-toast__content">

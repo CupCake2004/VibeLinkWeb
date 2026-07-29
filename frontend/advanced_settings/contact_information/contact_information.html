@@ -1,0 +1,106 @@
+<section
+    id="contact-information"
+    class="contact-information"
+    aria-labelledby="contact-information-title"
+>
+    <header class="contact-information__header">
+        <button
+            id="contact-information-back"
+            class="contact-information__back"
+            type="button"
+            data-i18n-aria-label="contact_information_back_button"
+            aria-label="Back to Advanced Settings"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <div class="contact-information__heading">
+            <h2
+                id="contact-information-title"
+                class="contact-information__title"
+                data-i18n="contact_information_title"
+            >
+                Contact Information
+            </h2>
+
+            <p
+                class="contact-information__description"
+                data-i18n="contact_information_desc"
+            >
+                Manage details used for account security and recovery.
+            </p>
+        </div>
+    </header>
+
+    <div class="contact-information__tooltip-wrapper">
+        <button
+            id="contact-information-info"
+            class="contact-information__info"
+            type="button"
+            aria-describedby="contact-information-tooltip"
+            aria-expanded="false"
+            data-i18n-aria-label="contact_information_info_button"
+            aria-label="More information about contact details"
+        >
+            <i
+                class="fa-solid fa-info"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <span
+            id="contact-information-tooltip"
+            class="contact-information__tooltip"
+            role="tooltip"
+            data-i18n="contact_information_tooltip"
+        >
+            Updated details help you receive security alerts and recover your account. They remain private.
+        </span>
+    </div>
+
+    <nav
+        class="contact-information__list"
+        data-i18n-aria-label="contact_information_options_label"
+        aria-label="Contact information options"
+    >
+        <button
+            class="contact-information__item"
+            type="button"
+            data-contact-target="email_address"
+        >
+            <span class="contact-information__left">
+                <span
+                    class="contact-information__icon contact-information__icon--email"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-envelope"></i>
+                </span>
+
+                <span class="contact-information__text">
+                    <span
+                        class="contact-information__item-title"
+                        data-i18n="contact_email_address_title"
+                    >
+                        Email Address
+                    </span>
+
+                    <span
+                        class="contact-information__item-description"
+                        data-i18n="contact_email_address_desc"
+                    >
+                        View, change and verify the email linked to your account.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right contact-information__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+    </nav>
+</section>

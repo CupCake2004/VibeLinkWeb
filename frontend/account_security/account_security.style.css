@@ -1058,7 +1058,7 @@
     border: 1px solid
         color-mix(
             in srgb,
-            var(--nav-icon-active) 34%,
+            var(--toast-state-success, #15966d) 42%,
             var(--border-color)
         );
     border-radius: 13px;
@@ -1096,7 +1096,7 @@
     border-color:
         color-mix(
             in srgb,
-            #d9465f 42%,
+            var(--toast-state-error, #d9465f) 42%,
             var(--border-color)
         );
 }
@@ -1111,10 +1111,10 @@
     background:
         color-mix(
             in srgb,
-            #15966d 13%,
+            var(--toast-state-success, #15966d) 13%,
             transparent
         );
-    color: #15966d;
+    color: var(--toast-state-success, #15966d);
 }
 
 .security-toast[data-type="error"]
@@ -1122,10 +1122,10 @@
     background:
         color-mix(
             in srgb,
-            #d9465f 13%,
+            var(--toast-state-error, #d9465f) 13%,
             transparent
         );
-    color: #d9465f;
+    color: var(--toast-state-error, #d9465f);
 }
 
 .security-toast__copy {

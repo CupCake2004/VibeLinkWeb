@@ -42,6 +42,363 @@ setGlobalOptions({
     region: "us-central1"
 });
 
+const EMAIL_CHANGE_RESUME_TTL_MS =
+    60 * 60 * 1000;
+
+const EMAIL_CHANGE_RECENT_LOGIN_SECONDS =
+    10 * 60;
+
+function normalizeAccountEmail(value) {
+    return String(value || "")
+        .trim()
+        .toLowerCase();
+}
+
+function hashEmailChangeSecret(secret) {
+    return crypto
+        .createHash("sha256")
+        .update(secret)
+        .digest("hex");
+}
+
+function parseEmailChangeResumeToken(value) {
+    const token =
+        String(value || "").trim();
+
+    const separatorIndex =
+        token.indexOf(".");
+
+    if (
+        separatorIndex <= 0 ||
+        separatorIndex ===
+            token.length - 1
+    ) {
+        throw new HttpsError(
+            "invalid-argument",
+            "Tokenul de reluare este invalid."
+        );
+    }
+
+    return {
+        uid:
+            token.slice(
+                0,
+                separatorIndex
+            ),
+
+        secret:
+            token.slice(
+                separatorIndex + 1
+            )
+    };
+}
+
+function emailChangeSecretMatches(
+    storedHash,
+    secret
+) {
+    const expected =
+        Buffer.from(
+            String(storedHash || ""),
+            "hex"
+        );
+
+    const received =
+        Buffer.from(
+            hashEmailChangeSecret(secret),
+            "hex"
+        );
+
+    return (
+        expected.length > 0 &&
+        expected.length ===
+            received.length &&
+        crypto.timingSafeEqual(
+            expected,
+            received
+        )
+    );
+}
+
+exports.prepareEmailChangeResume = onCall(
+    async (request) => {
+        if (!request.auth) {
+            throw new HttpsError(
+                "unauthenticated",
+                "Este necesară autentificarea."
+            );
+        }
+
+        const authTime =
+            Number(
+                request.auth.token
+                    ?.auth_time
+            );
+
+        const nowSeconds =
+            Math.floor(
+                Date.now() / 1000
+            );
+
+        if (
+            !Number.isFinite(authTime) ||
+            nowSeconds - authTime >
+                EMAIL_CHANGE_RECENT_LOGIN_SECONDS
+        ) {
+            throw new HttpsError(
+                "failed-precondition",
+                "Autentificarea recentă este necesară."
+            );
+        }
+
+        const newEmail =
+            normalizeAccountEmail(
+                request.data?.newEmail
+            );
+
+        if (
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+                .test(newEmail)
+        ) {
+            throw new HttpsError(
+                "invalid-argument",
+                "Noua adresă de email este invalidă."
+            );
+        }
+
+        const user =
+            await authAdmin.getUser(
+                request.auth.uid
+            );
+
+        const currentEmail =
+            normalizeAccountEmail(
+                user.email
+            );
+
+        const hasPasswordProvider =
+            user.providerData.some(
+                (provider) =>
+                    provider.providerId ===
+                    "password"
+            );
+
+        if (
+            !currentEmail ||
+            !hasPasswordProvider
+        ) {
+            throw new HttpsError(
+                "failed-precondition",
+                "Contul nu poate folosi schimbarea adresei de email."
+            );
+        }
+
+        if (currentEmail === newEmail) {
+            throw new HttpsError(
+                "already-exists",
+                "Noua adresă este identică cu adresa actuală."
+            );
+        }
+
+        const secret =
+            crypto
+                .randomBytes(32)
+                .toString("base64url");
+
+        const expiresAt =
+            Timestamp.fromMillis(
+                Date.now() +
+                    EMAIL_CHANGE_RESUME_TTL_MS
+            );
+
+        await db
+            .collection(
+                "email_change_sessions"
+            )
+            .doc(user.uid)
+            .set({
+                uid: user.uid,
+                currentEmail,
+                newEmail,
+                secretHash:
+                    hashEmailChangeSecret(
+                        secret
+                    ),
+                createdAt:
+                    FieldValue
+                        .serverTimestamp(),
+                expiresAt,
+                consumed: false
+            });
+
+        return {
+            resumeToken:
+                `${user.uid}.${secret}`,
+
+            expiresAt:
+                expiresAt
+                    .toDate()
+                    .toISOString()
+        };
+    }
+);
+
+exports.resumeEmailChangeSession = onCall(
+    async (request) => {
+        const {
+            uid,
+            secret
+        } =
+            parseEmailChangeResumeToken(
+                request.data?.resumeToken
+            );
+
+        const resumeRef =
+            db
+                .collection(
+                    "email_change_sessions"
+                )
+                .doc(uid);
+
+        const snapshot =
+            await resumeRef.get();
+
+        if (!snapshot.exists) {
+            throw new HttpsError(
+                "not-found",
+                "Sesiunea de reluare nu mai există."
+            );
+        }
+
+        const resumeData =
+            snapshot.data();
+
+        if (
+            resumeData.consumed ||
+            !emailChangeSecretMatches(
+                resumeData.secretHash,
+                secret
+            ) ||
+            resumeData.expiresAt
+                ?.toMillis?.() <=
+                Date.now()
+        ) {
+            throw new HttpsError(
+                "permission-denied",
+                "Sesiunea de reluare este invalidă sau expirată."
+            );
+        }
+
+        const user =
+            await authAdmin.getUser(uid);
+
+        const updatedEmail =
+            normalizeAccountEmail(
+                user.email
+            );
+
+        if (
+            !updatedEmail ||
+            updatedEmail !==
+                resumeData.newEmail
+        ) {
+            throw new HttpsError(
+                "failed-precondition",
+                "Noua adresă nu a fost încă confirmată."
+            );
+        }
+
+        await db.runTransaction(
+            async (transaction) => {
+                const currentSnapshot =
+                    await transaction.get(
+                        resumeRef
+                    );
+
+                if (
+                    !currentSnapshot.exists
+                ) {
+                    throw new HttpsError(
+                        "not-found",
+                        "Sesiunea de reluare nu mai există."
+                    );
+                }
+
+                const currentData =
+                    currentSnapshot.data();
+
+                if (
+                    currentData.consumed ||
+                    !emailChangeSecretMatches(
+                        currentData.secretHash,
+                        secret
+                    ) ||
+                    currentData.expiresAt
+                        ?.toMillis?.() <=
+                        Date.now()
+                ) {
+                    throw new HttpsError(
+                        "permission-denied",
+                        "Sesiunea de reluare a fost deja folosită."
+                    );
+                }
+
+                transaction.update(
+                    resumeRef,
+                    {
+                        consumed: true,
+                        consumedAt:
+                            FieldValue
+                                .serverTimestamp()
+                    }
+                );
+            }
+        );
+
+        const customToken =
+            await authAdmin
+                .createCustomToken(uid);
+
+        const batch =
+            db.batch();
+
+        batch.set(
+            db
+                .collection("users")
+                .doc(uid),
+            {
+                email:
+                    user.email || null
+            },
+            {
+                merge: true
+            }
+        );
+
+        batch.set(
+            db
+                .collection("home")
+                .doc(uid),
+            {
+                email:
+                    user.email || null
+            },
+            {
+                merge: true
+            }
+        );
+
+        await batch.commit();
+
+        return {
+            customToken,
+            uid,
+            email:
+                user.email || ""
+        };
+    }
+);
+
 exports.enforceAuthProviderBeforeSignIn =
     beforeUserSignedIn(
         {

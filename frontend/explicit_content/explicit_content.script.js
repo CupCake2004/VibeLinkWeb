@@ -468,8 +468,8 @@ function showToast(type, title, message) {
     if (icon) {
         icon.className =
             type === 'error'
-                ? 'fa-solid fa-triangle-exclamation'
-                : 'fa-solid fa-check';
+                ? 'fa-solid fa-circle-exclamation'
+                : 'fa-solid fa-circle-check';
     }
 
     if (titleElement) {

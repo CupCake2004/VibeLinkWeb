@@ -14,7 +14,8 @@ const ADVANCED_SETTINGS_TARGETS =
         'password_security',
         'account_ownership',
         'ads_preferences',
-        'information_permissions'
+        'information_permissions',
+        'payments_subscriptions'
     ]);
 
 

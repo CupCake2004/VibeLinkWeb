@@ -1,9 +1,9 @@
 import { auth } from '../login/firebase-config.js';
 import '../time_management/time_tracker.script.js';
 import {
-    signOut,
     deleteUser,
-    onAuthStateChanged
+    onAuthStateChanged,
+    signOut
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import {
     getDatabase,
@@ -18,8 +18,73 @@ const isLocalhost =
     window.location.hostname === 'localhost';
 
 const BASE_PATH = isLocalhost ? '/frontend' : '';
+const EMAIL_CHANGE_PENDING_KEY =
+    'vibelink_email_change_pending';
+const EMAIL_CHANGE_PENDING_MAX_AGE_MS =
+    24 * 60 * 60 * 1000;
 
 let isClosingUnsupportedSession = false;
+
+function getPendingEmailChange() {
+    try {
+        const value = JSON.parse(
+            localStorage.getItem(
+                EMAIL_CHANGE_PENDING_KEY
+            ) || 'null'
+        );
+
+        const requestedAt = Number(
+            value?.requestedAt
+        );
+
+        if (
+            !value?.uid ||
+            !value?.newEmail ||
+            !Number.isFinite(requestedAt) ||
+            Date.now() - requestedAt >
+                EMAIL_CHANGE_PENDING_MAX_AGE_MS
+        ) {
+            localStorage.removeItem(
+                EMAIL_CHANGE_PENDING_KEY
+            );
+
+            return null;
+        }
+
+        return value;
+    } catch (error) {
+        localStorage.removeItem(
+            EMAIL_CHANGE_PENDING_KEY
+        );
+
+        return null;
+    }
+}
+
+function notifyEmailChangeSessionRequired(
+    reason
+) {
+    window.dispatchEvent(
+        new CustomEvent(
+            'vibelink:email-change-session-required',
+            {
+                detail: {
+                    reason,
+                    pending:
+                        getPendingEmailChange()
+                }
+            }
+        )
+    );
+}
+
+function redirectToLogin() {
+    isClosingUnsupportedSession = true;
+
+    window.location.replace(
+        `${BASE_PATH}/login/index.html`
+    );
+}
 
 function isSupportedAuthSession(user) {
     if (!user || user.isAnonymous) {
@@ -39,11 +104,56 @@ function isSupportedAuthSession(user) {
 onAuthStateChanged(
     auth,
     async (user) => {
+        if (isClosingUnsupportedSession) {
+            return;
+        }
+
+        const pendingEmailChange =
+            getPendingEmailChange();
+
+        if (!user) {
+            if (pendingEmailChange) {
+                notifyEmailChangeSessionRequired(
+                    'signed-out'
+                );
+                return;
+            }
+
+            redirectToLogin();
+            return;
+        }
+
         if (
-            !user ||
-            isSupportedAuthSession(user) ||
-            isClosingUnsupportedSession
+            pendingEmailChange &&
+            user.uid !==
+                pendingEmailChange.uid
         ) {
+            try {
+                await signOut(auth);
+            } finally {
+                notifyEmailChangeSessionRequired(
+                    'uid-mismatch'
+                );
+            }
+
+            return;
+        }
+
+        if (
+            isSupportedAuthSession(user)
+        ) {
+            return;
+        }
+
+        if (pendingEmailChange) {
+            try {
+                await signOut(auth);
+            } finally {
+                notifyEmailChangeSessionRequired(
+                    'unsupported-provider'
+                );
+            }
+
             return;
         }
 

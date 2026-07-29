@@ -1,5 +1,86 @@
 import { auth } from './firebase-config.js';
-import { verifyPasswordResetCode, confirmPasswordReset, applyActionCode } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import {
+    applyActionCode,
+    checkActionCode,
+    confirmPasswordReset,
+    verifyPasswordResetCode
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+
+const EMAIL_CHANGE_PENDING_KEY =
+    "vibelink_email_change_pending";
+const EMAIL_CHANGE_CHANNEL_NAME =
+    "vibelink_email_change";
+
+function markEmailChangeConfirmed(
+    confirmedEmail
+) {
+    try {
+        const pendingChange =
+            JSON.parse(
+                localStorage.getItem(
+                    EMAIL_CHANGE_PENDING_KEY
+                ) || "null"
+            );
+
+        if (
+            !pendingChange?.uid ||
+            !pendingChange?.newEmail ||
+            pendingChange.newEmail
+                .trim()
+                .toLowerCase() !==
+                String(confirmedEmail || "")
+                    .trim()
+                    .toLowerCase()
+        ) {
+            return false;
+        }
+
+        localStorage.setItem(
+            EMAIL_CHANGE_PENDING_KEY,
+            JSON.stringify({
+                ...pendingChange,
+                status: "confirmed",
+                confirmedAt: Date.now(),
+            })
+        );
+
+        if ("BroadcastChannel" in window) {
+            const channel =
+                new BroadcastChannel(
+                    EMAIL_CHANGE_CHANNEL_NAME
+                );
+
+            channel.postMessage({
+                type:
+                    "email-change-confirmed",
+            });
+
+            channel.close();
+        }
+
+        if (
+            window.opener &&
+            !window.opener.closed
+        ) {
+            window.opener.postMessage(
+                {
+                    type:
+                        "vibelink:email-change-confirmed",
+                },
+                window.location.origin
+            );
+        }
+
+        return true;
+    } catch (error) {
+        console.error(
+            "Email change confirmation state could not be saved.",
+            error
+        );
+
+        return false;
+    }
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -18,11 +99,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const toast = document.createElement('div');
         toast.className = `custom-toast ${type}`;
         let iconClass = type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation';
-        let color = type === 'success' ? '#34c759' : '#ff3b30';
 
         toast.innerHTML = `
-            <div class="toast-icon-wrap" style="background: ${color}20;">
-                <i class="fa-solid ${iconClass}" style="color: ${color}; filter: drop-shadow(0 0 5px ${color});"></i>
+            <div class="toast-icon-wrap">
+                <i class="fa-solid ${iconClass}"></i>
             </div>
             <div class="toast-text-wrap">
                 <span class="toast-title">${message}</span>
@@ -49,7 +129,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         case 'verifyEmail':
             handleVerifyEmailMode();
             break;
+        case 'verifyAndChangeEmail':
+            handleVerifyAndChangeEmailMode();
+            break;
         default:
+            loader.classList.add('hidden');
             showToast("Unsupported configuration query mode.", "error");
             break;
     }
@@ -83,6 +167,63 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (e) {
             loader.classList.add('hidden');
             showToast("Verification code is invalid or expired.", "error");
+        }
+    }
+
+    async function handleVerifyAndChangeEmailMode() {
+        actionTitle.innerText = "Confirming Your New Email";
+
+        let actionApplied = false;
+
+        try {
+            const actionInfo =
+                await checkActionCode(
+                    auth,
+                    actionCode
+                );
+
+            await applyActionCode(auth, actionCode);
+            actionApplied = true;
+
+            markEmailChangeConfirmed(
+                actionInfo?.data?.email
+            );
+
+            loader.classList.add('hidden');
+            successView.classList.remove('hidden');
+            document.getElementById('success-title').innerText =
+                "Email Address Changed!";
+            document.getElementById('success-desc').innerText =
+                "Your new address is active. Return to the open VibeLink tab to update the email card.";
+            showToast("Email address changed successfully!", "success");
+        } catch (error) {
+            console.error(
+                "Email address change confirmation failed.",
+                error
+            );
+
+            loader.classList.add('hidden');
+
+            if (actionApplied) {
+                successView.classList.remove('hidden');
+                document.getElementById('success-title').innerText =
+                    "Email Address Changed!";
+                document.getElementById('success-desc').innerText =
+                    "The new address is active. Return to the open VibeLink tab and check the verification status.";
+                showToast(
+                    "Return to VibeLink to refresh the email card.",
+                    "success"
+                );
+
+                return;
+            }
+
+            document.getElementById('loader-text').innerText =
+                "Email change failed.";
+            showToast(
+                "The email change link is invalid, expired, or the address is no longer available.",
+                "error"
+            );
         }
     }
 

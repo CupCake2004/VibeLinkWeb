@@ -293,6 +293,16 @@ const UserHomeLogic = {
                     let needsIdentityRepair = false;
 
                     if (
+                        (storedData.email || null) !==
+                        (user.email || null)
+                    ) {
+                        repairedData.email =
+                            user.email || null;
+
+                        needsIdentityRepair = true;
+                    }
+
+                    if (
                         isAnonymousIdentityName(
                             storedData.displayName
                         )
@@ -324,6 +334,11 @@ const UserHomeLogic = {
                             await updateDoc(
                                 userRef,
                                 {
+                                    email:
+                                        repairedData.email ||
+                                        user.email ||
+                                        null,
+
                                     displayName:
                                         repairedData.displayName,
 
@@ -510,7 +525,7 @@ const UserHomeLogic = {
         if (!container) return;
         const toast = document.createElement('div');
         toast.className = `toast-message ${type}`;
-        let icon = type === 'reward' ? '<i class="fa-solid fa-gift"></i>' : (type === 'error' ? '<i class="fa-solid fa-circle-exclamation"></i>' : '<i class="fa-solid fa-check-circle"></i>');
+        let icon = type === 'reward' ? '<i class="fa-solid fa-gift"></i>' : (type === 'error' ? '<i class="fa-solid fa-circle-exclamation"></i>' : '<i class="fa-solid fa-circle-check"></i>');
         toast.innerHTML = `${icon} <span>${message}</span>`;
         container.appendChild(toast);
         setTimeout(() => {

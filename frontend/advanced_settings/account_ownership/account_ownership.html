@@ -1,0 +1,128 @@
+<section
+    id="account-ownership"
+    class="account-ownership"
+    aria-labelledby="account-ownership-title"
+>
+    <header class="account-ownership__header">
+        <button
+            id="account-ownership-back"
+            class="account-ownership__back"
+            type="button"
+            data-i18n-aria-label="account_ownership_back_button"
+            aria-label="Back to Advanced Settings"
+        >
+            <i
+                class="fa-solid fa-arrow-left"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <div class="account-ownership__heading">
+            <h2
+                id="account-ownership-title"
+                class="account-ownership__title"
+                data-i18n="account_ownership_title"
+            >
+                Account Ownership
+            </h2>
+
+            <p
+                class="account-ownership__description"
+                data-i18n="account_ownership_desc"
+            >
+                Manage your account status and decide what happens to your account.
+            </p>
+        </div>
+
+        <div class="account-ownership__tooltip-wrapper">
+            <button
+                id="account-ownership-info"
+                class="account-ownership__info"
+                type="button"
+                aria-describedby="account-ownership-tooltip"
+                aria-expanded="false"
+                data-i18n-aria-label="account_ownership_info_button"
+                aria-label="More information about account ownership"
+            >
+                <i
+                    class="fa-solid fa-circle-info"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <span
+                id="account-ownership-tooltip"
+                class="account-ownership__tooltip"
+                role="tooltip"
+                data-i18n="account_ownership_tooltip"
+            >
+                These controls can affect access to your profile, conversations and account data. Review each option carefully before continuing.
+            </span>
+        </div>
+    </header>
+
+    <nav
+        class="account-ownership__list"
+        data-i18n-aria-label="account_ownership_options_label"
+        aria-label="Account ownership options"
+    >
+        <button
+            class="account-ownership__item"
+            type="button"
+            data-account-ownership-target="account_status"
+        >
+            <span class="account-ownership__left">
+                <span class="account-ownership__icon" aria-hidden="true">
+                    <i class="fa-solid fa-user-check"></i>
+                </span>
+
+                <span class="account-ownership__text">
+                    <span class="account-ownership__item-title">
+                        Account Status
+                    </span>
+                    <span class="account-ownership__item-description">
+                        Review the current status and availability of your account.
+                    </span>
+                </span>
+            </span>
+
+            <i class="fa-solid fa-chevron-right account-ownership__arrow" aria-hidden="true"></i>
+        </button>
+
+        <button
+            class="account-ownership__item"
+            type="button"
+            data-account-ownership-target="deactivation"
+        >
+            <span class="account-ownership__left">
+                <span
+                    class="account-ownership__icon account-ownership__icon--deactivation"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-user-slash"></i>
+                </span>
+
+                <span class="account-ownership__text">
+                    <span
+                        class="account-ownership__item-title"
+                        data-i18n="account_ownership_deactivation_title"
+                    >
+                        Deactivation or Deletion
+                    </span>
+
+                    <span
+                        class="account-ownership__item-description"
+                        data-i18n="account_ownership_deactivation_desc"
+                    >
+                        Temporarily deactivate your account or permanently delete it.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right account-ownership__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+    </nav>
+</section>

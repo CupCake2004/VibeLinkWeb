@@ -1,0 +1,805 @@
+<section
+  id="email-address"
+  class="email-address is-loading"
+  aria-labelledby="email-address-title"
+  aria-busy="true"
+>
+  <header class="email-address__header">
+    <button
+      id="email-address-back"
+      class="email-address__back"
+      type="button"
+      data-settings-back
+      data-i18n-aria-label="email_address_back_button"
+      aria-label="Back to Contact Information"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+
+    <div class="email-address__header-main">
+      <div class="email-address__header-copy">
+        <span
+          class="email-address__eyebrow"
+          data-i18n="email_address_eyebrow"
+        >
+          Contact information
+        </span>
+
+        <h2 id="email-address-title" data-i18n="email_address_title">
+          Email address
+        </h2>
+
+        <p data-i18n="email_address_desc">
+          Save your guest account or manage the email used to access VibeLink.
+        </p>
+      </div>
+
+      <div class="email-address__info">
+        <button
+          id="email-address-info-button"
+          class="email-address__info-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="email-address-info-tooltip"
+          data-i18n-aria-label="email_address_security_info_label"
+          aria-label="Email security information"
+        >
+          <i class="fa-solid fa-info" aria-hidden="true"></i>
+        </button>
+
+        <div
+          id="email-address-info-tooltip"
+          class="email-address__info-tooltip"
+          role="tooltip"
+          hidden
+        >
+          <strong data-i18n="email_address_security_title">
+            Your account stays protected
+          </strong>
+
+          <p data-i18n="email_address_security_desc">
+            VibeLink verifies a new address before replacing your current
+            email.
+          </p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="email-address__loading" role="status">
+    <span class="email-address__loading-icon" aria-hidden="true">
+      <i class="fa-solid fa-circle-notch fa-spin"></i>
+    </span>
+
+    <span data-i18n="email_address_loading">
+      Loading email information...
+    </span>
+  </div>
+
+  <div class="email-address__content">
+    <div
+      id="email-address-guest-view"
+      class="email-address__view email-address__guest-view"
+      hidden
+    >
+      <section
+        class="email-address__guest-intro"
+        aria-labelledby="email-address-guest-title"
+      >
+        <span class="email-address__guest-intro-icon" aria-hidden="true">
+          <i class="fa-solid fa-user-shield"></i>
+        </span>
+
+        <div>
+          <span
+            class="email-address__section-label"
+            data-i18n="email_address_guest_label"
+          >
+            Guest account
+          </span>
+
+          <h3
+            id="email-address-guest-title"
+            data-i18n="email_address_guest_title"
+          >
+            Save your guest account
+          </h3>
+
+          <p data-i18n="email_address_guest_desc">
+            Add an email and password without losing your profile,
+            conversations, or settings.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="email-address__conversion-card"
+        aria-labelledby="email-address-conversion-title"
+      >
+        <header class="email-address__conversion-header">
+          <div>
+            <span
+              class="email-address__section-label"
+              data-i18n="email_address_conversion_label"
+            >
+              Account conversion
+            </span>
+
+            <h3
+              id="email-address-conversion-title"
+              data-i18n="email_address_conversion_title"
+            >
+              Create your sign-in details
+            </h3>
+          </div>
+
+          <ol
+            class="email-address__steps"
+            data-i18n-aria-label="email_address_steps_label"
+            aria-label="Account conversion progress"
+          >
+            <li class="is-active" data-conversion-step-indicator="1">
+              <span>1</span>
+
+              <strong data-i18n="email_address_step_credentials">
+                Sign-in
+              </strong>
+            </li>
+
+            <li data-conversion-step-indicator="2">
+              <span>2</span>
+
+              <strong data-i18n="email_address_step_identity">
+                Name
+              </strong>
+            </li>
+          </ol>
+        </header>
+
+        <form
+          id="email-address-credentials-form"
+          class="email-address__form email-address__conversion-step"
+          data-conversion-step="1"
+          novalidate
+        >
+          <div class="email-address__step-copy">
+            <strong data-i18n="email_address_credentials_title">
+              Choose your email and password
+            </strong>
+
+            <p data-i18n="email_address_credentials_desc">
+              You will use these details to sign in to this account later.
+            </p>
+          </div>
+
+          <label
+            class="email-address__field"
+            for="email-address-guest-email"
+          >
+            <span data-i18n="email_address_guest_email_label">
+              Email address
+            </span>
+
+            <span class="email-address__input">
+              <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+
+              <input
+                id="email-address-guest-email"
+                name="guestEmail"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                data-i18n-placeholder="email_address_email_placeholder"
+                placeholder="name@example.com"
+                required
+              >
+            </span>
+          </label>
+
+          <div class="email-address__field-grid">
+            <label
+              class="email-address__field"
+              for="email-address-guest-password"
+            >
+              <span data-i18n="email_address_new_password_label">
+                New password
+              </span>
+
+              <span class="email-address__input">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+
+                <input
+                  id="email-address-guest-password"
+                  name="guestPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="6"
+                  data-i18n-placeholder="email_address_new_password_placeholder"
+                  placeholder="Create a password"
+                  required
+                >
+
+                <button
+                  class="email-address__password-toggle"
+                  type="button"
+                  data-password-toggle="email-address-guest-password"
+                  data-i18n-aria-label="email_address_show_password"
+                  aria-label="Show password"
+                >
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+              </span>
+            </label>
+
+            <label
+              class="email-address__field"
+              for="email-address-guest-password-confirm"
+            >
+              <span data-i18n="email_address_confirm_password_label">
+                Confirm password
+              </span>
+
+              <span class="email-address__input">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+
+                <input
+                  id="email-address-guest-password-confirm"
+                  name="guestPasswordConfirm"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="6"
+                  data-i18n-placeholder="email_address_confirm_password_placeholder"
+                  placeholder="Enter the password again"
+                  required
+                >
+
+                <button
+                  class="email-address__password-toggle"
+                  type="button"
+                  data-password-toggle="email-address-guest-password-confirm"
+                  data-i18n-aria-label="email_address_show_password"
+                  aria-label="Show password"
+                >
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+              </span>
+            </label>
+          </div>
+
+          <p
+            id="email-address-credentials-error"
+            class="email-address__form-error"
+            role="alert"
+            hidden
+          ></p>
+
+          <div
+            class="email-address__form-actions email-address__form-actions--end"
+          >
+            <button
+              id="email-address-continue-button"
+              class="email-address__button email-address__button--primary"
+              type="submit"
+            >
+              <span data-i18n="email_address_continue_button">
+                Continue
+              </span>
+
+              <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </form>
+
+        <form
+          id="email-address-identity-form"
+          class="email-address__form email-address__conversion-step"
+          data-conversion-step="2"
+          novalidate
+          hidden
+        >
+          <div class="email-address__step-copy">
+            <strong data-i18n="email_address_identity_title">
+              Choose how you appear on VibeLink
+            </strong>
+
+            <p data-i18n="email_address_identity_desc">
+              Your full email address is never used as your public name.
+            </p>
+          </div>
+
+          <div class="email-address__private-email">
+            <i
+              class="fa-solid fa-envelope-circle-check"
+              aria-hidden="true"
+            ></i>
+
+            <div>
+              <span data-i18n="email_address_private_email_label">
+                Sign-in email
+              </span>
+
+              <strong id="email-address-private-email-value">—</strong>
+            </div>
+          </div>
+
+          <fieldset class="email-address__name-options">
+            <legend data-i18n="email_address_name_options_label">
+              Public name
+            </legend>
+
+            <label class="email-address__name-option">
+              <input
+                id="email-address-name-current"
+                type="radio"
+                name="guestPublicName"
+                value="current"
+                checked
+              >
+
+              <span
+                class="email-address__name-option-control"
+                aria-hidden="true"
+              >
+                <i class="fa-solid fa-check"></i>
+              </span>
+
+              <span class="email-address__name-option-copy">
+                <small data-i18n="email_address_keep_name_label">
+                  Keep current guest name
+                </small>
+
+                <strong id="email-address-current-name-value">—</strong>
+
+                <span data-i18n="email_address_keep_name_desc">
+                  Nothing changes on your public profile.
+                </span>
+              </span>
+            </label>
+
+            <label class="email-address__name-option">
+              <input
+                id="email-address-name-suggested"
+                type="radio"
+                name="guestPublicName"
+                value="suggested"
+              >
+
+              <span
+                class="email-address__name-option-control"
+                aria-hidden="true"
+              >
+                <i class="fa-solid fa-check"></i>
+              </span>
+
+              <span class="email-address__name-option-copy">
+                <small data-i18n="email_address_suggested_name_label">
+                  Use suggested name
+                </small>
+
+                <strong id="email-address-suggested-name-value">—</strong>
+
+                <span data-i18n="email_address_suggested_name_desc">
+                  You can change this later from Edit Profile.
+                </span>
+              </span>
+            </label>
+          </fieldset>
+
+          <p
+            id="email-address-identity-error"
+            class="email-address__form-error"
+            role="alert"
+            hidden
+          ></p>
+
+          <div class="email-address__form-actions">
+            <button
+              id="email-address-step-back-button"
+              class="email-address__button email-address__button--secondary"
+              type="button"
+            >
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+
+              <span data-i18n="email_address_step_back_button">
+                Back
+              </span>
+            </button>
+
+            <button
+              id="email-address-save-account-button"
+              class="email-address__button email-address__button--primary"
+              type="submit"
+            >
+              <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+
+              <span data-i18n="email_address_save_account_button">
+                Save account
+              </span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div
+      id="email-address-registered-view"
+      class="email-address__view email-address__registered-view"
+      hidden
+    >
+      <section
+        class="email-address__overview"
+        aria-labelledby="email-address-overview-title"
+      >
+        <div class="email-address__overview-main">
+          <span class="email-address__overview-icon" aria-hidden="true">
+            <i class="fa-solid fa-envelope"></i>
+          </span>
+
+          <div class="email-address__overview-copy">
+            <span
+              id="email-address-overview-title"
+              class="email-address__section-label"
+              data-i18n="email_address_current_label"
+            >
+              Current email address
+            </span>
+
+            <strong id="email-address-current-value">—</strong>
+
+            <p data-i18n="email_address_current_desc">
+              This private address is used to access your VibeLink account.
+            </p>
+          </div>
+        </div>
+
+        <div class="email-address__overview-status">
+          <span
+            class="email-address__pill"
+            data-i18n="email_address_method_email"
+          >
+            Email and password
+          </span>
+
+          <span
+            id="email-address-verification"
+            class="email-address__pill email-address__pill--status"
+          >
+            <i class="fa-solid fa-circle" aria-hidden="true"></i>
+            <span>—</span>
+          </span>
+        </div>
+      </section>
+
+      <section
+        class="email-address__management-card"
+        aria-labelledby="email-address-management-title"
+      >
+        <div class="email-address__section-heading">
+          <div>
+            <span
+              class="email-address__section-label"
+              data-i18n="email_address_management_label"
+            >
+              Account access
+            </span>
+
+            <h3
+              id="email-address-management-title"
+              data-i18n="email_address_management_title"
+            >
+              Manage your email
+            </h3>
+          </div>
+
+          <p data-i18n="email_address_management_desc">
+            Verify your current address or request a secure change.
+          </p>
+        </div>
+
+        <div class="email-address__account-details">
+          <div class="email-address__detail-row">
+            <span data-i18n="email_address_email_detail_label">
+              Account email
+            </span>
+
+            <strong id="email-address-email-detail">—</strong>
+          </div>
+
+          <div class="email-address__detail-row">
+            <span data-i18n="email_address_verification_label">
+              Verification
+            </span>
+
+            <strong id="email-address-email-verification">—</strong>
+          </div>
+        </div>
+
+        <div
+          id="email-address-management-actions"
+          class="email-address__actions"
+        >
+          <button
+            id="email-address-change-button"
+            class="email-address__button email-address__button--primary"
+            type="button"
+          >
+            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+
+            <span data-i18n="email_address_change_button">
+              Change email address
+            </span>
+          </button>
+
+          <button
+            id="email-address-refresh-button"
+            class="email-address__button email-address__button--secondary"
+            type="button"
+            hidden
+          >
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+
+            <span data-i18n="email_address_check_status_button">
+              Check verification status
+            </span>
+          </button>
+
+          <button
+            id="email-address-verify-button"
+            class="email-address__button email-address__button--secondary"
+            type="button"
+          >
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+
+            <span data-i18n="email_address_verify_button">
+              Send verification email
+            </span>
+          </button>
+        </div>
+
+        <div
+          id="email-address-change-panel"
+          class="email-address__inline-panel"
+          hidden
+        >
+          <div class="email-address__inline-panel-header">
+            <div>
+              <span
+                class="email-address__section-label"
+                data-i18n="email_address_change_label"
+              >
+                Secure change
+              </span>
+
+              <h4 data-i18n="email_address_change_title">
+                Change email address
+              </h4>
+            </div>
+
+            <button
+              id="email-address-change-close"
+              class="email-address__inline-close"
+              type="button"
+              data-i18n-aria-label="email_address_change_close_label"
+              aria-label="Close email change form"
+            >
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="email-address__inline-notice">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+
+            <p data-i18n="email_address_change_notice">
+              Your current address stays active until you verify the new one.
+            </p>
+          </div>
+
+          <form
+            id="email-address-change-form"
+            class="email-address__form"
+            novalidate
+          >
+            <div class="email-address__field-grid">
+              <label
+                class="email-address__field"
+                for="email-address-new-email"
+              >
+                <span data-i18n="email_address_new_email_label">
+                  New email address
+                </span>
+
+                <span class="email-address__input">
+                  <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+
+                  <input
+                    id="email-address-new-email"
+                    name="newEmail"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    data-i18n-placeholder="email_address_email_placeholder"
+                    placeholder="name@example.com"
+                    required
+                  >
+                </span>
+              </label>
+
+              <label
+                class="email-address__field"
+                for="email-address-current-password"
+              >
+                <span data-i18n="email_address_current_password_label">
+                  Current password
+                </span>
+
+                <span class="email-address__input">
+                  <i class="fa-solid fa-lock" aria-hidden="true"></i>
+
+                  <input
+                    id="email-address-current-password"
+                    name="currentPassword"
+                    type="password"
+                    autocomplete="current-password"
+                    data-i18n-placeholder="email_address_current_password_placeholder"
+                    placeholder="Enter your current password"
+                    required
+                  >
+
+                  <button
+                    class="email-address__password-toggle"
+                    type="button"
+                    data-password-toggle="email-address-current-password"
+                    data-i18n-aria-label="email_address_show_password"
+                    aria-label="Show password"
+                  >
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                  </button>
+                </span>
+              </label>
+            </div>
+
+            <p
+              id="email-address-change-error"
+              class="email-address__form-error"
+              role="alert"
+              hidden
+            ></p>
+
+            <div class="email-address__form-actions">
+              <button
+                id="email-address-change-cancel"
+                class="email-address__button email-address__button--secondary"
+                type="button"
+              >
+                <span data-i18n="email_address_cancel_button">
+                  Cancel
+                </span>
+              </button>
+
+              <button
+                id="email-address-change-submit"
+                class="email-address__button email-address__button--primary"
+                type="submit"
+              >
+                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+
+                <span data-i18n="email_address_change_submit_button">
+                  Send verification
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div
+          id="email-address-recovery-panel"
+          class="email-address__inline-panel email-address__recovery-panel"
+          role="region"
+          aria-labelledby="email-address-recovery-title"
+          hidden
+        >
+          <div class="email-address__inline-panel-header">
+            <div>
+              <span
+                class="email-address__section-label"
+                data-i18n="email_address_recovery_label"
+              >
+                Session protection
+              </span>
+
+              <h4
+                id="email-address-recovery-title"
+                data-i18n="email_address_recovery_title"
+              >
+                Confirm your session
+              </h4>
+            </div>
+
+            <span
+              class="email-address__recovery-status"
+              aria-hidden="true"
+            >
+              <i class="fa-solid fa-shield-check"></i>
+            </span>
+          </div>
+
+          <div class="email-address__inline-notice">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+
+            <p data-i18n="email_address_recovery_desc">
+              Your new email is confirmed. Enter your current password to continue with the same account.
+            </p>
+          </div>
+
+          <div class="email-address__recovery-email">
+            <span data-i18n="email_address_recovery_email_label">
+              New email address
+            </span>
+
+            <strong id="email-address-recovery-email">—</strong>
+          </div>
+
+          <form
+            id="email-address-recovery-form"
+            class="email-address__form email-address__recovery-form"
+            novalidate
+          >
+            <label
+              class="email-address__field"
+              for="email-address-recovery-password"
+            >
+              <span data-i18n="email_address_recovery_password_label">
+                Current password
+              </span>
+
+              <span class="email-address__input">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+
+                <input
+                  id="email-address-recovery-password"
+                  name="recoveryPassword"
+                  type="password"
+                  autocomplete="current-password"
+                  data-i18n-placeholder="email_address_recovery_password_placeholder"
+                  placeholder="Enter your current password"
+                  required
+                >
+
+                <button
+                  class="email-address__password-toggle"
+                  type="button"
+                  data-password-toggle="email-address-recovery-password"
+                  data-i18n-aria-label="email_address_show_password"
+                  aria-label="Show password"
+                >
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+              </span>
+            </label>
+
+            <p
+              id="email-address-recovery-error"
+              class="email-address__form-error"
+              role="alert"
+              hidden
+            ></p>
+
+            <div class="email-address__form-actions email-address__form-actions--end">
+              <button
+                id="email-address-recovery-submit"
+                class="email-address__button email-address__button--primary"
+                type="submit"
+              >
+                <i class="fa-solid fa-shield-check" aria-hidden="true"></i>
+
+                <span data-i18n="email_address_recovery_submit">
+                  Confirm session
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

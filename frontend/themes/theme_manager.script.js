@@ -251,6 +251,18 @@ const ThemeProvider = {
             :root {
                 --app-zoom: 0.75;
                 --dynamic-card-padding: 22px;
+                --status-safe: #15966d;
+                --status-danger: #d9465f;
+                --status-warn: #d97706;
+                --status-info: #3977e8;
+                --toast-state-success:
+                    var(--status-safe);
+                --toast-state-error:
+                    var(--status-danger);
+                --toast-state-warning:
+                    var(--status-warn);
+                --toast-state-info:
+                    var(--status-info);
                 --accessibility-focus-ring:
                     color-mix(
                         in srgb,

@@ -28,6 +28,10 @@ const DEFAULT_TIME_BANK = 30;
 const PASSWORD_MIN_LENGTH = 8;
 const VERIFICATION_POLL_DELAY = 4000;
 const RESEND_COOLDOWN_DELAY = 30000;
+const EMAIL_CHANGE_PENDING_KEY =
+    "vibelink_email_change_pending";
+const EMAIL_CHANGE_PENDING_MAX_AGE_MS =
+    24 * 60 * 60 * 1000;
 
 const GENERATED_ANONYMOUS_NAME_PATTERN =
     /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
@@ -40,6 +44,48 @@ let isAuthenticating = false;
 let isAwaitingVerification = false;
 let isRedirecting = false;
 let isVerificationCheckRunning = false;
+
+function getPendingEmailChange() {
+    try {
+        const value = JSON.parse(
+            localStorage.getItem(
+                EMAIL_CHANGE_PENDING_KEY,
+            ) || "null",
+        );
+
+        const requestedAt = Number(
+            value?.requestedAt,
+        );
+
+        if (
+            !value?.uid ||
+            !value?.newEmail ||
+            !Number.isFinite(requestedAt) ||
+            Date.now() - requestedAt >
+                EMAIL_CHANGE_PENDING_MAX_AGE_MS
+        ) {
+            localStorage.removeItem(
+                EMAIL_CHANGE_PENDING_KEY,
+            );
+
+            return null;
+        }
+
+        return value;
+    } catch (error) {
+        localStorage.removeItem(
+            EMAIL_CHANGE_PENDING_KEY,
+        );
+
+        return null;
+    }
+}
+
+function clearPendingEmailChange() {
+    localStorage.removeItem(
+        EMAIL_CHANGE_PENDING_KEY,
+    );
+}
 
 function getText(key) {
     const provider = window.LanguageProvider;
@@ -1312,6 +1358,15 @@ document.addEventListener(
                 return;
             }
 
+            if (getPendingEmailChange()) {
+                showView("login");
+                showToast(
+                    "auth_email_change_creation_blocked",
+                    "error",
+                );
+                return;
+            }
+
             isAuthenticating = true;
             showLoader(true);
 
@@ -1493,6 +1548,39 @@ document.addEventListener(
                     );
                 }
 
+                const pendingEmailChange =
+                    getPendingEmailChange();
+
+                if (
+                    pendingEmailChange &&
+                    result.user.uid !==
+                        pendingEmailChange.uid
+                ) {
+                    await signOut(auth);
+
+                    throw Object.assign(
+                        new Error(
+                            "The authenticated UID does not match the original account.",
+                        ),
+                        {
+                            code:
+                                "vibelink/uid-mismatch",
+                        },
+                    );
+                }
+
+                if (
+                    pendingEmailChange &&
+                    result.user.uid ===
+                        pendingEmailChange.uid &&
+                    email.toLowerCase() ===
+                        String(
+                            pendingEmailChange.newEmail,
+                        ).toLowerCase()
+                ) {
+                    clearPendingEmailChange();
+                }
+
                 if (
                     !result.user.emailVerified
                 ) {
@@ -1527,7 +1615,10 @@ document.addEventListener(
 
                 const translationKey =
                     error.code ===
-                    "auth/too-many-requests"
+                    "vibelink/uid-mismatch"
+                        ? "auth_email_change_uid_mismatch"
+                        : error.code ===
+                          "auth/too-many-requests"
                         ? "auth_too_many_requests"
                         : "auth_invalid_credentials";
 
@@ -1547,6 +1638,15 @@ document.addEventListener(
                 isAuthenticating ||
                 isRegistering
             ) {
+                return;
+            }
+
+            if (getPendingEmailChange()) {
+                showView("login");
+                showToast(
+                    "auth_email_change_creation_blocked",
+                    "error",
+                );
                 return;
             }
 
@@ -2816,6 +2916,17 @@ document.addEventListener(
             ?.addEventListener(
                 "click",
                 () => {
+                    if (
+                        getPendingEmailChange()
+                    ) {
+                        showView("login");
+                        showToast(
+                            "auth_email_change_creation_blocked",
+                            "error",
+                        );
+                        return;
+                    }
+
                     showView("register");
 
                     document
@@ -2875,6 +2986,17 @@ document.addEventListener(
             ?.addEventListener(
                 "click",
                 () => {
+                    if (
+                        getPendingEmailChange()
+                    ) {
+                        showView("login");
+                        showToast(
+                            "auth_email_change_creation_blocked",
+                            "error",
+                        );
+                        return;
+                    }
+
                     showView("register");
                 },
             );
@@ -3131,6 +3253,28 @@ document.addEventListener(
         clearLegacyIdentityCache();
         translateCurrentPage();
         initializeCustomSelects();
+
+        const pendingEmailChange =
+            getPendingEmailChange();
+
+        if (pendingEmailChange) {
+            const loginEmailInput =
+                document.getElementById(
+                    "email",
+                );
+
+            if (loginEmailInput) {
+                loginEmailInput.value =
+                    pendingEmailChange.newEmail;
+            }
+
+            showView("login");
+            showToast(
+                "auth_email_change_session_pending",
+                "info",
+            );
+        }
+
         fitLoginViewport();
 
         void loadLoginVisual();
@@ -3161,6 +3305,42 @@ document.addEventListener(
                         isAwaitingVerification
                     ) {
                         return;
+                    }
+
+                    const pendingEmailChange =
+                        getPendingEmailChange();
+
+                    if (
+                        pendingEmailChange &&
+                        user.uid !==
+                            pendingEmailChange.uid
+                    ) {
+                        await signOut(auth);
+                        showLoader(false);
+                        showView("login");
+
+                        showToast(
+                            "auth_email_change_uid_mismatch",
+                            "error",
+                        );
+
+                        return;
+                    }
+
+                    if (
+                        pendingEmailChange &&
+                        user.uid ===
+                            pendingEmailChange.uid &&
+                        user.email
+                            ?.trim()
+                            .toLowerCase() ===
+                            String(
+                                pendingEmailChange.newEmail,
+                            )
+                                .trim()
+                                .toLowerCase()
+                    ) {
+                        clearPendingEmailChange();
                     }
 
                     if (

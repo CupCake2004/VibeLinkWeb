@@ -629,7 +629,12 @@
     padding: 10px 12px;
     background: var(--card-bg);
     color: var(--text-main);
-    border: 1px solid rgba(128, 128, 128, 0.18);
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--toast-state-success, #15966d) 42%,
+            var(--border-color, rgba(128, 128, 128, 0.18))
+        );
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
     font-size: 12px;
     opacity: 0;
@@ -643,7 +648,12 @@
 }
 
 .feed-toast.is-error {
-    border-color: rgba(255, 71, 87, 0.35);
+    border-color:
+        color-mix(
+            in srgb,
+            var(--toast-state-error, #d9465f) 42%,
+            var(--border-color, rgba(128, 128, 128, 0.18))
+        );
 }
 
 /* =====================================

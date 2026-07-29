@@ -96,6 +96,32 @@ window.init_profile = function() {
         getDoc(userRef).then(docSnap => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
+
+                const profileName =
+                    typeof data.name === 'string' &&
+                    data.name.trim()
+                        ? data.name.trim()
+                        : currentUser.displayName ||
+                          currentUser.email
+                              ?.split('@')[0]
+                              ?.trim() ||
+                          "Utilizator";
+
+                const profilePhoto =
+                    typeof data.photoUrl === 'string' &&
+                    data.photoUrl.trim()
+                        ? data.photoUrl.trim()
+                        : currentUser.photoURL;
+
+                if (nameText) {
+                    nameText.removeAttribute('data-i18n');
+                    nameText.innerText = profileName;
+                }
+
+                if (avatarImg && profilePhoto) {
+                    avatarImg.src = profilePhoto;
+                }
+
                 if (data.activeStatus) {
                     updateStatusUI(data.activeStatus);
                 }

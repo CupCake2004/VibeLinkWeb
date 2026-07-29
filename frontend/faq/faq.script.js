@@ -53,7 +53,10 @@ let faqLastFocusedElement = null;
 let faqExpandedId = null;
 
 function faqElement(id) {
-    return faqRoot?.querySelector(`#${id}`) || null;
+    return (
+        faqRoot?.querySelector(`#${id}`) ||
+        document.getElementById(id)
+    );
 }
 
 function getLanguageProvider() {
@@ -940,6 +943,10 @@ function showFaqToast(
         'faq-toast-message'
     );
 
+    const icon = toast?.querySelector(
+        '.faq-toast__icon i'
+    );
+
     if (!toast || !title || !message) {
         return;
     }
@@ -951,6 +958,13 @@ function showFaqToast(
 
     message.textContent =
         faqTranslate(messageKey);
+
+    if (icon) {
+        icon.className =
+            state === 'error'
+                ? 'fa-solid fa-circle-exclamation'
+                : 'fa-solid fa-circle-check';
+    }
 
     toast.dataset.state = state;
     toast.hidden = false;

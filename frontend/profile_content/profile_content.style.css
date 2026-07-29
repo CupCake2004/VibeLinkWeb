@@ -840,7 +840,7 @@ img[src*="default_avatar"] {
     border: 1px solid
         color-mix(
             in srgb,
-            var(--edit-profile-accent) 34%,
+            var(--toast-state-success, var(--edit-profile-success)) 42%,
             var(--border-color)
         );
     border-radius: 13px;
@@ -878,7 +878,7 @@ img[src*="default_avatar"] {
     border-color:
         color-mix(
             in srgb,
-            var(--edit-profile-danger) 42%,
+            var(--toast-state-error, var(--edit-profile-danger)) 42%,
             var(--border-color)
         );
 }
@@ -893,10 +893,11 @@ img[src*="default_avatar"] {
     background:
         color-mix(
             in srgb,
-            var(--edit-profile-success) 13%,
+            var(--toast-state-success, var(--edit-profile-success)) 13%,
             transparent
         );
-    color: var(--edit-profile-success);
+    color:
+        var(--toast-state-success, var(--edit-profile-success));
 }
 
 .edit-profile-toast[data-type="error"]
@@ -904,10 +905,11 @@ img[src*="default_avatar"] {
     background:
         color-mix(
             in srgb,
-            var(--edit-profile-danger) 13%,
+            var(--toast-state-error, var(--edit-profile-danger)) 13%,
             transparent
         );
-    color: var(--edit-profile-danger);
+    color:
+        var(--toast-state-error, var(--edit-profile-danger));
 }
 
 .edit-profile-toast__copy {
