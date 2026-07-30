@@ -1,4 +1,5 @@
 import {
+  app,
   auth,
   db,
 } from "../../../login/firebase-config.js";
@@ -11,6 +12,7 @@ import {
   reload,
   sendEmailVerification,
   signInWithEmailAndPassword,
+  signInWithCustomToken,
   signOut,
   updateProfile,
   verifyBeforeUpdateEmail,
@@ -22,9 +24,31 @@ import {
   writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
+import {
+  getFunctions,
+  httpsCallable,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
+
+const emailAddressFunctions = getFunctions(
+  app,
+  "us-central1",
+);
+const prepareEmailChangeResumeCallable =
+  httpsCallable(
+    emailAddressFunctions,
+    "prepareEmailChangeResume",
+  );
+const EMAIL_CHANGE_RESUME_ENDPOINT =
+  `https://us-central1-${app.options.projectId}.cloudfunctions.net/resumeEmailChangeSession`;
+
 const EMAIL_VERIFICATION_COOLDOWN_MS = 60000;
 const EMAIL_ACCESS_REDIRECT_DELAY_MS = 260;
 const EMAIL_TOAST_DURATION_MS = 5400;
+const EMAIL_CARD_TRANSITION_DURATION_MS =
+  210;
+const EMAIL_STATUS_SYNC_ATTEMPTS = 4;
+const EMAIL_STATUS_SYNC_RETRY_DELAY_MS =
+  450;
 const EMAIL_MINIMUM_PASSWORD_LENGTH = 6;
 const EMAIL_MAXIMUM_PUBLIC_NAME_LENGTH = 50;
 const EMAIL_CHANGE_PENDING_KEY =
@@ -56,6 +80,8 @@ function clearLegacyEmailChangeState() {
 function storePendingEmailChange(
   user,
   newEmail,
+  resumeToken,
+  resumeExpiresAt,
 ) {
   localStorage.setItem(
     EMAIL_CHANGE_PENDING_KEY,
@@ -63,6 +89,8 @@ function storePendingEmailChange(
       uid: user.uid,
       previousEmail: user.email || "",
       newEmail,
+      resumeToken,
+      resumeExpiresAt,
       requestedAt: Date.now(),
       status: "sent",
     }),
@@ -107,6 +135,16 @@ function getPendingEmailChange() {
           : "",
       newEmail:
         String(value.newEmail).trim(),
+      resumeToken:
+        typeof value.resumeToken ===
+        "string"
+          ? value.resumeToken.trim()
+          : "",
+      resumeExpiresAt:
+        typeof value.resumeExpiresAt ===
+        "string"
+          ? value.resumeExpiresAt
+          : "",
       requestedAt,
       confirmedAt:
         Number.isFinite(
@@ -179,6 +217,26 @@ function getEmailChangeReturnUrl() {
   return returnUrl.href;
 }
 
+function getEmailVerificationReturnUrl() {
+  const usesFrontendPrefix =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1";
+
+  const returnUrl = new URL(
+    usesFrontendPrefix
+      ? "/frontend/app/app.html"
+      : "/app/app.html",
+    window.location.origin,
+  );
+
+  returnUrl.searchParams.set(
+    "emailVerification",
+    "complete",
+  );
+
+  return returnUrl.href;
+}
+
 const EmailAddressPage = {
   root: null,
   currentUser: null,
@@ -199,7 +257,11 @@ const EmailAddressPage = {
   isRecoveringSession: false,
   isSendingVerification: false,
   isRedirectingAccess: false,
+  isReplacingEmailCard: false,
+  isEmailCardReplacementQueued: false,
+  isReplacingVerificationStatus: false,
   hasRenderedConfirmedChange: false,
+  confirmedEmailOverride: null,
   syncRevision: 0,
 
   getTranslation(key) {
@@ -247,7 +309,7 @@ const EmailAddressPage = {
     this.updateChangeSubmitButton();
     this.updateRecoverySubmitButton();
     this.updateVerificationButton();
-    this.updateRefreshButton();
+    this.updatePendingChangeControls();
     this.renderDynamicValues();
   },
 
@@ -293,6 +355,15 @@ const EmailAddressPage = {
       saveAccountButton: this.root.querySelector(
         "#email-address-save-account-button",
       ),
+      overview: this.root.querySelector(
+        ".email-address__overview",
+      ),
+      managementCard: this.root.querySelector(
+        ".email-address__management-card",
+      ),
+      accountDetails: this.root.querySelector(
+        ".email-address__account-details",
+      ),
       currentEmailValue: this.root.querySelector(
         "#email-address-current-value",
       ),
@@ -305,9 +376,6 @@ const EmailAddressPage = {
         "#email-address-management-actions",
       ),
       changeButton: this.root.querySelector("#email-address-change-button"),
-      refreshButton: this.root.querySelector(
-        "#email-address-refresh-button",
-      ),
       verifyButton: this.root.querySelector("#email-address-verify-button"),
       changePanel: this.root.querySelector("#email-address-change-panel"),
       changeCloseButton: this.root.querySelector(
@@ -502,11 +570,9 @@ const EmailAddressPage = {
     const pendingChange =
       getPendingEmailChange();
 
-    const canRenderConfirmedChange =
+    const canRenderPendingChange =
       Boolean(
-        isConfirmedEmailChange(
-          pendingChange,
-        ) &&
+        pendingChange &&
         (
           !this.currentUser ||
           pendingChange.uid ===
@@ -519,11 +585,11 @@ const EmailAddressPage = {
         this.currentUser &&
         !this.currentUser.isAnonymous
       ) ||
-      canRenderConfirmedChange
+      canRenderPendingChange
     ) {
       const email =
         (
-          canRenderConfirmedChange
+          canRenderPendingChange
             ? pendingChange.newEmail
             : this.currentUser?.email
         ) ||
@@ -532,9 +598,45 @@ const EmailAddressPage = {
       this.elements.currentEmailValue.textContent = email;
       this.elements.emailDetail.textContent = email;
 
+      const currentUserHasNewEmail =
+        Boolean(
+          canRenderPendingChange &&
+          (
+            this.currentUser?.email
+              ?.trim()
+              .toLowerCase() ===
+              pendingChange.newEmail
+                .trim()
+                .toLowerCase() ||
+            (
+              this.confirmedEmailOverride
+                ?.uid ===
+                pendingChange.uid &&
+              this.confirmedEmailOverride
+                .email
+                ?.trim()
+                .toLowerCase() ===
+                pendingChange.newEmail
+                  .trim()
+                  .toLowerCase()
+            )
+          ),
+        );
+
       this.renderVerification(
-        canRenderConfirmedChange ||
+        (
+          canRenderPendingChange &&
+          currentUserHasNewEmail &&
+          (
+            this.currentUser
+              ?.emailVerified ||
+            isConfirmedEmailChange(
+              pendingChange,
+            )
+          )
+        ) ||
           Boolean(
+            !canRenderPendingChange &&
             this.currentUser?.emailVerified,
           ),
       );
@@ -562,7 +664,217 @@ const EmailAddressPage = {
     this.elements.emailVerification.textContent =
       this.getTranslation(statusKey);
 
-    this.elements.verifyButton.hidden = isVerified;
+    const pendingChange =
+      getPendingEmailChange();
+
+    this.elements.verifyButton.hidden =
+      isVerified ||
+      Boolean(
+        pendingChange &&
+        (
+          !this.currentUser ||
+          pendingChange.uid ===
+            this.currentUser.uid
+        ),
+      );
+  },
+
+  async runElementAnimation(
+    elements,
+    className,
+  ) {
+    const surfaces = elements.filter(
+      (element) =>
+        element?.isConnected,
+    );
+
+    if (!surfaces.length) {
+      return;
+    }
+
+    await Promise.all(
+      surfaces.map(
+        (element) =>
+          new Promise((resolve) => {
+            let completed = false;
+
+            const finish = () => {
+              if (completed) {
+                return;
+              }
+
+              completed = true;
+              window.clearTimeout(
+                fallbackTimer,
+              );
+              element.classList.remove(
+                className,
+              );
+              element.removeEventListener(
+                "animationend",
+                handleAnimationEnd,
+              );
+              resolve();
+            };
+
+            const handleAnimationEnd = (
+              event,
+            ) => {
+              if (event.target === element) {
+                finish();
+              }
+            };
+
+            const fallbackTimer =
+              window.setTimeout(
+                finish,
+                EMAIL_CARD_TRANSITION_DURATION_MS +
+                  80,
+              );
+
+            element.addEventListener(
+              "animationend",
+              handleAnimationEnd,
+            );
+
+            element.classList.add(
+              className,
+            );
+          }),
+      ),
+    );
+  },
+
+  runEmailCardAnimation(className) {
+    return this.runElementAnimation(
+      [
+        this.elements.overview,
+        this.elements.managementCard,
+      ],
+      className,
+    );
+  },
+
+  runVerificationStatusAnimation(
+    className,
+  ) {
+    return this.runElementAnimation(
+      [
+        this.elements.verification,
+        this.elements.emailVerification,
+      ],
+      className,
+    );
+  },
+
+  async replaceEmailCardData({
+    beforeRender = null,
+  } = {}) {
+    if (!this.root) {
+      return;
+    }
+
+    if (this.isReplacingEmailCard) {
+      beforeRender?.();
+      this.isEmailCardReplacementQueued =
+        true;
+      return;
+    }
+
+    this.isReplacingEmailCard = true;
+
+    const reduceMotion =
+      window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches ||
+      document.body.classList.contains(
+        "reduce-motion",
+      );
+
+    try {
+      if (!reduceMotion) {
+        await this.runEmailCardAnimation(
+          "is-email-card-leaving",
+        );
+      }
+
+      if (!this.root) {
+        return;
+      }
+
+      beforeRender?.();
+      this.renderDynamicValues();
+      this.updateVerificationButton();
+      this.updatePendingChangeControls();
+
+      if (!reduceMotion) {
+        await this.runEmailCardAnimation(
+          "is-email-card-entering",
+        );
+      }
+    } finally {
+      this.isReplacingEmailCard = false;
+
+      if (
+        this.isEmailCardReplacementQueued &&
+        this.root
+      ) {
+        this.isEmailCardReplacementQueued =
+          false;
+        void this.replaceEmailCardData();
+      }
+    }
+  },
+
+  async replaceVerificationStatus() {
+    if (!this.root) {
+      return;
+    }
+
+    if (
+      this.isReplacingVerificationStatus
+    ) {
+      this.renderDynamicValues();
+      this.updateVerificationButton();
+      this.updatePendingChangeControls();
+      return;
+    }
+
+    this.isReplacingVerificationStatus =
+      true;
+
+    const reduceMotion =
+      window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches ||
+      document.body.classList.contains(
+        "reduce-motion",
+      );
+
+    try {
+      if (!reduceMotion) {
+        await this.runVerificationStatusAnimation(
+          "is-email-status-leaving",
+        );
+      }
+
+      if (!this.root) {
+        return;
+      }
+
+      this.renderDynamicValues();
+      this.updateVerificationButton();
+      this.updatePendingChangeControls();
+
+      if (!reduceMotion) {
+        await this.runVerificationStatusAnimation(
+          "is-email-status-entering",
+        );
+      }
+    } finally {
+      this.isReplacingVerificationStatus =
+        false;
+    }
   },
 
   renderConversionStep() {
@@ -926,7 +1238,14 @@ const EmailAddressPage = {
       }
 
       try {
-        await sendEmailVerification(linkedUser);
+        await sendEmailVerification(
+          linkedUser,
+          {
+            url:
+              getEmailVerificationReturnUrl(),
+            handleCodeInApp: false,
+          },
+        );
         this.startVerificationCooldown(linkedUser);
       } catch (error) {
         verificationFailed = true;
@@ -1047,10 +1366,25 @@ const EmailAddressPage = {
       !this.currentUser ||
       this.currentUser.isAnonymous
     ) {
+      if (button) {
+        button.hidden = true;
+      }
       return;
     }
 
     this.clearCooldownTimer();
+
+    const pendingChange =
+      getPendingEmailChange();
+
+    if (
+      pendingChange?.uid ===
+        this.currentUser.uid
+    ) {
+      button.hidden = true;
+      button.disabled = true;
+      return;
+    }
 
     if (this.currentUser.emailVerified) {
       button.hidden = true;
@@ -1104,49 +1438,19 @@ const EmailAddressPage = {
     );
   },
 
-  updateRefreshButton() {
-    const button = this.elements.refreshButton;
-
-    if (!button) {
-      return;
-    }
-
+  updatePendingChangeControls() {
     const pendingChange =
       getPendingEmailChange();
 
-    const belongsToCurrentUser =
-      Boolean(
-        pendingChange &&
-        !isConfirmedEmailChange(
-          pendingChange,
-        ) &&
-        (
-          !this.currentUser ||
-          pendingChange.uid ===
-            this.currentUser.uid
-        ),
-      );
-
-    button.hidden =
-      !belongsToCurrentUser;
-    button.disabled =
-      this.isRefreshingUser;
-
-    button
-      .querySelector("span")
-      .textContent =
-        this.getTranslation(
-          this.isRefreshingUser
-            ? "email_address_check_status_loading"
-            : "email_address_check_status_button",
+    if (this.elements.changeButton) {
+      this.elements.changeButton.disabled =
+        Boolean(
+          pendingChange &&
+          !isConfirmedEmailChange(
+            pendingChange,
+          ),
         );
-
-    button
-      .querySelector("i")
-      .className =
-        this.isRefreshingUser
-          ? "fa-solid fa-rotate fa-spin"
-          : "fa-solid fa-rotate";
+    }
   },
 
   setRecoveryPanel(
@@ -1297,10 +1601,7 @@ const EmailAddressPage = {
 
     this.showView("registered");
     this.setLoading(false);
-    this.elements.managementActions.hidden =
-      true;
-    this.renderDynamicValues();
-    this.updateRefreshButton();
+    await this.replaceVerificationStatus();
 
     if (!activeUser) {
       const recoveryState =
@@ -1330,13 +1631,48 @@ const EmailAddressPage = {
         pendingChange.newEmail,
       );
 
-      if (announceResult) {
-        this.showToast(
-          "success",
-          "email_address_toast_change_complete_title",
-          "email_address_toast_change_complete_message",
+      this.showToast(
+        "success",
+        "email_address_toast_change_complete_title",
+        "email_address_toast_change_complete_message",
+      );
+    }
+
+    if (
+      activeUser.email
+        ?.trim()
+        .toLowerCase() ===
+      pendingChange.newEmail
+        .trim()
+        .toLowerCase()
+    ) {
+      const serverConfirmedVerification =
+        Boolean(
+          this.confirmedEmailOverride
+            ?.uid ===
+            pendingChange.uid &&
+          this.confirmedEmailOverride
+            .email
+            ?.trim()
+            .toLowerCase() ===
+            pendingChange.newEmail
+              .trim()
+              .toLowerCase() &&
+          this.confirmedEmailOverride
+            .emailVerified,
         );
+
+      if (
+        activeUser.emailVerified ||
+        serverConfirmedVerification
+      ) {
+        clearPendingEmailChange();
       }
+
+      this.setRecoveryPanel(false);
+      this.renderDynamicValues();
+      this.updateVerificationButton();
+      this.updatePendingChangeControls();
     }
 
     return true;
@@ -1391,8 +1727,13 @@ const EmailAddressPage = {
           password,
         );
 
+      if (!result?.user) {
+        throw new Error(
+          "The authenticated user is unavailable.",
+        );
+      }
+
       if (
-        !result?.user ||
         result.user.uid !==
           pendingChange.uid
       ) {
@@ -1405,6 +1746,28 @@ const EmailAddressPage = {
           {
             code:
               "vibelink/uid-mismatch",
+          },
+        );
+      }
+
+      if (
+        result.user.email
+          ?.trim()
+          .toLowerCase() !==
+          pendingChange.newEmail
+            .trim()
+            .toLowerCase() ||
+        !result.user.emailVerified
+      ) {
+        await signOut(auth);
+
+        throw Object.assign(
+          new Error(
+            "The original account does not contain the verified new email.",
+          ),
+          {
+            code:
+              "functions/failed-precondition",
           },
         );
       }
@@ -1425,7 +1788,7 @@ const EmailAddressPage = {
         false;
       this.setRecoveryPanel(false);
       this.renderDynamicValues();
-      this.updateRefreshButton();
+      this.updatePendingChangeControls();
 
       this.showToast(
         "success",
@@ -1467,13 +1830,13 @@ const EmailAddressPage = {
         pendingChange,
       )
     ) {
-      this.updateRefreshButton();
+      this.updatePendingChangeControls();
       return;
     }
 
-    void this.applyConfirmedEmailChange(
-      pendingChange,
-    );
+    void this.refreshUser({
+      announceResult: true,
+    });
   },
 
   async sendVerification() {
@@ -1482,6 +1845,7 @@ const EmailAddressPage = {
       !this.currentUser ||
       this.currentUser.isAnonymous ||
       this.currentUser.emailVerified ||
+      getPendingEmailChange() ||
       this.getCooldownEnd() > Date.now()
     ) {
       return;
@@ -1491,7 +1855,14 @@ const EmailAddressPage = {
     this.updateVerificationButton();
 
     try {
-      await sendEmailVerification(this.currentUser);
+      await sendEmailVerification(
+        this.currentUser,
+        {
+          url:
+            getEmailVerificationReturnUrl(),
+          handleCodeInApp: false,
+        },
+      );
       this.startVerificationCooldown();
 
       this.showToast(
@@ -1675,6 +2046,8 @@ const EmailAddressPage = {
     let pendingChangeStored = false;
 
     try {
+      const originalUid =
+        this.currentUser.uid;
       const credential =
         EmailAuthProvider.credential(
           this.currentUser.email,
@@ -1686,9 +2059,56 @@ const EmailAddressPage = {
         credential,
       );
 
+      if (
+        auth.currentUser?.uid !==
+        originalUid
+      ) {
+        throw Object.assign(
+          new Error(
+            "The authenticated UID changed while preparing the email update.",
+          ),
+          {
+            code:
+              "vibelink/uid-mismatch",
+          },
+        );
+      }
+
+      const preparationResult =
+        await prepareEmailChangeResumeCallable({
+          newEmail,
+        });
+      const preparation =
+        preparationResult?.data;
+
+      if (
+        preparation?.uid !==
+          originalUid ||
+        String(
+          preparation?.newEmail || "",
+        )
+          .trim()
+          .toLowerCase() !==
+          newEmail.toLowerCase() ||
+        !preparation?.resumeToken ||
+        !preparation?.expiresAt
+      ) {
+        throw Object.assign(
+          new Error(
+            "The email change resume session is invalid.",
+          ),
+          {
+            code:
+              "vibelink/invalid-resume-session",
+          },
+        );
+      }
+
       storePendingEmailChange(
         this.currentUser,
         newEmail,
+        preparation.resumeToken,
+        preparation.expiresAt,
       );
       pendingChangeStored = true;
 
@@ -1702,8 +2122,11 @@ const EmailAddressPage = {
       );
 
       this.setChangeSubmitting(false);
-      this.closeChangePanel(true);
-      this.updateRefreshButton();
+      await this.replaceEmailCardData({
+        beforeRender: () => {
+          this.closeChangePanel(false);
+        },
+      });
 
       this.showToast(
         "success",
@@ -1713,6 +2136,9 @@ const EmailAddressPage = {
     } catch (error) {
       if (pendingChangeStored) {
         clearPendingEmailChange();
+        this.renderDynamicValues();
+        this.updateVerificationButton();
+        this.updatePendingChangeControls();
       }
 
       console.error(
@@ -1937,7 +2363,7 @@ const EmailAddressPage = {
 
     this.showView("guest");
     this.setLoading(false);
-    this.updateRefreshButton();
+    this.updatePendingChangeControls();
 
     const guestName =
       await this.getGuestProfileName(user);
@@ -1967,7 +2393,7 @@ const EmailAddressPage = {
     this.setLoading(false);
     this.renderDynamicValues();
     this.updateVerificationButton();
-    this.updateRefreshButton();
+    this.updatePendingChangeControls();
   },
 
   async syncRefreshedEmail(
@@ -2002,6 +2428,208 @@ const EmailAddressPage = {
     }
   },
 
+  async reloadUserUntilEmail(
+    user,
+    expectedEmail = "",
+  ) {
+    const normalizedExpectedEmail =
+      String(expectedEmail)
+        .trim()
+        .toLowerCase();
+    let refreshedUser = user;
+
+    for (
+      let attempt = 0;
+      attempt < EMAIL_STATUS_SYNC_ATTEMPTS;
+      attempt += 1
+    ) {
+      await reload(refreshedUser);
+
+      refreshedUser =
+        auth.currentUser ||
+        refreshedUser;
+
+      const refreshedEmail =
+        refreshedUser.email
+          ?.trim()
+          .toLowerCase();
+
+      if (
+        !normalizedExpectedEmail ||
+        refreshedEmail ===
+          normalizedExpectedEmail
+      ) {
+        break;
+      }
+
+      if (
+        attempt <
+        EMAIL_STATUS_SYNC_ATTEMPTS - 1
+      ) {
+        await new Promise((resolve) => {
+          window.setTimeout(
+            resolve,
+            EMAIL_STATUS_SYNC_RETRY_DELAY_MS,
+          );
+        });
+      }
+    }
+
+    return refreshedUser;
+  },
+
+  async resumeEmailChangeSession(
+    pendingChange,
+  ) {
+    const resumeToken =
+      String(
+        pendingChange?.resumeToken || "",
+      ).trim();
+
+    if (
+      !resumeToken ||
+      resumeToken.split(".", 1)[0] !==
+        pendingChange.uid
+    ) {
+      throw Object.assign(
+        new Error(
+          "The email change resume token is missing or belongs to another UID.",
+        ),
+        {
+          code:
+            "vibelink/invalid-resume-session",
+        },
+      );
+    }
+
+    const response = await fetch(
+      EMAIL_CHANGE_RESUME_ENDPOINT,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          data: {
+            resumeToken,
+          },
+        }),
+      },
+    );
+
+    const payload =
+      await response.json();
+
+    if (
+      !response.ok ||
+      payload?.error
+    ) {
+      const status =
+        String(
+          payload?.error?.status ||
+            "internal",
+        )
+          .trim()
+          .toLowerCase()
+          .replaceAll("_", "-");
+
+      throw Object.assign(
+        new Error(
+          payload?.error?.message ||
+            "The email change session could not be resumed.",
+        ),
+        {
+          code: `functions/${status}`,
+        },
+      );
+    }
+
+    const result =
+      payload?.result ||
+      payload?.data;
+    const normalizedNewEmail =
+      pendingChange.newEmail
+        .trim()
+        .toLowerCase();
+
+    if (
+      result?.uid !==
+        pendingChange.uid ||
+      String(result?.email || "")
+        .trim()
+        .toLowerCase() !==
+        normalizedNewEmail ||
+      !result?.customToken ||
+      result?.emailVerified !== true
+    ) {
+      throw Object.assign(
+        new Error(
+          "The resumed session does not match the original account.",
+        ),
+        {
+          code:
+            "vibelink/uid-mismatch",
+        },
+      );
+    }
+
+    const credential =
+      await signInWithCustomToken(
+        auth,
+        result.customToken,
+      );
+
+    if (
+      credential.user.uid !==
+        pendingChange.uid
+    ) {
+      await signOut(auth);
+
+      throw Object.assign(
+        new Error(
+          "The renewed session has a different UID.",
+        ),
+        {
+          code:
+            "vibelink/uid-mismatch",
+        },
+      );
+    }
+
+    if (
+      credential.user.email
+        ?.trim()
+        .toLowerCase() !==
+      normalizedNewEmail
+    ) {
+      await signOut(auth);
+
+      throw Object.assign(
+        new Error(
+          "The renewed session does not contain the confirmed email.",
+        ),
+        {
+          code:
+            "vibelink/email-change-not-active",
+        },
+      );
+    }
+
+    this.confirmedEmailOverride = {
+      uid: result.uid,
+      email: result.email,
+      emailVerified:
+        Boolean(
+          result.emailVerified,
+        ),
+    };
+    this.currentUser =
+      credential.user;
+
+    return credential.user;
+  },
+
   async refreshUser({
     announceResult = false,
   } = {}) {
@@ -2011,31 +2639,227 @@ const EmailAddressPage = {
 
     const pendingChange =
       getPendingEmailChange();
+    const user =
+      auth.currentUser ||
+      this.currentUser;
 
     this.isRefreshingUser = true;
-    this.updateRefreshButton();
+    this.updatePendingChangeControls();
 
     try {
-      if (
-        isConfirmedEmailChange(
-          pendingChange,
-        )
-      ) {
-        return await this.applyConfirmedEmailChange(
-          pendingChange,
-          {
-            announceResult,
-          },
-        );
+      if (pendingChange) {
+        const originalUid =
+          pendingChange.uid;
+
+        if (
+          user &&
+          user.uid !==
+            pendingChange.uid
+        ) {
+          throw Object.assign(
+            new Error(
+              "The authenticated UID does not match the pending email change.",
+            ),
+            {
+              code:
+                "vibelink/uid-mismatch",
+            },
+          );
+        }
+
+        let refreshedUser =
+          user || null;
+        let reloadError = null;
+
+        if (refreshedUser) {
+          try {
+            refreshedUser =
+              await this.reloadUserUntilEmail(
+                refreshedUser,
+                pendingChange.newEmail,
+              );
+          } catch (error) {
+            reloadError = error;
+
+            console.warn(
+              "The existing Firebase session could not be reloaded; using the secure resume session.",
+              error,
+            );
+          }
+        }
+
+        if (
+          refreshedUser &&
+          refreshedUser.uid !==
+            originalUid
+        ) {
+          throw Object.assign(
+            new Error(
+              "The authenticated UID changed while checking the new email.",
+            ),
+            {
+              code:
+                "vibelink/uid-mismatch",
+            },
+          );
+        }
+
+        if (refreshedUser) {
+          this.currentUser =
+            refreshedUser;
+        }
+
+        let newEmailIsActive =
+          refreshedUser?.email
+            ?.trim()
+            .toLowerCase() ===
+          pendingChange.newEmail
+            .trim()
+            .toLowerCase();
+
+        if (
+          !newEmailIsActive &&
+          pendingChange.resumeToken
+        ) {
+          try {
+            refreshedUser =
+              await this.resumeEmailChangeSession(
+                pendingChange,
+              );
+            newEmailIsActive = true;
+          } catch (error) {
+            const verificationIsPending =
+              error?.code ===
+              "functions/failed-precondition";
+
+            if (!verificationIsPending) {
+              throw error;
+            }
+          }
+        }
+
+        if (newEmailIsActive) {
+          const confirmedChange =
+            updatePendingEmailChange({
+              status: "confirmed",
+              confirmedAt:
+                Date.now(),
+            }) || {
+              ...pendingChange,
+              status: "confirmed",
+              confirmedAt:
+                Date.now(),
+            };
+
+          return await this.applyConfirmedEmailChange(
+            confirmedChange,
+            {
+              announceResult,
+            },
+          );
+        }
+
+        if (
+          reloadError &&
+          !pendingChange.resumeToken
+        ) {
+          throw reloadError;
+        }
+
+        if (!refreshedUser) {
+          this.currentUser = null;
+        }
+
+        this.renderDynamicValues();
+        this.updateVerificationButton();
+
+        if (announceResult) {
+          this.showToast(
+            "warning",
+            "email_address_toast_change_pending_title",
+            "email_address_toast_change_pending_message",
+          );
+        }
+
+        return true;
       }
 
-      if (announceResult && pendingChange) {
-        this.showToast(
-          "warning",
-          "email_address_toast_change_pending_title",
-          "email_address_toast_change_pending_message",
-        );
-      } else if (
+      if (
+        user &&
+        !user.isAnonymous
+      ) {
+        const originalUid = user.uid;
+        const renderedAsVerified =
+          this.elements.verification
+            .classList.contains(
+              "is-verified",
+            );
+        const authStateIsVerified =
+          Boolean(user.emailVerified);
+        const needsVerificationSync =
+          !authStateIsVerified ||
+          renderedAsVerified !==
+            authStateIsVerified;
+
+        if (!needsVerificationSync) {
+          if (announceResult) {
+            this.showToast(
+              "success",
+              "email_address_toast_status_current_title",
+              "email_address_toast_status_current_message",
+            );
+          }
+
+          return true;
+        }
+
+        const refreshedUser =
+          await this.reloadUserUntilEmail(
+            user,
+          );
+
+        if (
+          refreshedUser.uid !==
+            originalUid
+        ) {
+          throw Object.assign(
+            new Error(
+              "The authenticated UID changed while refreshing verification.",
+            ),
+            {
+              code:
+                "vibelink/uid-mismatch",
+            },
+          );
+        }
+
+        this.currentUser =
+          refreshedUser;
+
+        if (
+          renderedAsVerified !==
+          Boolean(
+            refreshedUser.emailVerified,
+          )
+        ) {
+          await this.replaceVerificationStatus();
+
+          if (refreshedUser.emailVerified) {
+            this.showToast(
+              "success",
+              "email_address_toast_verification_complete_title",
+              "email_address_toast_verification_complete_message",
+            );
+          }
+
+          return true;
+        }
+
+        this.renderDynamicValues();
+        this.updateVerificationButton();
+      }
+
+      if (
         announceResult &&
         auth.currentUser
       ) {
@@ -2047,9 +2871,27 @@ const EmailAddressPage = {
       }
 
       return true;
+    } catch (error) {
+      console.error(
+        "Email status synchronization failed.",
+        error,
+      );
+
+      if (announceResult) {
+        this.showToast(
+          "error",
+          "email_address_toast_error_title",
+          error?.code ===
+            "vibelink/uid-mismatch"
+            ? "email_address_error_uid_mismatch"
+            : this.getErrorKey(error),
+        );
+      }
+
+      return false;
     } finally {
       this.isRefreshingUser = false;
-      this.updateRefreshButton();
+      this.updatePendingChangeControls();
     }
   },
 
@@ -2078,7 +2920,7 @@ const EmailAddressPage = {
       this.showView("registered");
       this.setLoading(false);
       this.renderDynamicValues();
-      this.updateRefreshButton();
+      this.updatePendingChangeControls();
 
       if (
         isConfirmedEmailChange(
@@ -2125,7 +2967,7 @@ const EmailAddressPage = {
       return;
     }
 
-    const pendingChange =
+    let pendingChange =
       getPendingEmailChange();
 
     if (
@@ -2163,35 +3005,13 @@ const EmailAddressPage = {
 
     await this.applyRegisteredUser(user);
 
-    if (
-      pendingChange &&
-      user.email
-        ?.trim()
-        .toLowerCase() ===
-        pendingChange.newEmail
-          .trim()
-          .toLowerCase()
-    ) {
-      await this.syncRefreshedEmail(
-        user,
-        pendingChange.newEmail,
-      );
-
-      clearPendingEmailChange();
-      this.setRecoveryPanel(false);
-      this.renderDynamicValues();
-      this.updateRefreshButton();
+    if (pendingChange) {
+      void this.refreshUser();
       return;
     }
 
-    if (
-      isConfirmedEmailChange(
-        pendingChange,
-      )
-    ) {
-      void this.applyConfirmedEmailChange(
-        pendingChange,
-      );
+    if (!user.emailVerified) {
+      void this.refreshUser();
     }
   },
 
@@ -2239,17 +3059,6 @@ const EmailAddressPage = {
       )
     ) {
       this.closeChangePanel(true);
-      return;
-    }
-
-    if (
-      event.target.closest(
-        "#email-address-refresh-button",
-      )
-    ) {
-      void this.refreshUser({
-        announceResult: true,
-      });
       return;
     }
 
@@ -2478,6 +3287,16 @@ const EmailAddressPage = {
             "vibelink:email-change-confirmed"
         ) {
           this.handlePendingEmailChangeSignal();
+          return;
+        }
+
+        if (
+          event.origin ===
+            window.location.origin &&
+          event.data?.type ===
+            "vibelink:email-verification-complete"
+        ) {
+          void this.refreshUser();
         }
       },
       {
@@ -2499,6 +3318,14 @@ const EmailAddressPage = {
             "email-change-confirmed"
           ) {
             this.handlePendingEmailChangeSignal();
+            return;
+          }
+
+          if (
+            event.data?.type ===
+              "email-verification-complete"
+          ) {
+            void this.refreshUser();
           }
         },
         {
@@ -2616,7 +3443,11 @@ const EmailAddressPage = {
     this.isRecoveringSession = false;
     this.isSendingVerification = false;
     this.isRedirectingAccess = false;
+    this.isReplacingEmailCard = false;
+    this.isEmailCardReplacementQueued = false;
+    this.isReplacingVerificationStatus = false;
     this.hasRenderedConfirmedChange = false;
+    this.confirmedEmailOverride = null;
   },
 };
 

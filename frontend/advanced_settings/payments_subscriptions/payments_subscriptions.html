@@ -1,42 +1,209 @@
 <section
-    id="payments-subscriptions"
-    class="payments-subscriptions"
-    aria-labelledby="payments-subscriptions-title"
+  id="payments-subscriptions"
+  class="payments-subscriptions"
+  aria-labelledby="payments-subscriptions-title"
 >
-    <header class="payments-subscriptions__header">
-        <button type="button" data-settings-back aria-label="Back to Advanced Settings">
-            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-        </button>
+  <header class="payments-subscriptions__header">
+    <button
+      id="payments-subscriptions-back"
+      class="payments-subscriptions__back"
+      type="button"
+      data-settings-back
+      data-i18n-aria-label="payments_subscriptions_back_button"
+      aria-label="Back to Advanced Settings"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
 
-        <div>
-            <h2 id="payments-subscriptions-title">Payments &amp; Subscriptions</h2>
-            <p>Manage your plan, payment methods and transaction history.</p>
-        </div>
-    </header>
+    <div class="payments-subscriptions__heading">
+      <h2
+        id="payments-subscriptions-title"
+        class="payments-subscriptions__title"
+        data-i18n="payments_subscriptions_title"
+      >
+        Payments &amp; Subscriptions
+      </h2>
 
-    <nav class="payments-subscriptions__list" aria-label="Payments and subscriptions options">
-        <button type="button" data-settings-target="current_subscription">
-            <i class="fa-solid fa-crown" aria-hidden="true"></i>
-            <span>Current Subscription</span>
-            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
+      <p
+        class="payments-subscriptions__description"
+        data-i18n="payments_subscriptions_desc"
+      >
+        Manage your plan, payment methods and transaction history.
+      </p>
+    </div>
 
-        <button type="button" data-settings-target="payment_methods">
-            <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
-            <span>Payment Methods</span>
-            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
+    <div class="payments-subscriptions__tooltip-wrapper">
+      <button
+        id="payments-subscriptions-info"
+        class="payments-subscriptions__info"
+        type="button"
+        aria-expanded="false"
+        aria-controls="payments-subscriptions-tooltip"
+        data-i18n-aria-label="payments_subscriptions_info_button"
+        aria-label="More information about payments and subscriptions"
+      >
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      </button>
 
-        <button type="button" data-settings-target="transaction_history">
-            <i class="fa-solid fa-receipt" aria-hidden="true"></i>
-            <span>Transaction History</span>
-            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
+      <span
+        id="payments-subscriptions-tooltip"
+        class="payments-subscriptions__tooltip"
+        role="tooltip"
+        data-i18n="payments_subscriptions_tooltip"
+      >
+        Review billing options and subscription activity associated with your
+        VibeLink account.
+      </span>
+    </div>
+  </header>
 
-        <button type="button" data-settings-target="manage_subscription">
-            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-            <span>Manage Subscription</span>
-            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
-    </nav>
+  <nav
+    class="payments-subscriptions__list"
+    data-i18n-aria-label="payments_subscriptions_options_label"
+    aria-label="Payments and subscriptions options"
+  >
+    <button
+      class="payments-subscriptions__item"
+      type="button"
+      data-settings-target="current_subscription"
+    >
+      <span class="payments-subscriptions__left">
+        <span
+          class="payments-subscriptions__icon payments-subscriptions__icon--subscription"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-crown"></i>
+        </span>
+
+        <span class="payments-subscriptions__text">
+          <span
+            class="payments-subscriptions__item-title"
+            data-i18n="payments_subscriptions_current_title"
+          >
+            Current Subscription
+          </span>
+
+          <span
+            class="payments-subscriptions__item-description"
+            data-i18n="payments_subscriptions_current_desc"
+          >
+            Review your active plan, benefits and renewal details.
+          </span>
+        </span>
+      </span>
+
+      <i
+        class="fa-solid fa-chevron-right payments-subscriptions__arrow"
+        aria-hidden="true"
+      ></i>
+    </button>
+
+    <button
+      class="payments-subscriptions__item"
+      type="button"
+      data-settings-target="payment_methods"
+    >
+      <span class="payments-subscriptions__left">
+        <span
+          class="payments-subscriptions__icon payments-subscriptions__icon--methods"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-credit-card"></i>
+        </span>
+
+        <span class="payments-subscriptions__text">
+          <span
+            class="payments-subscriptions__item-title"
+            data-i18n="payments_subscriptions_methods_title"
+          >
+            Payment Methods
+          </span>
+
+          <span
+            class="payments-subscriptions__item-description"
+            data-i18n="payments_subscriptions_methods_desc"
+          >
+            Add or manage the payment methods used for purchases.
+          </span>
+        </span>
+      </span>
+
+      <i
+        class="fa-solid fa-chevron-right payments-subscriptions__arrow"
+        aria-hidden="true"
+      ></i>
+    </button>
+
+    <button
+      class="payments-subscriptions__item"
+      type="button"
+      data-settings-target="transaction_history"
+    >
+      <span class="payments-subscriptions__left">
+        <span
+          class="payments-subscriptions__icon payments-subscriptions__icon--history"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-receipt"></i>
+        </span>
+
+        <span class="payments-subscriptions__text">
+          <span
+            class="payments-subscriptions__item-title"
+            data-i18n="payments_subscriptions_history_title"
+          >
+            Transaction History
+          </span>
+
+          <span
+            class="payments-subscriptions__item-description"
+            data-i18n="payments_subscriptions_history_desc"
+          >
+            Review payments, invoices and previous transactions.
+          </span>
+        </span>
+      </span>
+
+      <i
+        class="fa-solid fa-chevron-right payments-subscriptions__arrow"
+        aria-hidden="true"
+      ></i>
+    </button>
+
+    <button
+      class="payments-subscriptions__item"
+      type="button"
+      data-settings-target="manage_subscription"
+    >
+      <span class="payments-subscriptions__left">
+        <span
+          class="payments-subscriptions__icon payments-subscriptions__icon--manage"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-sliders"></i>
+        </span>
+
+        <span class="payments-subscriptions__text">
+          <span
+            class="payments-subscriptions__item-title"
+            data-i18n="payments_subscriptions_manage_title"
+          >
+            Manage Subscription
+          </span>
+
+          <span
+            class="payments-subscriptions__item-description"
+            data-i18n="payments_subscriptions_manage_desc"
+          >
+            Change, pause or cancel your VibeLink subscription.
+          </span>
+        </span>
+      </span>
+
+      <i
+        class="fa-solid fa-chevron-right payments-subscriptions__arrow"
+        aria-hidden="true"
+      ></i>
+    </button>
+  </nav>
 </section>

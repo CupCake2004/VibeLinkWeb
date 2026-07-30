@@ -368,6 +368,7 @@
 
 .email-address__content {
   margin-top: 17px;
+  overflow-x: clip;
 }
 
 .email-address__guest-intro,
@@ -1116,6 +1117,96 @@
   border: 1px solid var(--email-border);
   border-radius: var(--email-radius-small);
   background: var(--email-surface-soft);
+}
+
+.email-address__overview,
+.email-address__management-card {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.email-address__overview.is-email-card-leaving,
+.email-address__management-card.is-email-card-leaving {
+  animation:
+    email-address-card-leave
+    210ms
+    cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+.email-address__overview.is-email-card-entering,
+.email-address__management-card.is-email-card-entering {
+  animation:
+    email-address-card-enter
+    210ms
+    cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+@keyframes email-address-card-leave {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-38px) scale(0.985);
+  }
+}
+
+@keyframes email-address-card-enter {
+  from {
+    opacity: 0;
+    transform: translateX(38px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.email-address__pill--status.is-email-status-leaving,
+#email-address-email-verification.is-email-status-leaving {
+  animation:
+    email-address-status-leave
+    180ms
+    cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+.email-address__pill--status.is-email-status-entering,
+#email-address-email-verification.is-email-status-entering {
+  animation:
+    email-address-status-enter
+    180ms
+    cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+@keyframes email-address-status-leave {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes email-address-status-enter {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .email-address__detail-row {

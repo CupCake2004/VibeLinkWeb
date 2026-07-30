@@ -11,6 +11,36 @@ const EMAIL_CHANGE_PENDING_KEY =
 const EMAIL_CHANGE_CHANNEL_NAME =
     "vibelink_email_change";
 
+function notifyOpenVibeLinkTabs(
+    channelType,
+    windowType
+) {
+    if ("BroadcastChannel" in window) {
+        const channel =
+            new BroadcastChannel(
+                EMAIL_CHANGE_CHANNEL_NAME
+            );
+
+        channel.postMessage({
+            type: channelType,
+        });
+
+        channel.close();
+    }
+
+    if (
+        window.opener &&
+        !window.opener.closed
+    ) {
+        window.opener.postMessage(
+            {
+                type: windowType,
+            },
+            window.location.origin
+        );
+    }
+}
+
 function markEmailChangeConfirmed(
     confirmedEmail
 ) {
@@ -44,32 +74,10 @@ function markEmailChangeConfirmed(
             })
         );
 
-        if ("BroadcastChannel" in window) {
-            const channel =
-                new BroadcastChannel(
-                    EMAIL_CHANGE_CHANNEL_NAME
-                );
-
-            channel.postMessage({
-                type:
-                    "email-change-confirmed",
-            });
-
-            channel.close();
-        }
-
-        if (
-            window.opener &&
-            !window.opener.closed
-        ) {
-            window.opener.postMessage(
-                {
-                    type:
-                        "vibelink:email-change-confirmed",
-                },
-                window.location.origin
-            );
-        }
+        notifyOpenVibeLinkTabs(
+            "email-change-confirmed",
+            "vibelink:email-change-confirmed"
+        );
 
         return true;
     } catch (error) {
@@ -155,15 +163,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         actionTitle.innerText = "Verifying Account";
         try {
             await applyActionCode(auth, actionCode);
+            notifyOpenVibeLinkTabs(
+                "email-verification-complete",
+                "vibelink:email-verification-complete"
+            );
+
             loader.classList.add('hidden');
             successView.classList.remove('hidden');
             document.getElementById('success-title').innerText = "Account Activated!";
             document.getElementById('success-desc').innerText = "Your email has been verified. You can now close this tab or return to the app.";
             showToast("Email verified successfully!", "success");
-            
-            setTimeout(() => {
-                window.location.href = 'index.html';
-            }, 5000);
         } catch (e) {
             loader.classList.add('hidden');
             showToast("Verification code is invalid or expired.", "error");

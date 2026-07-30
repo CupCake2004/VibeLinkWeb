@@ -42,6 +42,119 @@ function createAdvancedSettingsModule(
   };
 }
 
+const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
+  contact_information: Object.freeze([
+    "email_address",
+  ]),
+  password_security: Object.freeze([
+    "security_checkup",
+    "change_password",
+    "two_step_verification",
+    "login_activity",
+    "trusted_devices",
+    "security_alerts",
+    "recent_security_emails",
+    "recovery_methods",
+  ]),
+  information_permissions: Object.freeze([
+    "access_information",
+    "export_information",
+    "search_history",
+    "synced_contacts",
+    "connected_apps",
+  ]),
+  ads_preferences: Object.freeze([
+    "personalized_ads",
+    "ad_topics",
+    "data_used_for_ads",
+    "advertiser_activity",
+  ]),
+  account_ownership: Object.freeze([
+    "account_status",
+    "deactivation",
+  ]),
+  payments_subscriptions: Object.freeze([
+    "current_subscription",
+    "payment_methods",
+    "transaction_history",
+    "manage_subscription",
+  ]),
+});
+
+const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
+  contact_information: Object.freeze({
+    init: "initContactInformation",
+    destroy: "destroyContactInformation",
+  }),
+  password_security: Object.freeze({
+    init: "initPasswordSecurity",
+    destroy: "destroyPasswordSecurity",
+  }),
+  information_permissions: Object.freeze({
+    init: "initInformationPermissions",
+    destroy: "destroyInformationPermissions",
+  }),
+  ads_preferences: Object.freeze({
+    init: "initAdsPreferences",
+    destroy: "destroyAdsPreferences",
+  }),
+  account_ownership: Object.freeze({
+    init: "initAccountOwnership",
+    destroy: "destroyAccountOwnership",
+  }),
+  payments_subscriptions: Object.freeze({
+    init: "initPaymentsSubscriptions",
+    destroy: "destroyPaymentsSubscriptions",
+  }),
+  email_address: Object.freeze({
+    init: "initEmailAddress",
+    destroy: "destroyEmailAddress",
+  }),
+  change_password: Object.freeze({
+    init: "initChangePassword",
+    destroy: "destroyChangePassword",
+  }),
+});
+
+function createAdvancedSettingsRouteRegistry() {
+  const registry = {};
+
+  Object.entries(
+    ADVANCED_SETTINGS_ROUTE_TREE,
+  ).forEach(([section, screens]) => {
+    registry[section] =
+      createAdvancedSettingsModule(
+        section,
+        section,
+        ADVANCED_SETTINGS_LIFECYCLE[
+          section
+        ] || {},
+      );
+
+    screens.forEach((screen) => {
+      if (registry[screen]) {
+        throw new Error(
+          `Duplicate advanced settings route: ${screen}`,
+        );
+      }
+
+      registry[screen] =
+        createAdvancedSettingsModule(
+          section,
+          screen,
+          ADVANCED_SETTINGS_LIFECYCLE[
+            screen
+          ] || {},
+        );
+    });
+  });
+
+  return Object.freeze(registry);
+}
+
+const advancedSettingsPaths =
+  createAdvancedSettingsRouteRegistry();
+
 function isSettingsToast(element) {
   if (!(element instanceof HTMLElement)) {
     return false;
@@ -242,180 +355,7 @@ const settingsPaths = {
     isModule: true,
   },
 
-  contact_information: {
-    ...createAdvancedSettingsModule(
-      "contact_information",
-      "contact_information",
-      {
-        init: "initContactInformation",
-        destroy: "destroyContactInformation",
-      },
-    ),
-  },
-
-  password_security: createAdvancedSettingsModule(
-    "password_security",
-    "password_security",
-    {
-      init: "initPasswordSecurity",
-      destroy: "destroyPasswordSecurity",
-    },
-  ),
-
-  information_permissions: createAdvancedSettingsModule(
-    "information_permissions",
-    "information_permissions",
-    {
-      init: "initInformationPermissions",
-      destroy: "destroyInformationPermissions",
-    },
-  ),
-
-  ads_preferences: createAdvancedSettingsModule(
-    "ads_preferences",
-    "ads_preferences",
-    {
-      init: "initAdsPreferences",
-      destroy: "destroyAdsPreferences",
-    },
-  ),
-
-  account_ownership: createAdvancedSettingsModule(
-    "account_ownership",
-    "account_ownership",
-    {
-      init: "initAccountOwnership",
-      destroy: "destroyAccountOwnership",
-    },
-  ),
-
-  payments_subscriptions: createAdvancedSettingsModule(
-    "payments_subscriptions",
-  ),
-
-  email_address: createAdvancedSettingsModule(
-    "contact_information",
-    "email_address",
-    {
-      init: "initEmailAddress",
-      destroy: "destroyEmailAddress",
-    },
-  ),
-
-  security_checkup: createAdvancedSettingsModule(
-    "password_security",
-    "security_checkup",
-  ),
-
-  change_password: createAdvancedSettingsModule(
-    "password_security",
-    "change_password",
-  ),
-
-  two_step_verification: createAdvancedSettingsModule(
-    "password_security",
-    "two_step_verification",
-  ),
-
-  login_activity: createAdvancedSettingsModule(
-    "password_security",
-    "login_activity",
-  ),
-
-  trusted_devices: createAdvancedSettingsModule(
-    "password_security",
-    "trusted_devices",
-  ),
-
-  security_alerts: createAdvancedSettingsModule(
-    "password_security",
-    "security_alerts",
-  ),
-
-  recent_security_emails: createAdvancedSettingsModule(
-    "password_security",
-    "recent_security_emails",
-  ),
-
-  recovery_methods: createAdvancedSettingsModule(
-    "password_security",
-    "recovery_methods",
-  ),
-
-  access_information: createAdvancedSettingsModule(
-    "information_permissions",
-    "access_information",
-  ),
-
-  export_information: createAdvancedSettingsModule(
-    "information_permissions",
-    "export_information",
-  ),
-
-  search_history: createAdvancedSettingsModule(
-    "information_permissions",
-    "search_history",
-  ),
-
-  synced_contacts: createAdvancedSettingsModule(
-    "information_permissions",
-    "synced_contacts",
-  ),
-
-  connected_apps: createAdvancedSettingsModule(
-    "information_permissions",
-    "connected_apps",
-  ),
-
-  personalized_ads: createAdvancedSettingsModule(
-    "ads_preferences",
-    "personalized_ads",
-  ),
-
-  ad_topics: createAdvancedSettingsModule(
-    "ads_preferences",
-    "ad_topics",
-  ),
-
-  data_used_for_ads: createAdvancedSettingsModule(
-    "ads_preferences",
-    "data_used_for_ads",
-  ),
-
-  advertiser_activity: createAdvancedSettingsModule(
-    "ads_preferences",
-    "advertiser_activity",
-  ),
-
-  account_status: createAdvancedSettingsModule(
-    "account_ownership",
-    "account_status",
-  ),
-
-  deactivation: createAdvancedSettingsModule(
-    "account_ownership",
-    "deactivation",
-  ),
-
-  current_subscription: createAdvancedSettingsModule(
-    "payments_subscriptions",
-    "current_subscription",
-  ),
-
-  payment_methods: createAdvancedSettingsModule(
-    "payments_subscriptions",
-    "payment_methods",
-  ),
-
-  transaction_history: createAdvancedSettingsModule(
-    "payments_subscriptions",
-    "transaction_history",
-  ),
-
-  manage_subscription: createAdvancedSettingsModule(
-    "payments_subscriptions",
-    "manage_subscription",
-  ),
+  ...advancedSettingsPaths,
 
   saved_content: {
     html: `${BASE_PATH}/saved_content/saved_content.html`,

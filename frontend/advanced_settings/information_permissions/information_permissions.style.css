@@ -551,6 +551,20 @@
         #10b981;
 }
 
+.information-permissions__icon--export {
+    background:
+        rgba(245, 158, 11, 0.15);
+    color:
+        #f59e0b;
+}
+
+.information-permissions__icon--history {
+    background:
+        rgba(236, 72, 153, 0.14);
+    color:
+        #ec4899;
+}
+
 .information-permissions__text {
     display: flex;
     flex-direction: column;

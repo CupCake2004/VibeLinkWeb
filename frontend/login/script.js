@@ -1573,10 +1573,15 @@ document.addEventListener(
                     pendingEmailChange &&
                     result.user.uid ===
                         pendingEmailChange.uid &&
-                    email.toLowerCase() ===
+                    result.user.email
+                        ?.trim()
+                        .toLowerCase() ===
                         String(
                             pendingEmailChange.newEmail,
-                        ).toLowerCase()
+                        )
+                            .trim()
+                            .toLowerCase() &&
+                    result.user.emailVerified
                 ) {
                     clearPendingEmailChange();
                 }
@@ -3338,7 +3343,8 @@ document.addEventListener(
                                 pendingEmailChange.newEmail,
                             )
                                 .trim()
-                                .toLowerCase()
+                                .toLowerCase() &&
+                        user.emailVerified
                     ) {
                         clearPendingEmailChange();
                     }

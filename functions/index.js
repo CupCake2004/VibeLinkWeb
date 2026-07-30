@@ -232,6 +232,9 @@ exports.prepareEmailChangeResume = onCall(
             });
 
         return {
+            uid: user.uid,
+            newEmail,
+
             resumeToken:
                 `${user.uid}.${secret}`,
 
@@ -252,6 +255,16 @@ exports.resumeEmailChangeSession = onCall(
             parseEmailChangeResumeToken(
                 request.data?.resumeToken
             );
+
+        if (
+            request.auth &&
+            request.auth.uid !== uid
+        ) {
+            throw new HttpsError(
+                "permission-denied",
+                "Sesiunea autentificată nu corespunde UID-ului original."
+            );
+        }
 
         const resumeRef =
             db
@@ -300,13 +313,49 @@ exports.resumeEmailChangeSession = onCall(
         if (
             !updatedEmail ||
             updatedEmail !==
-                resumeData.newEmail
+                resumeData.newEmail ||
+            !user.emailVerified
         ) {
             throw new HttpsError(
                 "failed-precondition",
                 "Noua adresă nu a fost încă confirmată."
             );
         }
+
+        const customToken =
+            await authAdmin
+                .createCustomToken(uid);
+
+        const batch =
+            db.batch();
+
+        batch.set(
+            db
+                .collection("users")
+                .doc(uid),
+            {
+                email:
+                    user.email || null
+            },
+            {
+                merge: true
+            }
+        );
+
+        batch.set(
+            db
+                .collection("home")
+                .doc(uid),
+            {
+                email:
+                    user.email || null
+            },
+            {
+                merge: true
+            }
+        );
+
+        await batch.commit();
 
         await db.runTransaction(
             async (transaction) => {
@@ -355,46 +404,66 @@ exports.resumeEmailChangeSession = onCall(
             }
         );
 
-        const customToken =
-            await authAdmin
-                .createCustomToken(uid);
-
-        const batch =
-            db.batch();
-
-        batch.set(
-            db
-                .collection("users")
-                .doc(uid),
-            {
-                email:
-                    user.email || null
-            },
-            {
-                merge: true
-            }
-        );
-
-        batch.set(
-            db
-                .collection("home")
-                .doc(uid),
-            {
-                email:
-                    user.email || null
-            },
-            {
-                merge: true
-            }
-        );
-
-        await batch.commit();
-
         return {
             customToken,
             uid,
             email:
-                user.email || ""
+                user.email || "",
+            emailVerified:
+                Boolean(user.emailVerified)
+        };
+    }
+);
+
+exports.getEmailChangeStatus = onCall(
+    async (request) => {
+        if (!request.auth) {
+            throw new HttpsError(
+                "unauthenticated",
+                "Este necesară autentificarea."
+            );
+        }
+
+        const expectedEmail =
+            normalizeAccountEmail(
+                request.data?.expectedEmail
+            );
+
+        const user =
+            await authAdmin.getUser(
+                request.auth.uid
+            );
+
+        const currentEmail =
+            normalizeAccountEmail(
+                user.email
+            );
+
+        const matchesExpected =
+            Boolean(
+                expectedEmail &&
+                currentEmail ===
+                    expectedEmail
+            );
+
+        logger.info(
+            "Email change status resolved.",
+            {
+                uid: user.uid,
+                matchesExpected,
+                emailVerified:
+                    Boolean(
+                        user.emailVerified
+                    )
+            }
+        );
+
+        return {
+            uid: user.uid,
+            email: user.email || "",
+            emailVerified:
+                Boolean(user.emailVerified),
+            matchesExpected
         };
     }
 );
