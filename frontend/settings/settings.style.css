@@ -282,6 +282,7 @@
         25px 10px 100px 60px;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
 }
 
 .settings-primary-content {
@@ -357,6 +358,414 @@
 .settings-subpage-content {
     width: 100%;
     min-height: 100%;
+}
+
+.settings-subpage-content,
+.settings-subpage-stage {
+    box-sizing: border-box;
+}
+
+/* Shared temporary layout for Advanced Settings routes that are connected
+   and will be implemented one by one. */
+.settings-subpage-stage .advanced-settings-placeholder {
+    width: min(100%, 740px);
+    margin: 0 auto;
+    padding: 18px clamp(14px, 2.4vw, 24px) 30px;
+    color: var(--text-main);
+}
+
+.advanced-settings-placeholder *,
+.advanced-settings-placeholder *::before,
+.advanced-settings-placeholder *::after {
+    box-sizing: border-box;
+}
+
+.advanced-settings-placeholder__header {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 4px 2px 0;
+}
+
+.advanced-settings-placeholder .advanced-settings-placeholder__back {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--nav-icon-active);
+    font: inherit;
+    cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        transform 180ms ease;
+}
+
+.advanced-settings-placeholder .advanced-settings-placeholder__back:hover {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 38%,
+            var(--border-color)
+        );
+    background:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 8%,
+            var(--card-bg)
+        );
+    transform: translateX(-2px);
+}
+
+.advanced-settings-placeholder__eyebrow,
+.advanced-settings-placeholder__test-label {
+    display: block;
+    color: var(--nav-icon-active);
+    font-size: 0.68rem;
+    font-weight: 850;
+    letter-spacing: 0.11em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.advanced-settings-placeholder .advanced-settings-placeholder__header h2 {
+    margin: 3px 0 0;
+    color: var(--text-main);
+    font-size: clamp(23px, 3.5vw, 29px);
+    line-height: 1.15;
+}
+
+.advanced-settings-placeholder__card {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--card-bg);
+    color: var(--text-main);
+}
+
+.advanced-settings-placeholder__test-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 13px;
+    background:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 11%,
+            var(--card-bg)
+        );
+    color: var(--nav-icon-active);
+}
+
+.advanced-settings-placeholder .advanced-settings-placeholder__card strong,
+.advanced-settings-placeholder .advanced-settings-placeholder__card p {
+    margin: 0;
+    color: var(--text-main);
+}
+
+.advanced-settings-placeholder .advanced-settings-placeholder__card strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.advanced-settings-placeholder .advanced-settings-placeholder__card p {
+    margin-top: 3px;
+    color: var(--text-color-subtitle, var(--text-main));
+    font-size: 11px;
+    line-height: 1.5;
+    opacity: 0.82;
+}
+
+.advanced-settings-placeholder .advanced-settings-placeholder__back:focus-visible {
+    outline: 3px solid
+        color-mix(
+            in srgb,
+            var(--nav-icon-active) 25%,
+            transparent
+        );
+    outline-offset: 2px;
+}
+
+/* Canonical Advanced Settings tooltip. Contact Information is the visual
+   reference; every screen keeps only its own positioning and content. */
+.settings-subpage-stage .advanced-settings-tooltip__button {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-color, rgba(15, 23, 42, 0.12));
+    border-radius: 50%;
+    background: var(--card-bg, #ffffff);
+    color: var(--nav-icon-active, #ec4899);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+    font: inherit;
+    cursor: help;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__button i {
+    display: inline-flex;
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--nav-icon-active, #ec4899);
+    border-radius: 50%;
+    background:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active, #ec4899) 8%,
+            transparent
+        );
+    color: var(--nav-icon-active, #ec4899);
+    font-size: 9px;
+    line-height: 1;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__button:hover,
+.settings-subpage-stage .advanced-settings-tooltip.is-open
+.advanced-settings-tooltip__button {
+    border-color:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active, #ec4899) 48%,
+            var(--border-color, transparent)
+        );
+    background:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active, #ec4899) 12%,
+            var(--card-bg, #ffffff)
+        );
+    color: var(--nav-icon-active, #ec4899);
+    box-shadow:
+        0 7px 20px
+        color-mix(
+            in srgb,
+            var(--nav-icon-active, #ec4899) 20%,
+            transparent
+        ),
+        0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--nav-icon-active, #ec4899) 7%,
+            transparent
+        );
+    transform: scale(1.07);
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__button:hover i,
+.settings-subpage-stage .advanced-settings-tooltip.is-open
+.advanced-settings-tooltip__button i {
+    border-color: var(--nav-icon-active, #ec4899);
+    background:
+        color-mix(
+            in srgb,
+            var(--nav-icon-active, #ec4899) 18%,
+            transparent
+        );
+    color: var(--nav-icon-active, #ec4899);
+    box-shadow:
+        0 0 9px
+        color-mix(
+            in srgb,
+            var(--nav-icon-active, #ec4899) 32%,
+            transparent
+        );
+    transform: scale(1.08);
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__button:active {
+    transform: scale(0.96);
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__button:active i {
+    transform: scale(0.94);
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__button:focus-visible {
+    outline: 3px solid
+        var(
+            --accessibility-focus-ring,
+            rgba(236, 72, 153, 0.38)
+        );
+    outline-offset: 3px;
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__bubble {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 10px);
+    z-index: 30;
+    display: block;
+    width: 220px;
+    padding: 10px 12px;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--text-main, #1f2937) 14%,
+            transparent
+        );
+    border-radius: 9px;
+    background:
+        color-mix(
+            in srgb,
+            var(--card-bg, #ffffff) 95%,
+            transparent
+        );
+    color: var(--text-main, #1f2937);
+    box-shadow:
+        0 8px 24px
+        color-mix(
+            in srgb,
+            var(--text-main, #1f2937) 16%,
+            transparent
+        );
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transform: translate(8px, -50%);
+    transition:
+        opacity 0.22s ease,
+        visibility 0.22s ease,
+        transform 0.22s ease;
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__bubble::before {
+    display: none;
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__bubble::after {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-top: 1px solid
+        color-mix(
+            in srgb,
+            var(--text-main, #1f2937) 14%,
+            transparent
+        );
+    border-right: 1px solid
+        color-mix(
+            in srgb,
+            var(--text-main, #1f2937) 14%,
+            transparent
+        );
+    background: var(--card-bg, #ffffff);
+    content: "";
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.settings-subpage-stage .advanced-settings-tooltip:hover
+.advanced-settings-tooltip__bubble,
+.settings-subpage-stage .advanced-settings-tooltip:focus-within
+.advanced-settings-tooltip__bubble,
+.settings-subpage-stage .advanced-settings-tooltip.is-open
+.advanced-settings-tooltip__bubble {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%);
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__bubble strong,
+.settings-subpage-stage .advanced-settings-tooltip__bubble p {
+    color: var(--text-main, #1f2937);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__bubble strong {
+    display: block;
+}
+
+.settings-subpage-stage .advanced-settings-tooltip__bubble p {
+    margin: 4px 0 0;
+}
+
+@media (max-width: 600px) {
+    .settings-subpage-stage .advanced-settings-tooltip__button {
+        width: 38px;
+        height: 38px;
+        flex-basis: 38px;
+    }
+
+    .settings-subpage-stage .advanced-settings-tooltip__button i {
+        width: 18px;
+        height: 18px;
+        flex-basis: 18px;
+        font-size: 8px;
+    }
+
+    .settings-subpage-stage .advanced-settings-tooltip__bubble {
+        width: min(220px, calc(100vw - 104px));
+        font-size: 11.5px;
+    }
+}
+
+@media (max-width: 390px) {
+    .settings-subpage-stage .advanced-settings-tooltip__button {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+    }
+
+    .settings-subpage-stage .advanced-settings-tooltip__button i {
+        width: 17px;
+        height: 17px;
+        flex-basis: 17px;
+        border-width: 1.8px;
+        font-size: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-subpage-stage .advanced-settings-tooltip__button,
+    .settings-subpage-stage .advanced-settings-tooltip__button i,
+    .settings-subpage-stage .advanced-settings-tooltip__bubble {
+        transition: none;
+    }
 }
 
 .edit-photo-section,

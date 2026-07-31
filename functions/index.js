@@ -30,6 +30,13 @@ const {
 const { getStorage } = require("firebase-admin/storage");
 const { logger } = require("firebase-functions");
 const archiver = require("archiver");
+
+const {
+    recordLoginActivityBeforeSignIn,
+    ensureLoginActivitySession,
+    getLoginActivity,
+    revokeOtherLoginSessions
+} = require("./login_activity.functions");
 const crypto = require("node:crypto");
 
 initializeApp();
@@ -475,8 +482,17 @@ exports.enforceAuthProviderBeforeSignIn =
                 "us-central1"
         },
 
-        async () => undefined
+        recordLoginActivityBeforeSignIn
     );
+
+exports.ensureLoginActivitySession =
+    ensureLoginActivitySession;
+
+exports.getLoginActivity =
+    getLoginActivity;
+
+exports.revokeOtherLoginSessions =
+    revokeOtherLoginSessions;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [

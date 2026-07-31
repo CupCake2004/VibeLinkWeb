@@ -183,10 +183,7 @@ const AccountOwnershipPage = {
             )
         ) {
             this.setTooltipOpen(
-                !this.tooltipWrapper
-                    ?.classList.contains(
-                        "is-open"
-                    )
+                true
             );
             return;
         }

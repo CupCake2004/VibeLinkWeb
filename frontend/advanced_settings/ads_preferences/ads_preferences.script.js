@@ -94,10 +94,7 @@ const AdsPreferencesPage = {
             )
         ) {
             this.setTooltipOpen(
-                !this.tooltipWrapper
-                    ?.classList.contains(
-                        'is-open'
-                    )
+                true
             );
         }
     },

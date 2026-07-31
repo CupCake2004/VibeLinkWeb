@@ -867,6 +867,10 @@ const ChangePasswordPage = {
     this.bindEvents();
     this.translatePage();
 
+    if (auth.currentUser) {
+      this.handleAuthState(auth.currentUser);
+    }
+
     this.authUnsubscribe = onAuthStateChanged(
       auth,
       (user) => {

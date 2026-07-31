@@ -1,7 +1,397 @@
-<section id="login-activity" class="advanced-settings-placeholder">
-    <button type="button" data-settings-back aria-label="Back">
-        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+<section
+  id="login-activity"
+  class="login-activity is-loading"
+  aria-labelledby="login-activity-title"
+  aria-busy="true"
+>
+  <header class="login-activity__header">
+    <button
+      id="login-activity-back"
+      class="login-activity__back"
+      type="button"
+      data-settings-back
+      data-i18n-aria-label="login_activity_back_button"
+      aria-label="Back to Password and Security"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
     </button>
-    <h2>Login Activity</h2>
-    <p>This security screen is ready for implementation.</p>
+
+    <div class="login-activity__heading">
+      <h2
+        id="login-activity-title"
+        class="login-activity__title"
+        data-i18n="login_activity_title"
+      >
+        Login Activity
+      </h2>
+
+      <p
+        class="login-activity__description"
+        data-i18n="login_activity_desc"
+      >
+        Review recent sign-ins and protect your account.
+      </p>
+    </div>
+
+    <div class="login-activity__info-wrapper advanced-settings-tooltip">
+      <button
+        id="login-activity-info-button"
+        class="login-activity__info-button advanced-settings-tooltip__button"
+        type="button"
+        aria-expanded="false"
+        aria-describedby="login-activity-info-tooltip"
+        data-i18n-aria-label="login_activity_info_button"
+        aria-label="More information about login activity"
+      >
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+
+      <span
+        id="login-activity-info-tooltip"
+        class="login-activity__info-tooltip advanced-settings-tooltip__bubble"
+        role="tooltip"
+        data-i18n="login_activity_info_tooltip"
+      >
+        Login records are kept for 90 days and are visible only to you.
+      </span>
+    </div>
+  </header>
+
+  <div
+    id="login-activity-loading"
+    class="login-activity__state login-activity__loading"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="login-activity__spinner" aria-hidden="true"></span>
+    <span data-i18n="login_activity_loading">
+      Loading login activity...
+    </span>
+  </div>
+
+  <div
+    id="login-activity-error-state"
+    class="login-activity__state login-activity__error-state"
+    role="alert"
+    hidden
+  >
+    <span class="login-activity__state-icon" aria-hidden="true">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </span>
+
+    <div class="login-activity__state-copy">
+      <h3 data-i18n="login_activity_error_title">
+        Login activity could not be loaded
+      </h3>
+
+      <p data-i18n="login_activity_error_desc">
+        Check your connection and try again.
+      </p>
+    </div>
+
+    <button
+      id="login-activity-retry"
+      class="login-activity__button login-activity__button--secondary"
+      type="button"
+    >
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+
+      <span data-i18n="login_activity_retry_button">
+        Try again
+      </span>
+    </button>
+  </div>
+
+  <div
+    id="login-activity-content"
+    class="login-activity__content"
+    hidden
+  >
+    <section
+      class="login-activity__section"
+      aria-labelledby="login-activity-current-title"
+    >
+      <div class="login-activity__section-heading">
+        <div>
+          <h3
+            id="login-activity-current-title"
+            class="login-activity__section-title"
+            data-i18n="login_activity_current_section_title"
+          >
+            Current session
+          </h3>
+
+          <p
+            class="login-activity__section-description"
+            data-i18n="login_activity_current_section_desc"
+          >
+            The browser you are using right now.
+          </p>
+        </div>
+      </div>
+
+      <div
+        id="login-activity-current-session"
+        class="login-activity__current-session"
+      ></div>
+    </section>
+
+    <section
+      class="login-activity__section"
+      aria-labelledby="login-activity-recent-title"
+    >
+      <div
+        class="login-activity__section-heading login-activity__section-heading--split"
+      >
+        <div>
+          <h3
+            id="login-activity-recent-title"
+            class="login-activity__section-title"
+            data-i18n="login_activity_recent_section_title"
+          >
+            Recent sign-ins
+          </h3>
+
+          <p
+            class="login-activity__section-description"
+            data-i18n="login_activity_recent_section_desc"
+          >
+            Sign-ins recorded during the last 90 days.
+          </p>
+        </div>
+
+        <span
+          id="login-activity-recent-count"
+          class="login-activity__count"
+          aria-live="polite"
+        ></span>
+      </div>
+
+      <div
+        id="login-activity-recent-list"
+        class="login-activity__recent-list"
+      ></div>
+
+      <div
+        id="login-activity-empty-state"
+        class="login-activity__empty-state"
+        hidden
+      >
+        <span
+          class="login-activity__empty-icon"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-clock-rotate-left"></i>
+        </span>
+
+        <div>
+          <h4 data-i18n="login_activity_empty_title">
+            No other sign-ins
+          </h4>
+
+          <p data-i18n="login_activity_empty_desc">
+            New sign-ins will appear here.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="login-activity-security-section"
+      class="login-activity__section login-activity__security-section"
+      aria-labelledby="login-activity-security-title"
+    >
+      <div class="login-activity__security-row">
+        <span
+          class="login-activity__security-icon"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-shield-halved"></i>
+        </span>
+
+        <div class="login-activity__security-copy">
+          <h3
+            id="login-activity-security-title"
+            class="login-activity__section-title"
+            data-i18n="login_activity_security_title"
+          >
+            Secure your sessions
+          </h3>
+
+          <p
+            class="login-activity__section-description"
+            data-i18n="login_activity_security_desc"
+          >
+            Sign out other devices if you do not recognize a login.
+          </p>
+        </div>
+
+        <button
+          id="login-activity-open-revoke"
+          class="login-activity__button login-activity__button--danger-soft"
+          type="button"
+          aria-expanded="false"
+          aria-controls="login-activity-revoke-form"
+        >
+          <i
+            class="fa-solid fa-right-from-bracket"
+            aria-hidden="true"
+          ></i>
+
+          <span data-i18n="login_activity_sign_out_others_button">
+            Sign out other devices
+          </span>
+        </button>
+      </div>
+
+      <form
+        id="login-activity-revoke-form"
+        class="login-activity__revoke-form"
+        novalidate
+        hidden
+      >
+        <div class="login-activity__form-intro">
+          <h4 data-i18n="login_activity_confirm_title">
+            Confirm with your password
+          </h4>
+
+          <p data-i18n="login_activity_confirm_desc">
+            Your current device will remain connected.
+          </p>
+        </div>
+
+        <label
+          class="login-activity__label"
+          for="login-activity-password"
+          data-i18n="login_activity_password_label"
+        >
+          Current password
+        </label>
+
+        <div class="login-activity__password-field">
+          <input
+            id="login-activity-password"
+            class="login-activity__input"
+            type="password"
+            autocomplete="current-password"
+            data-i18n-placeholder="login_activity_password_placeholder"
+            placeholder="Enter your current password"
+            required
+          />
+
+          <button
+            id="login-activity-password-toggle"
+            class="login-activity__password-toggle"
+            type="button"
+            data-i18n-aria-label="login_activity_show_password"
+            aria-label="Show password"
+          >
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <p
+          id="login-activity-form-error"
+          class="login-activity__form-error"
+          role="alert"
+          aria-live="assertive"
+          hidden
+        ></p>
+
+        <div class="login-activity__form-actions">
+          <button
+            id="login-activity-cancel-revoke"
+            class="login-activity__button login-activity__button--secondary"
+            type="button"
+          >
+            <span data-i18n="login_activity_cancel_button">
+              Cancel
+            </span>
+          </button>
+
+          <button
+            id="login-activity-confirm-revoke"
+            class="login-activity__button login-activity__button--danger"
+            type="submit"
+          >
+            <span
+              class="login-activity__button-label"
+              data-i18n="login_activity_confirm_button"
+            >
+              Sign out devices
+            </span>
+
+            <span
+              class="login-activity__button-spinner"
+              aria-hidden="true"
+            ></span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section
+      id="login-activity-guest-note"
+      class="login-activity__guest-note"
+      aria-labelledby="login-activity-guest-title"
+      hidden
+    >
+      <span
+        class="login-activity__guest-icon"
+        aria-hidden="true"
+      >
+        <i class="fa-solid fa-user-secret"></i>
+      </span>
+
+      <div>
+        <h3
+          id="login-activity-guest-title"
+          data-i18n="login_activity_guest_title"
+        >
+          Guest session
+        </h3>
+
+        <p data-i18n="login_activity_guest_desc">
+          Guest accounts cannot be used to sign in on another device.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <div
+    id="login-activity-toast"
+    class="login-activity__toast login-activity-toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    hidden
+  >
+    <i
+      class="fa-solid fa-circle-check"
+      aria-hidden="true"
+    ></i>
+
+    <span id="login-activity-toast-message"></span>
+  </div>
+
+  <template id="login-activity-session-template">
+    <article class="login-activity__session-card">
+      <span
+        class="login-activity__device-icon"
+        aria-hidden="true"
+      >
+        <i class="fa-solid fa-desktop"></i>
+      </span>
+
+      <div class="login-activity__session-copy">
+        <div class="login-activity__session-title-row">
+          <h4 class="login-activity__session-title"></h4>
+          <span class="login-activity__session-badge"></span>
+        </div>
+
+        <p class="login-activity__session-meta"></p>
+        <p class="login-activity__session-time"></p>
+      </div>
+    </article>
+  </template>
 </section>

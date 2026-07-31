@@ -82,12 +82,7 @@ const PaymentsSubscriptionsPage = {
       return;
     }
 
-    this.setTooltipOpen(
-      !this.tooltipWrapper
-        ?.classList.contains(
-          "is-open",
-        ),
-    );
+    this.setTooltipOpen(true);
   },
 
   handleFocusIn(event) {

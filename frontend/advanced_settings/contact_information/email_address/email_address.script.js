@@ -433,7 +433,21 @@ const EmailAddressPage = {
   },
 
   setInfoTooltip(isOpen) {
-    this.elements.infoTooltip.hidden = !isOpen;
+    const infoRegion =
+      this.elements.infoButton.closest(
+        ".advanced-settings-tooltip",
+      );
+
+    this.elements.infoTooltip.hidden = false;
+    this.elements.infoTooltip.setAttribute(
+      "aria-hidden",
+      String(!isOpen),
+    );
+
+    infoRegion?.classList.toggle(
+      "is-open",
+      isOpen,
+    );
 
     this.elements.infoButton.setAttribute(
       "aria-expanded",
@@ -443,12 +457,22 @@ const EmailAddressPage = {
 
   toggleInfoTooltip() {
     this.setInfoTooltip(
-      this.elements.infoTooltip.hidden,
+      !this.elements.infoButton
+        .closest(
+          ".advanced-settings-tooltip",
+        )
+        ?.classList.contains("is-open"),
     );
   },
 
   closeInfoTooltip() {
-    if (!this.elements.infoTooltip.hidden) {
+    if (
+      this.elements.infoButton
+        .closest(
+          ".advanced-settings-tooltip",
+        )
+        ?.classList.contains("is-open")
+    ) {
       this.setInfoTooltip(false);
     }
   },
@@ -3021,7 +3045,7 @@ const EmailAddressPage = {
         "#email-address-info-button",
       )
     ) {
-      this.toggleInfoTooltip();
+      this.setInfoTooltip(true);
       return;
     }
 
@@ -3074,7 +3098,11 @@ const EmailAddressPage = {
   handleKeydown(event) {
     if (
       event.key === "Escape" &&
-      !this.elements.infoTooltip.hidden
+      this.elements.infoButton
+        .closest(
+          ".advanced-settings-tooltip",
+        )
+        ?.classList.contains("is-open")
     ) {
       event.preventDefault();
       this.closeInfoTooltip();
@@ -3131,6 +3159,32 @@ const EmailAddressPage = {
         },
       );
     }
+
+    infoRegion?.addEventListener(
+      "focusin",
+      () => {
+        this.setInfoTooltip(true);
+      },
+      {
+        signal,
+      },
+    );
+
+    infoRegion?.addEventListener(
+      "focusout",
+      (event) => {
+        if (
+          !infoRegion.contains(
+            event.relatedTarget,
+          )
+        ) {
+          this.closeInfoTooltip();
+        }
+      },
+      {
+        signal,
+      },
+    );
 
     this.root.addEventListener(
       "click",
@@ -3397,6 +3451,7 @@ const EmailAddressPage = {
 
     root.dataset.ready = "true";
 
+    this.setInfoTooltip(false);
     this.bindEvents();
     this.translatePage();
 

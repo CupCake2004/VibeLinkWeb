@@ -94,10 +94,7 @@ const PasswordSecurityPage = {
             )
         ) {
             this.setTooltipOpen(
-                !this.tooltipWrapper
-                    ?.classList.contains(
-                        'is-open'
-                    )
+                true
             );
         }
     },

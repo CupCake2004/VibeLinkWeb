@@ -94,10 +94,7 @@ const InformationPermissionsPage = {
             )
         ) {
             this.setTooltipOpen(
-                !this.tooltipWrapper
-                    ?.classList.contains(
-                        'is-open'
-                    )
+                true
             );
         }
     },
