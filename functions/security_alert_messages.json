@@ -1,0 +1,236 @@
+{
+  "en": {
+    "brand": "VibeLink Security",
+    "emailIntro": "A security event was recorded for your VibeLink account.",
+    "emailTimeLabel": "Time",
+    "emailDeviceLabel": "Device",
+    "emailRiskLabel": "Risk level",
+    "emailReviewButton": "Review activity",
+    "emailSecureButton": "Secure account",
+    "emailFooter": "If you recognize this activity, no further action is required. VibeLink will never ask for your password by email.",
+    "unknownDevice": "Unknown device",
+    "events": {
+      "new_sign_in": {
+        "title": "New sign-in detected",
+        "body": "Your account was accessed from {{device}}."
+      },
+      "high_risk_sign_in": {
+        "title": "Sign-in detected",
+        "body": "A sign-in was detected from {{device}}."
+      },
+      "password_changed": {
+        "title": "Password changed",
+        "body": "The password for your VibeLink account was changed."
+      },
+      "password_reset_requested": {
+        "title": "Password reset requested",
+        "body": "A password reset email was requested for your account."
+      },
+      "password_reset_completed": {
+        "title": "Password reset completed",
+        "body": "The password for your VibeLink account was reset."
+      },
+      "email_change_requested": {
+        "title": "Email change requested",
+        "body": "A request to change your account email was started."
+      },
+      "email_changed": {
+        "title": "Email address changed",
+        "body": "The email address connected to your VibeLink account was changed."
+      },
+      "email_change_reverted": {
+        "title": "Email change reverted",
+        "body": "A recent email address change was reversed."
+      },
+      "email_verified": {
+        "title": "Email address verified",
+        "body": "Your VibeLink email address was successfully verified."
+      },
+      "guest_account_saved": {
+        "title": "Guest account saved",
+        "body": "Your guest account is now protected with email and password."
+      },
+      "other_sessions_revoked": {
+        "title": "Other sessions signed out",
+        "body": "{{count}} other account sessions were signed out."
+      },
+      "two_step_enabled": {
+        "title": "Two-step verification enabled",
+        "body": "Two-step verification was enabled for your account."
+      },
+      "two_step_disabled": {
+        "title": "Two-step verification disabled",
+        "body": "Two-step verification was disabled for your account."
+      },
+      "recovery_method_added": {
+        "title": "Recovery method added",
+        "body": "A new account recovery method was added."
+      },
+      "recovery_method_removed": {
+        "title": "Recovery method removed",
+        "body": "An account recovery method was removed."
+      },
+      "recovery_codes_regenerated": {
+        "title": "Recovery codes regenerated",
+        "body": "New recovery codes were generated for your account."
+      },
+      "trusted_device_added": {
+        "title": "Trusted device added",
+        "body": "A device was added to your trusted devices."
+      },
+      "trusted_device_removed": {
+        "title": "Trusted device removed",
+        "body": "A device was removed from your trusted devices."
+      },
+      "account_deactivation_requested": {
+        "title": "Account deactivation requested",
+        "body": "A request to deactivate your VibeLink account was created."
+      },
+      "account_deactivation_cancelled": {
+        "title": "Account deactivation cancelled",
+        "body": "The account deactivation request was cancelled."
+      },
+      "account_deletion_requested": {
+        "title": "Account deletion requested",
+        "body": "A request to delete your VibeLink account was created."
+      },
+      "account_deletion_scheduled": {
+        "title": "Account deletion scheduled",
+        "body": "Your VibeLink account was scheduled for deletion."
+      },
+      "account_deletion_cancelled": {
+        "title": "Account deletion cancelled",
+        "body": "The account deletion request was cancelled."
+      },
+      "account_reactivated": {
+        "title": "Account reactivated",
+        "body": "Your VibeLink account was reactivated."
+      },
+      "account_disabled": {
+        "title": "Account access disabled",
+        "body": "Access to your VibeLink account was disabled."
+      },
+      "security_incident_reported": {
+        "title": "Security incident reported",
+        "body": "The unknown activity was reported and other sessions were secured."
+      }
+    }
+  },
+  "ro": {
+    "brand": "Securitate VibeLink",
+    "emailIntro": "Un eveniment de securitate a fost înregistrat pentru contul tău VibeLink.",
+    "emailTimeLabel": "Data și ora",
+    "emailDeviceLabel": "Dispozitiv",
+    "emailRiskLabel": "Nivel de risc",
+    "emailReviewButton": "Verifică activitatea",
+    "emailSecureButton": "Protejează contul",
+    "emailFooter": "Dacă recunoști această activitate, nu trebuie să faci nimic. VibeLink nu îți va cere niciodată parola prin email.",
+    "unknownDevice": "Dispozitiv necunoscut",
+    "events": {
+      "new_sign_in": {
+        "title": "Conectare nouă detectată",
+        "body": "Contul tău a fost accesat de pe {{device}}."
+      },
+      "high_risk_sign_in": {
+        "title": "Conectare detectată",
+        "body": "A fost detectată o conectare de pe {{device}}."
+      },
+      "password_changed": {
+        "title": "Parolă schimbată",
+        "body": "Parola contului tău VibeLink a fost schimbată."
+      },
+      "password_reset_requested": {
+        "title": "Resetarea parolei a fost solicitată",
+        "body": "A fost solicitat un email pentru resetarea parolei contului tău."
+      },
+      "password_reset_completed": {
+        "title": "Parolă resetată",
+        "body": "Parola contului tău VibeLink a fost resetată."
+      },
+      "email_change_requested": {
+        "title": "Schimbarea emailului a fost solicitată",
+        "body": "A fost pornită schimbarea adresei de email a contului."
+      },
+      "email_changed": {
+        "title": "Adresă de email schimbată",
+        "body": "Adresa de email asociată contului tău VibeLink a fost schimbată."
+      },
+      "email_change_reverted": {
+        "title": "Schimbarea emailului a fost anulată",
+        "body": "O schimbare recentă a adresei de email a fost anulată."
+      },
+      "email_verified": {
+        "title": "Adresă de email verificată",
+        "body": "Adresa ta de email VibeLink a fost verificată cu succes."
+      },
+      "guest_account_saved": {
+        "title": "Cont guest salvat",
+        "body": "Contul guest este acum protejat cu email și parolă."
+      },
+      "other_sessions_revoked": {
+        "title": "Celelalte sesiuni au fost închise",
+        "body": "Au fost închise {{count}} alte sesiuni ale contului."
+      },
+      "two_step_enabled": {
+        "title": "Autentificare în doi pași activată",
+        "body": "Autentificarea în doi pași a fost activată pentru contul tău."
+      },
+      "two_step_disabled": {
+        "title": "Autentificare în doi pași dezactivată",
+        "body": "Autentificarea în doi pași a fost dezactivată pentru contul tău."
+      },
+      "recovery_method_added": {
+        "title": "Metodă de recuperare adăugată",
+        "body": "O nouă metodă de recuperare a contului a fost adăugată."
+      },
+      "recovery_method_removed": {
+        "title": "Metodă de recuperare eliminată",
+        "body": "O metodă de recuperare a contului a fost eliminată."
+      },
+      "recovery_codes_regenerated": {
+        "title": "Coduri de recuperare regenerate",
+        "body": "Au fost generate coduri noi de recuperare pentru contul tău."
+      },
+      "trusted_device_added": {
+        "title": "Dispozitiv de încredere adăugat",
+        "body": "Un dispozitiv a fost adăugat în lista dispozitivelor de încredere."
+      },
+      "trusted_device_removed": {
+        "title": "Dispozitiv de încredere eliminat",
+        "body": "Un dispozitiv a fost eliminat din lista dispozitivelor de încredere."
+      },
+      "account_deactivation_requested": {
+        "title": "Dezactivarea contului a fost solicitată",
+        "body": "A fost creată o solicitare pentru dezactivarea contului tău VibeLink."
+      },
+      "account_deactivation_cancelled": {
+        "title": "Dezactivarea contului a fost anulată",
+        "body": "Solicitarea de dezactivare a contului a fost anulată."
+      },
+      "account_deletion_requested": {
+        "title": "Ștergerea contului a fost solicitată",
+        "body": "A fost creată o solicitare pentru ștergerea contului tău VibeLink."
+      },
+      "account_deletion_scheduled": {
+        "title": "Ștergerea contului a fost programată",
+        "body": "Contul tău VibeLink a fost programat pentru ștergere."
+      },
+      "account_deletion_cancelled": {
+        "title": "Ștergerea contului a fost anulată",
+        "body": "Solicitarea de ștergere a contului a fost anulată."
+      },
+      "account_reactivated": {
+        "title": "Cont reactivat",
+        "body": "Contul tău VibeLink a fost reactivat."
+      },
+      "account_disabled": {
+        "title": "Accesul la cont a fost dezactivat",
+        "body": "Accesul la contul tău VibeLink a fost dezactivat."
+      },
+      "security_incident_reported": {
+        "title": "Incident de securitate raportat",
+        "body": "Activitatea necunoscută a fost raportată, iar celelalte sesiuni au fost securizate."
+      }
+    }
+  }
+}

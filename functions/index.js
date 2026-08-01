@@ -35,8 +35,36 @@ const {
     recordLoginActivityBeforeSignIn,
     ensureLoginActivitySession,
     getLoginActivity,
+    revokeLoginSession,
     revokeOtherLoginSessions
 } = require("./login_activity.functions");
+const {
+    acknowledgeSecurityAlertEntry,
+    getSecurityAlertOverview,
+    getSecurityPushConfiguration,
+    markAllSecurityAlertsReviewed,
+    recordAccountDeletionRequestSecurityAlert,
+    recordAccountDeletionStatusSecurityAlert,
+    recordSecurityAction,
+    recordSecurityLoginSession,
+    registerSecurityPushEndpoint,
+    reportSecurityAlertEntry,
+    unregisterSecurityPushEndpoint,
+    updateSecurityAlertSettings
+} = require("./security_alerts.functions");
+const {
+    processSecurityAlertDelivery,
+    retrySecurityAlertDeliveries
+} = require("./security_alert_delivery");
+
+const {
+  getSecurityCheckup,
+} = require("./security_checkup.functions");
+
+const {
+    SECURITY_ALERT_TYPES,
+    createSecurityAlert
+} = require("./security_alert_engine");
 const crypto = require("node:crypto");
 
 initializeApp();
@@ -54,6 +82,31 @@ const EMAIL_CHANGE_RESUME_TTL_MS =
 
 const EMAIL_CHANGE_RECENT_LOGIN_SECONDS =
     10 * 60;
+
+async function recordSecurityAlertSafely(
+    payload,
+    context = "unknown"
+) {
+    try {
+        return await createSecurityAlert(payload);
+    } catch (error) {
+        logger.error(
+            "Security alert recording failed without blocking the account operation.",
+            {
+                context,
+                uid: payload?.uid || null,
+                type: payload?.type || null,
+                errorCode:
+                    error?.code || null,
+                errorMessage:
+                    error?.message ||
+                    String(error)
+            }
+        );
+
+        return null;
+    }
+}
 
 function normalizeAccountEmail(value) {
     return String(value || "")
@@ -238,6 +291,23 @@ exports.prepareEmailChangeResume = onCall(
                 consumed: false
             });
 
+        await recordSecurityAlertSafely(
+            {
+                uid: user.uid,
+                type:
+                    SECURITY_ALERT_TYPES
+                        .EMAIL_CHANGE_REQUESTED,
+                sourceEventId:
+                    `email-change-request:${hashEmailChangeSecret(secret)}`,
+                language:
+                    request.data?.language,
+                recipientOverrides: [
+                    currentEmail
+                ]
+            },
+            "prepare-email-change"
+        );
+
         return {
             uid: user.uid,
             newEmail,
@@ -411,6 +481,24 @@ exports.resumeEmailChangeSession = onCall(
             }
         );
 
+        await recordSecurityAlertSafely(
+            {
+                uid,
+                type:
+                    SECURITY_ALERT_TYPES
+                        .EMAIL_CHANGED,
+                sourceEventId:
+                    `email-change-completed:${resumeData.secretHash}`,
+                language:
+                    request.data?.language,
+                recipientOverrides: [
+                    resumeData.currentEmail,
+                    resumeData.newEmail
+                ]
+            },
+            "complete-email-change"
+        );
+
         return {
             customToken,
             uid,
@@ -465,6 +553,32 @@ exports.getEmailChangeStatus = onCall(
             }
         );
 
+        if (
+            matchesExpected &&
+            user.emailVerified
+        ) {
+            const emailFingerprint =
+                crypto
+                    .createHash("sha256")
+                    .update(currentEmail)
+                    .digest("hex");
+
+            await recordSecurityAlertSafely(
+                {
+                    uid: user.uid,
+                    type:
+                        SECURITY_ALERT_TYPES
+                            .EMAIL_CHANGED,
+                    sourceEventId:
+                        `email-change-status:${emailFingerprint}`,
+                    recipientOverrides: [
+                        user.email
+                    ]
+                },
+                "confirmed-email-status"
+            );
+        }
+
         return {
             uid: user.uid,
             email: user.email || "",
@@ -487,12 +601,59 @@ exports.enforceAuthProviderBeforeSignIn =
 
 exports.ensureLoginActivitySession =
     ensureLoginActivitySession;
-
-exports.getLoginActivity =
+    exports.getLoginActivity =
     getLoginActivity;
 
 exports.revokeOtherLoginSessions =
     revokeOtherLoginSessions;
+
+exports.revokeLoginSession =
+    revokeLoginSession;
+
+exports.recordSecurityLoginSession =
+    recordSecurityLoginSession;
+
+exports.getSecurityAlertOverview =
+    getSecurityAlertOverview;
+
+exports.updateSecurityAlertSettings =
+    updateSecurityAlertSettings;
+
+exports.acknowledgeSecurityAlertEntry =
+    acknowledgeSecurityAlertEntry;
+
+exports.markAllSecurityAlertsReviewed =
+    markAllSecurityAlertsReviewed;
+
+exports.recordAccountDeletionRequestSecurityAlert =
+    recordAccountDeletionRequestSecurityAlert;
+
+exports.recordAccountDeletionStatusSecurityAlert =
+    recordAccountDeletionStatusSecurityAlert;
+
+exports.registerSecurityPushEndpoint =
+    registerSecurityPushEndpoint;
+
+exports.unregisterSecurityPushEndpoint =
+    unregisterSecurityPushEndpoint;
+
+exports.getSecurityPushConfiguration =
+    getSecurityPushConfiguration;
+
+exports.recordSecurityAction =
+    recordSecurityAction;
+
+exports.reportSecurityAlertEntry =
+    reportSecurityAlertEntry;
+
+exports.processSecurityAlertDelivery =
+    processSecurityAlertDelivery;
+
+exports.retrySecurityAlertDeliveries =
+    retrySecurityAlertDeliveries;
+
+exports.getSecurityCheckup =
+  getSecurityCheckup;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [
@@ -1040,7 +1201,7 @@ exports.addFAQQuestion = onCall(
             .collection("notifications")
             .doc(
                 `faq_submitted_${faqRef.id}`
-            );
+                            );
 
         const timestamp =
             FieldValue
@@ -1640,7 +1801,7 @@ function serializeExportValue(
         try {
             return value
                 .toDate()
-                .toISOString();
+                                .toISOString();
         } catch {
             // Continuăm cu celelalte metode.
         }
@@ -2239,8 +2400,7 @@ async function getSafeAuthExport(uid) {
 
         tenantId:
             user.tenantId || null,
-
-        metadata: {
+                    metadata: {
             creationTime:
                 user.metadata
                     ?.creationTime ||
@@ -2840,8 +3000,7 @@ async function createDataExportArchive(
         };
     } catch (error) {
         archive.abort();
-
-        await destination
+                await destination
             .delete({
                 ignoreNotFound: true
             })
@@ -3340,7 +3499,7 @@ exports.getDataExportDownloadUrl =
                         message:
                             error?.message
                     }
-                );
+                                    );
 
                 throw new HttpsError(
                     "internal",

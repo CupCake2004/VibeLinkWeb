@@ -1,6 +1,9 @@
 import { auth } from '../login/firebase-config.js';
 import '../time_management/time_tracker.script.js';
 import {
+    startSecurityAlertsBootstrap
+} from '../security_alerts.bootstrap.js';
+import {
     deleteUser,
     onAuthStateChanged,
     signOut
@@ -12,6 +15,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 console.log("App Logic Loaded & Ready");
+
+startSecurityAlertsBootstrap();
 
 const isLocalhost =
     window.location.hostname === '127.0.0.1' ||
@@ -59,6 +64,32 @@ function getPendingEmailChange() {
 
         return null;
     }
+}
+
+function matchesPendingEmailAddress(
+    pendingChange,
+    email
+) {
+    const normalizedEmail = String(
+        email || ''
+    )
+        .trim()
+        .toLowerCase();
+
+    if (!pendingChange || !normalizedEmail) {
+        return false;
+    }
+
+    return [
+        pendingChange.previousEmail,
+        pendingChange.newEmail
+    ].some(
+        (candidate) =>
+            String(candidate || '')
+                .trim()
+                .toLowerCase() ===
+            normalizedEmail
+    );
 }
 
 function notifyEmailChangeSessionRequired(
@@ -128,15 +159,26 @@ onAuthStateChanged(
             user.uid !==
                 pendingEmailChange.uid
         ) {
-            try {
-                await signOut(auth);
-            } finally {
-                notifyEmailChangeSessionRequired(
-                    'uid-mismatch'
+            if (
+                matchesPendingEmailAddress(
+                    pendingEmailChange,
+                    user.email
+                )
+            ) {
+                localStorage.removeItem(
+                    EMAIL_CHANGE_PENDING_KEY
                 );
-            }
+            } else {
+                try {
+                    await signOut(auth);
+                } finally {
+                    notifyEmailChangeSessionRequired(
+                        'uid-mismatch'
+                    );
+                }
 
-            return;
+                return;
+            }
         }
 
         if (
@@ -673,7 +715,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    switchPage('home');
+    const startupParameters = new URLSearchParams(
+        window.location.search
+    );
+
+    const requestedSettingsSubpage =
+        startupParameters.get('openSettings');
+
+    if (
+        requestedSettingsSubpage ===
+        'security_alerts'
+    ) {
+        sessionStorage.setItem(
+            'settings_initial_tab',
+            'advanced_settings'
+        );
+
+        sessionStorage.setItem(
+            'settings_initial_subpage',
+            requestedSettingsSubpage
+        );
+
+        openSettingsOverlay('settings');
+    } else {
+        switchPage('home');
+    }
 
     function switchPage(pageId) {
         views.forEach((view) => {

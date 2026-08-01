@@ -1,15 +1,397 @@
-<section id="security-checkup" class="advanced-settings-placeholder" aria-labelledby="security-checkup-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Password and Security">
+<section
+  id="security-checkup"
+  class="security-checkup is-loading"
+  aria-labelledby="security-checkup-title"
+  aria-busy="true"
+>
+  <header class="security-checkup__header">
+    <button
+      id="security-checkup-back"
+      class="security-checkup__back"
+      type="button"
+      data-settings-back
+      data-i18n-aria-label="security_checkup_back_button"
+      aria-label="Back to Password and Security"
+    >
       <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
     </button>
-    <div>
-      <span class="advanced-settings-placeholder__eyebrow">Password and Security</span>
-      <h2 id="security-checkup-title">Security Checkup</h2>
+
+    <div class="security-checkup__heading">
+      <h2
+        id="security-checkup-title"
+        class="security-checkup__title"
+        data-i18n="security_checkup_title"
+      >
+        Security Checkup
+      </h2>
+
+      <p
+        class="security-checkup__description"
+        data-i18n="security_checkup_desc"
+      >
+        Review your account protections and complete the recommended steps.
+      </p>
+    </div>
+
+    <div class="security-checkup__info-wrapper">
+      <button
+        id="security-checkup-info-button"
+        class="security-checkup__info-button"
+        type="button"
+        aria-expanded="false"
+        aria-describedby="security-checkup-info-tooltip"
+        data-i18n-aria-label="security_checkup_info_button"
+        aria-label="More information about the security checkup"
+      >
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+
+      <span
+        id="security-checkup-info-tooltip"
+        class="security-checkup__info-tooltip"
+        role="tooltip"
+        data-i18n="security_checkup_info_tooltip"
+      >
+        The checkup reviews your current setup but cannot guarantee complete account security.
+      </span>
     </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <div
+    id="security-checkup-loading"
+    class="security-checkup__state security-checkup__loading"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="security-checkup__spinner" aria-hidden="true"></span>
+    <span data-i18n="security_checkup_loading">
+      Checking your security setup...
+    </span>
+  </div>
+
+  <div
+    id="security-checkup-error-state"
+    class="security-checkup__state security-checkup__error-state"
+    role="alert"
+    hidden
+  >
+    <span class="security-checkup__state-icon" aria-hidden="true">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </span>
+
+    <div class="security-checkup__state-copy">
+      <h3 data-i18n="security_checkup_error_title">
+        The security checkup could not be completed
+      </h3>
+      <p data-i18n="security_checkup_error_desc">
+        Check your connection and try again.
+      </p>
+    </div>
+
+    <button
+      id="security-checkup-retry"
+      class="security-checkup__button security-checkup__button--secondary"
+      type="button"
+    >
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+      <span data-i18n="security_checkup_retry_button">Try again</span>
+    </button>
+  </div>
+
+  <div
+    id="security-checkup-content"
+    class="security-checkup__content"
+    hidden
+  >
+    <section
+      id="security-checkup-guest-state"
+      class="security-checkup__guest-state"
+      aria-labelledby="security-checkup-guest-title"
+      hidden
+    >
+      <span class="security-checkup__guest-icon" aria-hidden="true">
+        <i class="fa-solid fa-user-shield"></i>
+      </span>
+
+      <div class="security-checkup__guest-copy">
+        <span
+          class="security-checkup__priority-badge security-checkup__priority-badge--urgent"
+          data-i18n="security_checkup_priority_urgent"
+        >
+          Urgent
+        </span>
+
+        <h3
+          id="security-checkup-guest-title"
+          data-i18n="security_checkup_guest_title"
+        >
+          Save your guest account
+        </h3>
+
+        <p data-i18n="security_checkup_guest_desc">
+          Add an email and password so you can recover your account and enable more protection.
+        </p>
+      </div>
+
+      <button
+        id="security-checkup-save-guest"
+        class="security-checkup__button security-checkup__button--primary"
+        type="button"
+      >
+        <span data-i18n="security_checkup_save_guest_button">
+          Save account
+        </span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </section>
+
+    <div id="security-checkup-registered-content">
+      <section
+        id="security-checkup-summary"
+        class="security-checkup__summary"
+        data-status="attention"
+        aria-labelledby="security-checkup-summary-title"
+        aria-live="polite"
+      >
+        <span class="security-checkup__summary-icon" aria-hidden="true">
+          <i class="fa-solid fa-shield-halved"></i>
+        </span>
+
+        <div class="security-checkup__summary-copy">
+          <span
+            id="security-checkup-summary-eyebrow"
+            class="security-checkup__summary-eyebrow"
+            data-i18n="security_checkup_summary_eyebrow"
+          >
+            Security setup
+          </span>
+
+          <h3
+            id="security-checkup-summary-title"
+            data-security-checkup-summary-title
+            data-i18n="security_checkup_summary_attention_title"
+          >
+            Recommended actions are available
+          </h3>
+
+          <p
+            id="security-checkup-summary-description"
+            data-security-checkup-summary-description
+            data-i18n="security_checkup_summary_attention_desc"
+          >
+            Complete the remaining steps to strengthen your account setup.
+          </p>
+        </div>
+
+        <div class="security-checkup__summary-progress">
+          <span class="security-checkup__progress-value">
+            <strong id="security-checkup-completed-count">0</strong>
+            <span aria-hidden="true">/</span>
+            <span id="security-checkup-total-count">0</span>
+          </span>
+
+          <span data-i18n="security_checkup_protections_label">
+            protections
+          </span>
+        </div>
+
+        <button
+          id="security-checkup-refresh"
+          class="security-checkup__icon-button"
+          type="button"
+          data-i18n-aria-label="security_checkup_refresh_button"
+          aria-label="Run the security checkup again"
+        >
+          <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        </button>
+      </section>
+
+      <section
+        id="security-checkup-actions-section"
+        class="security-checkup__section"
+        aria-labelledby="security-checkup-actions-title"
+      >
+        <div
+          class="security-checkup__section-heading security-checkup__section-heading--split"
+        >
+          <div>
+            <h3
+              id="security-checkup-actions-title"
+              class="security-checkup__section-title"
+              data-i18n="security_checkup_actions_title"
+            >
+              Recommended actions
+            </h3>
+
+            <p
+              class="security-checkup__section-description"
+              data-i18n="security_checkup_actions_desc"
+            >
+              Start with the highest-priority action.
+            </p>
+          </div>
+
+          <span
+            id="security-checkup-actions-count"
+            class="security-checkup__count"
+            aria-live="polite"
+          >
+            0
+          </span>
+        </div>
+
+        <div
+          id="security-checkup-actions-list"
+          class="security-checkup__action-list"
+        ></div>
+
+        <div
+          id="security-checkup-no-actions"
+          class="security-checkup__empty-state"
+          hidden
+        >
+          <span class="security-checkup__empty-icon" aria-hidden="true">
+            <i class="fa-solid fa-circle-check"></i>
+          </span>
+
+          <div>
+            <h4 data-i18n="security_checkup_no_actions_title">
+              No recommended actions
+            </h4>
+
+            <p data-i18n="security_checkup_no_actions_desc">
+              All currently available protections are configured.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="security-checkup-completed-section"
+        class="security-checkup__section"
+        aria-labelledby="security-checkup-completed-title"
+      >
+        <button
+          id="security-checkup-completed-toggle"
+          class="security-checkup__section-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="security-checkup-completed-panel"
+        >
+          <span>
+            <span
+              id="security-checkup-completed-title"
+              class="security-checkup__section-title"
+              data-i18n="security_checkup_completed_title"
+            >
+              Configured protections
+            </span>
+
+            <span
+              class="security-checkup__section-description"
+              data-i18n="security_checkup_completed_desc"
+            >
+              Review the protections already active on your account.
+            </span>
+          </span>
+
+          <span class="security-checkup__toggle-end">
+            <span
+              id="security-checkup-completed-badge"
+              class="security-checkup__count"
+            >
+              0
+            </span>
+
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </span>
+        </button>
+
+        <div
+          id="security-checkup-completed-panel"
+          class="security-checkup__completed-panel"
+          hidden
+        >
+          <div
+            id="security-checkup-completed-list"
+            class="security-checkup__completed-list"
+          ></div>
+
+          <div
+            id="security-checkup-no-completed"
+            class="security-checkup__empty-state security-checkup__empty-state--compact"
+            hidden
+          >
+            <span class="security-checkup__empty-icon" aria-hidden="true">
+              <i class="fa-solid fa-shield"></i>
+            </span>
+
+            <div>
+              <h4 data-i18n="security_checkup_no_completed_title">
+                No completed protections yet
+              </h4>
+
+              <p data-i18n="security_checkup_no_completed_desc">
+                Complete the first recommendation to begin strengthening your setup.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="security-checkup__last-checked">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+
+        <span data-i18n="security_checkup_last_checked_label">
+          Last checked
+        </span>
+
+        <time id="security-checkup-last-checked" datetime="">
+          --
+        </time>
+      </p>
+    </div>
+  </div>
+
+  <template id="security-checkup-action-template">
+    <article
+      class="security-checkup__action"
+      data-check-id=""
+    >
+      <span class="security-checkup__action-icon" aria-hidden="true">
+        <i class="fa-solid fa-shield"></i>
+      </span>
+
+      <div class="security-checkup__action-copy">
+        <span class="security-checkup__priority-badge"></span>
+        <h4></h4>
+        <p></p>
+      </div>
+
+      <button
+        class="security-checkup__action-button"
+        type="button"
+        data-checkup-action
+      >
+        <span></span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </article>
+  </template>
+
+  <template id="security-checkup-completed-template">
+    <div
+      class="security-checkup__completed-item"
+      data-check-id=""
+    >
+      <span class="security-checkup__completed-icon" aria-hidden="true">
+        <i class="fa-solid fa-check"></i>
+      </span>
+
+      <div>
+        <h4></h4>
+        <p></p>
+      </div>
+    </div>
+  </template>
 </section>

@@ -1,5 +1,5 @@
-
 import {
+  app,
   auth,
 } from "../../../login/firebase-config.js";
 
@@ -11,10 +11,43 @@ import {
   updatePassword,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
+import {
+  getFunctions,
+  httpsCallable,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
+
 const CHANGE_PASSWORD_MINIMUM_LENGTH = 6;
 const CHANGE_PASSWORD_RESET_COOLDOWN_SECONDS = 60;
 const CHANGE_PASSWORD_TOAST_DURATION_MS = 5200;
 const CHANGE_PASSWORD_REDIRECT_DELAY_MS = 260;
+const SECURITY_ALERT_REGION = "us-central1";
+
+const securityAlertFunctions = getFunctions(app, SECURITY_ALERT_REGION);
+const recordSecurityAction = httpsCallable(
+  securityAlertFunctions,
+  "recordSecurityAction",
+);
+
+function createSecuritySourceEventId(prefix) {
+  const randomId = window.crypto?.randomUUID?.() ||
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  return `${prefix}:${randomId}`;
+}
+
+async function recordSecurityActionSafely(type, sourcePrefix) {
+  try {
+    await recordSecurityAction({
+      type,
+      sourceEventId: createSecuritySourceEventId(sourcePrefix),
+    });
+  } catch (error) {
+    console.error(
+      "The account action succeeded, but its security alert could not be recorded.",
+      error,
+    );
+  }
+}
 
 const ChangePasswordPage = {
   root: null,
@@ -449,6 +482,11 @@ const ChangePasswordPage = {
         state.newPassword,
       );
 
+      await recordSecurityActionSafely(
+        "password_changed",
+        `password-change:${this.currentUser.uid}`,
+      );
+
       this.resetForm();
 
       this.showToast(
@@ -460,7 +498,6 @@ const ChangePasswordPage = {
       console.error("Password update failed.", error);
 
       const errorKey = this.getErrorKey(error);
-
       this.showError(errorKey);
 
       this.showToast(
@@ -484,10 +521,8 @@ const ChangePasswordPage = {
 
   startResetCooldown() {
     this.clearResetCooldown();
-
     this.resetCooldownRemaining =
       CHANGE_PASSWORD_RESET_COOLDOWN_SECONDS;
-
     this.updateResetButton();
 
     this.resetCooldownTimer = window.setInterval(() => {
@@ -534,6 +569,11 @@ const ChangePasswordPage = {
         this.currentUser.email,
       );
 
+      await recordSecurityActionSafely(
+        "password_reset_requested",
+        `password-reset-request:${this.currentUser.uid}`,
+      );
+
       this.startResetCooldown();
 
       this.showToast(
@@ -542,10 +582,7 @@ const ChangePasswordPage = {
         "change_password_toast_reset_sent_message",
       );
     } catch (error) {
-      console.error(
-        "Password reset email could not be sent.",
-        error,
-      );
+      console.error("Password reset email could not be sent.", error);
 
       this.showToast(
         "error",
@@ -567,16 +604,13 @@ const ChangePasswordPage = {
   },
 
   requestEmailAddressPage() {
-    const event = new CustomEvent(
-      "vibelink:settings-navigate",
-      {
-        detail: {
-          parent: "password_security",
-          page: "email_address",
-        },
-        cancelable: true,
+    const event = new CustomEvent("vibelink:settings-navigate", {
+      detail: {
+        parent: "password_security",
+        page: "email_address",
       },
-    );
+      cancelable: true,
+    });
 
     window.dispatchEvent(event);
   },
@@ -592,30 +626,19 @@ const ChangePasswordPage = {
       return;
     }
 
-    toast.querySelector(
-      ".change-password-toast__copy strong",
-    ).textContent = this.getTranslation(
-      toast.dataset.titleKey,
-    );
+    toast.querySelector(".change-password-toast__copy strong").textContent =
+      this.getTranslation(toast.dataset.titleKey);
 
-    toast.querySelector(
-      ".change-password-toast__copy span",
-    ).textContent = this.getTranslation(
-      toast.dataset.messageKey,
-    );
+    toast.querySelector(".change-password-toast__copy span").textContent =
+      this.getTranslation(toast.dataset.messageKey);
 
-    toast.querySelector(
-      ".change-password-toast__close",
-    ).setAttribute(
+    toast.querySelector(".change-password-toast__close").setAttribute(
       "aria-label",
       this.getTranslation("change_password_toast_close"),
     );
   },
 
-  removeToast(
-    toast = this.getVisibleToast(),
-    clearTimer = true,
-  ) {
+  removeToast(toast = this.getVisibleToast(), clearTimer = true) {
     if (!toast) {
       return;
     }
@@ -636,7 +659,6 @@ const ChangePasswordPage = {
     this.removeToast();
 
     const toast = document.createElement("div");
-
     const icon = type === "success"
       ? "fa-circle-check"
       : "fa-circle-exclamation";
@@ -645,16 +667,8 @@ const ChangePasswordPage = {
     toast.dataset.type = type;
     toast.dataset.titleKey = titleKey;
     toast.dataset.messageKey = messageKey;
-
-    toast.setAttribute(
-      "role",
-      type === "error" ? "alert" : "status",
-    );
-
-    toast.setAttribute(
-      "aria-live",
-      type === "error" ? "assertive" : "polite",
-    );
+    toast.setAttribute("role", type === "error" ? "alert" : "status");
+    toast.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
 
     toast.innerHTML = `
       <span class="change-password-toast__icon" aria-hidden="true">
@@ -737,7 +751,6 @@ const ChangePasswordPage = {
     }
 
     this.elements.accountEmail.textContent = user.email;
-
     this.showView("registered");
     this.setLoading(false);
     this.updateResetButton();
@@ -759,16 +772,12 @@ const ChangePasswordPage = {
       return;
     }
 
-    if (
-      event.target.closest("#change-password-reset-button")
-    ) {
+    if (event.target.closest("#change-password-reset-button")) {
       void this.sendResetEmail();
       return;
     }
 
-    if (
-      event.target.closest("#change-password-save-guest")
-    ) {
+    if (event.target.closest("#change-password-save-guest")) {
       this.requestEmailAddressPage();
     }
   },
@@ -866,10 +875,6 @@ const ChangePasswordPage = {
 
     this.bindEvents();
     this.translatePage();
-
-    if (auth.currentUser) {
-      this.handleAuthState(auth.currentUser);
-    }
 
     this.authUnsubscribe = onAuthStateChanged(
       auth,

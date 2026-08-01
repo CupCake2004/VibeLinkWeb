@@ -1227,18 +1227,91 @@ service cloud.firestore {
         if request.auth != null
         && request.auth.uid == userId;
     }
-    
+
+
     // =========================================================
-		// 15. LOGIN ACTIVITY
-		// =========================================================
-     
-        match /user_login_activity/{userId}/{document=**} {
-      	allow read, write:
+    // 15. LOGIN ACTIVITY
+    // =========================================================
+
+    /*
+     * Session records are written only by trusted Cloud Functions.
+     * An authenticated owner may read their own activity list and watch
+     * an exact session document. All writes remain server-only.
+     */
+    match /user_login_activity/{userId}/login_session_entries/{sessionId} {
+      allow get, list:
+        if isOwner(userId);
+
+      allow create, update, delete:
         if false;
     }
 
+    match /user_login_activity/{userId}/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+
     // =========================================================
-    // 15. DEFAULT DENY
+    // 16. SECURITY ALERTS
+    // =========================================================
+
+    /*
+     * Only the alert list can be read directly by its owner.
+     * Preferences, installations, push endpoints, incidents,
+     * delivery jobs and all modifications are controlled by
+     * trusted Cloud Functions.
+     */
+    match /user_security_alerts/{userId} {
+      allow read, write:
+        if false;
+
+      match /alert_entries/{alertId} {
+        allow read:
+          if isOwner(userId);
+
+        allow create, update, delete:
+          if false;
+      }
+
+      match /{document=**} {
+        allow read, write:
+          if false;
+      }
+    }
+
+    match /security_alert_delivery_jobs/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /security_alert_deduplication/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /security_alert_dead_letters/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /client_event_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * Legacy email-extension documents remain server-only
+     * until their TTL cleanup completes.
+     */
+    match /mail/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+
+    // =========================================================
+    // 17. DEFAULT DENY
     // =========================================================
 
     match /{document=**} {

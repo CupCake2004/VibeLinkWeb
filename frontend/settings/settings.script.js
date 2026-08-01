@@ -46,7 +46,6 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
   contact_information: Object.freeze([
     "email_address",
   ]),
-
   password_security: Object.freeze([
     "security_checkup",
     "change_password",
@@ -54,10 +53,8 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
     "login_activity",
     "trusted_devices",
     "security_alerts",
-    "recent_security_emails",
     "recovery_methods",
   ]),
-
   information_permissions: Object.freeze([
     "access_information",
     "export_information",
@@ -65,19 +62,16 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
     "synced_contacts",
     "connected_apps",
   ]),
-
   ads_preferences: Object.freeze([
     "personalized_ads",
     "ad_topics",
     "data_used_for_ads",
     "advertiser_activity",
   ]),
-
   account_ownership: Object.freeze([
     "account_status",
     "deactivation",
   ]),
-
   payments_subscriptions: Object.freeze([
     "current_subscription",
     "payment_methods",
@@ -91,46 +85,46 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
     init: "initContactInformation",
     destroy: "destroyContactInformation",
   }),
-
   password_security: Object.freeze({
     init: "initPasswordSecurity",
     destroy: "destroyPasswordSecurity",
   }),
-
   information_permissions: Object.freeze({
     init: "initInformationPermissions",
     destroy: "destroyInformationPermissions",
   }),
-
   ads_preferences: Object.freeze({
     init: "initAdsPreferences",
     destroy: "destroyAdsPreferences",
   }),
-
   account_ownership: Object.freeze({
     init: "initAccountOwnership",
     destroy: "destroyAccountOwnership",
   }),
-
   payments_subscriptions: Object.freeze({
     init: "initPaymentsSubscriptions",
     destroy: "destroyPaymentsSubscriptions",
   }),
-
   email_address: Object.freeze({
     init: "initEmailAddress",
     destroy: "destroyEmailAddress",
   }),
-
   change_password: Object.freeze({
     init: "initChangePassword",
     destroy: "destroyChangePassword",
   }),
-
   login_activity: Object.freeze({
     init: "initLoginActivity",
     destroy: "destroyLoginActivity",
   }),
+  security_alerts: Object.freeze({
+    init: "initSecurityAlerts",
+    destroy: "destroySecurityAlerts",
+  }),
+  security_checkup: Object.freeze({
+  init: "initSecurityCheckup",
+  destroy: "destroySecurityCheckup",
+}),
 });
 
 const ADVANCED_SETTINGS_PLACEHOLDER_LIFECYCLE = Object.freeze({
@@ -183,9 +177,7 @@ function isSettingsToast(element) {
   }
 
   return Array.from(element.classList).some(
-    (className) =>
-      className === "toast" ||
-      className.endsWith("-toast"),
+    (className) => className === "toast" || className.endsWith("-toast"),
   );
 }
 
@@ -193,19 +185,13 @@ function removeSettingsPortaledToasts(owner = null) {
   document
     .querySelectorAll("[data-settings-toast-owner]")
     .forEach((toast) => {
-      if (
-        !owner ||
-        toast.dataset.settingsToastOwner === owner
-      ) {
+      if (!owner || toast.dataset.settingsToastOwner === owner) {
         toast.remove();
       }
     });
 }
 
-function portalSettingsToasts(
-  container,
-  owner,
-) {
+function portalSettingsToasts(container, owner) {
   if (!container || !owner) {
     return;
   }
@@ -230,695 +216,468 @@ function getVersionedSettingsPath(
     return path;
   }
 
-  const separator =
-    path.includes("?")
-      ? "&"
-      : "?";
+  const separator = path.includes("?") ? "&" : "?";
 
   return `${path}${separator}v=${version}`;
 }
 
-function findSettingsAsset(
-  type,
-  path,
-) {
-  const selector =
-    type === "css"
-      ? 'link[rel="stylesheet"]'
-      : "script[src]";
+function findSettingsAsset(type, path) {
+  const selector = type === "css" ? 'link[rel="stylesheet"]' : "script[src]";
 
-  const attribute =
-    type === "css"
-      ? "href"
-      : "src";
+  const attribute = type === "css" ? "href" : "src";
 
-  const targetUrl =
-    new URL(
-      path,
-      window.location.href,
+  const targetUrl = new URL(path, window.location.href);
+
+  return Array.from(document.querySelectorAll(selector)).find((element) => {
+    if (element.dataset.settingsAsset === path) {
+      return true;
+    }
+
+    const source = element.getAttribute(attribute);
+
+    if (!source) {
+      return false;
+    }
+
+    const sourceUrl = new URL(source, window.location.href);
+
+    return (
+      sourceUrl.origin === targetUrl.origin &&
+      sourceUrl.pathname === targetUrl.pathname
     );
-
-  return Array
-    .from(
-      document.querySelectorAll(selector),
-    )
-    .find((element) => {
-      if (
-        element.dataset.settingsAsset === path
-      ) {
-        return true;
-      }
-
-      const source =
-        element.getAttribute(attribute);
-
-      if (!source) {
-        return false;
-      }
-
-      const sourceUrl =
-        new URL(
-          source,
-          window.location.href,
-        );
-
-      return (
-        sourceUrl.origin === targetUrl.origin &&
-        sourceUrl.pathname === targetUrl.pathname
-      );
-    });
+  });
 }
 
 const settingsPaths = {
   theme_manager: {
-    script:
-      `${BASE_PATH}/themes/theme_manager.script.js`,
+    script: `${BASE_PATH}/themes/theme_manager.script.js`,
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   language_manager: {
-    script:
-      `${BASE_PATH}/themes/language_manager.script.js`,
+    script: `${BASE_PATH}/themes/language_manager.script.js`,
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   country_region: {
-    html:
-      `${BASE_PATH}/country_region/country_region.html`,
+    html: `${BASE_PATH}/country_region/country_region.html`,
 
-    script:
-      `${BASE_PATH}/country_region/country_region.script.js`,
+    script: `${BASE_PATH}/country_region/country_region.script.js`,
 
-    style:
-      `${BASE_PATH}/country_region/country_region.style.css`,
+    style: `${BASE_PATH}/country_region/country_region.style.css`,
 
-    init:
-      "initCountryRegion",
+    init: "initCountryRegion",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   "edit-profile": {
-    html:
-      `${BASE_PATH}/profile_content/profile_content.html`,
+    html: `${BASE_PATH}/profile_content/profile_content.html`,
 
-    script:
-      `${BASE_PATH}/profile_content/profile_content.script.js`,
+    script: `${BASE_PATH}/profile_content/profile_content.script.js`,
 
-    style:
-      `${BASE_PATH}/profile_content/profile_content.style.css`,
+    style: `${BASE_PATH}/profile_content/profile_content.style.css`,
 
-    init:
-      "initProfileEdit",
+    init: "initProfileEdit",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   account_security: {
-    html:
-      `${BASE_PATH}/account_security/account_security.html`,
+    html: `${BASE_PATH}/account_security/account_security.html`,
 
-    script:
-      `${BASE_PATH}/account_security/account_security.script.js`,
+    script: `${BASE_PATH}/account_security/account_security.script.js`,
 
-    style:
-      `${BASE_PATH}/account_security/account_security.style.css`,
+    style: `${BASE_PATH}/account_security/account_security.style.css`,
 
-    init:
-      "initAccountSecurity",
+    init: "initAccountSecurity",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   explicit_content: {
-    html:
-      `${BASE_PATH}/explicit_content/explicit_content.html`,
+    html: `${BASE_PATH}/explicit_content/explicit_content.html`,
 
-    script:
-      `${BASE_PATH}/explicit_content/explicit_content.script.js`,
+    script: `${BASE_PATH}/explicit_content/explicit_content.script.js`,
 
-    style:
-      `${BASE_PATH}/explicit_content/explicit_content.style.css`,
+    style: `${BASE_PATH}/explicit_content/explicit_content.style.css`,
 
-    init:
-      "initExplicitContent",
+    init: "initExplicitContent",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   daily_limit: {
-    html:
-      `${BASE_PATH}/daily_limit/daily_limit.html`,
+    html: `${BASE_PATH}/daily_limit/daily_limit.html`,
 
-    script:
-      `${BASE_PATH}/daily_limit/daily_limit.script.js`,
+    script: `${BASE_PATH}/daily_limit/daily_limit.script.js`,
 
-    style:
-      `${BASE_PATH}/daily_limit/daily_limit.style.css`,
+    style: `${BASE_PATH}/daily_limit/daily_limit.style.css`,
 
-    init:
-      "initDailyLimit",
+    init: "initDailyLimit",
 
-    destroy:
-      "destroyDailyLimit",
+    destroy: "destroyDailyLimit",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   language: {
-    html:
-      `${BASE_PATH}/language/language.html`,
+    html: `${BASE_PATH}/language/language.html`,
 
-    script:
-      `${BASE_PATH}/language/language.script.js`,
+    script: `${BASE_PATH}/language/language.script.js`,
 
-    style:
-      `${BASE_PATH}/language/language.style.css`,
+    style: `${BASE_PATH}/language/language.style.css`,
 
-    init:
-      "initLanguageList",
+    init: "initLanguageList",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   currency: {
-    html:
-      `${BASE_PATH}/currency/currency.html`,
+    html: `${BASE_PATH}/currency/currency.html`,
 
-    script:
-      `${BASE_PATH}/currency/currency.script.js`,
+    script: `${BASE_PATH}/currency/currency.script.js`,
 
-    style:
-      `${BASE_PATH}/currency/currency.style.css`,
+    style: `${BASE_PATH}/currency/currency.style.css`,
 
-    init:
-      "initCurrencyPage",
+    init: "initCurrencyPage",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   preferred_emotions: {
-    html:
-      `${BASE_PATH}/preferred_emotions/preferred_emotions.html`,
+    html: `${BASE_PATH}/preferred_emotions/preferred_emotions.html`,
 
-    script:
-      `${BASE_PATH}/preferred_emotions/preferred_emotions.script.js`,
+    script: `${BASE_PATH}/preferred_emotions/preferred_emotions.script.js`,
 
-    style:
-      `${BASE_PATH}/preferred_emotions/preferred_emotions.style.css`,
+    style: `${BASE_PATH}/preferred_emotions/preferred_emotions.style.css`,
 
-    init:
-      "initPreferredEmotions",
+    init: "initPreferredEmotions",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   advanced_settings: {
-    html:
-      `${BASE_PATH}/advanced_settings/advanced_settings.html`,
+    html: `${BASE_PATH}/advanced_settings/advanced_settings.html`,
 
-    script:
-      `${BASE_PATH}/advanced_settings/advanced_settings.script.js`,
+    script: `${BASE_PATH}/advanced_settings/advanced_settings.script.js`,
 
-    style:
-      `${BASE_PATH}/advanced_settings/advanced_settings.style.css`,
+    style: `${BASE_PATH}/advanced_settings/advanced_settings.style.css`,
 
-    init:
-      "initAdvancedSettings",
+    init: "initAdvancedSettings",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   ...advancedSettingsPaths,
 
   saved_content: {
-    html:
-      `${BASE_PATH}/saved_content/saved_content.html`,
+    html: `${BASE_PATH}/saved_content/saved_content.html`,
 
-    script:
-      `${BASE_PATH}/saved_content/saved_content.script.js`,
+    script: `${BASE_PATH}/saved_content/saved_content.script.js`,
 
-    style:
-      `${BASE_PATH}/saved_content/saved_content.style.css`,
+    style: `${BASE_PATH}/saved_content/saved_content.style.css`,
 
-    init:
-      "initSavedItems",
+    init: "initSavedItems",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   time_management: {
-    html:
-      `${BASE_PATH}/time_management/time_management.html`,
+    html: `${BASE_PATH}/time_management/time_management.html`,
 
-    script:
-      `${BASE_PATH}/time_management/time_management.script.js`,
+    script: `${BASE_PATH}/time_management/time_management.script.js`,
 
-    style:
-      `${BASE_PATH}/time_management/time_management.style.css`,
+    style: `${BASE_PATH}/time_management/time_management.style.css`,
 
-    init:
-      "initTimeManagement",
+    init: "initTimeManagement",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   notifications: {
-    html:
-      `${BASE_PATH}/notifications/notifications.html`,
+    html: `${BASE_PATH}/notifications/notifications.html`,
 
-    script:
-      `${BASE_PATH}/notifications/notifications.script.js`,
+    script: `${BASE_PATH}/notifications/notifications.script.js`,
 
-    style:
-      `${BASE_PATH}/notifications/notifications.style.css`,
+    style: `${BASE_PATH}/notifications/notifications.style.css`,
 
-    init:
-      "initNotifications",
+    init: "initNotifications",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   accessibility: {
-    html:
-      `${BASE_PATH}/accessibility/accessibility.html`,
+    html: `${BASE_PATH}/accessibility/accessibility.html`,
 
-    script:
-      `${BASE_PATH}/accessibility/accessibility.script.js`,
+    script: `${BASE_PATH}/accessibility/accessibility.script.js`,
 
-    style:
-      `${BASE_PATH}/accessibility/accessibility.style.css`,
+    style: `${BASE_PATH}/accessibility/accessibility.style.css`,
 
-    init:
-      "initAccessibility",
+    init: "initAccessibility",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   cookies_policy: {
-    html:
-      `${BASE_PATH}/cookies_policy/cookies_policy.html`,
+    html: `${BASE_PATH}/cookies_policy/cookies_policy.html`,
 
-    script:
-      `${BASE_PATH}/cookies_policy/cookies_policy.script.js`,
+    script: `${BASE_PATH}/cookies_policy/cookies_policy.script.js`,
 
-    style:
-      `${BASE_PATH}/cookies_policy/cookies_policy.style.css`,
+    style: `${BASE_PATH}/cookies_policy/cookies_policy.style.css`,
 
-    init:
-      "initCookiesPolicy",
+    init: "initCookiesPolicy",
 
-    isModule:
-      false,
+    isModule: false,
 
-    type:
-      "overlay",
+    type: "overlay",
   },
 
   privacy_policy: {
-    html:
-      `${BASE_PATH}/privacy_policy/privacy_policy.html`,
+    html: `${BASE_PATH}/privacy_policy/privacy_policy.html`,
 
-    script:
-      `${BASE_PATH}/privacy_policy/privacy_policy.script.js`,
+    script: `${BASE_PATH}/privacy_policy/privacy_policy.script.js`,
 
-    style:
-      `${BASE_PATH}/privacy_policy/privacy_policy.style.css`,
+    style: `${BASE_PATH}/privacy_policy/privacy_policy.style.css`,
 
-    init:
-      "initPrivacyPolicy",
+    init: "initPrivacyPolicy",
 
-    isModule:
-      false,
+    isModule: false,
 
-    type:
-      "overlay",
+    type: "overlay",
   },
 
   terms_and_conditions: {
-    html:
-      `${BASE_PATH}/terms_and_conditions/terms_and_conditions.html`,
+    html: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.html`,
 
-    script:
-      `${BASE_PATH}/terms_and_conditions/terms_and_conditions.script.js`,
+    script: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.script.js`,
 
-    style:
-      `${BASE_PATH}/terms_and_conditions/terms_and_conditions.style.css`,
+    style: `${BASE_PATH}/terms_and_conditions/terms_and_conditions.style.css`,
 
-    init:
-      "initTermsConditions",
+    init: "initTermsConditions",
 
-    isModule:
-      false,
+    isModule: false,
 
-    type:
-      "overlay",
+    type: "overlay",
   },
 
   visibility: {
-    html:
-      `${BASE_PATH}/visibility/visibility.html`,
+    html: `${BASE_PATH}/visibility/visibility.html`,
 
-    script:
-      `${BASE_PATH}/visibility/visibility.script.js`,
+    script: `${BASE_PATH}/visibility/visibility.script.js`,
 
-    style:
-      `${BASE_PATH}/visibility/visibility.style.css`,
+    style: `${BASE_PATH}/visibility/visibility.style.css`,
 
-    init:
-      "initVisibility",
+    init: "initVisibility",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   blocked_users: {
-    html:
-      `${BASE_PATH}/blocked_users/blocked_users.html`,
+    html: `${BASE_PATH}/blocked_users/blocked_users.html`,
 
-    script:
-      `${BASE_PATH}/blocked_users/blocked_users.script.js`,
+    script: `${BASE_PATH}/blocked_users/blocked_users.script.js`,
 
-    style:
-      `${BASE_PATH}/blocked_users/blocked_users.style.css`,
+    style: `${BASE_PATH}/blocked_users/blocked_users.style.css`,
 
-    init:
-      "loadBlockedUsers",
+    init: "loadBlockedUsers",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   avatar: {
-    html:
-      `${BASE_PATH}/avatar/avatar.html`,
+    html: `${BASE_PATH}/avatar/avatar.html`,
 
-    script:
-      `${BASE_PATH}/avatar/avatar/avatar.script.js`,
+    script: `${BASE_PATH}/avatar/avatar/avatar.script.js`,
 
-    style:
-      `${BASE_PATH}/avatar/avatar.style.css`,
+    style: `${BASE_PATH}/avatar/avatar.style.css`,
 
-    init:
-      "initAvatar",
+    init: "initAvatar",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   safety_center: {
-    html:
-      `${BASE_PATH}/safety_center/safety_center.html`,
+    html: `${BASE_PATH}/safety_center/safety_center.html`,
 
-    script:
-      `${BASE_PATH}/safety_center/safety_center.script.js`,
+    script: `${BASE_PATH}/safety_center/safety_center.script.js`,
 
-    style:
-      `${BASE_PATH}/safety_center/safety_center.style.css`,
+    style: `${BASE_PATH}/safety_center/safety_center.style.css`,
 
-    init:
-      "initSafetyCenter",
+    init: "initSafetyCenter",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   download_data: {
-    html:
-      `${BASE_PATH}/download_data/download_data.html`,
+    html: `${BASE_PATH}/download_data/download_data.html`,
 
-    script:
-      `${BASE_PATH}/download_data/download_data.script.js`,
+    script: `${BASE_PATH}/download_data/download_data.script.js`,
 
-    style:
-      `${BASE_PATH}/download_data/download_data.style.css`,
+    style: `${BASE_PATH}/download_data/download_data.style.css`,
 
-    init:
-      "initDownloadData",
+    init: "initDownloadData",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   about_app: {
-    html:
-      `${BASE_PATH}/about_app/about_app.html`,
+    html: `${BASE_PATH}/about_app/about_app.html`,
 
-    script:
-      `${BASE_PATH}/about_app/about_app.script.js`,
+    script: `${BASE_PATH}/about_app/about_app.script.js`,
 
-    style:
-      `${BASE_PATH}/about_app/about_app.style.css`,
+    style: `${BASE_PATH}/about_app/about_app.style.css`,
 
-    init:
-      "initAboutApp",
+    init: "initAboutApp",
 
-    destroy:
-      "destroyAboutApp",
+    destroy: "destroyAboutApp",
   },
 
   share_app: {
-    html:
-      `${BASE_PATH}/share_app/share_app.html`,
+    html: `${BASE_PATH}/share_app/share_app.html`,
 
-    script:
-      `${BASE_PATH}/share_app/share_app.script.js`,
+    script: `${BASE_PATH}/share_app/share_app.script.js`,
 
-    style:
-      `${BASE_PATH}/share_app/share_app.style.css`,
+    style: `${BASE_PATH}/share_app/share_app.style.css`,
 
-    init:
-      "initShareApp",
+    init: "initShareApp",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   app_updates: {
-    html:
-      `${BASE_PATH}/app_updates/app_updates.html`,
+    html: `${BASE_PATH}/app_updates/app_updates.html`,
 
-    script:
-      `${BASE_PATH}/app_updates/app_updates.script.js`,
+    script: `${BASE_PATH}/app_updates/app_updates.script.js`,
 
-    style:
-      `${BASE_PATH}/app_updates/app_updates.style.css`,
+    style: `${BASE_PATH}/app_updates/app_updates.style.css`,
 
-    init:
-      "initAppUpdates",
+    init: "initAppUpdates",
 
-    destroy:
-      "destroyAppUpdates",
+    destroy: "destroyAppUpdates",
   },
 
   report_issue: {
-    html:
-      `${BASE_PATH}/report_issue/report_issue.html`,
+    html: `${BASE_PATH}/report_issue/report_issue.html`,
 
-    script:
-      `${BASE_PATH}/report_issue/report_issue.script.js`,
+    script: `${BASE_PATH}/report_issue/report_issue.script.js`,
 
-    style:
-      `${BASE_PATH}/report_issue/report_issue.style.css`,
+    style: `${BASE_PATH}/report_issue/report_issue.style.css`,
 
-    init:
-      "initReportIssue",
+    init: "initReportIssue",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   faq: {
-    html:
-      `${BASE_PATH}/faq/faq.html`,
+    html: `${BASE_PATH}/faq/faq.html`,
 
-    script:
-      `${BASE_PATH}/faq/faq.script.js`,
+    script: `${BASE_PATH}/faq/faq.script.js`,
 
-    style:
-      `${BASE_PATH}/faq/faq.style.css`,
+    style: `${BASE_PATH}/faq/faq.style.css`,
 
-    init:
-      "initFaq",
+    init: "initFaq",
 
-    destroy:
-      "destroyFaq",
+    destroy: "destroyFaq",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   activity_log: {
-    html:
-      `${BASE_PATH}/activity_log/activity_log.html`,
+    html: `${BASE_PATH}/activity_log/activity_log.html`,
 
-    script:
-      `${BASE_PATH}/activity_log/activity_log.script.js`,
+    script: `${BASE_PATH}/activity_log/activity_log.script.js`,
 
-    style:
-      `${BASE_PATH}/activity_log/activity_log.style.css`,
+    style: `${BASE_PATH}/activity_log/activity_log.style.css`,
 
-    init:
-      "initActivityLog",
+    init: "initActivityLog",
 
-    destroy:
-      "destroyActivityLog",
+    destroy: "destroyActivityLog",
   },
 
   add_account: {
-    html:
-      `${BASE_PATH}/add_account/add_account.html`,
+    html: `${BASE_PATH}/add_account/add_account.html`,
 
-    script:
-      `${BASE_PATH}/add_account/add_account.script.js`,
+    script: `${BASE_PATH}/add_account/add_account.script.js`,
 
-    style:
-      `${BASE_PATH}/add_account/add_account.style.css`,
+    style: `${BASE_PATH}/add_account/add_account.style.css`,
 
-    init:
-      "initAddAccount",
+    init: "initAddAccount",
 
-    isModule:
-      true,
+    isModule: true,
   },
 
   sign_out: {
-    html:
-      `${BASE_PATH}/sign_out/sign_out.html`,
+    html: `${BASE_PATH}/sign_out/sign_out.html`,
 
-    script:
-      `${BASE_PATH}/sign_out/sign_out.script.js`,
+    script: `${BASE_PATH}/sign_out/sign_out.script.js`,
 
-    style:
-      `${BASE_PATH}/sign_out/sign_out.style.css`,
+    style: `${BASE_PATH}/sign_out/sign_out.style.css`,
 
-    autoInit:
-      true,
+    autoInit: true,
   },
 
   delete_account: {
-    html:
-      `${BASE_PATH}/delete_account/delete_account.html`,
+    html: `${BASE_PATH}/delete_account/delete_account.html`,
 
-    script:
-      `${BASE_PATH}/delete_account/delete_account.script.js`,
+    script: `${BASE_PATH}/delete_account/delete_account.script.js`,
 
-    style:
-      `${BASE_PATH}/delete_account/delete_account.style.css`,
+    style: `${BASE_PATH}/delete_account/delete_account.style.css`,
 
-    init:
-      "initDeleteAccount",
+    init: "initDeleteAccount",
 
-    isModule:
-      true,
+    isModule: true,
   },
 };
 
-window.settingsPaths =
-  settingsPaths;
+window.settingsPaths = settingsPaths;
 
 window.addEventListener(
   "popstate",
 
   function () {
-    const overlay =
-      document.getElementById(
-        "settings-overlay-container",
-      );
+    const overlay = document.getElementById("settings-overlay-container");
 
-    if (
-      overlay &&
-      overlay.style.display ===
-        "block"
-    ) {
+    if (overlay && overlay.style.display === "block") {
       closeOverlayVisualOnly();
     }
   },
 );
 
 function closeOverlayVisualOnly() {
-  const container =
-    document.getElementById(
-      "settings-overlay-container",
-    );
+  const container = document.getElementById("settings-overlay-container");
 
   if (container) {
-    removeSettingsPortaledToasts(
-      container.id,
-    );
+    removeSettingsPortaledToasts(container.id);
 
-    container.style.display =
-      "none";
+    container.style.display = "none";
 
-    container.innerHTML =
-      "";
+    container.innerHTML = "";
   }
 }
 
 function getSettingsSubpageElements() {
   return {
-    drawer:
-      document.getElementById(
-        "settings-subpage-drawer",
-      ),
+    drawer: document.getElementById("settings-subpage-drawer"),
 
-    mount:
-      document.getElementById(
-        "settings-subpage-content",
-      ),
+    mount: document.getElementById("settings-subpage-content"),
 
-    primaryContent:
-      document.getElementById(
-        "settings-primary-content",
-      ),
+    primaryContent: document.getElementById("settings-primary-content"),
   };
 }
 
 function prefersReducedSettingsMotion() {
   return (
-    window
-      .matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      )
-      .matches ||
-
-    document
-      .documentElement
-      .classList
-      .contains(
-        "reduce-motion",
-      ) ||
-
-    document
-      .body
-      .classList
-      .contains(
-        "reduce-motion",
-      )
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.classList.contains("reduce-motion") ||
+    document.body.classList.contains("reduce-motion")
   );
 }
 
 function getSettingsSubpageTransitionDuration() {
-  return prefersReducedSettingsMotion()
-    ? 0
-    : SETTINGS_SUBPAGE_TRANSITION_MS;
+  return prefersReducedSettingsMotion() ? 0 : SETTINGS_SUBPAGE_TRANSITION_MS;
 }
 
 function clearSettingsSubpageTimer() {
@@ -926,29 +685,19 @@ function clearSettingsSubpageTimer() {
     return;
   }
 
-  window.clearTimeout(
-    settingsSubpageCloseTimer,
-  );
+  window.clearTimeout(settingsSubpageCloseTimer);
 
-  settingsSubpageCloseTimer =
-    null;
+  settingsSubpageCloseTimer = null;
 }
 
 function getCurrentSettingsSubpageEntry() {
-  const stack =
-    settingsSubpageState
-      ?.stack;
+  const stack = settingsSubpageState?.stack;
 
-  if (
-    !Array.isArray(stack) ||
-    stack.length === 0
-  ) {
+  if (!Array.isArray(stack) || stack.length === 0) {
     return null;
   }
 
-  return stack[
-    stack.length - 1
-  ];
+  return stack[stack.length - 1];
 }
 
 function syncSettingsSubpageState() {
@@ -956,248 +705,167 @@ function syncSettingsSubpageState() {
     return;
   }
 
-  const currentEntry =
-    getCurrentSettingsSubpageEntry();
+  const currentEntry = getCurrentSettingsSubpageEntry();
 
-  settingsSubpageState.moduleName =
-    currentEntry?.moduleName ||
-    null;
+  settingsSubpageState.moduleName = currentEntry?.moduleName || null;
 
   settingsSubpageState.parentModuleName =
-    currentEntry
-      ?.parentModuleName ||
-    null;
+    currentEntry?.parentModuleName || null;
 
-  settingsSubpageState.triggerElement =
-    currentEntry
-      ?.triggerElement ||
-    null;
+  settingsSubpageState.triggerElement = currentEntry?.triggerElement || null;
 }
 
-function createSettingsSubpageLayer(
-  moduleName,
-) {
-  settingsSubpageLayerCounter +=
-    1;
+function createSettingsSubpageLayer(moduleName) {
+  settingsSubpageLayerCounter += 1;
 
-  const layer =
-    document.createElement(
-      "div",
-    );
+  const layer = document.createElement("div");
 
-  layer.id =
-    `settings-subpage-stage-${settingsSubpageLayerCounter}`;
+  layer.id = `settings-subpage-stage-${settingsSubpageLayerCounter}`;
 
-  layer.className =
-    "settings-subpage-stage";
+  layer.className = "settings-subpage-stage";
 
-  layer.dataset.settingsModule =
-    moduleName;
+  layer.dataset.settingsModule = moduleName;
 
-  layer.setAttribute(
-    "aria-hidden",
-    "false",
-  );
+  layer.setAttribute("aria-hidden", "false");
 
-  layer.style.width =
-    "100%";
+  layer.style.width = "100%";
 
-  layer.style.minHeight =
-    "100%";
+  layer.style.minHeight = "100%";
 
-  layer.style.transform =
-    "translateX(100%)";
+  layer.style.transform = "translateX(100%)";
 
-  layer.style.transition =
-    prefersReducedSettingsMotion()
-      ? "none"
-      : `transform ${SETTINGS_SUBPAGE_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+  layer.style.transition = prefersReducedSettingsMotion()
+    ? "none"
+    : `transform ${SETTINGS_SUBPAGE_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
 
-  layer.style.willChange =
-    "transform";
+  layer.style.willChange = "transform";
 
   return layer;
 }
 
-function setSettingsSubpageLayerPosition(
-  layer,
-  position,
-) {
+function setSettingsSubpageLayerPosition(layer, position) {
   if (!layer) {
     return;
   }
 
-  layer.style.position =
-    position;
+  layer.style.position = position;
 
   if (position === "absolute") {
-    layer.style.inset =
-      "0";
+    layer.style.inset = "0";
   } else {
-    layer.style.removeProperty(
-      "inset",
-    );
+    layer.style.removeProperty("inset");
   }
 }
 
-function finishSettingsSubpageLayer(
-  layer,
-) {
+function finishSettingsSubpageLayer(layer) {
   if (!layer) {
     return;
   }
 
-  layer.style.display =
-    "block";
+  layer.style.display = "block";
 
-  layer.style.visibility =
-    "visible";
+  layer.style.visibility = "visible";
 
-  layer.style.transform =
-    "translateX(0)";
+  layer.style.transform = "translateX(0)";
 
   // Keep the active layer composited. Removing this immediately after the
   // transition causes a second text/card repaint in Chromium.
-  layer.style.willChange =
-    "transform";
+  layer.style.willChange = "transform";
 
-  setSettingsSubpageLayerPosition(
-    layer,
-    "relative",
-  );
+  setSettingsSubpageLayerPosition(layer, "relative");
 
-  layer.inert =
-    false;
+  layer.inert = false;
 
-  layer.setAttribute(
-    "aria-hidden",
-    "false",
-  );
+  layer.setAttribute("aria-hidden", "false");
 }
 
-function setSettingsPrimaryContentOpen(
-  primaryContent,
-  isOpen,
-) {
+function moveFocusIntoSettingsSubpage(layer, hiddenContainer) {
+  if (
+    !layer ||
+    !hiddenContainer?.contains(document.activeElement)
+  ) {
+    return;
+  }
+
+  const focusTarget = layer.querySelector(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  );
+
+  if (focusTarget instanceof HTMLElement) {
+    focusTarget.focus({ preventScroll: true });
+    return;
+  }
+
+  document.activeElement?.blur?.();
+}
+
+function setSettingsPrimaryContentOpen(primaryContent, isOpen) {
   if (!primaryContent) {
     return;
   }
 
-  primaryContent.style.transition =
-    prefersReducedSettingsMotion()
-      ? "none"
-      : "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
+  primaryContent.style.transition = prefersReducedSettingsMotion()
+    ? "none"
+    : "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
 
-  primaryContent.style.willChange =
-    "transform";
+  primaryContent.style.willChange = "transform";
 
-  primaryContent.style.transform =
-    isOpen
-      ? "translateX(-100%)"
-      : "translateX(0)";
+  primaryContent.style.transform = isOpen
+    ? "translateX(-100%)"
+    : "translateX(0)";
 
-  primaryContent
-    .classList
-    .toggle(
-      "is-subpage-open",
-      isOpen,
-    );
+  primaryContent.classList.toggle("is-subpage-open", isOpen);
 
-  primaryContent.inert =
-    isOpen;
+  primaryContent.inert = isOpen;
 
   if (isOpen) {
-    primaryContent.setAttribute(
-      "aria-hidden",
-      "true",
-    );
+    primaryContent.setAttribute("aria-hidden", "true");
   } else {
-    primaryContent.removeAttribute(
-      "aria-hidden",
-    );
+    primaryContent.removeAttribute("aria-hidden");
   }
 }
 
-function destroySettingsSubpageEntry(
-  entry,
-) {
+function destroySettingsSubpageEntry(entry) {
   if (!entry) {
     return;
   }
 
-  const config =
-    settingsPaths[
-      entry.moduleName
-    ];
+  const config = settingsPaths[entry.moduleName];
 
-  runDestroyFunction(
-    config?.destroy,
-    entry.moduleName,
-  );
+  runDestroyFunction(config?.destroy, entry.moduleName);
 
-  removeSettingsPortaledToasts(
-    entry.layer?.id,
-  );
+  removeSettingsPortaledToasts(entry.layer?.id);
 
   entry.layer?.remove();
 }
 
-function cleanupSettingsSubpage(
-  restoreFocus = true,
-) {
-  settingsSubpageNavigationRevision +=
-    1;
+function cleanupSettingsSubpage(restoreFocus = true) {
+  settingsSubpageNavigationRevision += 1;
 
   clearSettingsSubpageTimer();
 
-  const {
-    drawer,
-    mount,
-    primaryContent,
-  } = getSettingsSubpageElements();
+  const { drawer, mount, primaryContent } = getSettingsSubpageElements();
 
-  const previousEntry =
-    getCurrentSettingsSubpageEntry();
+  const previousEntry = getCurrentSettingsSubpageEntry();
 
-  const previousStack =
-    Array.isArray(
-      settingsSubpageState
-        ?.stack,
-    )
-      ? [
-        ...settingsSubpageState
-          .stack,
-      ]
-      : [];
+  const previousStack = Array.isArray(settingsSubpageState?.stack)
+    ? [...settingsSubpageState.stack]
+    : [];
 
-  settingsSubpageState =
-    null;
+  settingsSubpageState = null;
 
-  previousStack
-    .reverse()
-    .forEach((entry) => {
-      destroySettingsSubpageEntry(
-        entry,
-      );
-    });
+  previousStack.reverse().forEach((entry) => {
+    destroySettingsSubpageEntry(entry);
+  });
 
   if (drawer) {
-    drawer.classList.remove(
-      "is-open",
-      "is-closing",
-    );
+    drawer.classList.remove("is-open", "is-closing");
 
-    drawer.hidden =
-      true;
+    drawer.hidden = true;
 
-    drawer.setAttribute(
-      "aria-hidden",
-      "true",
-    );
+    drawer.setAttribute("aria-hidden", "true");
 
-    drawer.removeAttribute(
-      "aria-label",
-    );
+    drawer.removeAttribute("aria-label");
   }
 
   if (mount) {
@@ -1205,827 +873,441 @@ function cleanupSettingsSubpage(
   }
 
   if (primaryContent) {
-    primaryContent
-      .classList
-      .remove(
-        "is-subpage-open",
-      );
+    primaryContent.classList.remove("is-subpage-open");
 
-    primaryContent
-      .style
-      .removeProperty(
-        "transition",
-      );
+    primaryContent.style.removeProperty("transition");
 
-    primaryContent
-      .style
-      .removeProperty(
-        "transform",
-      );
+    primaryContent.style.removeProperty("transform");
 
-    primaryContent
-      .style
-      .removeProperty(
-        "will-change",
-      );
+    primaryContent.style.removeProperty("will-change");
 
-    primaryContent.inert =
-      false;
+    primaryContent.inert = false;
 
-    primaryContent
-      .removeAttribute(
-        "aria-hidden",
-      );
+    primaryContent.removeAttribute("aria-hidden");
   }
 
-  if (
-    restoreFocus &&
-    previousEntry
-      ?.triggerElement
-      ?.isConnected
-  ) {
-    previousEntry
-      .triggerElement
-      .focus({
-        preventScroll:
-          true,
-      });
+  if (restoreFocus && previousEntry?.triggerElement?.isConnected) {
+    previousEntry.triggerElement.focus({
+      preventScroll: true,
+    });
   }
 }
 
-window.openSettingsSubpage =
-  async function (
-    moduleName,
-    parentModuleName,
-    triggerElement =
-      document.activeElement,
-  ) {
-    const config =
-      settingsPaths[
-        moduleName
-      ];
-
-    if (
-      !config ||
-      config.type === "overlay"
-    ) {
-      console.error(
-        `[Settings] Invalid subpage module: ${moduleName}`,
-      );
-
-      return false;
-    }
-
-    const {
-      drawer,
-      mount,
-      primaryContent,
-    } = getSettingsSubpageElements();
-
-    if (
-      !drawer ||
-      !mount ||
-      !primaryContent
-    ) {
-      console.error(
-        "[Settings] The subpage drawer structure is missing.",
-      );
-
-      return false;
-    }
-
-    if (
-      settingsSubpageState
-        ?.isTransitioning
-    ) {
-      return false;
-    }
-
-    if (
-      getCurrentSettingsSubpageEntry()
-        ?.moduleName ===
-        moduleName &&
-
-      drawer
-        .classList
-        .contains(
-          "is-open",
-        )
-    ) {
-      return true;
-    }
-
-    clearSettingsSubpageTimer();
-
-    const isFirstSubpage =
-      !settingsSubpageState ||
-
-      !Array.isArray(
-        settingsSubpageState
-          .stack,
-      ) ||
-
-      settingsSubpageState
-        .stack
-        .length === 0;
-
-    if (isFirstSubpage) {
-      settingsSubpageState = {
-        stack:
-          [],
-
-        isTransitioning:
-          true,
-
-        moduleName:
-          null,
-
-        parentModuleName:
-          null,
-
-        triggerElement:
-          null,
-      };
-    } else {
-      settingsSubpageState
-        .isTransitioning =
-          true;
-    }
-
-    const navigationRevision =
-      ++settingsSubpageNavigationRevision;
-
-    const previousEntry =
-      getCurrentSettingsSubpageEntry();
-
-    if (previousEntry) {
-      previousEntry.scrollTop =
-        drawer.scrollTop;
-    }
-
-    const layer =
-      createSettingsSubpageLayer(
-        moduleName,
-      );
-
-    layer.style.visibility =
-      "hidden";
-
-    setSettingsSubpageLayerPosition(
-      layer,
-      previousEntry
-        ? "absolute"
-        : "relative",
-    );
-
-    mount.style.position =
-      "relative";
-
-    mount.appendChild(
-      layer,
-    );
-
-    const loaded =
-      await window
-        .loadSettingsModule(
-          moduleName,
-          "subpage",
-          layer,
-        );
-
-    if (
-      !loaded ||
-
-      navigationRevision !==
-        settingsSubpageNavigationRevision ||
-
-      !settingsSubpageState
-    ) {
-      runDestroyFunction(
-        config.destroy,
-        moduleName,
-      );
-
-      removeSettingsPortaledToasts(
-        layer.id,
-      );
-
-      layer.remove();
-
-      if (
-        navigationRevision ===
-          settingsSubpageNavigationRevision &&
-
-        settingsSubpageState
-      ) {
-        settingsSubpageState
-          .isTransitioning =
-            false;
-
-        if (isFirstSubpage) {
-          cleanupSettingsSubpage(
-            false,
-          );
-        }
-      }
-
-      return false;
-    }
-
-    const entry = {
-      moduleName,
-
-      parentModuleName:
-        parentModuleName ||
-        previousEntry
-          ?.moduleName ||
-        null,
-
-      triggerElement:
-        triggerElement instanceof
-          HTMLElement
-          ? triggerElement
-          : null,
-
-      layer,
-
-      scrollTop:
-        0,
-    };
-
-    settingsSubpageState
-      .stack
-      .push(
-        entry,
-      );
-
-    syncSettingsSubpageState();
-
-    drawer.hidden =
-      false;
-
-    drawer.setAttribute(
-      "aria-hidden",
-      "false",
-    );
-
-    drawer.setAttribute(
-      "aria-label",
-      moduleName.replaceAll(
-        "_",
-        " ",
-      ),
-    );
-
-    layer.style.visibility =
-      "visible";
-
-    if (!previousEntry) {
-      layer.style.transform =
-        "translateX(0)";
-
-      drawer.scrollTop =
-        0;
-
-      void drawer.offsetWidth;
-
-      window.requestAnimationFrame(
-        () => {
-          window.requestAnimationFrame(
-            () => {
-              if (
-                navigationRevision !==
-                  settingsSubpageNavigationRevision ||
-
-                !settingsSubpageState
-              ) {
-                return;
-              }
-
-              drawer
-                .classList
-                .add(
-                  "is-open",
-                );
-
-              drawer
-                .classList
-                .remove(
-                  "is-closing",
-                );
-
-              setSettingsPrimaryContentOpen(
-                primaryContent,
-                true,
-              );
-            },
-          );
-        },
-      );
-    } else {
-      const oldHeight =
-        previousEntry
-          .layer
-          .scrollHeight;
-
-      const newHeight =
-        layer.scrollHeight;
-
-      mount.style.height =
-        `${Math.max(
-          oldHeight,
-          newHeight,
-        )}px`;
-
-      setSettingsSubpageLayerPosition(
-        previousEntry.layer,
-        "absolute",
-      );
-
-      // Put the incoming layer in its final layout mode before it becomes
-      // visible. The transition then changes only its transform, not geometry.
-      setSettingsSubpageLayerPosition(
-        layer,
-        "relative",
-      );
-
-      previousEntry
-        .layer
-        .style
-        .display =
-          "block";
-
-      previousEntry
-        .layer
-        .style
-        .visibility =
-          "visible";
-
-      previousEntry
-        .layer
-        .style
-        .transform =
-          "translateX(0)";
-
-      previousEntry
-        .layer
-        .style
-        .willChange =
-          "transform";
-
-      previousEntry
-        .layer
-        .inert =
-          true;
-
-      previousEntry
-        .layer
-        .setAttribute(
-          "aria-hidden",
-          "true",
-        );
-
-      layer.style.transform =
-        "translateX(100%)";
-
-      drawer.scrollTop =
-        0;
-
-      void layer.offsetWidth;
-
-      window.requestAnimationFrame(
-        () => {
-          window.requestAnimationFrame(
-            () => {
-              if (
-                navigationRevision !==
-                  settingsSubpageNavigationRevision ||
-
-                !settingsSubpageState
-              ) {
-                return;
-              }
-
-              previousEntry
-                .layer
-                .style
-                .transform =
-                  "translateX(-100%)";
-
-              layer.style.transform =
-                "translateX(0)";
-            },
-          );
-        },
-      );
-    }
-
-    const transitionDuration =
-      getSettingsSubpageTransitionDuration();
-
-    settingsSubpageCloseTimer =
-      window.setTimeout(
-        () => {
-          settingsSubpageCloseTimer =
-            null;
-
-          if (
-            navigationRevision !==
-              settingsSubpageNavigationRevision ||
-
-            !settingsSubpageState
-          ) {
-            return;
-          }
-
-          if (previousEntry) {
-            previousEntry
-              .layer
-              .style
-              .display =
-                "none";
-
-            previousEntry
-              .layer
-              .style
-              .removeProperty(
-                "will-change",
-              );
-          }
-
-          finishSettingsSubpageLayer(
-            layer,
-          );
-
-          mount.style.removeProperty(
-            "height",
-          );
-
-          settingsSubpageState
-            .isTransitioning =
-              false;
-
-          layer
-            .querySelector(
-              "button, [href], input, select, textarea, [tabindex]:not([tabindex=\"-1\"])",
-            )
-            ?.focus({
-              preventScroll:
-                true,
-            });
-        },
-
-        transitionDuration,
-      );
-
-    return true;
-  };
-
-window.closeSettingsSubpage =
-  function (
-    parentModuleName = null,
-  ) {
-    if (!settingsSubpageState) {
-      if (
-        parentModuleName &&
-        typeof window.switchTab ===
-          "function"
-      ) {
-        window.switchTab(
-          null,
-          parentModuleName,
-        );
-      }
-
-      return;
-    }
-
-    if (
-      settingsSubpageState
-        .isTransitioning
-    ) {
-      return;
-    }
-
-    const {
-      drawer,
-      mount,
-      primaryContent,
-    } = getSettingsSubpageElements();
-
-    if (
-      !drawer ||
-      !mount
-    ) {
-      cleanupSettingsSubpage(
-        true,
-      );
-
-      return;
-    }
-
-    clearSettingsSubpageTimer();
-
-    document.activeElement
-      ?.blur?.();
-
-    const stack =
-      settingsSubpageState
-        .stack;
-
-    const currentEntry =
-      getCurrentSettingsSubpageEntry();
-
-    const previousEntry =
-      stack.length > 1
-        ? stack[
-          stack.length - 2
-        ]
-        : null;
-
-    const navigationRevision =
-      ++settingsSubpageNavigationRevision;
-
-    settingsSubpageState
-      .isTransitioning =
-        true;
-
-    const transitionDuration =
-      getSettingsSubpageTransitionDuration();
-
-    if (previousEntry) {
-      const targetParent =
-        parentModuleName ||
-        currentEntry
-          ?.parentModuleName;
-
-      if (
-        targetParent &&
-        previousEntry
-          .moduleName !==
-          targetParent
-      ) {
-        console.warn(
-          `[Settings] Expected parent module "${targetParent}", but "${previousEntry.moduleName}" is the previous subpage.`,
-        );
-      }
-
-      const currentHeight =
-        currentEntry
-          .layer
-          .scrollHeight;
-
-      const previousHeight =
-        previousEntry
-          .layer
-          .scrollHeight;
-
-      mount.style.height =
-        `${Math.max(
-          currentHeight,
-          previousHeight,
-        )}px`;
-
-      setSettingsSubpageLayerPosition(
-        currentEntry.layer,
-        "absolute",
-      );
-
-      currentEntry
-        .layer
-        .style
-        .display =
-          "block";
-
-      currentEntry
-        .layer
-        .style
-        .visibility =
-          "visible";
-
-      currentEntry
-        .layer
-        .style
-        .transform =
-          "translateX(0)";
-
-      currentEntry
-        .layer
-        .style
-        .willChange =
-          "transform";
-
-      currentEntry
-        .layer
-        .inert =
-          true;
-
-      currentEntry
-        .layer
-        .setAttribute(
-          "aria-hidden",
-          "true",
-        );
-
-      // The returning layer participates in layout from the beginning of the
-      // animation so it does not switch from absolute to relative afterwards.
-      setSettingsSubpageLayerPosition(
-        previousEntry.layer,
-        "relative",
-      );
-
-      previousEntry
-        .layer
-        .style
-        .display =
-          "block";
-
-      previousEntry
-        .layer
-        .style
-        .visibility =
-          "visible";
-
-      previousEntry
-        .layer
-        .style
-        .transform =
-          "translateX(-100%)";
-
-      previousEntry
-        .layer
-        .style
-        .willChange =
-          "transform";
-
-      previousEntry
-        .layer
-        .inert =
-          false;
-
-      previousEntry
-        .layer
-        .setAttribute(
-          "aria-hidden",
-          "false",
-        );
-
-      void previousEntry
-        .layer
-        .offsetWidth;
-
-      window.requestAnimationFrame(
-        () => {
-          window.requestAnimationFrame(
-            () => {
-              if (
-                navigationRevision !==
-                  settingsSubpageNavigationRevision ||
-
-                !settingsSubpageState
-              ) {
-                return;
-              }
-
-              currentEntry
-                .layer
-                .style
-                .transform =
-                  "translateX(100%)";
-
-              previousEntry
-                .layer
-                .style
-                .transform =
-                  "translateX(0)";
-            },
-          );
-        },
-      );
-
-      settingsSubpageCloseTimer =
-        window.setTimeout(
-          () => {
-            settingsSubpageCloseTimer =
-              null;
-
-            if (
-              navigationRevision !==
-                settingsSubpageNavigationRevision ||
-
-              !settingsSubpageState
-            ) {
-              return;
-            }
-
-            stack.pop();
-
-            destroySettingsSubpageEntry(
-              currentEntry,
-            );
-
-            finishSettingsSubpageLayer(
-              previousEntry.layer,
-            );
-
-            mount.style.removeProperty(
-              "height",
-            );
-
-            drawer.scrollTop =
-              previousEntry
-                .scrollTop ||
-              0;
-
-            settingsSubpageState
-              .isTransitioning =
-                false;
-
-            syncSettingsSubpageState();
-
-            currentEntry
-              .triggerElement
-              ?.focus?.({
-                preventScroll:
-                  true,
-              });
-          },
-
-          transitionDuration,
-        );
-
-      return;
-    }
-
-    if (!currentEntry) {
-      cleanupSettingsSubpage(
-        true,
-      );
-
-      return;
-    }
-
-    setSettingsPrimaryContentOpen(
-      primaryContent,
-      false,
-    );
-
-    drawer
-      .classList
-      .remove(
-        "is-open",
-      );
-
-    drawer
-      .classList
-      .add(
-        "is-closing",
-      );
-
-    settingsSubpageCloseTimer =
-      window.setTimeout(
-        () => {
-          settingsSubpageCloseTimer =
-            null;
-
-          if (
-            navigationRevision !==
-            settingsSubpageNavigationRevision
-          ) {
-            return;
-          }
-
-          cleanupSettingsSubpage(
-            true,
-          );
-        },
-
-        transitionDuration,
-      );
-  };
-
-function handleSettingsSubpageNavigation(
-  event,
+window.openSettingsSubpage = async function (
+  moduleName,
+  parentModuleName,
+  triggerElement = document.activeElement,
 ) {
-  const navigationTarget =
-    event.target.closest?.(
-      "[data-settings-target]",
+  const config = settingsPaths[moduleName];
+
+  if (!config || config.type === "overlay") {
+    console.error(`[Settings] Invalid subpage module: ${moduleName}`);
+
+    return false;
+  }
+
+  const { drawer, mount, primaryContent } = getSettingsSubpageElements();
+
+  if (!drawer || !mount || !primaryContent) {
+    console.error("[Settings] The subpage drawer structure is missing.");
+
+    return false;
+  }
+
+  if (settingsSubpageState?.isTransitioning) {
+    return false;
+  }
+
+  if (
+    getCurrentSettingsSubpageEntry()?.moduleName === moduleName &&
+    drawer.classList.contains("is-open")
+  ) {
+    return true;
+  }
+
+  clearSettingsSubpageTimer();
+
+  const isFirstSubpage =
+    !settingsSubpageState ||
+    !Array.isArray(settingsSubpageState.stack) ||
+    settingsSubpageState.stack.length === 0;
+
+  if (isFirstSubpage) {
+    settingsSubpageState = {
+      stack: [],
+
+      isTransitioning: true,
+
+      moduleName: null,
+
+      parentModuleName: null,
+
+      triggerElement: null,
+    };
+  } else {
+    settingsSubpageState.isTransitioning = true;
+  }
+
+  const navigationRevision = ++settingsSubpageNavigationRevision;
+
+  const previousEntry = getCurrentSettingsSubpageEntry();
+
+  if (previousEntry) {
+    previousEntry.scrollTop = drawer.scrollTop;
+  }
+
+  const layer = createSettingsSubpageLayer(moduleName);
+
+  layer.style.visibility = "hidden";
+
+  setSettingsSubpageLayerPosition(
+    layer,
+    previousEntry ? "absolute" : "relative",
+  );
+
+  mount.style.position = "relative";
+
+  mount.appendChild(layer);
+
+  const loaded = await window.loadSettingsModule(moduleName, "subpage", layer);
+
+  if (
+    !loaded ||
+    navigationRevision !== settingsSubpageNavigationRevision ||
+    !settingsSubpageState
+  ) {
+    runDestroyFunction(config.destroy, moduleName);
+
+    removeSettingsPortaledToasts(layer.id);
+
+    layer.remove();
+
+    if (
+      navigationRevision === settingsSubpageNavigationRevision &&
+      settingsSubpageState
+    ) {
+      settingsSubpageState.isTransitioning = false;
+
+      if (isFirstSubpage) {
+        cleanupSettingsSubpage(false);
+      }
+    }
+
+    return false;
+  }
+
+  const entry = {
+    moduleName,
+
+    parentModuleName: parentModuleName || previousEntry?.moduleName || null,
+
+    triggerElement:
+      triggerElement instanceof HTMLElement ? triggerElement : null,
+
+    layer,
+
+    scrollTop: 0,
+  };
+
+  settingsSubpageState.stack.push(entry);
+
+  syncSettingsSubpageState();
+
+  drawer.hidden = false;
+
+  drawer.setAttribute("aria-hidden", "false");
+
+  drawer.setAttribute("aria-label", moduleName.replaceAll("_", " "));
+
+  layer.style.visibility = "visible";
+
+  if (!previousEntry) {
+    layer.style.transform = "translateX(0)";
+
+    drawer.scrollTop = 0;
+
+    void drawer.offsetWidth;
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (
+          navigationRevision !== settingsSubpageNavigationRevision ||
+          !settingsSubpageState
+        ) {
+          return;
+        }
+
+        drawer.classList.add("is-open");
+
+        drawer.classList.remove("is-closing");
+
+        moveFocusIntoSettingsSubpage(layer, primaryContent);
+
+        setSettingsPrimaryContentOpen(primaryContent, true);
+      });
+    });
+  } else {
+    const oldHeight = previousEntry.layer.scrollHeight;
+
+    const newHeight = layer.scrollHeight;
+
+    mount.style.height = `${Math.max(oldHeight, newHeight)}px`;
+
+    setSettingsSubpageLayerPosition(previousEntry.layer, "absolute");
+
+    // Put the incoming layer in its final layout mode before it becomes
+    // visible. The transition then changes only its transform, not geometry.
+    setSettingsSubpageLayerPosition(layer, "relative");
+
+    previousEntry.layer.style.display = "block";
+
+    previousEntry.layer.style.visibility = "visible";
+
+    previousEntry.layer.style.transform = "translateX(0)";
+
+    previousEntry.layer.style.willChange = "transform";
+
+    moveFocusIntoSettingsSubpage(layer, previousEntry.layer);
+
+    previousEntry.layer.inert = true;
+
+    previousEntry.layer.setAttribute("aria-hidden", "true");
+
+    layer.style.transform = "translateX(100%)";
+
+    drawer.scrollTop = 0;
+
+    void layer.offsetWidth;
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (
+          navigationRevision !== settingsSubpageNavigationRevision ||
+          !settingsSubpageState
+        ) {
+          return;
+        }
+
+        previousEntry.layer.style.transform = "translateX(-100%)";
+
+        layer.style.transform = "translateX(0)";
+      });
+    });
+  }
+
+  const transitionDuration = getSettingsSubpageTransitionDuration();
+
+  settingsSubpageCloseTimer = window.setTimeout(
+    () => {
+      settingsSubpageCloseTimer = null;
+
+      if (
+        navigationRevision !== settingsSubpageNavigationRevision ||
+        !settingsSubpageState
+      ) {
+        return;
+      }
+
+      if (previousEntry) {
+        previousEntry.layer.style.display = "none";
+
+        previousEntry.layer.style.removeProperty("will-change");
+      }
+
+      finishSettingsSubpageLayer(layer);
+
+      mount.style.removeProperty("height");
+
+      settingsSubpageState.isTransitioning = false;
+
+      layer
+        .querySelector(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        )
+        ?.focus({
+          preventScroll: true,
+        });
+    },
+
+    transitionDuration,
+  );
+
+  return true;
+};
+
+window.closeSettingsSubpage = function (parentModuleName = null) {
+  if (!settingsSubpageState) {
+    if (parentModuleName && typeof window.switchTab === "function") {
+      window.switchTab(null, parentModuleName);
+    }
+
+    return;
+  }
+
+  if (settingsSubpageState.isTransitioning) {
+    return;
+  }
+
+  const { drawer, mount, primaryContent } = getSettingsSubpageElements();
+
+  if (!drawer || !mount) {
+    cleanupSettingsSubpage(true);
+
+    return;
+  }
+
+  clearSettingsSubpageTimer();
+
+  document.activeElement?.blur?.();
+
+  const stack = settingsSubpageState.stack;
+
+  const currentEntry = getCurrentSettingsSubpageEntry();
+
+  const previousEntry = stack.length > 1 ? stack[stack.length - 2] : null;
+
+  const navigationRevision = ++settingsSubpageNavigationRevision;
+
+  settingsSubpageState.isTransitioning = true;
+
+  const transitionDuration = getSettingsSubpageTransitionDuration();
+
+  if (previousEntry) {
+    const targetParent = parentModuleName || currentEntry?.parentModuleName;
+
+    if (targetParent && previousEntry.moduleName !== targetParent) {
+      console.warn(
+        `[Settings] Expected parent module "${targetParent}", but "${previousEntry.moduleName}" is the previous subpage.`,
+      );
+    }
+
+    const currentHeight = currentEntry.layer.scrollHeight;
+
+    const previousHeight = previousEntry.layer.scrollHeight;
+
+    mount.style.height = `${Math.max(currentHeight, previousHeight)}px`;
+
+    setSettingsSubpageLayerPosition(currentEntry.layer, "absolute");
+
+    currentEntry.layer.style.display = "block";
+
+    currentEntry.layer.style.visibility = "visible";
+
+    currentEntry.layer.style.transform = "translateX(0)";
+
+    currentEntry.layer.style.willChange = "transform";
+
+    currentEntry.layer.inert = true;
+
+    currentEntry.layer.setAttribute("aria-hidden", "true");
+
+    // The returning layer participates in layout from the beginning of the
+    // animation so it does not switch from absolute to relative afterwards.
+    setSettingsSubpageLayerPosition(previousEntry.layer, "relative");
+
+    previousEntry.layer.style.display = "block";
+
+    previousEntry.layer.style.visibility = "visible";
+
+    previousEntry.layer.style.transform = "translateX(-100%)";
+
+    previousEntry.layer.style.willChange = "transform";
+
+    previousEntry.layer.inert = false;
+
+    previousEntry.layer.setAttribute("aria-hidden", "false");
+
+    void previousEntry.layer.offsetWidth;
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (
+          navigationRevision !== settingsSubpageNavigationRevision ||
+          !settingsSubpageState
+        ) {
+          return;
+        }
+
+        currentEntry.layer.style.transform = "translateX(100%)";
+
+        previousEntry.layer.style.transform = "translateX(0)";
+      });
+    });
+
+    settingsSubpageCloseTimer = window.setTimeout(
+      () => {
+        settingsSubpageCloseTimer = null;
+
+        if (
+          navigationRevision !== settingsSubpageNavigationRevision ||
+          !settingsSubpageState
+        ) {
+          return;
+        }
+
+        stack.pop();
+
+        destroySettingsSubpageEntry(currentEntry);
+
+        finishSettingsSubpageLayer(previousEntry.layer);
+
+        mount.style.removeProperty("height");
+
+        drawer.scrollTop = previousEntry.scrollTop || 0;
+
+        settingsSubpageState.isTransitioning = false;
+
+        syncSettingsSubpageState();
+
+        currentEntry.triggerElement?.focus?.({
+          preventScroll: true,
+        });
+      },
+
+      transitionDuration,
     );
+
+    return;
+  }
+
+  if (!currentEntry) {
+    cleanupSettingsSubpage(true);
+
+    return;
+  }
+
+  setSettingsPrimaryContentOpen(primaryContent, false);
+
+  drawer.classList.remove("is-open");
+
+  drawer.classList.add("is-closing");
+
+  settingsSubpageCloseTimer = window.setTimeout(
+    () => {
+      settingsSubpageCloseTimer = null;
+
+      if (navigationRevision !== settingsSubpageNavigationRevision) {
+        return;
+      }
+
+      cleanupSettingsSubpage(true);
+    },
+
+    transitionDuration,
+  );
+};
+
+function handleSettingsSubpageNavigation(event) {
+  const navigationTarget = event.target.closest?.("[data-settings-target]");
 
   if (navigationTarget) {
-    const settingsContent =
-      navigationTarget.closest(
-        ".settings-content",
-      );
+    const settingsContent = navigationTarget.closest(".settings-content");
 
     if (!settingsContent) {
       return;
     }
 
-    const moduleName =
-      navigationTarget
-        .dataset
-        .settingsTarget;
+    const moduleName = navigationTarget.dataset.settingsTarget;
 
     if (!moduleName) {
       return;
@@ -2034,50 +1316,31 @@ function handleSettingsSubpageNavigation(
     event.preventDefault();
     event.stopPropagation();
 
-    const currentEntry =
-      getCurrentSettingsSubpageEntry();
+    const currentEntry = getCurrentSettingsSubpageEntry();
 
     const parentModuleName =
-      currentEntry
-        ?.moduleName ||
-
-      navigationTarget
-        .closest(
-          ".tab-content",
-        )
-        ?.id ||
-
+      currentEntry?.moduleName ||
+      navigationTarget.closest(".tab-content")?.id ||
       null;
 
-    void window
-      .openSettingsSubpage(
-        moduleName,
-        parentModuleName,
-        navigationTarget,
-      );
+    void window.openSettingsSubpage(
+      moduleName,
+      parentModuleName,
+      navigationTarget,
+    );
 
     return;
   }
 
-  const backTarget =
-    event.target.closest?.(
-      "[data-settings-back]",
-    );
+  const backTarget = event.target.closest?.("[data-settings-back]");
 
   if (!backTarget) {
     return;
   }
 
-  const {
-    drawer,
-  } = getSettingsSubpageElements();
+  const { drawer } = getSettingsSubpageElements();
 
-  if (
-    !drawer ||
-    !drawer.contains(
-      backTarget,
-    )
-  ) {
+  if (!drawer || !drawer.contains(backTarget)) {
     return;
   }
 
@@ -2085,525 +1348,322 @@ function handleSettingsSubpageNavigation(
   event.stopPropagation();
 
   window.closeSettingsSubpage(
-    getCurrentSettingsSubpageEntry()
-      ?.parentModuleName ||
-    null,
+    getCurrentSettingsSubpageEntry()?.parentModuleName || null,
   );
 }
 
-window.goBackToSettingsMenu =
-  function () {
-    if (
-      typeof window.switchTab !==
-      "function"
-    ) {
-      console.error(
-        "Settings tab navigation is not available.",
-      );
+window.goBackToSettingsMenu = function () {
+  if (typeof window.switchTab !== "function") {
+    console.error("Settings tab navigation is not available.");
 
-      return;
-    }
+    return;
+  }
 
-    window.switchTab(
-      null,
-      "edit-profile",
+  window.switchTab(null, "edit-profile");
+};
+
+window.switchTab = function (event, tabId) {
+  event?.preventDefault?.();
+
+  closeOverlayVisualOnly();
+
+  cleanupSettingsSubpage(false);
+
+  const tabs = document.querySelectorAll(".tab-content");
+
+  tabs.forEach((tab) => {
+    tab.style.display = "none";
+  });
+
+  const navItems = document.querySelectorAll(".settings-nav-item, .meta-box");
+
+  navItems.forEach((item) => {
+    item.classList.remove("active");
+  });
+
+  const selectedTab = document.getElementById(tabId);
+
+  if (selectedTab) {
+    selectedTab.style.display = "block";
+
+    window.loadSettingsModule(tabId, "tab");
+  } else {
+    window.loadSettingsModule(tabId, "tab");
+  }
+
+  if (event && event.currentTarget) {
+    event.currentTarget.classList.add("active");
+  } else {
+    const autoLink = document.querySelector(
+      `.settings-nav-item[onclick*="'${tabId}'"], .settings-nav-item[data-page="${tabId}"]`,
     );
-  };
 
-window.switchTab =
-  function (
-    event,
-    tabId,
-  ) {
-    event?.preventDefault?.();
+    if (autoLink) {
+      autoLink.classList.add("active");
 
+      setTimeout(
+        () => {
+          autoLink.scrollIntoView({
+            behavior: "smooth",
+
+            block: "center",
+          });
+        },
+
+        10,
+      );
+    }
+  }
+};
+
+window.loadContent = function (pageName) {
+  const selectedTab = document.getElementById(pageName);
+
+  if (selectedTab && selectedTab.style.display === "block") {
+    return;
+  }
+
+  window.switchTab(null, pageName);
+};
+
+window.loadOverlay = async function (event, moduleName) {
+  if (typeof event === "string" && moduleName === undefined) {
+    moduleName = event;
+
+    event = null;
+  }
+
+  event?.preventDefault?.();
+
+  const config = settingsPaths[moduleName];
+
+  if (!config || config.type !== "overlay") {
+    console.error(`[Settings] Invalid overlay module: ${moduleName}`);
+
+    return false;
+  }
+
+  let container = document.getElementById("settings-overlay-container");
+
+  if (!container) {
+    console.error("[Settings] The legal overlay container is missing.");
+
+    return false;
+  }
+
+  cleanupSettingsSubpage(false);
+
+  if (container.parentElement !== document.body) {
+    document.body.appendChild(container);
+  }
+
+  const navItems = document.querySelectorAll(".settings-nav-item, .meta-box");
+
+  navItems.forEach((item) => {
+    item.classList.remove("active");
+  });
+
+  if (event && event.currentTarget) {
+    event.currentTarget.classList.add("active");
+  } else {
+    const autoLink = document.querySelector(
+      `.settings-nav-item[onclick*="'${moduleName}'"], .settings-nav-item[data-page="${moduleName}"]`,
+    );
+
+    if (autoLink) {
+      autoLink.classList.add("active");
+
+      setTimeout(
+        () => {
+          autoLink.scrollIntoView({
+            behavior: "smooth",
+
+            block: "center",
+          });
+        },
+
+        10,
+      );
+    }
+  }
+
+  container.style.display = "block";
+
+  history.pushState(
+    {
+      overlay: moduleName,
+    },
+
+    "",
+
+    `#${moduleName}`,
+  );
+
+  const loaded = await window.loadSettingsModule(moduleName, "overlay");
+
+  if (!loaded) {
     closeOverlayVisualOnly();
 
-    cleanupSettingsSubpage(
-      false,
-    );
-
-    const tabs =
-      document.querySelectorAll(
-        ".tab-content",
-      );
-
-    tabs.forEach((tab) => {
-      tab.style.display =
-        "none";
-    });
-
-    const navItems =
-      document.querySelectorAll(
-        ".settings-nav-item, .meta-box",
-      );
-
-    navItems.forEach((item) => {
-      item.classList.remove(
-        "active",
-      );
-    });
-
-    const selectedTab =
-      document.getElementById(
-        tabId,
-      );
-
-    if (selectedTab) {
-      selectedTab.style.display =
-        "block";
-
-      window.loadSettingsModule(
-        tabId,
-        "tab",
-      );
-    } else {
-      window.loadSettingsModule(
-        tabId,
-        "tab",
+    if (window.location.hash === `#${moduleName}`) {
+      history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}`,
       );
     }
 
-    if (
-      event &&
-      event.currentTarget
-    ) {
-      event.currentTarget
-        .classList
-        .add(
-          "active",
-        );
-    } else {
-      const autoLink =
-        document.querySelector(
-          `.settings-nav-item[onclick*="'${tabId}'"], .settings-nav-item[data-page="${tabId}"]`,
-        );
+    return false;
+  }
 
-      if (autoLink) {
-        autoLink
-          .classList
-          .add(
-            "active",
-          );
+  return true;
+};
 
-        setTimeout(
-          () => {
-            autoLink.scrollIntoView({
-              behavior:
-                "smooth",
+window.closeOverlay = function () {
+  const container = document.getElementById("settings-overlay-container");
 
-              block:
-                "center",
-            });
-          },
+  if (container?.style.display !== "block") {
+    return;
+  }
 
-          10,
-        );
+  if (history.state?.overlay) {
+    history.back();
+
+    return;
+  }
+
+  closeOverlayVisualOnly();
+};
+
+window.loadSettingsModule = async function (
+  moduleName,
+  mode = "tab",
+  targetContainer = null,
+) {
+  const config = settingsPaths[moduleName];
+
+  if (!config) {
+    console.error(`[Settings] Unknown module: ${moduleName}`);
+
+    return;
+  }
+
+  const usesOverlay = mode === "overlay" || config.type === "overlay";
+
+  const usesSubpage = mode === "subpage";
+
+  const targetId =
+    targetContainer?.id ||
+    (usesOverlay
+      ? "settings-overlay-container"
+      : usesSubpage
+        ? "settings-subpage-content"
+        : moduleName);
+
+  const container = targetContainer || document.getElementById(targetId);
+
+  if (!container) {
+    console.error(
+      `[Settings] Container #${targetId} was not found for module "${moduleName}".`,
+    );
+
+    return false;
+  }
+
+  const requestKey = container;
+
+  const requestId = (settingsContainerRequests.get(requestKey) || 0) + 1;
+
+  settingsContainerRequests.set(requestKey, requestId);
+
+  const isCurrentRequest = () => {
+    return settingsContainerRequests.get(requestKey) === requestId;
+  };
+
+  const shouldFetchHtml =
+    Boolean(config.html) &&
+    (isLocalhost || usesOverlay || container.innerHTML.trim() === "");
+
+  try {
+    let pendingHtml = null;
+
+    if (shouldFetchHtml) {
+      const htmlPath = getVersionedSettingsPath(
+        config.html,
+        Date.now().toString(),
+      );
+
+      const response = await fetch(
+        htmlPath,
+
+        isLocalhost
+          ? {
+              cache: "no-store",
+            }
+          : undefined,
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} while loading ${config.html}`);
       }
-    }
-  };
 
-window.loadContent =
-  function (
-    pageName,
-  ) {
-    const selectedTab =
-      document.getElementById(
-        pageName,
-      );
+      const html = await response.text();
 
-    if (
-      selectedTab &&
-      selectedTab.style.display ===
-        "block"
-    ) {
-      return;
+      if (!isCurrentRequest()) {
+        return false;
+      }
+
+      pendingHtml = html;
     }
 
-    window.switchTab(
-      null,
-      pageName,
-    );
-  };
+    await ensureSettingsAsset("css", config.style, false, isLocalhost);
 
-window.loadOverlay =
-  async function (
-    event,
-    moduleName,
-  ) {
-    if (
-      typeof event === "string" &&
-      moduleName === undefined
-    ) {
-      moduleName =
-        event;
-
-      event =
-        null;
-    }
-
-    event?.preventDefault?.();
-
-    const config =
-      settingsPaths[
-        moduleName
-      ];
-
-    if (
-      !config ||
-      config.type !== "overlay"
-    ) {
-      console.error(
-        `[Settings] Invalid overlay module: ${moduleName}`,
-      );
-
+    if (!isCurrentRequest()) {
       return false;
     }
 
-    let container =
-      document.getElementById(
-        "settings-overlay-container",
-      );
+    if (pendingHtml !== null) {
+      runDestroyFunction(config.destroy, moduleName);
 
-    if (!container) {
-      console.error(
-        "[Settings] The legal overlay container is missing.",
-      );
+      removeSettingsPortaledToasts(targetId);
 
-      return false;
+      container.innerHTML = pendingHtml.replace(/<link\b[^>]*>/gi, "");
     }
 
-    cleanupSettingsSubpage(
-      false,
-    );
+    await ensureSettingsAsset("js", config.script, config.isModule);
 
-    if (
-      container.parentElement !==
-      document.body
-    ) {
-      document.body.appendChild(
-        container,
-      );
-    }
-
-    const navItems =
-      document.querySelectorAll(
-        ".settings-nav-item, .meta-box",
-      );
-
-    navItems.forEach((item) => {
-      item.classList.remove(
-        "active",
-      );
-    });
-
-    if (
-      event &&
-      event.currentTarget
-    ) {
-      event.currentTarget
-        .classList
-        .add(
-          "active",
-        );
-    } else {
-      const autoLink =
-        document.querySelector(
-          `.settings-nav-item[onclick*="'${moduleName}'"], .settings-nav-item[data-page="${moduleName}"]`,
-        );
-
-      if (autoLink) {
-        autoLink
-          .classList
-          .add(
-            "active",
-          );
-
-        setTimeout(
-          () => {
-            autoLink.scrollIntoView({
-              behavior:
-                "smooth",
-
-              block:
-                "center",
-            });
-          },
-
-          10,
-        );
-      }
-    }
-
-    container.style.display =
-      "block";
-
-    history.pushState(
-      {
-        overlay:
-          moduleName,
-      },
-
-      "",
-
-      `#${moduleName}`,
-    );
-
-    const loaded =
-      await window
-        .loadSettingsModule(
-          moduleName,
-          "overlay",
-        );
-
-    if (!loaded) {
-      closeOverlayVisualOnly();
-
-      if (
-        window.location.hash ===
-        `#${moduleName}`
-      ) {
-        history.replaceState(
-          null,
-          "",
-          `${window.location.pathname}${window.location.search}`,
-        );
-      }
-
-      return false;
-    }
-
-    return true;
-  };
-
-window.closeOverlay =
-  function () {
-    const container =
-      document.getElementById(
-        "settings-overlay-container",
-      );
-
-    if (
-      container?.style.display !==
-      "block"
-    ) {
-      return;
-    }
-
-    if (
-      history.state?.overlay
-    ) {
-      history.back();
-
-      return;
-    }
-
-    closeOverlayVisualOnly();
-  };
-
-window.loadSettingsModule =
-  async function (
-    moduleName,
-    mode = "tab",
-    targetContainer = null,
-  ) {
-    const config =
-      settingsPaths[
-        moduleName
-      ];
-
-    if (!config) {
-      console.error(
-        `[Settings] Unknown module: ${moduleName}`,
-      );
-
-      return;
-    }
-
-    const usesOverlay =
-      mode === "overlay" ||
-      config.type === "overlay";
-
-    const usesSubpage =
-      mode === "subpage";
-
-    const targetId =
-      targetContainer?.id ||
-
-      (
-        usesOverlay
-          ? "settings-overlay-container"
-          : usesSubpage
-            ? "settings-subpage-content"
-            : moduleName
-      );
-
-    const container =
-      targetContainer ||
-
-      document.getElementById(
-        targetId,
-      );
-
-    if (!container) {
-      console.error(
-        `[Settings] Container #${targetId} was not found for module "${moduleName}".`,
-      );
-
-      return false;
-    }
-
-    const requestKey =
-      container;
-
-    const requestId =
-      (
-        settingsContainerRequests
-          .get(requestKey) ||
-        0
-      ) + 1;
-
-    settingsContainerRequests.set(
-      requestKey,
-      requestId,
-    );
-
-    const isCurrentRequest =
-      () => {
-        return (
-          settingsContainerRequests
-            .get(requestKey) ===
-          requestId
-        );
-      };
-
-    const shouldFetchHtml =
-      Boolean(config.html) &&
-
-      (
-        isLocalhost ||
-        usesOverlay ||
-        container
-          .innerHTML
-          .trim() ===
-          ""
-      );
-
-    try {
-      if (shouldFetchHtml) {
-        const htmlPath =
-          getVersionedSettingsPath(
-            config.html,
-            Date.now().toString(),
-          );
-
-        const response =
-          await fetch(
-            htmlPath,
-
-            isLocalhost
-              ? {
-                cache:
-                  "no-store",
-              }
-              : undefined,
-          );
-
-        if (!response.ok) {
-          throw new Error(
-            `HTTP ${response.status} while loading ${config.html}`,
-          );
-        }
-
-        const html =
-          await response.text();
-
-        if (
-          !isCurrentRequest()
-        ) {
-          return false;
-        }
-
-        runDestroyFunction(
-          config.destroy,
-          moduleName,
-        );
-
-        removeSettingsPortaledToasts(
-          targetId,
-        );
-
-        container.innerHTML =
-          html.replace(
-            /<link\b[^>]*>/gi,
-            "",
-          );
-      }
-
-      await ensureSettingsAsset(
-        "css",
-        config.style,
-        false,
-        isLocalhost,
-      );
-
+    if (config.extraScript) {
       await ensureSettingsAsset(
         "js",
-        config.script,
-        config.isModule,
+        config.extraScript,
+        config.extraScriptIsModule,
       );
+    }
 
-      if (config.extraScript) {
-        await ensureSettingsAsset(
-          "js",
-          config.extraScript,
-          config.extraScriptIsModule,
-        );
-      }
-
-      if (
-        !isCurrentRequest()
-      ) {
-        return false;
-      }
-
-      await runInitFunction(
-        config.init,
-        targetId,
-        moduleName,
-        config.autoInit,
-      );
-
-      if (
-        !isCurrentRequest()
-      ) {
-        return false;
-      }
-
-      portalSettingsToasts(
-        container,
-        targetId,
-      );
-
-      window.LanguageProvider
-        ?.translatePage?.();
-
-      return true;
-    } catch (error) {
-      if (
-        !isCurrentRequest()
-      ) {
-        return false;
-      }
-
-      console.error(
-        `[Settings] Module "${moduleName}" failed to load:`,
-        error,
-      );
-
+    if (!isCurrentRequest()) {
       return false;
     }
-  };
+
+    await runInitFunction(config.init, targetId, moduleName, config.autoInit);
+
+    if (!isCurrentRequest()) {
+      return false;
+    }
+
+    portalSettingsToasts(container, targetId);
+
+    window.LanguageProvider?.translatePage?.();
+
+    return true;
+  } catch (error) {
+    if (!isCurrentRequest()) {
+      return false;
+    }
+
+    console.error(`[Settings] Module "${moduleName}" failed to load:`, error);
+
+    return false;
+  }
+};
 
 function ensureSettingsAsset(
   type,
@@ -2616,370 +1676,205 @@ function ensureSettingsAsset(
   }
 
   if (type === "css") {
-    const existingLink =
-      findSettingsAsset(
-        "css",
-        path,
-      );
+    const existingLink = findSettingsAsset("css", path);
 
-    const cssPath =
-      getVersionedSettingsPath(
-        path,
+    const cssPath = getVersionedSettingsPath(
+      path,
 
-        forceReload
-          ? Date.now().toString()
-          : SETTINGS_ASSET_SESSION_VERSION,
-      );
+      forceReload ? Date.now().toString() : SETTINGS_ASSET_SESSION_VERSION,
+    );
 
     if (existingLink) {
-      existingLink.dataset.settingsAsset =
-        path;
+      existingLink.dataset.settingsAsset = path;
 
       if (forceReload) {
-        existingLink.dataset.settingsStatus =
-          "loading";
+        existingLink.dataset.settingsStatus = "loading";
 
-        return new Promise(
-          (
-            resolve,
-            reject,
-          ) => {
-            existingLink.addEventListener(
-              "load",
-              () => {
-                existingLink.dataset.settingsStatus =
-                  "loaded";
+        return new Promise((resolve, reject) => {
+          existingLink.addEventListener(
+            "load",
+            () => {
+              existingLink.dataset.settingsStatus = "loaded";
+              resolve();
+            },
+            { once: true },
+          );
 
-                resolve();
-              },
-              {
-                once:
-                  true,
-              },
-            );
+          existingLink.addEventListener(
+            "error",
+            () => {
+              existingLink.dataset.settingsStatus = "error";
+              reject(new Error(`Failed to load stylesheet: ${path}`));
+            },
+            { once: true },
+          );
 
-            existingLink.addEventListener(
-              "error",
-              () => {
-                existingLink.dataset.settingsStatus =
-                  "error";
-
-                reject(
-                  new Error(
-                    `Failed to load stylesheet: ${path}`,
-                  ),
-                );
-              },
-              {
-                once:
-                  true,
-              },
-            );
-
-            existingLink.href =
-              cssPath;
-          },
-        );
+          existingLink.href = cssPath;
+        });
       }
 
-      if (
-        existingLink
-          .dataset
-          .settingsStatus ===
-        "error"
-      ) {
+      if (existingLink.dataset.settingsStatus === "error") {
         return Promise.reject(
-          new Error(
-            `Failed to load stylesheet: ${path}`,
-          ),
+          new Error(`Failed to load stylesheet: ${path}`),
         );
       }
 
       if (
-        existingLink
-          .dataset
-          .settingsStatus ===
-          "loading" ||
-
+        existingLink.dataset.settingsStatus === "loading" ||
         !existingLink.sheet
       ) {
-        return new Promise(
-          (
-            resolve,
-            reject,
-          ) => {
-            existingLink.addEventListener(
-              "load",
-              resolve,
-              {
-                once:
-                  true,
-              },
-            );
-
-            existingLink.addEventListener(
-              "error",
-              () =>
-                reject(
-                  new Error(
-                    `Failed to load stylesheet: ${path}`,
-                  ),
-                ),
-              {
-                once:
-                  true,
-              },
-            );
-          },
-        );
+        return new Promise((resolve, reject) => {
+          existingLink.addEventListener("load", resolve, { once: true });
+          existingLink.addEventListener(
+            "error",
+            () => reject(new Error(`Failed to load stylesheet: ${path}`)),
+            { once: true },
+          );
+        });
       }
 
-      existingLink.dataset.settingsStatus =
-        "loaded";
+      existingLink.dataset.settingsStatus = "loaded";
 
       return Promise.resolve();
     }
 
-    const link =
-      document.createElement(
-        "link",
+    const link = document.createElement("link");
+
+    link.rel = "stylesheet";
+
+    link.href = cssPath;
+
+    link.dataset.settingsAsset = path;
+    link.dataset.settingsStatus = "loading";
+
+    return new Promise((resolve, reject) => {
+      link.addEventListener(
+        "load",
+        () => {
+          link.dataset.settingsStatus = "loaded";
+          resolve();
+        },
+        { once: true },
       );
 
-    link.rel =
-      "stylesheet";
+      link.addEventListener(
+        "error",
+        () => {
+          link.dataset.settingsStatus = "error";
+          reject(new Error(`Failed to load stylesheet: ${path}`));
+        },
+        { once: true },
+      );
 
-    link.href =
-      cssPath;
-
-    link.dataset.settingsAsset =
-      path;
-
-    link.dataset.settingsStatus =
-      "loading";
-
-    return new Promise(
-      (
-        resolve,
-        reject,
-      ) => {
-        link.addEventListener(
-          "load",
-          () => {
-            link.dataset.settingsStatus =
-              "loaded";
-
-            resolve();
-          },
-          {
-            once:
-              true,
-          },
-        );
-
-        link.addEventListener(
-          "error",
-          () => {
-            link.dataset.settingsStatus =
-              "error";
-
-            reject(
-              new Error(
-                `Failed to load stylesheet: ${path}`,
-              ),
-            );
-          },
-          {
-            once:
-              true,
-          },
-        );
-
-        document.head.appendChild(
-          link,
-        );
-      },
-    );
+      document.head.appendChild(link);
+    });
   }
 
   if (type !== "js") {
     return Promise.reject(
-      new Error(
-        `Unsupported settings asset type: ${type}`,
-      ),
+      new Error(`Unsupported settings asset type: ${type}`),
     );
   }
 
-  const existingScript =
-    findSettingsAsset(
-      "js",
-      path,
-    );
+  const existingScript = findSettingsAsset("js", path);
 
   if (existingScript) {
-    existingScript.dataset.settingsAsset =
-      path;
+    existingScript.dataset.settingsAsset = path;
 
-    if (
-      existingScript
-        .dataset
-        .settingsStatus ===
-      "loading"
-    ) {
-      return new Promise(
-        (
-          resolve,
-          reject,
-        ) => {
-          existingScript.addEventListener(
-            "load",
+    if (existingScript.dataset.settingsStatus === "loading") {
+      return new Promise((resolve, reject) => {
+        existingScript.addEventListener(
+          "load",
 
-            () => {
-              resolve();
-            },
+          () => {
+            resolve();
+          },
 
-            {
-              once:
-                true,
-            },
-          );
+          {
+            once: true,
+          },
+        );
 
-          existingScript.addEventListener(
-            "error",
+        existingScript.addEventListener(
+          "error",
 
-            () => {
-              reject(
-                new Error(
-                  `Settings script failed to load: ${path}`,
-                ),
-              );
-            },
+          () => {
+            reject(new Error(`Settings script failed to load: ${path}`));
+          },
 
-            {
-              once:
-                true,
-            },
-          );
-        },
-      );
+          {
+            once: true,
+          },
+        );
+      });
     }
 
-    if (
-      existingScript
-        .dataset
-        .settingsStatus ===
-      "failed"
-    ) {
+    if (existingScript.dataset.settingsStatus === "failed") {
       existingScript.remove();
 
-      return ensureSettingsAsset(
-        type,
-        path,
-        isModule,
-        forceReload,
-      );
+      return ensureSettingsAsset(type, path, isModule, forceReload);
     }
 
     return Promise.resolve();
   }
 
-  return new Promise(
-    (
-      resolve,
-      reject,
-    ) => {
-      const script =
-        document.createElement(
-          "script",
-        );
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
 
-      script.src =
-        getVersionedSettingsPath(
-          path,
-        );
+    script.src = getVersionedSettingsPath(path);
 
-      script.dataset.settingsAsset =
-        path;
+    script.dataset.settingsAsset = path;
 
-      script.dataset.settingsStatus =
-        "loading";
+    script.dataset.settingsStatus = "loading";
 
-      if (isModule) {
-        script.type =
-          "module";
-      }
+    if (isModule) {
+      script.type = "module";
+    }
 
-      script.onload =
-        () => {
-          script.dataset.settingsStatus =
-            "loaded";
+    script.onload = () => {
+      script.dataset.settingsStatus = "loaded";
 
-          resolve();
-        };
+      resolve();
+    };
 
-      script.onerror =
-        () => {
-          script.dataset.settingsStatus =
-            "failed";
+    script.onerror = () => {
+      script.dataset.settingsStatus = "failed";
 
-          reject(
-            new Error(
-              `Settings script failed to load: ${path}`,
-            ),
-          );
-        };
+      reject(new Error(`Settings script failed to load: ${path}`));
+    };
 
-      document.body.appendChild(
-        script,
-      );
-    },
-  );
+    document.body.appendChild(script);
+  });
 }
 
-window.injectAsset =
-  function (
-    type,
-    path,
-    callback,
-    isModule = false,
-    forceReload = false,
-  ) {
-    const request =
-      ensureSettingsAsset(
-        type,
-        path,
-        isModule,
-        forceReload,
-      );
-
-    request
-      .then(() => {
-        callback?.();
-      })
-      .catch((error) => {
-        console.error(
-          "[Settings] Asset injection failed:",
-          error,
-        );
-      });
-
-    return request;
-  };
-
-function runDestroyFunction(
-  funcName,
-  moduleName,
+window.injectAsset = function (
+  type,
+  path,
+  callback,
+  isModule = false,
+  forceReload = false,
 ) {
+  const request = ensureSettingsAsset(type, path, isModule, forceReload);
+
+  request
+    .then(() => {
+      callback?.();
+    })
+    .catch((error) => {
+      console.error("[Settings] Asset injection failed:", error);
+    });
+
+  return request;
+};
+
+function runDestroyFunction(funcName, moduleName) {
   if (!funcName) {
     return;
   }
 
-  const destroyer =
-    window[funcName];
+  const destroyer = window[funcName];
 
-  if (
-    typeof destroyer !==
-    "function"
-  ) {
+  if (typeof destroyer !== "function") {
     return;
   }
 
@@ -3004,60 +1899,32 @@ async function runInitFunction(
       return;
     }
 
-    throw new Error(
-      `No initializer is configured for module "${moduleName}".`,
-    );
+    throw new Error(`No initializer is configured for module "${moduleName}".`);
   }
 
-  const deadline =
-    Date.now() +
-    SETTINGS_INIT_TIMEOUT_MS;
+  const deadline = Date.now() + SETTINGS_INIT_TIMEOUT_MS;
 
-  while (
-    typeof window[funcName] !==
-      "function" &&
-
-    Date.now() <
-      deadline
-  ) {
-    await new Promise(
-      (resolve) => {
-        window.setTimeout(
-          resolve,
-          50,
-        );
-      },
-    );
+  while (typeof window[funcName] !== "function" && Date.now() < deadline) {
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 50);
+    });
   }
 
-  const initializer =
-    window[funcName];
+  const initializer = window[funcName];
 
-  if (
-    typeof initializer !==
-    "function"
-  ) {
+  if (typeof initializer !== "function") {
     throw new Error(
       `Initializer "${funcName}" was not registered by module "${moduleName}".`,
     );
   }
 
-  await initializer(
-    elementId,
-  );
+  await initializer(elementId);
 }
 
-document.addEventListener(
-  "click",
-  handleSettingsSubpageNavigation,
-  true,
-);
+document.addEventListener("click", handleSettingsSubpageNavigation, true);
 
 function initSettingsStartup() {
-  if (
-    window.location.hash ===
-    "#undefined"
-  ) {
+  if (window.location.hash === "#undefined") {
     history.replaceState(
       null,
       "",
@@ -3065,95 +1932,76 @@ function initSettingsStartup() {
     );
   }
 
-  if (
-    settingsPaths.theme_manager
-  ) {
+  if (settingsPaths.theme_manager) {
     window.injectAsset(
       "js",
 
-      settingsPaths
-        .theme_manager
-        .script,
+      settingsPaths.theme_manager.script,
 
       null,
 
-      settingsPaths
-        .theme_manager
-        .isModule,
+      settingsPaths.theme_manager.isModule,
     );
   }
 
-  if (
-    settingsPaths
-      .language_manager
-  ) {
+  if (settingsPaths.language_manager) {
     window.injectAsset(
       "js",
 
-      settingsPaths
-        .language_manager
-        .script,
+      settingsPaths.language_manager.script,
 
       null,
 
-      settingsPaths
-        .language_manager
-        .isModule,
+      settingsPaths.language_manager.isModule,
     );
   }
 
-  const startCheck =
-    setInterval(
-      () => {
-        const profileContainer =
-          document.getElementById(
-            "edit-profile",
-          );
+  const startCheck = setInterval(
+    () => {
+      const profileContainer = document.getElementById("edit-profile");
 
-        if (!profileContainer) {
-          return;
+      if (!profileContainer) {
+        return;
+      }
+
+      clearInterval(startCheck);
+
+      const requestedTab = sessionStorage.getItem("settings_initial_tab");
+      const requestedSubpage = sessionStorage.getItem(
+        "settings_initial_subpage",
+      );
+
+      if (requestedTab) {
+        window.switchTab(null, requestedTab);
+
+        sessionStorage.removeItem("settings_initial_tab");
+
+        if (requestedSubpage && settingsPaths[requestedSubpage]) {
+          sessionStorage.removeItem("settings_initial_subpage");
+
+          window.requestAnimationFrame(() => {
+            void window.openSettingsSubpage(
+              requestedSubpage,
+              requestedTab,
+              null,
+            );
+          });
         }
 
-        clearInterval(
-          startCheck,
-        );
+        return;
+      }
 
-        const requestedTab =
-          sessionStorage.getItem(
-            "settings_initial_tab",
-          );
+      sessionStorage.removeItem("settings_initial_subpage");
 
-        if (requestedTab) {
-          window.switchTab(
-            null,
-            requestedTab,
-          );
+      window.switchTab(null, "edit-profile");
+    },
 
-          sessionStorage.removeItem(
-            "settings_initial_tab",
-          );
-
-          return;
-        }
-
-        window.switchTab(
-          null,
-          "edit-profile",
-        );
-      },
-
-      100,
-    );
+    100,
+  );
 }
 
-if (
-  document.readyState ===
-  "loading"
-) {
-  document.addEventListener(
-    "DOMContentLoaded",
-    initSettingsStartup,
-  );
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initSettingsStartup);
 } else {
   initSettingsStartup();
 }

@@ -127,6 +127,7 @@
 .login-activity__back:focus-visible,
 .login-activity__info-button:focus-visible,
 .login-activity__button:focus-visible,
+.login-activity__session-revoke:focus-visible,
 .login-activity__password-toggle:focus-visible,
 .login-activity__input:focus-visible {
   outline: 3px solid color-mix(
@@ -291,6 +292,10 @@
   display: none !important;
 }
 
+.login-activity__session-revoke[hidden] {
+  display: none !important;
+}
+
 .login-activity__section,
 .login-activity__guest-note {
   border: 1px solid var(--login-border);
@@ -351,7 +356,7 @@
 
 .login-activity__session-card {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   min-width: 0;
@@ -457,6 +462,44 @@
 
 .login-activity__session-time {
   font-size: 0.72rem;
+}
+
+.login-activity__session-revoke {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(
+    in srgb,
+    var(--login-danger) 24%,
+    var(--login-border)
+  );
+  border-radius: 10px;
+  color: var(--login-danger);
+  background: var(--login-danger-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.login-activity__session-revoke:hover:not(:disabled) {
+  border-color: color-mix(
+    in srgb,
+    var(--login-danger) 46%,
+    var(--login-border)
+  );
+  transform: translateY(-1px);
+}
+
+.login-activity__session-revoke:disabled {
+  cursor: wait;
+  opacity: 0.58;
 }
 
 .login-activity__empty-state {
@@ -830,6 +873,16 @@
 
   .login-activity__session-title-row {
     align-items: flex-start;
+  }
+
+  .login-activity__session-revoke {
+    width: 34px;
+    min-height: 34px;
+    padding: 0;
+  }
+
+  .login-activity__session-revoke span {
+    display: none;
   }
 
   .login-activity__session-badge {

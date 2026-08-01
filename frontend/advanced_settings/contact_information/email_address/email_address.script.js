@@ -38,8 +38,45 @@ const prepareEmailChangeResumeCallable =
     emailAddressFunctions,
     "prepareEmailChangeResume",
   );
-const EMAIL_CHANGE_RESUME_ENDPOINT =
-  `https://us-central1-${app.options.projectId}.cloudfunctions.net/resumeEmailChangeSession`;
+const resumeEmailChangeSessionCallable =
+  httpsCallable(
+    emailAddressFunctions,
+    "resumeEmailChangeSession",
+  );
+const getEmailChangeStatusCallable =
+  httpsCallable(
+    emailAddressFunctions,
+    "getEmailChangeStatus",
+  );
+const recordSecurityActionCallable =
+  httpsCallable(
+    emailAddressFunctions,
+    "recordSecurityAction",
+  );
+
+function createSecuritySourceEventId(prefix) {
+  const randomId = window.crypto?.randomUUID?.() ||
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  return `${prefix}:${randomId}`;
+}
+
+async function recordSecurityActionSafely(
+  type,
+  sourceEventId,
+) {
+  try {
+    await recordSecurityActionCallable({
+      type,
+      sourceEventId,
+    });
+  } catch (error) {
+    console.error(
+      "The account action succeeded, but its security alert could not be recorded.",
+      error,
+    );
+  }
+}
 
 const EMAIL_VERIFICATION_COOLDOWN_MS = 60000;
 const EMAIL_ACCESS_REDIRECT_DELAY_MS = 260;
@@ -197,6 +234,32 @@ function isConfirmedEmailChange(
   ].includes(pendingChange?.status);
 }
 
+function matchesPendingEmailAddress(
+  pendingChange,
+  email,
+) {
+  const normalizedEmail = String(
+    email || "",
+  )
+    .trim()
+    .toLowerCase();
+
+  if (!pendingChange || !normalizedEmail) {
+    return false;
+  }
+
+  return [
+    pendingChange.previousEmail,
+    pendingChange.newEmail,
+  ].some(
+    (candidate) =>
+      String(candidate || "")
+        .trim()
+        .toLowerCase() ===
+      normalizedEmail,
+  );
+}
+
 function getEmailChangeReturnUrl() {
   const usesFrontendPrefix =
     window.location.hostname === "localhost" ||
@@ -309,7 +372,7 @@ const EmailAddressPage = {
     this.updateChangeSubmitButton();
     this.updateRecoverySubmitButton();
     this.updateVerificationButton();
-    this.updatePendingChangeControls();
+    this.updateRefreshButton();
     this.renderDynamicValues();
   },
 
@@ -376,6 +439,9 @@ const EmailAddressPage = {
         "#email-address-management-actions",
       ),
       changeButton: this.root.querySelector("#email-address-change-button"),
+      refreshButton: this.root.querySelector(
+        "#email-address-refresh-button",
+      ),
       verifyButton: this.root.querySelector("#email-address-verify-button"),
       changePanel: this.root.querySelector("#email-address-change-panel"),
       changeCloseButton: this.root.querySelector(
@@ -433,21 +499,7 @@ const EmailAddressPage = {
   },
 
   setInfoTooltip(isOpen) {
-    const infoRegion =
-      this.elements.infoButton.closest(
-        ".advanced-settings-tooltip",
-      );
-
-    this.elements.infoTooltip.hidden = false;
-    this.elements.infoTooltip.setAttribute(
-      "aria-hidden",
-      String(!isOpen),
-    );
-
-    infoRegion?.classList.toggle(
-      "is-open",
-      isOpen,
-    );
+    this.elements.infoTooltip.hidden = !isOpen;
 
     this.elements.infoButton.setAttribute(
       "aria-expanded",
@@ -457,22 +509,12 @@ const EmailAddressPage = {
 
   toggleInfoTooltip() {
     this.setInfoTooltip(
-      !this.elements.infoButton
-        .closest(
-          ".advanced-settings-tooltip",
-        )
-        ?.classList.contains("is-open"),
+      this.elements.infoTooltip.hidden,
     );
   },
 
   closeInfoTooltip() {
-    if (
-      this.elements.infoButton
-        .closest(
-          ".advanced-settings-tooltip",
-        )
-        ?.classList.contains("is-open")
-    ) {
+    if (!this.elements.infoTooltip.hidden) {
       this.setInfoTooltip(false);
     }
   },
@@ -829,7 +871,7 @@ const EmailAddressPage = {
       beforeRender?.();
       this.renderDynamicValues();
       this.updateVerificationButton();
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
 
       if (!reduceMotion) {
         await this.runEmailCardAnimation(
@@ -860,7 +902,7 @@ const EmailAddressPage = {
     ) {
       this.renderDynamicValues();
       this.updateVerificationButton();
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
       return;
     }
 
@@ -888,7 +930,7 @@ const EmailAddressPage = {
 
       this.renderDynamicValues();
       this.updateVerificationButton();
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
 
       if (!reduceMotion) {
         await this.runVerificationStatusAnimation(
@@ -1265,8 +1307,7 @@ const EmailAddressPage = {
         await sendEmailVerification(
           linkedUser,
           {
-            url:
-              getEmailVerificationReturnUrl(),
+            url: getEmailVerificationReturnUrl(),
             handleCodeInApp: false,
           },
         );
@@ -1284,6 +1325,11 @@ const EmailAddressPage = {
 
       await this.applyRegisteredUser(
         auth.currentUser || linkedUser,
+      );
+
+      await recordSecurityActionSafely(
+        "guest_account_saved",
+        `guest-account-saved:${linkedUser.uid}`,
       );
 
       if (profileSyncFailed && verificationFailed) {
@@ -1462,9 +1508,28 @@ const EmailAddressPage = {
     );
   },
 
-  updatePendingChangeControls() {
+  updateRefreshButton() {
+    const button = this.elements.refreshButton;
+
+    if (!button) {
+      return;
+    }
+
     const pendingChange =
       getPendingEmailChange();
+
+    const belongsToCurrentUser =
+      Boolean(
+        pendingChange &&
+        !isConfirmedEmailChange(
+          pendingChange,
+        ) &&
+        (
+          !this.currentUser ||
+          pendingChange.uid ===
+            this.currentUser.uid
+        ),
+      );
 
     if (this.elements.changeButton) {
       this.elements.changeButton.disabled =
@@ -1475,6 +1540,27 @@ const EmailAddressPage = {
           ),
         );
     }
+
+    button.hidden =
+      !belongsToCurrentUser;
+    button.disabled =
+      this.isRefreshingUser;
+
+    button
+      .querySelector("span")
+      .textContent =
+        this.getTranslation(
+          this.isRefreshingUser
+            ? "email_address_check_status_loading"
+            : "email_address_check_status_button",
+        );
+
+    button
+      .querySelector("i")
+      .className =
+        this.isRefreshingUser
+          ? "fa-solid fa-rotate fa-spin"
+          : "fa-solid fa-rotate";
   },
 
   setRecoveryPanel(
@@ -1596,6 +1682,29 @@ const EmailAddressPage = {
       activeUser.uid !==
         pendingChange.uid
     ) {
+      if (
+        matchesPendingEmailAddress(
+          pendingChange,
+          activeUser.email,
+        )
+      ) {
+        clearPendingEmailChange();
+        this.hasRenderedConfirmedChange =
+          false;
+        await this.applyRegisteredUser(
+          activeUser,
+        );
+        this.setRecoveryPanel(false);
+
+        this.showToast(
+          "success",
+          "email_address_toast_stale_state_cleared_title",
+          "email_address_toast_stale_state_cleared_message",
+        );
+
+        return true;
+      }
+
       await signOut(auth);
       this.currentUser = null;
 
@@ -1655,11 +1764,13 @@ const EmailAddressPage = {
         pendingChange.newEmail,
       );
 
-      this.showToast(
-        "success",
-        "email_address_toast_change_complete_title",
-        "email_address_toast_change_complete_message",
-      );
+      if (announceResult) {
+        this.showToast(
+          "success",
+          "email_address_toast_change_complete_title",
+          "email_address_toast_change_complete_message",
+        );
+      }
     }
 
     if (
@@ -1670,33 +1781,14 @@ const EmailAddressPage = {
         .trim()
         .toLowerCase()
     ) {
-      const serverConfirmedVerification =
-        Boolean(
-          this.confirmedEmailOverride
-            ?.uid ===
-            pendingChange.uid &&
-          this.confirmedEmailOverride
-            .email
-            ?.trim()
-            .toLowerCase() ===
-            pendingChange.newEmail
-              .trim()
-              .toLowerCase() &&
-          this.confirmedEmailOverride
-            .emailVerified,
-        );
-
-      if (
-        activeUser.emailVerified ||
-        serverConfirmedVerification
-      ) {
+      if (activeUser.emailVerified) {
         clearPendingEmailChange();
       }
 
       this.setRecoveryPanel(false);
       this.renderDynamicValues();
       this.updateVerificationButton();
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
     }
 
     return true;
@@ -1757,9 +1849,18 @@ const EmailAddressPage = {
         );
       }
 
+      const isRecreatedAccount =
+        result.user.uid !==
+          pendingChange.uid &&
+        matchesPendingEmailAddress(
+          pendingChange,
+          result.user.email,
+        );
+
       if (
         result.user.uid !==
-          pendingChange.uid
+          pendingChange.uid &&
+        !isRecreatedAccount
       ) {
         await signOut(auth);
 
@@ -1770,28 +1871,6 @@ const EmailAddressPage = {
           {
             code:
               "vibelink/uid-mismatch",
-          },
-        );
-      }
-
-      if (
-        result.user.email
-          ?.trim()
-          .toLowerCase() !==
-          pendingChange.newEmail
-            .trim()
-            .toLowerCase() ||
-        !result.user.emailVerified
-      ) {
-        await signOut(auth);
-
-        throw Object.assign(
-          new Error(
-            "The original account does not contain the verified new email.",
-          ),
-          {
-            code:
-              "functions/failed-precondition",
           },
         );
       }
@@ -1812,12 +1891,16 @@ const EmailAddressPage = {
         false;
       this.setRecoveryPanel(false);
       this.renderDynamicValues();
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
 
       this.showToast(
         "success",
-        "email_address_toast_recovery_success_title",
-        "email_address_toast_recovery_success_message",
+        isRecreatedAccount
+          ? "email_address_toast_stale_state_cleared_title"
+          : "email_address_toast_recovery_success_title",
+        isRecreatedAccount
+          ? "email_address_toast_stale_state_cleared_message"
+          : "email_address_toast_recovery_success_message",
       );
     } catch (error) {
       console.error(
@@ -1854,7 +1937,7 @@ const EmailAddressPage = {
         pendingChange,
       )
     ) {
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
       return;
     }
 
@@ -1879,14 +1962,7 @@ const EmailAddressPage = {
     this.updateVerificationButton();
 
     try {
-      await sendEmailVerification(
-        this.currentUser,
-        {
-          url:
-            getEmailVerificationReturnUrl(),
-          handleCodeInApp: false,
-        },
-      );
+      await sendEmailVerification(this.currentUser);
       this.startVerificationCooldown();
 
       this.showToast(
@@ -2101,6 +2177,10 @@ const EmailAddressPage = {
       const preparationResult =
         await prepareEmailChangeResumeCallable({
           newEmail,
+          language:
+            document.documentElement.lang ||
+            navigator.language ||
+            "en",
         });
       const preparation =
         preparationResult?.data;
@@ -2162,7 +2242,7 @@ const EmailAddressPage = {
         clearPendingEmailChange();
         this.renderDynamicValues();
         this.updateVerificationButton();
-        this.updatePendingChangeControls();
+        this.updateRefreshButton();
       }
 
       console.error(
@@ -2387,7 +2467,7 @@ const EmailAddressPage = {
 
     this.showView("guest");
     this.setLoading(false);
-    this.updatePendingChangeControls();
+    this.updateRefreshButton();
 
     const guestName =
       await this.getGuestProfileName(user);
@@ -2417,7 +2497,7 @@ const EmailAddressPage = {
     this.setLoading(false);
     this.renderDynamicValues();
     this.updateVerificationButton();
-    this.updatePendingChangeControls();
+    this.updateRefreshButton();
   },
 
   async syncRefreshedEmail(
@@ -2467,6 +2547,7 @@ const EmailAddressPage = {
       attempt < EMAIL_STATUS_SYNC_ATTEMPTS;
       attempt += 1
     ) {
+      await refreshedUser.getIdToken(true);
       await reload(refreshedUser);
 
       refreshedUser =
@@ -2505,10 +2586,9 @@ const EmailAddressPage = {
   async resumeEmailChangeSession(
     pendingChange,
   ) {
-    const resumeToken =
-      String(
-        pendingChange?.resumeToken || "",
-      ).trim();
+    const resumeToken = String(
+      pendingChange?.resumeToken || "",
+    ).trim();
 
     if (
       !resumeToken ||
@@ -2526,66 +2606,28 @@ const EmailAddressPage = {
       );
     }
 
-    const response = await fetch(
-      EMAIL_CHANGE_RESUME_ENDPOINT,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type":
-            "application/json",
-        },
-        body: JSON.stringify({
-          data: {
-            resumeToken,
-          },
-        }),
-      },
-    );
-
-    const payload =
-      await response.json();
-
-    if (
-      !response.ok ||
-      payload?.error
-    ) {
-      const status =
-        String(
-          payload?.error?.status ||
-            "internal",
-        )
-          .trim()
-          .toLowerCase()
-          .replaceAll("_", "-");
-
-      throw Object.assign(
-        new Error(
-          payload?.error?.message ||
-            "The email change session could not be resumed.",
-        ),
-        {
-          code: `functions/${status}`,
-        },
-      );
-    }
-
-    const result =
-      payload?.result ||
-      payload?.data;
+    const response =
+      await resumeEmailChangeSessionCallable({
+        resumeToken,
+        language:
+          document.documentElement.lang ||
+          navigator.language ||
+          "en",
+      });
+    const result = response?.data || {};
     const normalizedNewEmail =
       pendingChange.newEmail
         .trim()
         .toLowerCase();
 
     if (
-      result?.uid !==
-        pendingChange.uid ||
-      String(result?.email || "")
+      result.uid !== pendingChange.uid ||
+      String(result.email || "")
         .trim()
         .toLowerCase() !==
         normalizedNewEmail ||
-      !result?.customToken ||
-      result?.emailVerified !== true
+      !result.customToken ||
+      result.emailVerified !== true
     ) {
       throw Object.assign(
         new Error(
@@ -2606,13 +2648,17 @@ const EmailAddressPage = {
 
     if (
       credential.user.uid !==
-        pendingChange.uid
+        pendingChange.uid ||
+      credential.user.email
+        ?.trim()
+        .toLowerCase() !==
+        normalizedNewEmail
     ) {
       await signOut(auth);
 
       throw Object.assign(
         new Error(
-          "The renewed session has a different UID.",
+          "The renewed session does not match the confirmed email change.",
         ),
         {
           code:
@@ -2621,37 +2667,50 @@ const EmailAddressPage = {
       );
     }
 
-    if (
-      credential.user.email
-        ?.trim()
-        .toLowerCase() !==
-      normalizedNewEmail
-    ) {
-      await signOut(auth);
-
-      throw Object.assign(
-        new Error(
-          "The renewed session does not contain the confirmed email.",
-        ),
-        {
-          code:
-            "vibelink/email-change-not-active",
-        },
-      );
-    }
-
     this.confirmedEmailOverride = {
       uid: result.uid,
       email: result.email,
-      emailVerified:
-        Boolean(
-          result.emailVerified,
-        ),
+      emailVerified: true,
     };
-    this.currentUser =
-      credential.user;
+    this.currentUser = credential.user;
 
     return credential.user;
+  },
+
+  async getServerEmailChangeStatus(
+    pendingChange,
+  ) {
+    try {
+      const result =
+        await getEmailChangeStatusCallable({
+          expectedEmail:
+            pendingChange.newEmail,
+        });
+      const status = result?.data;
+
+      if (
+        status?.uid !==
+          pendingChange.uid ||
+        !status.matchesExpected
+      ) {
+        return null;
+      }
+
+      return {
+        uid: status.uid,
+        email: String(
+          status.email || "",
+        ),
+        emailVerified:
+          Boolean(status.emailVerified),
+      };
+    } catch (error) {
+      console.warn(
+        "The server email status fallback was unavailable.",
+        error,
+      );
+      return null;
+    }
   },
 
   async refreshUser({
@@ -2668,16 +2727,39 @@ const EmailAddressPage = {
       this.currentUser;
 
     this.isRefreshingUser = true;
-    this.updatePendingChangeControls();
+    this.updateRefreshButton();
 
     try {
       if (pendingChange) {
-        const originalUid =
-          pendingChange.uid;
+        if (!user) {
+          if (
+            isConfirmedEmailChange(
+              pendingChange,
+            )
+          ) {
+            return await this.applyConfirmedEmailChange(
+              pendingChange,
+              {
+                announceResult,
+              },
+            );
+          }
+
+          if (announceResult) {
+            this.showToast(
+              "warning",
+              "email_address_toast_change_pending_title",
+              "email_address_toast_change_pending_message",
+            );
+          }
+
+          return false;
+        }
+
+        const originalUid = user.uid;
 
         if (
-          user &&
-          user.uid !==
+          originalUid !==
             pendingChange.uid
         ) {
           throw Object.assign(
@@ -2691,29 +2773,24 @@ const EmailAddressPage = {
           );
         }
 
-        let refreshedUser =
-          user || null;
+        let refreshedUser = user;
         let reloadError = null;
 
-        if (refreshedUser) {
-          try {
-            refreshedUser =
-              await this.reloadUserUntilEmail(
-                refreshedUser,
-                pendingChange.newEmail,
-              );
-          } catch (error) {
-            reloadError = error;
-
-            console.warn(
-              "The existing Firebase session could not be reloaded; using the secure resume session.",
-              error,
+        try {
+          refreshedUser =
+            await this.reloadUserUntilEmail(
+              user,
+              pendingChange.newEmail,
             );
-          }
+        } catch (error) {
+          reloadError = error;
+          console.warn(
+            "The current Firebase session could not be refreshed.",
+            error,
+          );
         }
 
         if (
-          refreshedUser &&
           refreshedUser.uid !==
             originalUid
         ) {
@@ -2728,23 +2805,18 @@ const EmailAddressPage = {
           );
         }
 
-        if (refreshedUser) {
-          this.currentUser =
-            refreshedUser;
-        }
+        this.currentUser =
+          refreshedUser;
 
         let newEmailIsActive =
-          refreshedUser?.email
+          refreshedUser.email
             ?.trim()
             .toLowerCase() ===
           pendingChange.newEmail
             .trim()
             .toLowerCase();
 
-        if (
-          !newEmailIsActive &&
-          pendingChange.resumeToken
-        ) {
+        if (pendingChange.resumeToken) {
           try {
             refreshedUser =
               await this.resumeEmailChangeSession(
@@ -2759,6 +2831,22 @@ const EmailAddressPage = {
             if (!verificationIsPending) {
               throw error;
             }
+          }
+        }
+
+        if (
+          !newEmailIsActive &&
+          auth.currentUser
+        ) {
+          const serverStatus =
+            await this.getServerEmailChangeStatus(
+              pendingChange,
+            );
+
+          if (serverStatus) {
+            this.confirmedEmailOverride =
+              serverStatus;
+            newEmailIsActive = true;
           }
         }
 
@@ -2788,10 +2876,6 @@ const EmailAddressPage = {
           !pendingChange.resumeToken
         ) {
           throw reloadError;
-        }
-
-        if (!refreshedUser) {
-          this.currentUser = null;
         }
 
         this.renderDynamicValues();
@@ -2869,6 +2953,11 @@ const EmailAddressPage = {
           await this.replaceVerificationStatus();
 
           if (refreshedUser.emailVerified) {
+            await recordSecurityActionSafely(
+              "email_verified",
+              `email-verified:${refreshedUser.uid}`,
+            );
+
             this.showToast(
               "success",
               "email_address_toast_verification_complete_title",
@@ -2915,7 +3004,7 @@ const EmailAddressPage = {
       return false;
     } finally {
       this.isRefreshingUser = false;
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
     }
   },
 
@@ -2944,7 +3033,7 @@ const EmailAddressPage = {
       this.showView("registered");
       this.setLoading(false);
       this.renderDynamicValues();
-      this.updatePendingChangeControls();
+      this.updateRefreshButton();
 
       if (
         isConfirmedEmailChange(
@@ -2998,28 +3087,38 @@ const EmailAddressPage = {
       pendingChange &&
       user.uid !== pendingChange.uid
     ) {
-      await signOut(auth);
-      this.currentUser = null;
-      this.showView("registered");
-      this.setLoading(false);
+      if (
+        matchesPendingEmailAddress(
+          pendingChange,
+          user.email,
+        )
+      ) {
+        clearPendingEmailChange();
+        pendingChange = null;
+      } else {
+        await signOut(auth);
+        this.currentUser = null;
+        this.showView("registered");
+        this.setLoading(false);
 
-      const recoveryState =
-        updatePendingEmailChange({
-          status:
-            "reauthentication-required",
-        }) || pendingChange;
+        const recoveryState =
+          updatePendingEmailChange({
+            status:
+              "reauthentication-required",
+          }) || pendingChange;
 
-      this.renderDynamicValues();
-      this.setRecoveryPanel(
-        true,
-        recoveryState,
-      );
+        this.renderDynamicValues();
+        this.setRecoveryPanel(
+          true,
+          recoveryState,
+        );
 
-      this.showError(
-        this.elements.recoveryError,
-        "email_address_error_uid_mismatch",
-      );
-      return;
+        this.showError(
+          this.elements.recoveryError,
+          "email_address_error_uid_mismatch",
+        );
+        return;
+      }
     }
 
     if (user.isAnonymous) {
@@ -3045,7 +3144,7 @@ const EmailAddressPage = {
         "#email-address-info-button",
       )
     ) {
-      this.setInfoTooltip(true);
+      this.toggleInfoTooltip();
       return;
     }
 
@@ -3088,6 +3187,17 @@ const EmailAddressPage = {
 
     if (
       event.target.closest(
+        "#email-address-refresh-button",
+      )
+    ) {
+      void this.refreshUser({
+        announceResult: true,
+      });
+      return;
+    }
+
+    if (
+      event.target.closest(
         "#email-address-verify-button",
       )
     ) {
@@ -3098,11 +3208,7 @@ const EmailAddressPage = {
   handleKeydown(event) {
     if (
       event.key === "Escape" &&
-      this.elements.infoButton
-        .closest(
-          ".advanced-settings-tooltip",
-        )
-        ?.classList.contains("is-open")
+      !this.elements.infoTooltip.hidden
     ) {
       event.preventDefault();
       this.closeInfoTooltip();
@@ -3159,32 +3265,6 @@ const EmailAddressPage = {
         },
       );
     }
-
-    infoRegion?.addEventListener(
-      "focusin",
-      () => {
-        this.setInfoTooltip(true);
-      },
-      {
-        signal,
-      },
-    );
-
-    infoRegion?.addEventListener(
-      "focusout",
-      (event) => {
-        if (
-          !infoRegion.contains(
-            event.relatedTarget,
-          )
-        ) {
-          this.closeInfoTooltip();
-        }
-      },
-      {
-        signal,
-      },
-    );
 
     this.root.addEventListener(
       "click",
@@ -3451,7 +3531,6 @@ const EmailAddressPage = {
 
     root.dataset.ready = "true";
 
-    this.setInfoTooltip(false);
     this.bindEvents();
     this.translatePage();
 

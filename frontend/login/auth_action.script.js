@@ -10,6 +10,49 @@ const EMAIL_CHANGE_PENDING_KEY =
     "vibelink_email_change_pending";
 const EMAIL_CHANGE_CHANNEL_NAME =
     "vibelink_email_change";
+const PENDING_SECURITY_ACTIONS_KEY =
+    "vibelink_pending_security_actions";
+
+function createSecuritySourceEventId(prefix) {
+    const randomId = window.crypto?.randomUUID?.() ||
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    return `${prefix}:${randomId}`;
+}
+
+function queuePendingSecurityAction(type, email) {
+    const normalizedEmail = String(email || "")
+        .trim()
+        .toLowerCase();
+
+    if (!normalizedEmail) {
+        return;
+    }
+
+    try {
+        const stored = JSON.parse(
+            localStorage.getItem(PENDING_SECURITY_ACTIONS_KEY) || "[]"
+        );
+        const actions = Array.isArray(stored) ? stored : [];
+
+        actions.push({
+            type,
+            email: normalizedEmail,
+            sourceEventId: createSecuritySourceEventId(type),
+            createdAt: Date.now(),
+        });
+
+        localStorage.setItem(
+            PENDING_SECURITY_ACTIONS_KEY,
+            JSON.stringify(actions.slice(-10))
+        );
+    } catch (error) {
+        console.error(
+            "Pending security action could not be saved.",
+            error
+        );
+    }
+}
 
 function notifyOpenVibeLinkTabs(
     channelType,
@@ -99,6 +142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const resetView = document.getElementById('reset-password-view');
     const successView = document.getElementById('action-success-view');
     const actionTitle = document.getElementById('action-title');
+    let resetPasswordEmail = "";
 
     function showToast(message, type = 'error') {
         const container = document.getElementById('toast-container');
@@ -149,7 +193,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function handleResetPasswordMode() {
         actionTitle.innerText = "Reset Your Password";
         try {
-            await verifyPasswordResetCode(auth, actionCode);
+            resetPasswordEmail = await verifyPasswordResetCode(
+                auth,
+                actionCode
+            );
             loader.classList.add('hidden');
             resetView.classList.remove('hidden');
             setupPasswordStrengthEngine();
@@ -162,7 +209,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function handleVerifyEmailMode() {
         actionTitle.innerText = "Verifying Account";
         try {
+            const actionInfo = await checkActionCode(
+                auth,
+                actionCode
+            );
             await applyActionCode(auth, actionCode);
+            queuePendingSecurityAction(
+                "email_verified",
+                actionInfo?.data?.email
+            );
             notifyOpenVibeLinkTabs(
                 "email-verification-complete",
                 "vibelink:email-verification-complete"
@@ -311,6 +366,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             try {
                 await confirmPasswordReset(auth, actionCode, val);
+                queuePendingSecurityAction(
+                    "password_reset_completed",
+                    resetPasswordEmail
+                );
                 loader.classList.add('hidden');
                 successView.classList.remove('hidden');
                 document.getElementById('success-title').innerText = "Password Updated!";
