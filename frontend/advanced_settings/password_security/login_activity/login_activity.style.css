@@ -33,7 +33,7 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  max-width: 620px;
+  max-width: 860px;
   min-height: 100%;
   margin: 0 auto;
   padding: 20px 14px 42px;
@@ -280,7 +280,9 @@
 
 .login-activity__content {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(285px, 0.82fr) minmax(0, 1.18fr);
+  align-items: start;
+  gap: 18px;
 }
 
 .login-activity__content[hidden],
@@ -301,10 +303,43 @@
   border: 1px solid var(--login-border);
   border-radius: var(--login-radius-large);
   background: var(--login-surface);
+  box-shadow: 0 14px 32px color-mix(
+    in srgb,
+    var(--login-accent) 7%,
+    transparent
+  );
 }
 
 .login-activity__section {
-  padding: 17px;
+  padding: 19px;
+}
+
+.login-activity__section--current {
+  grid-column: 1;
+  min-height: 190px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--login-accent) 6%, var(--login-surface)),
+    var(--login-surface) 52%
+  );
+}
+
+.login-activity__section--recent {
+  grid-column: 2;
+  min-height: 190px;
+}
+
+.login-activity__security-section,
+.login-activity__guest-note {
+  grid-column: 1 / -1;
+}
+
+.login-activity__security-section {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--login-accent) 5%, var(--login-surface)),
+    var(--login-surface) 56%
+  );
 }
 
 .login-activity__section-heading {
@@ -360,7 +395,8 @@
   gap: 12px;
   align-items: center;
   min-width: 0;
-  padding: 12px;
+  min-height: 76px;
+  padding: 14px;
   border: 1px solid var(--login-border);
   border-radius: var(--login-radius-medium);
   background: var(--login-surface-soft);
@@ -539,6 +575,7 @@
   grid-template-columns: 42px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
+  min-height: 50px;
 }
 
 .login-activity__security-icon,
@@ -820,6 +857,19 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .login-activity__content {
+    grid-template-columns: 1fr;
+  }
+
+  .login-activity__section--current,
+  .login-activity__section--recent,
+  .login-activity__security-section,
+  .login-activity__guest-note {
+    grid-column: 1;
   }
 }
 

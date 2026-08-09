@@ -27,6 +27,10 @@ const {
 } = require("firebase-admin/auth");
 
 const {
+  logger,
+} = require("firebase-functions");
+
+const {
   getRequestUserAgent,
   parseDevice,
 } = require("./login_activity.functions");
@@ -48,6 +52,10 @@ const {
   securityAlertUserRef,
   updateSecurityAlertPreferences,
 } = require("./security_alert_engine");
+
+const {
+  buildSecurityLoginDecision,
+} = require("./security_alert_logic");
 
 const SECURITY_ALERT_REGION = "us-central1";
 const SECURITY_ALERT_RECENT_AUTH_SECONDS = 5 * 60;
@@ -229,6 +237,14 @@ function hashPushEndpoint(value) {
     .slice(0, 48);
 }
 
+function hashSecurityLogSubject(uid) {
+  return crypto
+    .createHmac("sha256", SECURITY_ALERT_HMAC_SECRET.value())
+    .update(String(uid || ""))
+    .digest("base64url")
+    .slice(0, 16);
+}
+
 function serializeTimestamp(value) {
   if (!value) {
     return null;
@@ -405,18 +421,26 @@ const recordSecurityLoginSession = onCall(
       sessionId,
     });
     const sessionBurst = await getSessionBurstState(uid);
-    const shouldCreateAlert =
-      installationState.newInstallation ||
-      installationState.newBrowser ||
-      installationState.newOperatingSystem ||
-      installationState.newNetwork ||
-      installationState.previouslyReported ||
-      sessionBurst;
+    const decision = buildSecurityLoginDecision(
+      installationState,
+      sessionBurst,
+    );
 
-    if (!shouldCreateAlert) {
+    if (!decision.shouldCreateAlert) {
+      logger.info("Security login alert decision.", {
+        subject: hashSecurityLogSubject(uid),
+        alertCreated: false,
+        decisionReason: decision.reason,
+        triggerSignals: decision.triggerSignals,
+        contextSignals: decision.contextSignals,
+        installationSupplied: Boolean(installationId),
+        deviceType: String(device.deviceType || "unknown"),
+      });
+
       return {
         alertCreated: false,
         installationRecognized: installationState.recognized,
+        decisionReason: decision.reason,
       };
     }
 
@@ -449,11 +473,26 @@ const recordSecurityLoginSession = onCall(
       language,
     });
 
+    logger.info("Security login alert decision.", {
+      subject: hashSecurityLogSubject(uid),
+      alertCreated: result.created,
+      decisionReason: result.created
+        ? decision.reason
+        : "duplicate_security_event",
+      triggerSignals: decision.triggerSignals,
+      contextSignals: decision.contextSignals,
+      installationSupplied: Boolean(installationId),
+      deviceType: String(device.deviceType || "unknown"),
+    });
+
     return {
       alertCreated: result.created,
       alertId: result.alertId,
       severity: result.severity || null,
       installationRecognized: installationState.recognized,
+      decisionReason: result.created
+        ? decision.reason
+        : "duplicate_security_event",
     };
   },
 );
@@ -462,6 +501,9 @@ const getSecurityAlertOverview = onCall(
   standardCallableOptions,
   async (request) => {
     const uid = requireAuthenticatedRequest(request);
+    const currentInstallationId = normalizeInstallationId(
+      request.data?.installationId,
+    );
     const [
       rootSnapshot,
       alertsSnapshot,
@@ -512,6 +554,12 @@ const getSecurityAlertOverview = onCall(
       (alert) => alert.status === "new" && alert.severity === "critical",
     ).length;
     const vapidKey = String(SECURITY_PUSH_VAPID_PUBLIC_KEY.value() || "");
+    const localEndpointDocuments = currentInstallationId
+      ? endpointsSnapshot.docs.filter(
+        (documentSnapshot) =>
+          documentSnapshot.data()?.installationId === currentInstallationId,
+      )
+      : [];
 
     return {
       preferences,
@@ -523,6 +571,11 @@ const getSecurityAlertOverview = onCall(
         configured: vapidKey.length > 20,
         vapidKey,
         serviceWorkerPath: "/firebase-messaging-sw.js",
+      },
+      localPushEndpoint: {
+        active: localEndpointDocuments.length > 0,
+        endpointId: localEndpointDocuments[0]?.id || "",
+        activeEndpointCount: localEndpointDocuments.length,
       },
       summary: {
         status: criticalCount > 0
@@ -649,6 +702,9 @@ const registerSecurityPushEndpoint = onCall(
     const installationId = normalizeInstallationId(
       request.data?.installationId,
     );
+    const previousEndpointId = normalizeAlertId(
+      request.data?.previousEndpointId,
+    );
 
     if (
       registrationToken.length < 40 ||
@@ -665,11 +721,22 @@ const registerSecurityPushEndpoint = onCall(
     const device = sanitizeDevice(
       request.data?.device || parseDevice(getRequestUserAgent(request)),
     );
-    const endpointRef = securityAlertUserRef(uid)
-      .collection("push_endpoints")
-      .doc(endpointId);
+    const endpointsRef = securityAlertUserRef(uid).collection("push_endpoints");
+    const endpointRef = endpointsRef.doc(endpointId);
+    const [endpointSnapshot, installationEndpointsSnapshot, rootSnapshot] =
+      await Promise.all([
+        endpointRef.get(),
+        endpointsRef
+          .where("installationId", "==", installationId)
+          .limit(50)
+          .get(),
+        securityAlertUserRef(uid).get(),
+      ]);
 
-    await endpointRef.set(
+    const batch = getFirestore().batch();
+
+    batch.set(
+      endpointRef,
       {
         endpointId,
         uid,
@@ -680,20 +747,67 @@ const registerSecurityPushEndpoint = onCall(
         language: normalizeLanguage(request.data?.language),
         device,
         permission: "granted",
-        createdAt: FieldValue.serverTimestamp(),
+        ...(endpointSnapshot.exists
+          ? {}
+          : { createdAt: FieldValue.serverTimestamp() }),
         updatedAt: FieldValue.serverTimestamp(),
         lastConfirmedAt: FieldValue.serverTimestamp(),
+        revokedAt: FieldValue.delete(),
+        invalidatedAt: FieldValue.delete(),
         schemaVersion: 1,
       },
       { merge: true },
     );
-    const preferences = await updateSecurityAlertPreferences(uid, {
-      pushEnabled: true,
+
+    installationEndpointsSnapshot.docs.forEach((documentSnapshot) => {
+      if (
+        documentSnapshot.id === endpointId ||
+        documentSnapshot.data()?.status !== "active"
+      ) {
+        return;
+      }
+
+      batch.set(
+        documentSnapshot.ref,
+        {
+          status: "replaced",
+          registrationToken: FieldValue.delete(),
+          replacedByEndpointId: endpointId,
+          replacedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
     });
+
+    if (
+      previousEndpointId &&
+      previousEndpointId !== endpointId &&
+      !installationEndpointsSnapshot.docs.some(
+        (documentSnapshot) => documentSnapshot.id === previousEndpointId,
+      )
+    ) {
+      logger.info("Ignored a stale push endpoint outside the current installation.", {
+        subject: hashSecurityLogSubject(uid),
+      });
+    }
+
+    await batch.commit();
+    let preferences = mergePreferences(rootSnapshot.data()?.preferences);
+
+    if (!preferences.pushEnabled) {
+      preferences = await updateSecurityAlertPreferences(uid, {
+        pushEnabled: true,
+      });
+    }
 
     return {
       endpointId,
       status: "active",
+      localPushEndpoint: {
+        active: true,
+        endpointId,
+      },
       preferences,
     };
   },
@@ -707,28 +821,55 @@ const unregisterSecurityPushEndpoint = onCall(
     const suppliedRegistrationToken = String(
       request.data?.registrationToken || "",
     ).trim();
+    const installationId = normalizeInstallationId(
+      request.data?.installationId,
+    );
 
-    if (!suppliedEndpointId && !suppliedRegistrationToken) {
+    if (!suppliedEndpointId && !suppliedRegistrationToken && !installationId) {
       throw new HttpsError(
         "invalid-argument",
         "A valid push endpoint is required.",
       );
     }
 
-    const endpointId = suppliedEndpointId ||
-      hashPushEndpoint(suppliedRegistrationToken);
+    const endpointId = suppliedEndpointId || (
+      suppliedRegistrationToken
+        ? hashPushEndpoint(suppliedRegistrationToken)
+        : ""
+    );
 
-    if (!endpointId) {
+    if (!endpointId && !installationId) {
       throw new HttpsError(
         "invalid-argument",
         "A valid push endpoint is required.",
       );
     }
 
-    await securityAlertUserRef(uid)
-      .collection("push_endpoints")
-      .doc(endpointId)
-      .set(
+    const endpointsRef = securityAlertUserRef(uid).collection("push_endpoints");
+    const references = new Map();
+
+    if (endpointId) {
+      references.set(endpointId, endpointsRef.doc(endpointId));
+    }
+
+    if (installationId) {
+      const installationEndpoints = await endpointsRef
+        .where("installationId", "==", installationId)
+        .limit(50)
+        .get();
+
+      installationEndpoints.docs.forEach((documentSnapshot) => {
+        if (documentSnapshot.data()?.status === "active") {
+          references.set(documentSnapshot.id, documentSnapshot.ref);
+        }
+      });
+    }
+
+    const batch = getFirestore().batch();
+
+    references.forEach((reference) => {
+      batch.set(
+        reference,
         {
           status: "revoked",
           registrationToken: FieldValue.delete(),
@@ -737,13 +878,23 @@ const unregisterSecurityPushEndpoint = onCall(
         },
         { merge: true },
       );
-    const preferences = await updateSecurityAlertPreferences(uid, {
-      pushEnabled: false,
     });
 
+    if (references.size > 0) {
+      await batch.commit();
+    }
+
+    const rootSnapshot = await securityAlertUserRef(uid).get();
+    const preferences = mergePreferences(rootSnapshot.data()?.preferences);
+
     return {
-      endpointId,
+      endpointId: endpointId || "",
       status: "revoked",
+      revokedCount: references.size,
+      localPushEndpoint: {
+        active: false,
+        endpointId: "",
+      },
       preferences,
     };
   },

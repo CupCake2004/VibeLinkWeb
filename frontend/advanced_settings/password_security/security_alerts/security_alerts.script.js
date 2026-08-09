@@ -13,6 +13,7 @@ import {
 
 import {
   collection,
+  doc,
   getDocs,
   limit,
   onSnapshot,
@@ -29,11 +30,11 @@ import {
 import {
   deleteToken,
   getMessaging,
-  getToken,
   isSupported,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-messaging.js";
 
 import {
+  ensureSecurityPushEndpoint,
   getSecurityInstallationId,
   preloadSecurityAlertOverview,
   readPreloadedSecurityAlertOverview,
@@ -66,19 +67,9 @@ const markAllSecurityAlertsReviewed = httpsCallable(
   "markAllSecurityAlertsReviewed",
 );
 
-const registerSecurityPushEndpoint = httpsCallable(
-  functions,
-  "registerSecurityPushEndpoint",
-);
-
 const unregisterSecurityPushEndpoint = httpsCallable(
   functions,
   "unregisterSecurityPushEndpoint",
-);
-
-const getSecurityPushConfiguration = httpsCallable(
-  functions,
-  "getSecurityPushConfiguration",
 );
 
 const reportSecurityAlertEntry = httpsCallable(
@@ -112,6 +103,11 @@ const SecurityAlertsPage = {
     emailDeliveryConfigured: false,
   },
   pushConfiguration: {},
+  localPushEndpoint: {
+    active: false,
+    endpointId: "",
+    activeEndpointCount: 0,
+  },
   account: {},
   summary: {},
   activeFilter: "all",
@@ -120,6 +116,9 @@ const SecurityAlertsPage = {
   eventController: null,
   authUnsubscribe: null,
   realtimeUnsubscribe: null,
+  preferencesRealtimeUnsubscribe: null,
+  realtimeAlertIds: new Set(),
+  pendingAlertMutations: new Map(),
   lastRealtimeDocument: null,
   toastTimer: null,
   requestRevision: 0,
@@ -128,6 +127,7 @@ const SecurityAlertsPage = {
   isMarkingAll: false,
   isLoadingMore: false,
   isReportingIncident: false,
+  isSynchronizingPush: false,
 
   getTranslation(key) {
     return window.LanguageProvider?.getText?.(key) || key;
@@ -284,6 +284,35 @@ const SecurityAlertsPage = {
     window.addEventListener(
       "vibelink:language-changed",
       () => this.translatePage(),
+      { signal },
+    );
+
+    window.addEventListener(
+      "vibelink:security-push-endpoint-changed",
+      (event) => {
+        const endpoint = event.detail || {};
+
+        if (endpoint.uid !== this.currentUser?.uid || !endpoint.active) {
+          return;
+        }
+
+        this.localPushEndpoint = {
+          active: true,
+          endpointId: String(endpoint.endpointId || ""),
+          activeEndpointCount: 1,
+        };
+
+        if (endpoint.preferences) {
+          this.preferences = endpoint.preferences;
+        }
+
+        this.summary.activePushEndpoints = Math.max(
+          1,
+          Number(this.summary.activePushEndpoints || 0),
+        );
+        this.cacheCurrentOverview();
+        this.renderPreferences();
+      },
       { signal },
     );
 
@@ -453,6 +482,14 @@ const SecurityAlertsPage = {
       emailDeliveryConfigured: false,
     };
     this.pushConfiguration = data.pushConfiguration || {};
+    this.localPushEndpoint = {
+      active: Boolean(data.localPushEndpoint?.active),
+      endpointId: String(data.localPushEndpoint?.endpointId || ""),
+      activeEndpointCount: Math.max(
+        0,
+        Number(data.localPushEndpoint?.activeEndpointCount || 0),
+      ),
+    };
     this.account = data.account || {};
     this.summary = data.summary || {};
     this.alerts = Array.isArray(data.alerts)
@@ -477,6 +514,7 @@ const SecurityAlertsPage = {
       preferences: this.preferences,
       capabilities: this.capabilities,
       pushConfiguration: this.pushConfiguration,
+      localPushEndpoint: this.localPushEndpoint,
       account: this.account,
       summary: this.summary,
       alerts: this.alerts,
@@ -507,6 +545,7 @@ const SecurityAlertsPage = {
       this.applyOverviewData(overview);
       this.setState("ready");
       this.startRealtimeAlerts();
+      void this.synchronizePushEndpoint();
       this.applyRequestedAlertAction();
     } catch (error) {
       console.error("Security alerts could not be loaded.", error);
@@ -523,6 +562,7 @@ const SecurityAlertsPage = {
 
   startRealtimeAlerts() {
     this.realtimeUnsubscribe?.();
+    this.startRealtimePreferences();
 
     if (!this.currentUser?.uid) {
       return;
@@ -542,16 +582,66 @@ const SecurityAlertsPage = {
     this.realtimeUnsubscribe = onSnapshot(
       alertsQuery,
       (snapshot) => {
-        this.lastRealtimeDocument = snapshot.docs.at(-1) || null;
-        this.alerts = snapshot.docs
+        const previousAlertsById = new Map(
+          this.alerts.map((alert) => [alert.alertId, alert]),
+        );
+        const previousRealtimeIds = this.realtimeAlertIds;
+        const nextRealtimeIds = new Set();
+        const changedAlertIds = new Set();
+        const realtimeAlerts = snapshot.docs
           .map((documentSnapshot) =>
             this.serializeFirestoreAlert(documentSnapshot),
           )
-          .filter((alert) => alert.type !== LEGACY_SECURITY_TEST_ALERT_TYPE);
-        this.recomputeSummary();
-        this.cacheCurrentOverview();
-        this.renderStatus();
-        this.renderAlerts();
+          .filter((alert) => alert.type !== LEGACY_SECURITY_TEST_ALERT_TYPE)
+          .map((incomingAlert) => {
+            nextRealtimeIds.add(incomingAlert.alertId);
+            const existingAlert = previousAlertsById.get(incomingAlert.alertId);
+            const pendingMutation = this.pendingAlertMutations.get(
+              incomingAlert.alertId,
+            );
+
+            if (pendingMutation) {
+              if (incomingAlert.status === pendingMutation.optimisticStatus) {
+                this.pendingAlertMutations.delete(incomingAlert.alertId);
+              } else if (
+                incomingAlert.status === pendingMutation.previous.status &&
+                existingAlert
+              ) {
+                incomingAlert.status = existingAlert.status;
+                incomingAlert.acknowledgedAt = existingAlert.acknowledgedAt;
+              } else {
+                this.pendingAlertMutations.delete(incomingAlert.alertId);
+              }
+            }
+
+            if (!this.areAlertsEquivalent(existingAlert, incomingAlert)) {
+              changedAlertIds.add(incomingAlert.alertId);
+              return incomingAlert;
+            }
+
+            return existingAlert;
+          });
+        const olderAlerts = this.alerts.filter((alert) =>
+          !previousRealtimeIds.has(alert.alertId) &&
+          !nextRealtimeIds.has(alert.alertId),
+        );
+
+        previousRealtimeIds.forEach((alertId) => {
+          if (!nextRealtimeIds.has(alertId)) {
+            changedAlertIds.add(alertId);
+          }
+        });
+
+        this.lastRealtimeDocument = snapshot.docs.at(-1) || null;
+        this.realtimeAlertIds = nextRealtimeIds;
+        this.alerts = [...realtimeAlerts, ...olderAlerts];
+
+        if (changedAlertIds.size > 0) {
+          this.recomputeSummary();
+          this.cacheCurrentOverview();
+          this.renderStatus();
+          this.renderAlertChanges(changedAlertIds);
+        }
 
         if (this.elements.loadMoreButton) {
           this.elements.loadMoreButton.hidden =
@@ -617,6 +707,7 @@ const SecurityAlertsPage = {
       );
       const snapshot = await getDocs(nextQuery);
       const existingIds = new Set(this.alerts.map((alert) => alert.alertId));
+      const addedIds = [];
 
       snapshot.docs.forEach((documentSnapshot) => {
         const alert = this.serializeFirestoreAlert(documentSnapshot);
@@ -626,6 +717,8 @@ const SecurityAlertsPage = {
           !existingIds.has(documentSnapshot.id)
         ) {
           this.alerts.push(alert);
+          existingIds.add(documentSnapshot.id);
+          addedIds.push(documentSnapshot.id);
         }
       });
 
@@ -633,7 +726,7 @@ const SecurityAlertsPage = {
         this.lastRealtimeDocument;
       this.elements.loadMoreButton.hidden =
         snapshot.size < SECURITY_ALERT_LOAD_MORE_SIZE;
-      this.renderAlerts();
+      this.renderAlertChanges(addedIds);
     } catch (error) {
       console.error("More security alerts could not be loaded.", error);
       this.showToast("security_alerts_toast_load_more_error", "error");
@@ -725,23 +818,27 @@ const SecurityAlertsPage = {
           ? "security_alerts_email_guest_desc"
           : !this.account.emailVerified
             ? "security_alerts_email_unverified_desc"
-            : "security_alerts_email_verified_desc";
+            : "security_alerts_email_desc";
 
-      this.elements.emailDetail.textContent = this.formatTranslation(key, {
-        email: this.account.maskedEmail || "",
-      });
+      this.elements.emailDetail.textContent = this.getTranslation(key);
     }
   },
 
   renderPreferences() {
     this.elements.preferenceInputs.forEach((input) => {
       const preference = input.dataset.preference;
+      const isLocalPushToggle = input === this.elements.pushToggle;
       const isUnavailableEmail =
         input === this.elements.emailToggle &&
         !this.capabilities.emailDeliveryConfigured;
+      const isLocalPushActive =
+        Boolean(this.localPushEndpoint.active) &&
+        typeof Notification !== "undefined" &&
+        Notification.permission === "granted";
 
-      input.checked = !isUnavailableEmail &&
-        this.preferences[preference] !== false;
+      input.checked = isLocalPushToggle
+        ? isLocalPushActive
+        : !isUnavailableEmail && this.preferences[preference] !== false;
     });
 
     if (this.elements.pushDetail) {
@@ -751,8 +848,11 @@ const SecurityAlertsPage = {
         : Notification.permission;
       const isEnabledOnThisDevice =
         permission === "granted" &&
-        storedEndpoint?.uid === this.currentUser?.uid &&
-        Boolean(storedEndpoint?.endpointId);
+        Boolean(this.localPushEndpoint.active) &&
+        (
+          storedEndpoint?.uid === this.currentUser?.uid ||
+          Boolean(this.localPushEndpoint.endpointId)
+        );
       const key = isEnabledOnThisDevice
         ? "security_alerts_push_enabled_desc"
         : permission === "denied"
@@ -767,6 +867,10 @@ const SecurityAlertsPage = {
     const preferences = {};
 
     this.elements.preferenceInputs.forEach((input) => {
+      if (input === this.elements.pushToggle) {
+        return;
+      }
+
       preferences[input.dataset.preference] = Boolean(input.checked);
     });
 
@@ -797,6 +901,16 @@ const SecurityAlertsPage = {
     };
     this.isSavingPreferences = true;
     this.setPreferenceInputsDisabled(true);
+
+    if (changedInput === this.elements.pushToggle) {
+      const progressKey = changedInput.checked
+        ? "security_alerts_push_activating_desc"
+        : "security_alerts_push_deactivating_desc";
+
+      if (this.elements.pushDetail) {
+        this.elements.pushDetail.textContent = this.getTranslation(progressKey);
+      }
+    }
 
     try {
       let persistedPreferences = null;
@@ -882,7 +996,7 @@ const SecurityAlertsPage = {
     return "security_alerts_toast_preferences_error";
   },
 
-  async enablePushNotifications() {
+  async enablePushNotifications(options = {}) {
     if (
       !window.isSecureContext ||
       !(await isSupported()) ||
@@ -894,129 +1008,89 @@ const SecurityAlertsPage = {
 
     const permission = Notification.permission === "granted"
       ? "granted"
-      : await Notification.requestPermission();
+      : options.requestPermission === false
+        ? Notification.permission
+        : await Notification.requestPermission();
 
     if (permission !== "granted") {
       throw new Error("permission-blocked");
     }
 
-    let configuration = this.pushConfiguration;
+    const wasActive = Boolean(this.localPushEndpoint.active);
+    const endpoint = await ensureSecurityPushEndpoint(this.currentUser, {
+      force: true,
+      configuration: this.pushConfiguration,
+    });
 
-    if (!configuration?.configured || !configuration?.vapidKey) {
-      const configurationResponse = await getSecurityPushConfiguration();
-      configuration = configurationResponse.data || {};
-      this.pushConfiguration = configuration;
-    }
-
-    if (!configuration.configured || !configuration.vapidKey) {
+    if (!endpoint?.endpointId) {
       throw new Error("push-unavailable");
     }
 
-    const serviceWorkerLocation = this.getPushServiceWorkerLocation(
-      configuration.serviceWorkerPath,
-    );
-    const registration = await navigator.serviceWorker.register(
-      serviceWorkerLocation.path,
-      {
-        scope: serviceWorkerLocation.scope,
-        updateViaCache: "none",
+    this.localPushEndpoint = {
+      active: true,
+      endpointId: endpoint.endpointId,
+      activeEndpointCount: 1,
+    };
+
+    this.summary.activePushEndpoints = wasActive
+      ? Math.max(1, Number(this.summary.activePushEndpoints || 0))
+      : Math.max(1, Number(this.summary.activePushEndpoints || 0) + 1);
+
+    return endpoint.preferences || null;
+  },
+
+  startRealtimePreferences() {
+    this.preferencesRealtimeUnsubscribe?.();
+    this.preferencesRealtimeUnsubscribe = null;
+
+    if (!this.currentUser?.uid) {
+      return;
+    }
+
+    this.preferencesRealtimeUnsubscribe = onSnapshot(
+      doc(db, "user_security_alerts", this.currentUser.uid),
+      (snapshot) => {
+        const preferences = snapshot.data()?.preferences;
+
+        if (!preferences || typeof preferences !== "object") {
+          return;
+        }
+
+        this.preferences = {
+          ...this.preferences,
+          ...preferences,
+        };
+        this.cacheCurrentOverview();
+        this.renderPreferences();
+      },
+      (error) => {
+        console.warn(
+          "Security alert preferences could not be synchronized in realtime.",
+          error,
+        );
       },
     );
-    await navigator.serviceWorker.ready;
-
-    try {
-      await registration.update();
-    } catch (error) {
-      console.warn("The notification service worker could not be refreshed.", error);
-    }
-
-    const messaging = getMessaging(app);
-    let registrationToken = "";
-
-    try {
-      registrationToken = await getToken(messaging, {
-        vapidKey: configuration.vapidKey,
-        serviceWorkerRegistration: registration,
-      });
-    } catch (firstRegistrationError) {
-      console.warn(
-        "FCM registration failed. Resetting the stale browser subscription and retrying with the configured VAPID key.",
-        firstRegistrationError,
-      );
-
-      try {
-        await deleteToken(messaging);
-      } catch (cleanupError) {
-        console.warn(
-          "The failed FCM registration could not be cleaned up before retrying.",
-          cleanupError,
-        );
-      }
-
-      try {
-        const failedSubscription =
-          await registration.pushManager.getSubscription();
-        await failedSubscription?.unsubscribe();
-      } catch (subscriptionCleanupError) {
-        console.warn(
-          "The failed browser push subscription could not be removed before retrying.",
-          subscriptionCleanupError,
-        );
-      }
-
-      try {
-        registrationToken = await getToken(messaging, {
-          vapidKey: configuration.vapidKey,
-          serviceWorkerRegistration: registration,
-        });
-      } catch (retryError) {
-        console.error(
-          "FCM registration failed after the stale browser subscription was reset.",
-          {
-            firstRegistrationError,
-            retryError,
-          },
-        );
-        const subscriptionError = new Error(
-          "push-subscription-failed",
-          { cause: retryError },
-        );
-        subscriptionError.name = "SecurityPushSubscriptionError";
-        throw subscriptionError;
-      }
-    }
-
-    if (!registrationToken) {
-      throw new Error("push-unavailable");
-    }
-
-    const response = await registerSecurityPushEndpoint({
-      registrationToken,
-      installationId: getSecurityInstallationId(),
-      language: this.getLanguage(),
-      device: this.getClientDeviceSnapshot(),
-    });
-
-    this.storePushEndpoint({
-      endpointId: response.data?.endpointId || "",
-      uid: this.currentUser.uid,
-    });
-
-    this.summary.activePushEndpoints = Math.max(
-      1,
-      Number(this.summary.activePushEndpoints || 0),
-    );
-
-    return response.data?.preferences || null;
   },
 
   async disablePushNotifications() {
     const stored = this.readPushEndpoint();
     let persistedPreferences = null;
+    const installationId = getSecurityInstallationId();
+    const activeEndpointCount = Math.max(
+      1,
+      Number(this.localPushEndpoint.activeEndpointCount || 0),
+    );
 
-    if (stored?.uid === this.currentUser?.uid) {
+    if (
+      stored?.uid === this.currentUser?.uid ||
+      this.localPushEndpoint.active
+    ) {
       const response = await unregisterSecurityPushEndpoint({
-        endpointId: stored.endpointId,
+        endpointId:
+          stored?.uid === this.currentUser?.uid
+            ? stored.endpointId
+            : this.localPushEndpoint.endpointId,
+        installationId,
       });
       persistedPreferences = response.data?.preferences || null;
     }
@@ -1030,46 +1104,71 @@ const SecurityAlertsPage = {
     }
 
     this.storePushEndpoint(null);
+    this.localPushEndpoint = {
+      active: false,
+      endpointId: "",
+      activeEndpointCount: 0,
+    };
+    this.summary.activePushEndpoints = Math.max(
+      0,
+      Number(this.summary.activePushEndpoints || 0) - activeEndpointCount,
+    );
     return persistedPreferences;
   },
 
-  getClientDeviceSnapshot() {
-    const userAgent = navigator.userAgent || "";
-    const isMobile = /Mobi|Android|iPhone|iPod/i.test(userAgent);
-    const isTablet = /iPad|Tablet/i.test(userAgent);
-
-    return {
-      browser: navigator.userAgentData?.brands?.[0]?.brand || "Web browser",
-      browserVersion: navigator.userAgentData?.brands?.[0]?.version || "",
-      operatingSystem: navigator.userAgentData?.platform ||
-        navigator.platform ||
-        "Web",
-      operatingSystemVersion: "",
-      deviceType: isTablet ? "tablet" : isMobile ? "mobile" : "desktop",
-    };
-  },
-
-  getPushServiceWorkerLocation(configuredPath) {
-    const isLocalDevelopmentHost = [
-      "localhost",
-      "127.0.0.1",
-      "::1",
-    ].includes(window.location.hostname);
-    const frontendPathMatch = window.location.pathname.match(
-      /^(.*\/frontend\/)/,
-    );
-
-    if (isLocalDevelopmentHost && frontendPathMatch) {
-      return {
-        path: `${frontendPathMatch[1]}firebase-messaging-sw.js`,
-        scope: frontendPathMatch[1],
-      };
+  async synchronizePushEndpoint() {
+    if (
+      this.isSynchronizingPush ||
+      !this.currentUser ||
+      typeof Notification === "undefined" ||
+      Notification.permission !== "granted"
+    ) {
+      return;
     }
 
-    return {
-      path: configuredPath || "/firebase-messaging-sw.js",
-      scope: "/",
-    };
+    const stored = this.readPushEndpoint();
+    const shouldSynchronize =
+      this.localPushEndpoint.active ||
+      (
+        stored?.uid === this.currentUser.uid &&
+        Boolean(stored.endpointId)
+      );
+
+    if (!shouldSynchronize) {
+      return;
+    }
+
+    const isAlreadyConfirmed =
+      this.localPushEndpoint.active &&
+      stored?.uid === this.currentUser.uid &&
+      Boolean(stored.endpointId) &&
+      (
+        !this.localPushEndpoint.endpointId ||
+        stored.endpointId === this.localPushEndpoint.endpointId
+      );
+
+    if (isAlreadyConfirmed) {
+      return;
+    }
+
+    this.isSynchronizingPush = true;
+
+    try {
+      const preferences = await this.enablePushNotifications({
+        requestPermission: false,
+      });
+
+      if (preferences) {
+        this.preferences = preferences;
+      }
+
+      this.cacheCurrentOverview();
+      this.renderPreferences();
+    } catch (error) {
+      console.warn("The local security push endpoint could not be refreshed.", error);
+    } finally {
+      this.isSynchronizingPush = false;
+    }
   },
 
   setFilter(filter) {
@@ -1101,6 +1200,19 @@ const SecurityAlertsPage = {
 
   preserveResultsHeight() {
     if (!this.elements.results) {
+      return;
+    }
+
+    const historySection = this.elements.results.closest(
+      ".security-alerts__history-section",
+    );
+    const usesFixedDesktopLayout =
+      historySection &&
+      window.getComputedStyle(historySection).position === "absolute";
+
+    if (usesFixedDesktopLayout) {
+      this.stableResultsHeight = 0;
+      this.elements.results.style.removeProperty("min-height");
       return;
     }
 
@@ -1137,17 +1249,64 @@ const SecurityAlertsPage = {
     });
   },
 
-  renderAlerts() {
-    if (!this.elements.list || !this.elements.itemTemplate) {
-      return;
+  areAlertsEquivalent(left, right) {
+    if (left === right) {
+      return true;
     }
 
-    const filteredAlerts = this.getFilteredAlerts();
-    this.elements.list.replaceChildren();
+    if (!left || !right) {
+      return false;
+    }
 
-    filteredAlerts.forEach((alert) => {
-      this.elements.list.append(this.createAlertItem(alert));
+    const serialize = (alert) => JSON.stringify({
+      alertId: alert.alertId,
+      type: alert.type,
+      category: alert.category,
+      severity: alert.severity,
+      riskScore: alert.riskScore,
+      riskSignals: alert.riskSignals,
+      status: alert.status,
+      deviceSnapshot: alert.deviceSnapshot,
+      metadata: alert.metadata,
+      titleKey: alert.titleKey,
+      bodyKey: alert.bodyKey,
+      deliveryState: alert.deliveryState,
+      occurredAt: alert.occurredAt,
+      acknowledgedAt: alert.acknowledgedAt,
+      resolvedAt: alert.resolvedAt,
     });
+
+    return serialize(left) === serialize(right);
+  },
+
+  isAlertVisible(alert) {
+    if (!alert) {
+      return false;
+    }
+
+    if (this.activeFilter === "new") {
+      return alert.status === "new";
+    }
+
+    if (this.activeFilter === "critical") {
+      return alert.severity === "critical";
+    }
+
+    if (this.activeFilter === "resolved") {
+      return alert.status !== "new";
+    }
+
+    return true;
+  },
+
+  getRenderedAlertItem(alertId) {
+    return Array.from(this.elements.list?.children || []).find(
+      (item) => item.dataset.alertId === alertId,
+    ) || null;
+  },
+
+  refreshAlertListMetadata() {
+    const filteredAlerts = this.getFilteredAlerts();
 
     this.elements.empty.hidden = filteredAlerts.length > 0;
     this.elements.visibleCount.textContent = this.formatTranslation(
@@ -1161,6 +1320,72 @@ const SecurityAlertsPage = {
       this.isMarkingAll;
 
     window.requestAnimationFrame(() => this.preserveResultsHeight());
+  },
+
+  renderAlertChanges(alertIds) {
+    if (!this.elements.list || !this.elements.itemTemplate) {
+      return;
+    }
+
+    const changedIds = Array.from(new Set(alertIds || []));
+
+    changedIds.forEach((alertId) => {
+      const alert = this.alerts.find((entry) => entry.alertId === alertId);
+      const existingItem = this.getRenderedAlertItem(alertId);
+
+      if (!this.isAlertVisible(alert)) {
+        existingItem?.remove();
+        return;
+      }
+
+      const wasExpanded = existingItem?.classList.contains("is-expanded");
+      const fragment = this.createAlertItem(alert);
+      const nextItem = fragment.querySelector(".security-alerts__item");
+
+      if (wasExpanded && nextItem) {
+        const details = nextItem.querySelector(".security-alerts__item-details");
+        const summaryButton = nextItem.querySelector(
+          ".security-alerts__item-summary",
+        );
+
+        nextItem.classList.add("is-expanded");
+        details.hidden = false;
+        summaryButton.setAttribute("aria-expanded", "true");
+      }
+
+      if (existingItem) {
+        existingItem.replaceWith(fragment);
+        return;
+      }
+
+      const visibleAlerts = this.getFilteredAlerts();
+      const alertIndex = visibleAlerts.findIndex(
+        (entry) => entry.alertId === alertId,
+      );
+      const followingItem = visibleAlerts
+        .slice(alertIndex + 1)
+        .map((entry) => this.getRenderedAlertItem(entry.alertId))
+        .find(Boolean);
+
+      this.elements.list.insertBefore(fragment, followingItem || null);
+    });
+
+    this.refreshAlertListMetadata();
+  },
+
+  renderAlerts() {
+    if (!this.elements.list || !this.elements.itemTemplate) {
+      return;
+    }
+
+    const filteredAlerts = this.getFilteredAlerts();
+    this.elements.list.replaceChildren();
+
+    filteredAlerts.forEach((alert) => {
+      this.elements.list.append(this.createAlertItem(alert));
+    });
+
+    this.refreshAlertListMetadata();
   },
 
   createAlertItem(alert) {
@@ -1329,22 +1554,57 @@ const SecurityAlertsPage = {
   },
 
   async handleAcknowledgeAlert(alert, button) {
+    const previous = {
+      status: alert.status,
+      acknowledgedAt: alert.acknowledgedAt,
+    };
+    const mutationToken = Symbol(alert.alertId);
+
     button.disabled = true;
+    this.pendingAlertMutations.set(alert.alertId, {
+      token: mutationToken,
+      previous,
+      optimisticStatus: "acknowledged",
+    });
+    alert.status = "acknowledged";
+    alert.acknowledgedAt = new Date().toISOString();
+    this.recomputeSummary();
+    this.renderStatus();
+    this.renderAlertChanges([alert.alertId]);
+    this.showToast("security_alerts_toast_acknowledged");
 
     try {
       await acknowledgeSecurityAlertEntry({
         alertId: alert.alertId,
         recognizeInstallation: alert.category === "sign_in",
       });
-      alert.status = "acknowledged";
-      alert.acknowledgedAt = new Date().toISOString();
-      this.recomputeSummary();
-      this.renderStatus();
-      this.renderAlerts();
-      this.showToast("security_alerts_toast_acknowledged");
+
+      if (
+        this.pendingAlertMutations.get(alert.alertId)?.token === mutationToken
+      ) {
+        this.pendingAlertMutations.delete(alert.alertId);
+      }
+
+      this.cacheCurrentOverview();
     } catch (error) {
       console.error("Security alert could not be acknowledged.", error);
-      button.disabled = false;
+      const pendingMutation = this.pendingAlertMutations.get(alert.alertId);
+
+      if (pendingMutation?.token === mutationToken) {
+        const currentAlert = this.alerts.find(
+          (entry) => entry.alertId === alert.alertId,
+        );
+
+        if (currentAlert) {
+          Object.assign(currentAlert, previous);
+        }
+
+        this.pendingAlertMutations.delete(alert.alertId);
+        this.recomputeSummary();
+        this.renderStatus();
+        this.renderAlertChanges([alert.alertId]);
+      }
+
       this.showToast("security_alerts_toast_acknowledge_error", "error");
     }
   },
@@ -1354,42 +1614,90 @@ const SecurityAlertsPage = {
       return;
     }
 
+    const targetAlerts = this.alerts.filter(
+      (alert) => alert.status === "new",
+    );
+
+    if (!targetAlerts.length) {
+      return;
+    }
+
+    const optimisticMutations = new Map();
     this.isMarkingAll = true;
     this.elements.markAllButton.disabled = true;
 
+    targetAlerts.forEach((alert) => {
+      const token = Symbol(alert.alertId);
+      const previous = {
+        status: alert.status,
+        acknowledgedAt: alert.acknowledgedAt,
+      };
+
+      optimisticMutations.set(alert.alertId, { token, previous });
+      this.pendingAlertMutations.set(alert.alertId, {
+        token,
+        previous,
+        optimisticStatus: "acknowledged",
+      });
+      alert.status = "acknowledged";
+      alert.acknowledgedAt = new Date().toISOString();
+    });
+
+    this.recomputeSummary();
+    this.renderStatus();
+    this.renderAlertChanges(optimisticMutations.keys());
+    this.showToast(
+      this.formatTranslation("security_alerts_toast_marked_all", {
+        count: targetAlerts.length,
+      }),
+      "success",
+      true,
+    );
+
     try {
-      let reviewedCount = 0;
       let hasMore = false;
       let pass = 0;
 
       do {
         const response = await markAllSecurityAlertsReviewed();
-        reviewedCount += Number(response.data?.reviewedCount || 0);
         hasMore = response.data?.hasMore === true;
         pass += 1;
       } while (hasMore && pass < 10);
 
-      this.alerts.forEach((alert) => {
-        if (alert.status === "new") {
-          alert.status = "acknowledged";
+      optimisticMutations.forEach(({ token }, alertId) => {
+        if (this.pendingAlertMutations.get(alertId)?.token === token) {
+          this.pendingAlertMutations.delete(alertId);
         }
       });
-      this.recomputeSummary();
-      this.renderStatus();
-      this.renderAlerts();
-      this.showToast(
-        this.formatTranslation("security_alerts_toast_marked_all", {
-          count: reviewedCount,
-        }),
-        "success",
-        true,
-      );
+      this.cacheCurrentOverview();
     } catch (error) {
       console.error("Security alerts could not be marked as reviewed.", error);
+      const rolledBackIds = [];
+
+      optimisticMutations.forEach(({ token, previous }, alertId) => {
+        if (this.pendingAlertMutations.get(alertId)?.token !== token) {
+          return;
+        }
+
+        const currentAlert = this.alerts.find(
+          (entry) => entry.alertId === alertId,
+        );
+
+        if (currentAlert) {
+          Object.assign(currentAlert, previous);
+          rolledBackIds.push(alertId);
+        }
+
+        this.pendingAlertMutations.delete(alertId);
+      });
+
+      this.recomputeSummary();
+      this.renderStatus();
+      this.renderAlertChanges(rolledBackIds);
       this.showToast("security_alerts_toast_mark_all_error", "error");
     } finally {
       this.isMarkingAll = false;
-      this.renderAlerts();
+      this.refreshAlertListMetadata();
     }
   },
 
@@ -1739,6 +2047,12 @@ const SecurityAlertsPage = {
       return;
     }
 
+    if (this.currentUser?.uid && this.currentUser.uid !== user.uid) {
+      this.alerts = [];
+      this.realtimeAlertIds.clear();
+      this.pendingAlertMutations.clear();
+    }
+
     this.currentUser = user;
     const restored = this.applyOverviewData(
       readPreloadedSecurityAlertOverview(user.uid),
@@ -1790,12 +2104,14 @@ const SecurityAlertsPage = {
     this.eventController?.abort();
     this.authUnsubscribe?.();
     this.realtimeUnsubscribe?.();
+    this.preferencesRealtimeUnsubscribe?.();
     window.clearTimeout(this.toastTimer);
     this.elements.toast?.remove();
 
     this.eventController = null;
     this.authUnsubscribe = null;
     this.realtimeUnsubscribe = null;
+    this.preferencesRealtimeUnsubscribe = null;
     this.lastRealtimeDocument = null;
     this.toastTimer = null;
     this.currentUser = null;
@@ -1803,6 +2119,11 @@ const SecurityAlertsPage = {
     this.alerts = [];
     this.preferences = {};
     this.pushConfiguration = {};
+    this.localPushEndpoint = {
+      active: false,
+      endpointId: "",
+      activeEndpointCount: 0,
+    };
     this.account = {};
     this.summary = {};
     this.elements = {};
@@ -1814,6 +2135,9 @@ const SecurityAlertsPage = {
     this.isMarkingAll = false;
     this.isLoadingMore = false;
     this.isReportingIncident = false;
+    this.isSynchronizingPush = false;
+    this.realtimeAlertIds.clear();
+    this.pendingAlertMutations.clear();
   },
 };
 

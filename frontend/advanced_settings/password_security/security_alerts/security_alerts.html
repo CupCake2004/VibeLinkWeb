@@ -17,13 +17,6 @@
     </button>
 
     <div class="security-alerts__heading">
-      <span
-        class="security-alerts__eyebrow"
-        data-i18n="security_alerts_eyebrow"
-      >
-        Password and security
-      </span>
-
       <h2
         id="security-alerts-title"
         class="security-alerts__title"
@@ -32,35 +25,34 @@
         Security Alerts
       </h2>
 
-      <p
-        class="security-alerts__description"
-        data-i18n="security_alerts_desc"
-      >
+      <p class="security-alerts__description" data-i18n="security_alerts_desc">
         Review important account events and choose how you are notified.
       </p>
     </div>
-  </header>
 
-  <div
-    id="security-alerts-toast"
-    class="security-alerts__toast security-alerts-toast"
-    role="status"
-    aria-live="polite"
-    aria-atomic="true"
-    hidden
-  >
-    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-    <span id="security-alerts-toast-message"></span>
-    <button
-      id="security-alerts-toast-close"
-      class="security-alerts__toast-close"
-      type="button"
-      data-i18n-aria-label="security_alerts_toast_close"
-      aria-label="Close notification"
-    >
-      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-    </button>
-  </div>
+    <div class="security-alerts__info-wrapper advanced-settings-tooltip">
+      <button
+        id="security-alerts-info-button"
+        class="security-alerts__info-button advanced-settings-tooltip__button"
+        type="button"
+        aria-expanded="false"
+        aria-describedby="security-alerts-info-tooltip"
+        data-i18n-aria-label="security_alerts_info_button"
+        aria-label="More information about security alerts"
+      >
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      </button>
+
+      <span
+        id="security-alerts-info-tooltip"
+        class="security-alerts__info-tooltip advanced-settings-tooltip__bubble"
+        role="tooltip"
+        data-i18n="security_alerts_info_tooltip"
+      >
+        Critical alerts remain enabled to help protect your account.
+      </span>
+    </div>
+  </header>
 
   <div
     id="security-alerts-loading"
@@ -68,12 +60,8 @@
     role="status"
     aria-live="polite"
   >
-    <span class="security-alerts__loading-label" data-i18n="security_alerts_loading">
-      Loading security alerts...
-    </span>
-    <span class="security-alerts__skeleton security-alerts__skeleton--wide" aria-hidden="true"></span>
-    <span class="security-alerts__skeleton" aria-hidden="true"></span>
-    <span class="security-alerts__skeleton security-alerts__skeleton--short" aria-hidden="true"></span>
+    <span class="security-alerts__spinner" aria-hidden="true"></span>
+    <span data-i18n="security_alerts_loading">Loading security alerts...</span>
   </div>
 
   <div
@@ -107,45 +95,6 @@
 
   <div id="security-alerts-content" class="security-alerts__content" hidden>
     <section
-      id="security-alerts-status"
-      class="security-alerts__status"
-      data-status="protected"
-      aria-labelledby="security-alerts-status-title"
-    >
-      <span class="security-alerts__status-icon" aria-hidden="true">
-        <i class="fa-solid fa-shield-halved"></i>
-      </span>
-
-      <div class="security-alerts__status-copy">
-        <h3
-          id="security-alerts-status-title"
-          data-security-status-title
-          data-i18n="security_alerts_status_protected_title"
-        >
-          Your account is protected
-        </h3>
-        <p
-          data-security-status-description
-          data-i18n="security_alerts_status_protected_desc"
-        >
-          There are no unreviewed critical alerts.
-        </p>
-      </div>
-
-      <div class="security-alerts__status-summary" aria-label="Alert summary">
-        <span class="security-alerts__summary-value">
-          <strong id="security-alerts-new-count">0</strong>
-          <span data-i18n="security_alerts_new_count_label">New</span>
-        </span>
-        <span class="security-alerts__summary-divider" aria-hidden="true"></span>
-        <span class="security-alerts__summary-value">
-          <strong id="security-alerts-critical-count">0</strong>
-          <span data-i18n="security_alerts_critical_count_label">Critical</span>
-        </span>
-      </div>
-    </section>
-
-    <section
       id="security-alerts-guest-notice"
       class="security-alerts__guest-notice"
       hidden
@@ -171,311 +120,329 @@
       </button>
     </section>
 
-    <section
-      id="security-alerts-delivery"
-      class="security-alerts__section"
-      aria-labelledby="security-alerts-delivery-title"
-    >
-      <div class="security-alerts__section-heading">
-        <div>
-          <h3
-            id="security-alerts-delivery-title"
-            class="security-alerts__section-title"
-            data-i18n="security_alerts_delivery_title"
-          >
-            Alert delivery
-          </h3>
-          <p
-            class="security-alerts__section-description"
-            data-i18n="security_alerts_delivery_desc"
-          >
-            Choose where non-critical security alerts are delivered.
-          </p>
-        </div>
-      </div>
-
-      <div class="security-alerts__preference-list">
-        <div class="security-alerts__preference-row">
-          <span class="security-alerts__preference-icon security-alerts__preference-icon--pink" aria-hidden="true">
-            <i class="fa-solid fa-bell"></i>
+    <div class="security-alerts__dashboard">
+      <aside class="security-alerts__side">
+        <section
+          id="security-alerts-status"
+          class="security-alerts__status"
+          data-status="protected"
+          aria-labelledby="security-alerts-status-title"
+        >
+          <span class="security-alerts__status-icon" aria-hidden="true">
+            <i class="fa-solid fa-shield-halved"></i>
           </span>
 
-          <div class="security-alerts__preference-copy">
-            <strong data-i18n="security_alerts_in_app_title">In-app alerts</strong>
-            <span data-i18n="security_alerts_in_app_desc">
-              Important events appear in VibeLink immediately.
-            </span>
-          </div>
-
-          <span
-            class="security-alerts__required-badge"
-            data-i18n="security_alerts_required_badge"
-          >
-            Required
-          </span>
-        </div>
-
-        <label class="security-alerts__preference-row" for="security-alerts-email-toggle">
-          <span class="security-alerts__preference-icon security-alerts__preference-icon--purple" aria-hidden="true">
-            <i class="fa-solid fa-envelope"></i>
-          </span>
-
-          <span class="security-alerts__preference-copy">
-            <strong data-i18n="security_alerts_email_title">Email alerts</strong>
-            <span id="security-alerts-email-detail" data-i18n="security_alerts_email_desc">
-              Receive alerts at your verified email address.
-            </span>
-          </span>
-
-          <span class="security-alerts__switch">
-            <input
-              id="security-alerts-email-toggle"
-              type="checkbox"
-              data-preference="emailEnabled"
-            />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <label class="security-alerts__preference-row" for="security-alerts-push-toggle">
-          <span class="security-alerts__preference-icon security-alerts__preference-icon--blue" aria-hidden="true">
-            <i class="fa-solid fa-mobile-screen-button"></i>
-          </span>
-
-          <span class="security-alerts__preference-copy">
-            <strong data-i18n="security_alerts_push_title">Push notifications</strong>
-            <span id="security-alerts-push-detail" data-i18n="security_alerts_push_desc">
-              Receive alerts even when VibeLink is closed.
-            </span>
-          </span>
-
-          <span class="security-alerts__switch">
-            <input
-              id="security-alerts-push-toggle"
-              type="checkbox"
-              data-preference="pushEnabled"
-            />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-      </div>
-    </section>
-
-    <details
-      class="security-alerts__section security-alerts__categories"
-    >
-      <summary class="security-alerts__categories-summary">
-        <span>
-          <strong
-            id="security-alerts-categories-title"
-            class="security-alerts__section-title"
-            data-i18n="security_alerts_categories_title"
-          >
-            Alert categories
-          </strong>
-          <span
-            class="security-alerts__section-description"
-            data-i18n="security_alerts_categories_desc"
-          >
-            Critical account changes are always delivered.
-          </span>
-        </span>
-        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-      </summary>
-
-      <div class="security-alerts__category-grid">
-        <label class="security-alerts__category" for="security-alerts-new-signins-toggle">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-right-to-bracket"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_signins_title">New sign-ins</strong>
-            <span data-i18n="security_alerts_category_signins_desc">New browsers, devices and unusual sessions.</span>
-          </span>
-          <span class="security-alerts__switch security-alerts__switch--small">
-            <input id="security-alerts-new-signins-toggle" type="checkbox" data-preference="newSignIns" />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <label class="security-alerts__category" for="security-alerts-credentials-toggle">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-key"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_credentials_title">Password and email</strong>
-            <span data-i18n="security_alerts_category_credentials_desc">Credential changes and recovery actions.</span>
-          </span>
-          <span class="security-alerts__switch security-alerts__switch--small">
-            <input id="security-alerts-credentials-toggle" type="checkbox" data-preference="credentialChanges" />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <label class="security-alerts__category" for="security-alerts-sessions-toggle">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-laptop"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_sessions_title">Sessions</strong>
-            <span data-i18n="security_alerts_category_sessions_desc">Session revocation and recognized installations.</span>
-          </span>
-          <span class="security-alerts__switch security-alerts__switch--small">
-            <input id="security-alerts-sessions-toggle" type="checkbox" data-preference="sessionChanges" />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <label class="security-alerts__category" for="security-alerts-two-step-toggle">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-shield"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_two_step_title">Two-step verification</strong>
-            <span data-i18n="security_alerts_category_two_step_desc">Changes to two-step protection.</span>
-          </span>
-          <span class="security-alerts__switch security-alerts__switch--small">
-            <input id="security-alerts-two-step-toggle" type="checkbox" data-preference="twoStepChanges" />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <label class="security-alerts__category" for="security-alerts-recovery-toggle">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-life-ring"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_recovery_title">Recovery methods</strong>
-            <span data-i18n="security_alerts_category_recovery_desc">Recovery methods and backup codes.</span>
-          </span>
-          <span class="security-alerts__switch security-alerts__switch--small">
-            <input id="security-alerts-recovery-toggle" type="checkbox" data-preference="recoveryChanges" />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <label class="security-alerts__category" for="security-alerts-devices-toggle">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-display"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_devices_title">Trusted devices</strong>
-            <span data-i18n="security_alerts_category_devices_desc">Devices added or removed from trust.</span>
-          </span>
-          <span class="security-alerts__switch security-alerts__switch--small">
-            <input id="security-alerts-devices-toggle" type="checkbox" data-preference="trustedDeviceChanges" />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <label class="security-alerts__category" for="security-alerts-account-toggle">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-user-lock"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_account_title">Account ownership</strong>
-            <span data-i18n="security_alerts_category_account_desc">Deactivation, deletion and account access.</span>
-          </span>
-          <span class="security-alerts__switch security-alerts__switch--small">
-            <input id="security-alerts-account-toggle" type="checkbox" data-preference="accountOwnershipChanges" />
-            <span aria-hidden="true"></span>
-          </span>
-        </label>
-
-        <div class="security-alerts__category security-alerts__category--required">
-          <span class="security-alerts__category-icon" aria-hidden="true">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-          </span>
-          <span class="security-alerts__category-copy">
-            <strong data-i18n="security_alerts_category_high_risk_title">High-risk activity</strong>
-            <span data-i18n="security_alerts_category_high_risk_desc">Critical events that always require attention.</span>
-          </span>
-          <span class="security-alerts__required-badge" data-i18n="security_alerts_required_badge">Required</span>
-        </div>
-      </div>
-    </details>
-
-    <section
-      class="security-alerts__section security-alerts__history-section"
-      aria-labelledby="security-alerts-history-title"
-    >
-      <div class="security-alerts__section-heading security-alerts__section-heading--split">
-        <div>
-          <h3
-            id="security-alerts-history-title"
-            class="security-alerts__section-title"
-            data-i18n="security_alerts_history_title"
-          >
-            Recent security alerts
-          </h3>
-          <p
-            class="security-alerts__section-description"
-            data-i18n="security_alerts_history_desc"
-          >
-            Review security events recorded for your account.
-          </p>
-        </div>
-
-        <div class="security-alerts__history-actions">
-          <button
-            id="security-alerts-mark-all"
-            class="security-alerts__text-button"
-            type="button"
-          >
-            <i class="fa-solid fa-check-double" aria-hidden="true"></i>
-            <span data-i18n="security_alerts_mark_all_button">Mark all reviewed</span>
-          </button>
-        </div>
-      </div>
-
-      <div
-        class="security-alerts__filters"
-        role="group"
-        data-i18n-aria-label="security_alerts_filters_label"
-        aria-label="Filter security alerts"
-      >
-        <button class="security-alerts__filter is-active" type="button" data-filter="all" aria-pressed="true">
-          <span data-i18n="security_alerts_filter_all">All</span>
-        </button>
-        <button class="security-alerts__filter" type="button" data-filter="new" aria-pressed="false">
-          <span data-i18n="security_alerts_filter_new">New</span>
-        </button>
-        <button class="security-alerts__filter" type="button" data-filter="critical" aria-pressed="false">
-          <span data-i18n="security_alerts_filter_critical">Critical</span>
-        </button>
-        <button class="security-alerts__filter" type="button" data-filter="resolved" aria-pressed="false">
-          <span data-i18n="security_alerts_filter_resolved">Resolved</span>
-        </button>
-        <span id="security-alerts-visible-count" class="security-alerts__visible-count"></span>
-      </div>
-
-      <div id="security-alerts-results" class="security-alerts__results">
-        <div
-          id="security-alerts-list"
-          class="security-alerts__list"
-          aria-live="polite"
-        ></div>
-
-        <div id="security-alerts-empty" class="security-alerts__empty" hidden>
-          <span aria-hidden="true"><i class="fa-solid fa-shield-heart"></i></span>
-          <div>
-            <h4 data-i18n="security_alerts_empty_title">No security alerts</h4>
-            <p data-i18n="security_alerts_empty_desc">
-              Important account events will appear here.
+          <div class="security-alerts__status-copy">
+            <h3
+              id="security-alerts-status-title"
+              data-security-status-title
+              data-i18n="security_alerts_status_protected_title"
+            >
+              Your account is protected
+            </h3>
+            <p
+              data-security-status-description
+              data-i18n="security_alerts_status_protected_desc"
+            >
+              There are no unreviewed critical alerts.
             </p>
           </div>
-        </div>
-      </div>
 
-      <button
-        id="security-alerts-load-more"
-        class="security-alerts__button security-alerts__button--secondary security-alerts__load-more"
-        type="button"
-        hidden
-      >
-        <span data-i18n="security_alerts_load_more_button">Load more</span>
-      </button>
-    </section>
+          <div class="security-alerts__status-metrics">
+            <span class="security-alerts__metric">
+              <strong id="security-alerts-new-count">0</strong>
+              <span data-i18n="security_alerts_new_count_label">New</span>
+            </span>
+
+            <span class="security-alerts__metric">
+              <strong id="security-alerts-critical-count">0</strong>
+              <span data-i18n="security_alerts_critical_count_label">
+                Critical
+              </span>
+            </span>
+          </div>
+        </section>
+
+        <section
+          class="security-alerts__section security-alerts__delivery-section"
+          aria-labelledby="security-alerts-delivery-title"
+        >
+          <div
+            class="security-alerts__section-heading security-alerts__section-heading--split"
+          >
+            <div>
+              <h3
+                id="security-alerts-delivery-title"
+                class="security-alerts__section-title"
+                data-i18n="security_alerts_delivery_title"
+              >
+                Alert delivery
+              </h3>
+
+              <p
+                class="security-alerts__section-description"
+                data-i18n="security_alerts_delivery_desc"
+              >
+                Choose where non-critical security alerts are delivered.
+              </p>
+            </div>
+
+            <button
+              id="security-alerts-send-test"
+              class="security-alerts__text-button"
+              type="button"
+            >
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+              <span data-i18n="security_alerts_send_test_button">
+                Send test
+              </span>
+            </button>
+          </div>
+
+          <div class="security-alerts__preference-list">
+            <div class="security-alerts__preference-row">
+              <span
+                class="security-alerts__preference-icon security-alerts__preference-icon--pink"
+                aria-hidden="true"
+              >
+                <i class="fa-solid fa-bell"></i>
+              </span>
+
+              <div class="security-alerts__preference-copy">
+                <strong data-i18n="security_alerts_in_app_title">
+                  In-app alerts
+                </strong>
+                <span data-i18n="security_alerts_in_app_desc">
+                  Important events appear in VibeLink immediately.
+                </span>
+              </div>
+
+              <span
+                class="security-alerts__required-badge"
+                data-i18n="security_alerts_required_badge"
+              >
+                Required
+              </span>
+            </div>
+
+            <label
+              class="security-alerts__preference-row"
+              for="security-alerts-email-toggle"
+            >
+              <span
+                class="security-alerts__preference-icon security-alerts__preference-icon--purple"
+                aria-hidden="true"
+              >
+                <i class="fa-solid fa-envelope"></i>
+              </span>
+
+              <span class="security-alerts__preference-copy">
+                <strong data-i18n="security_alerts_email_title">
+                  Email alerts
+                </strong>
+                <span
+                  id="security-alerts-email-detail"
+                  data-i18n="security_alerts_email_desc"
+                >
+                  Receive alerts at your verified email address.
+                </span>
+              </span>
+
+              <span class="security-alerts__switch">
+                <input
+                  id="security-alerts-email-toggle"
+                  type="checkbox"
+                  data-preference="emailEnabled"
+                />
+                <span aria-hidden="true"></span>
+              </span>
+            </label>
+
+            <label
+              class="security-alerts__preference-row"
+              for="security-alerts-push-toggle"
+            >
+              <span
+                class="security-alerts__preference-icon security-alerts__preference-icon--blue"
+                aria-hidden="true"
+              >
+                <i class="fa-solid fa-mobile-screen-button"></i>
+              </span>
+
+              <span class="security-alerts__preference-copy">
+                <strong data-i18n="security_alerts_push_title">
+                  Push notifications
+                </strong>
+                <span
+                  id="security-alerts-push-detail"
+                  data-i18n="security_alerts_push_desc"
+                >
+                  Receive alerts even when VibeLink is closed.
+                </span>
+              </span>
+
+              <span class="security-alerts__switch">
+                <input
+                  id="security-alerts-push-toggle"
+                  type="checkbox"
+                  data-preference="pushEnabled"
+                />
+                <span aria-hidden="true"></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <div
+          class="security-alerts__stored-preferences"
+          hidden
+          aria-hidden="true"
+        >
+          <input type="checkbox" data-preference="newSignIns" />
+          <input type="checkbox" data-preference="credentialChanges" />
+          <input type="checkbox" data-preference="sessionChanges" />
+          <input type="checkbox" data-preference="twoStepChanges" />
+          <input type="checkbox" data-preference="recoveryChanges" />
+          <input type="checkbox" data-preference="trustedDeviceChanges" />
+          <input type="checkbox" data-preference="accountOwnershipChanges" />
+        </div>
+      </aside>
+
+      <div class="security-alerts__history-shell">
+        <section
+          class="security-alerts__section security-alerts__history-section"
+          aria-labelledby="security-alerts-history-title"
+        >
+          <div
+            class="security-alerts__section-heading security-alerts__section-heading--split"
+          >
+            <div>
+              <h3
+                id="security-alerts-history-title"
+                class="security-alerts__section-title"
+                data-i18n="security_alerts_history_title"
+              >
+                Recent security alerts
+              </h3>
+
+              <p
+                class="security-alerts__section-description"
+                data-i18n="security_alerts_history_desc"
+              >
+                Review security events recorded for your account.
+              </p>
+            </div>
+
+            <div class="security-alerts__history-actions">
+              <button
+                id="security-alerts-mark-all"
+                class="security-alerts__text-button"
+                type="button"
+              >
+                <i class="fa-solid fa-check-double" aria-hidden="true"></i>
+                <span data-i18n="security_alerts_mark_all_button">
+                  Mark all reviewed
+                </span>
+              </button>
+
+              <button
+                id="security-alerts-refresh"
+                class="security-alerts__icon-button"
+                type="button"
+                data-i18n-aria-label="security_alerts_refresh_button"
+                aria-label="Refresh security alerts"
+              >
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="security-alerts__filters"
+            role="group"
+            data-i18n-aria-label="security_alerts_filters_label"
+            aria-label="Filter security alerts"
+          >
+            <button
+              class="security-alerts__filter is-active"
+              type="button"
+              data-filter="all"
+              aria-pressed="true"
+            >
+              <span data-i18n="security_alerts_filter_all">All</span>
+            </button>
+
+            <button
+              class="security-alerts__filter"
+              type="button"
+              data-filter="new"
+              aria-pressed="false"
+            >
+              <span data-i18n="security_alerts_filter_new">New</span>
+            </button>
+
+            <button
+              class="security-alerts__filter"
+              type="button"
+              data-filter="critical"
+              aria-pressed="false"
+            >
+              <span data-i18n="security_alerts_filter_critical">Critical</span>
+            </button>
+
+            <button
+              class="security-alerts__filter"
+              type="button"
+              data-filter="resolved"
+              aria-pressed="false"
+            >
+              <span data-i18n="security_alerts_filter_resolved">Resolved</span>
+            </button>
+
+            <span
+              id="security-alerts-visible-count"
+              class="security-alerts__visible-count"
+            ></span>
+          </div>
+
+          <div id="security-alerts-results" class="security-alerts__results">
+            <div
+              id="security-alerts-list"
+              class="security-alerts__list"
+              aria-live="polite"
+            ></div>
+
+            <div
+              id="security-alerts-empty"
+              class="security-alerts__empty"
+              hidden
+            >
+              <span aria-hidden="true">
+                <i class="fa-solid fa-shield-heart"></i>
+              </span>
+
+              <div>
+                <h4 data-i18n="security_alerts_empty_title">
+                  No security alerts
+                </h4>
+                <p data-i18n="security_alerts_empty_desc">
+                  Important account events will appear here.
+                </p>
+              </div>
+            </div>
+
+            <button
+              id="security-alerts-load-more"
+              class="security-alerts__button security-alerts__button--secondary security-alerts__load-more"
+              type="button"
+              hidden
+            >
+              <span data-i18n="security_alerts_load_more_button">Load more</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
 
     <section
       id="security-alerts-incident-panel"
@@ -484,13 +451,20 @@
       hidden
     >
       <div class="security-alerts__incident-heading">
-        <span aria-hidden="true"><i class="fa-solid fa-user-shield"></i></span>
+        <span aria-hidden="true">
+          <i class="fa-solid fa-user-shield"></i>
+        </span>
+
         <div>
-          <h3 id="security-alerts-incident-title" data-i18n="security_alerts_incident_title">
+          <h3
+            id="security-alerts-incident-title"
+            data-i18n="security_alerts_incident_title"
+          >
             Secure your account
           </h3>
           <p data-i18n="security_alerts_incident_desc">
-            Change your password to sign out other sessions and report this activity.
+            Confirm your password to sign out other sessions and report this
+            activity.
           </p>
         </div>
 
@@ -505,10 +479,18 @@
         </button>
       </div>
 
-      <form id="security-alerts-incident-form" class="security-alerts__incident-form" novalidate>
+      <form
+        id="security-alerts-incident-form"
+        class="security-alerts__incident-form"
+        novalidate
+      >
         <input id="security-alerts-incident-alert-id" type="hidden" />
 
-        <label class="security-alerts__label" for="security-alerts-current-password" data-i18n="security_alerts_password_label">
+        <label
+          class="security-alerts__label"
+          for="security-alerts-current-password"
+          data-i18n="security_alerts_password_label"
+        >
           Current password
         </label>
 
@@ -522,6 +504,7 @@
             placeholder="Enter your current password"
             required
           />
+
           <button
             id="security-alerts-password-toggle"
             class="security-alerts__password-toggle"
@@ -533,92 +516,131 @@
           </button>
         </div>
 
-        <label class="security-alerts__label" for="security-alerts-new-password" data-i18n="security_alerts_new_password_label">
-          New password
-        </label>
-
-        <div class="security-alerts__password-field">
-          <input
-            id="security-alerts-new-password"
-            class="security-alerts__input"
-            type="password"
-            autocomplete="new-password"
-            data-i18n-placeholder="security_alerts_new_password_placeholder"
-            placeholder="Enter a new password"
-            minlength="6"
-            required
-          />
-        </div>
-
-        <label class="security-alerts__label" for="security-alerts-confirm-password" data-i18n="security_alerts_confirm_password_label">
-          Confirm new password
-        </label>
-
-        <div class="security-alerts__password-field">
-          <input
-            id="security-alerts-confirm-password"
-            class="security-alerts__input"
-            type="password"
-            autocomplete="new-password"
-            data-i18n-placeholder="security_alerts_confirm_password_placeholder"
-            placeholder="Enter the new password again"
-            minlength="6"
-            required
-          />
-        </div>
-
-        <p id="security-alerts-incident-error" class="security-alerts__form-error" role="alert" hidden></p>
+        <p
+          id="security-alerts-incident-error"
+          class="security-alerts__form-error"
+          role="alert"
+          hidden
+        ></p>
 
         <div class="security-alerts__incident-actions">
-          <button id="security-alerts-incident-cancel" class="security-alerts__button security-alerts__button--secondary" type="button">
+          <button
+            id="security-alerts-incident-cancel"
+            class="security-alerts__button security-alerts__button--secondary"
+            type="button"
+          >
             <span data-i18n="security_alerts_cancel_button">Cancel</span>
           </button>
-          <button id="security-alerts-incident-submit" class="security-alerts__button security-alerts__button--danger" type="submit">
+
+          <button
+            id="security-alerts-incident-submit"
+            class="security-alerts__button security-alerts__button--danger"
+            type="submit"
+          >
             <i class="fa-solid fa-shield" aria-hidden="true"></i>
-            <span data-i18n="security_alerts_secure_button">Secure account</span>
+            <span data-i18n="security_alerts_secure_button">
+              Secure account
+            </span>
           </button>
         </div>
       </form>
     </section>
   </div>
 
+  <div
+    id="security-alerts-toast"
+    class="security-alerts__toast"
+    role="status"
+    aria-live="polite"
+    hidden
+    data-settings-toast-owner="security_alerts"
+  >
+    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+    <span id="security-alerts-toast-message"></span>
+  </div>
+
   <template id="security-alerts-item-template">
     <article class="security-alerts__item" data-alert-id="">
-      <button class="security-alerts__item-summary" type="button" aria-expanded="false">
+      <button
+        class="security-alerts__item-summary"
+        type="button"
+        aria-expanded="false"
+      >
         <span class="security-alerts__item-icon" aria-hidden="true">
           <i class="fa-solid fa-shield"></i>
         </span>
+
         <span class="security-alerts__item-copy">
           <span class="security-alerts__item-title-row">
             <strong class="security-alerts__item-title"></strong>
             <span class="security-alerts__severity"></span>
             <span class="security-alerts__new-dot" aria-hidden="true"></span>
           </span>
+
           <span class="security-alerts__item-body"></span>
           <span class="security-alerts__item-meta"></span>
         </span>
-        <i class="fa-solid fa-chevron-down security-alerts__item-chevron" aria-hidden="true"></i>
+
+        <i
+          class="fa-solid fa-chevron-down security-alerts__item-chevron"
+          aria-hidden="true"
+        ></i>
       </button>
 
       <div class="security-alerts__item-details" hidden>
         <div class="security-alerts__detail-grid">
-          <span><small data-i18n="security_alerts_detail_device">Device</small><strong data-detail-device></strong></span>
-          <span><small data-i18n="security_alerts_detail_time">Time</small><strong data-detail-time></strong></span>
-          <span><small data-i18n="security_alerts_detail_risk">Risk</small><strong data-detail-risk></strong></span>
-          <span><small data-i18n="security_alerts_detail_delivery">Delivery</small><strong data-detail-delivery></strong></span>
+          <span>
+            <small data-i18n="security_alerts_detail_device">Device</small>
+            <strong data-detail-device></strong>
+          </span>
+
+          <span>
+            <small data-i18n="security_alerts_detail_time">Time</small>
+            <strong data-detail-time></strong>
+          </span>
+
+          <span>
+            <small data-i18n="security_alerts_detail_risk">Risk</small>
+            <strong data-detail-risk></strong>
+          </span>
+
+          <span>
+            <small data-i18n="security_alerts_detail_delivery">Delivery</small>
+            <strong data-detail-delivery></strong>
+          </span>
         </div>
 
         <div class="security-alerts__item-actions">
-          <button class="security-alerts__button security-alerts__button--secondary" type="button" data-alert-action="recognize">
+          <button
+            class="security-alerts__button security-alerts__button--secondary"
+            type="button"
+            data-alert-action="recognize"
+          >
             <i class="fa-solid fa-check" aria-hidden="true"></i>
-            <span data-i18n="security_alerts_this_was_me_button">This was me</span>
+            <span data-i18n="security_alerts_this_was_me_button">
+              This was me
+            </span>
           </button>
-          <button class="security-alerts__button security-alerts__button--danger-soft" type="button" data-alert-action="report">
+
+          <button
+            class="security-alerts__button security-alerts__button--danger-soft"
+            type="button"
+            data-alert-action="report"
+          >
             <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-            <span data-i18n="security_alerts_not_me_button">This was not me</span>
+            <span data-i18n="security_alerts_not_me_button">
+              This was not me
+            </span>
           </button>
-          <button class="security-alerts__text-button" type="button" data-alert-action="login_activity">
-            <span data-i18n="security_alerts_review_login_activity_button">Review login activity</span>
+
+          <button
+            class="security-alerts__text-button"
+            type="button"
+            data-alert-action="login_activity"
+          >
+            <span data-i18n="security_alerts_review_login_activity_button">
+              Review login activity
+            </span>
             <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </button>
         </div>

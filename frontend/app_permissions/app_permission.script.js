@@ -83,6 +83,14 @@ window.requestPermission = function(type) {
     } 
     else if (type === 'notifications') {
         Notification.requestPermission().then(permission => {
+            if (permission === 'granted') {
+                window.dispatchEvent(
+                    new CustomEvent(
+                        'vibelink:notification-permission-granted'
+                    )
+                );
+            }
+
             if(permission === 'granted') alert("Notificările sunt active!");
             refreshAllStatuses();
         });

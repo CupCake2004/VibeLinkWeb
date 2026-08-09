@@ -41,6 +41,11 @@ const {
   securityAlertUserRef,
 } = require("./security_alert_engine");
 
+const {
+  executeSecurityDeliveryChannels,
+  isEligiblePushEndpoint,
+} = require("./security_alert_delivery_logic");
+
 const SECURITY_ALERT_REGION = "us-central1";
 const SECURITY_ALERT_DEAD_LETTER_COLLECTION = "security_alert_dead_letters";
 const SECURITY_ALERT_MAX_DELIVERY_ATTEMPTS = 5;
@@ -543,20 +548,7 @@ async function sendSecurityPush({
     .limit(SECURITY_ALERT_MAX_PUSH_ENDPOINTS)
     .get();
   const eligibleEndpoints = endpointsSnapshot.docs.filter((snapshot) => {
-    const endpoint = snapshot.data();
-
-    if (!endpoint.registrationToken) {
-      return false;
-    }
-
-    if (
-      ["new_sign_in", "high_risk_sign_in"].includes(alert.type) &&
-      endpoint.installationId === alert.installationId
-    ) {
-      return false;
-    }
-
-    return true;
+    return isEligiblePushEndpoint(snapshot.data(), alert);
   });
 
   if (!eligibleEndpoints.length) {
@@ -565,6 +557,7 @@ async function sendSecurityPush({
       sentCount: 0,
       failureCount: 0,
       transientFailure: false,
+      errorCode: "push-recipient-unavailable",
     };
   }
 
@@ -604,15 +597,21 @@ async function sendSecurityPush({
   });
   const invalidEndpointRefs = [];
   let transientFailure = false;
+  let errorCode = "";
 
   response.responses.forEach((result, index) => {
     if (result.success) {
       return;
     }
 
-    const errorCode = String(result.error?.code || "");
+    const responseErrorCode = String(result.error?.code || "");
 
-    if (permanentPushErrorCodes.has(errorCode)) {
+    if (!errorCode) {
+      errorCode = String(responseErrorCode || "push-delivery-failed")
+        .slice(0, 120);
+    }
+
+    if (permanentPushErrorCodes.has(responseErrorCode)) {
       invalidEndpointRefs.push(eligibleEndpoints[index].ref);
       return;
     }
@@ -631,6 +630,7 @@ async function sendSecurityPush({
     sentCount: response.successCount,
     failureCount: response.failureCount,
     transientFailure,
+    errorCode,
   };
 }
 
@@ -720,66 +720,74 @@ async function processSecurityDeliveryJob(jobRef) {
 
     const alert = alertSnapshot.data();
     const language = normalizeLanguage(job.language);
-    let emailResult = {
-      state: "disabled",
-      messageId: "",
-      acceptedCount: 0,
-      rejectedCount: 0,
-      transientFailure: false,
-      errorCode: "",
-    };
-    let pushResult = {
-      state: "disabled",
-      sentCount: 0,
-      failureCount: 0,
-      transientFailure: false,
-    };
-
-    if (job.requestedChannels?.email) {
-      emailResult = ["sent", "failed", "unavailable"].includes(
-        job.channelState?.email,
-      )
-        ? {
-          state: job.channelState.email,
-          messageId: String(job.emailMessageId || ""),
-          acceptedCount: Math.max(
-            0,
-            Number(job.emailResult?.acceptedCount || 0),
-          ),
-          rejectedCount: Math.max(
-            0,
-            Number(job.emailResult?.rejectedCount || 0),
-          ),
-          transientFailure: false,
-          errorCode: String(job.emailResult?.errorCode || ""),
+    const emailTask = job.requestedChannels?.email
+      ? async () => {
+        if (["sent", "failed", "unavailable"].includes(
+          job.channelState?.email,
+        )) {
+          return {
+            state: job.channelState.email,
+            messageId: String(job.emailMessageId || ""),
+            acceptedCount: Math.max(
+              0,
+              Number(job.emailResult?.acceptedCount || 0),
+            ),
+            rejectedCount: Math.max(
+              0,
+              Number(job.emailResult?.rejectedCount || 0),
+            ),
+            transientFailure: false,
+            errorCode: String(job.emailResult?.errorCode || ""),
+          };
         }
-        : await sendSecurityEmail({
+
+        return sendSecurityEmail({
           job,
           alert,
           language,
           user,
         });
-    }
-
-    if (job.requestedChannels?.push) {
-      pushResult = ["sent", "failed", "unavailable"].includes(
-        job.channelState?.push,
-      )
-        ? {
-          state: job.channelState.push,
-          sentCount: Math.max(0, Number(job.pushResult?.sentCount || 0)),
-          failureCount: Math.max(
-            0,
-            Number(job.pushResult?.failureCount || 0),
-          ),
-          transientFailure: false,
+      }
+      : null;
+    const pushTask = job.requestedChannels?.push
+      ? async () => {
+        if (["sent", "failed", "unavailable"].includes(
+          job.channelState?.push,
+        )) {
+          return {
+            state: job.channelState.push,
+            sentCount: Math.max(0, Number(job.pushResult?.sentCount || 0)),
+            failureCount: Math.max(
+              0,
+              Number(job.pushResult?.failureCount || 0),
+            ),
+            transientFailure: false,
+            errorCode: String(job.pushResult?.errorCode || ""),
+          };
         }
-        : await sendSecurityPush({
+
+        return sendSecurityPush({
           job,
           alert,
           language,
         });
-    }
+      }
+      : null;
+    const channelResults = await executeSecurityDeliveryChannels({
+      emailTask,
+      pushTask,
+      onChannelError: (channel, error) => {
+        logger.error("Security alert channel delivery failed.", {
+          jobId: jobRef.id,
+          channel,
+          attempt: job.attempts,
+          errorCode: String(error?.code || error?.name || "unknown")
+            .slice(0, 120),
+        });
+      },
+    });
+    let emailResult = channelResults.email;
+    let pushResult = channelResults.push;
 
     const maxAttemptsReached =
       job.attempts >= SECURITY_ALERT_MAX_DELIVERY_ATTEMPTS;
@@ -841,6 +849,7 @@ async function processSecurityDeliveryJob(jobRef) {
           pushResult: {
             sentCount: pushResult.sentCount,
             failureCount: pushResult.failureCount,
+            errorCode: pushResult.errorCode || "",
           },
           nextAttemptAt: shouldRetry
             ? Timestamp.fromMillis(Date.now() + getRetryDelayMs(job.attempts))

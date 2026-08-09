@@ -1,6 +1,7 @@
 import { auth } from '../login/firebase-config.js';
 import '../time_management/time_tracker.script.js';
 import {
+    closeCurrentSecuritySession,
     startSecurityAlertsBootstrap
 } from '../security_alerts.bootstrap.js';
 import {
@@ -8,12 +9,6 @@ import {
     onAuthStateChanged,
     signOut
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import {
-    getDatabase,
-    ref,
-    remove
-} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
-
 console.log("App Logic Loaded & Ready");
 
 startSecurityAlertsBootstrap();
@@ -625,19 +620,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 try {
-                    const realtimeDatabase =
-                        getDatabase();
-
-                    await remove(
-                        ref(
-                            realtimeDatabase,
-                            `status/${user.uid}`
-                        )
-                    );
-
                     if (user.isAnonymous) {
                         await deleteUser(user);
                     } else {
+                        await closeCurrentSecuritySession(
+                            user
+                        );
                         await signOut(auth);
                     }
 

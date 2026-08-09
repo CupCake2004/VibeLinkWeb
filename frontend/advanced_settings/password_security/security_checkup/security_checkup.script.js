@@ -1,6 +1,6 @@
 import {
-  app,
   auth,
+  db,
 } from "../../../login/firebase-config.js";
 
 import {
@@ -8,24 +8,17 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
 import {
-  getFunctions,
-  httpsCallable,
-} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
+  doc,
+  onSnapshot,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
 import {
-  getSecurityInstallationId,
-  syncSecuritySession,
+  getStoredSecuritySessionContext,
+  preloadSecurityCheckup,
+  readPreloadedSecurityCheckup,
 } from "../../../security_alerts.bootstrap.js";
 
-const SECURITY_CHECKUP_REGION = "us-central1";
-const SECURITY_CHECKUP_AUTO_REFRESH_MS = 5000;
-
-const functions = getFunctions(app, SECURITY_CHECKUP_REGION);
-
-const getSecurityCheckup = httpsCallable(
-  functions,
-  "getSecurityCheckup",
-);
+const SECURITY_CHECKUP_AUTO_REFRESH_MS = 30000;
 
 const CHECK_PRESENTATION = Object.freeze({
   account_saved: Object.freeze({
@@ -164,6 +157,9 @@ const SecurityCheckupPage = {
   elements: {},
   eventController: null,
   authUnsubscribe: null,
+  trustStateUnsubscribe: null,
+  realtimeUid: "",
+  trustedDevicesRevision: null,
   requestRevision: 0,
   isLoading: false,
   lastLoadedAt: 0,
@@ -298,14 +294,6 @@ const SecurityCheckupPage = {
         "#security-checkup-no-actions",
       ),
 
-      completedToggle: this.root.querySelector(
-        "#security-checkup-completed-toggle",
-      ),
-
-      completedPanel: this.root.querySelector(
-        "#security-checkup-completed-panel",
-      ),
-
       completedBadge: this.root.querySelector(
         "#security-checkup-completed-badge",
       ),
@@ -396,17 +384,11 @@ const SecurityCheckupPage = {
     this.elements.saveGuestButton?.addEventListener(
       "click",
       () => {
-        this.requestSettingsPage(
+        void this.requestSettingsPage(
           "email_address",
           "contact_information",
         );
       },
-      { signal },
-    );
-
-    this.elements.completedToggle?.addEventListener(
-      "click",
-      () => this.toggleCompletedPanel(),
       { signal },
     );
 
@@ -425,7 +407,7 @@ const SecurityCheckupPage = {
           "[data-check-id]",
         );
 
-        this.openCheckAction(
+        void this.openCheckAction(
           item?.dataset.checkId || "",
         );
       },
@@ -435,6 +417,40 @@ const SecurityCheckupPage = {
     window.addEventListener(
       "vibelink:language-changed",
       () => this.translatePage(),
+      { signal },
+    );
+
+    window.addEventListener(
+      "vibelink:security-session-synchronized",
+      (event) => {
+        const sessionId = String(event.detail?.sessionId || "");
+
+        if (!sessionId || sessionId === this.currentSessionId) {
+          return;
+        }
+
+        this.currentSessionId = sessionId;
+
+        void this.loadPageData({
+          force: true,
+          preserveContent: Boolean(this.report),
+        });
+      },
+      { signal },
+    );
+
+    window.addEventListener(
+      "vibelink:settings-subpage-resumed",
+      (event) => {
+        if (event.detail?.moduleName !== "security_checkup") {
+          return;
+        }
+
+        void this.loadPageData({
+          force: true,
+          preserveContent: Boolean(this.report),
+        });
+      },
       { signal },
     );
 
@@ -508,7 +524,7 @@ const SecurityCheckupPage = {
     );
   },
 
-  requestSettingsPage(
+  async requestSettingsPage(
     page,
     parent = "password_security",
   ) {
@@ -516,13 +532,13 @@ const SecurityCheckupPage = {
       typeof window.openSettingsSubpage ===
       "function"
     ) {
-      void window.openSettingsSubpage(
-        page,
-        parent,
-        document.activeElement,
+      return Boolean(
+        await window.openSettingsSubpage(
+          page,
+          parent,
+          document.activeElement,
+        )
       );
-
-      return;
     }
 
     const event = new CustomEvent(
@@ -538,28 +554,7 @@ const SecurityCheckupPage = {
     );
 
     window.dispatchEvent(event);
-  },
-
-  toggleCompletedPanel(forceOpen = null) {
-    const currentlyOpen =
-      this.elements.completedToggle?.getAttribute(
-        "aria-expanded",
-      ) === "true";
-
-    const shouldOpen =
-      typeof forceOpen === "boolean"
-        ? forceOpen
-        : !currentlyOpen;
-
-    this.elements.completedToggle?.setAttribute(
-      "aria-expanded",
-      String(shouldOpen),
-    );
-
-    if (this.elements.completedPanel) {
-      this.elements.completedPanel.hidden =
-        !shouldOpen;
-    }
+    return event.defaultPrevented;
   },
 
   refreshIfStale() {
@@ -608,7 +603,7 @@ const SecurityCheckupPage = {
     const priority =
       CHECK_PRIORITY_VALUES.has(value?.priority)
         ? value.priority
-                : "recommended";
+        : "recommended";
 
     const rawDetails =
       value?.details &&
@@ -647,7 +642,7 @@ const SecurityCheckupPage = {
   },
 
   normalizeReport(value) {
-    const checks = Array.isArray(value?.checks)
+    const normalizedChecks = Array.isArray(value?.checks)
       ? value.checks
           .map(
             (check) =>
@@ -659,6 +654,24 @@ const SecurityCheckupPage = {
     const isAnonymous = Boolean(
       value?.account?.isAnonymous,
     );
+
+    const normalizedChecksById = new Map(
+      normalizedChecks.map(
+        (check) => [check.id, check],
+      ),
+    );
+
+    const checks = isAnonymous
+      ? normalizedChecks
+      : Object.keys(CHECK_PRESENTATION).map(
+          (id) =>
+            normalizedChecksById.get(id) ||
+            this.normalizeCheck({
+              id,
+              status: "unavailable",
+              priority: "recommended",
+            }),
+        );
 
     const summaryStatus = [
       "urgent",
@@ -675,6 +688,19 @@ const SecurityCheckupPage = {
     return {
       account: {
         isAnonymous,
+
+        emailVerified: Boolean(
+          value?.account?.emailVerified,
+        ),
+
+        hasPasswordProvider: Boolean(
+          value?.account?.hasPasswordProvider,
+        ),
+
+        enrolledFactorCount:
+          this.normalizeCount(
+            value?.account?.enrolledFactorCount,
+          ),
       },
 
       summary: {
@@ -707,6 +733,7 @@ const SecurityCheckupPage = {
           [
             "recommended",
             "blocked",
+            "unavailable",
           ].includes(check.status),
       )
     ) {
@@ -748,7 +775,10 @@ const SecurityCheckupPage = {
         .completeDescriptionKey;
     }
 
-    if (check.status === "blocked") {
+    if (
+      check.status === "blocked" ||
+      check.status === "unavailable"
+    ) {
       return presentation
         .blockedDescriptionKey;
     }
@@ -758,7 +788,10 @@ const SecurityCheckupPage = {
   },
 
   getPriorityKey(check) {
-    if (check.status === "blocked") {
+    if (
+      check.status === "blocked" ||
+      check.status === "unavailable"
+    ) {
       return "security_checkup_priority_blocked";
     }
 
@@ -893,8 +926,10 @@ const SecurityCheckupPage = {
     const buttonText =
       button.querySelector("span");
 
-    const isBlocked =
-      check.status === "blocked";
+    const isBlocked = [
+      "blocked",
+      "unavailable",
+    ].includes(check.status);
 
     item.dataset.checkId =
       check.id;
@@ -940,10 +975,8 @@ const SecurityCheckupPage = {
 
     button.setAttribute(
       "aria-label",
-
       this.formatTranslation(
         "security_checkup_open_action_label",
-
         {
           title:
             this.getTranslation(
@@ -989,7 +1022,6 @@ const SecurityCheckupPage = {
       this.formatTranslation(
         presentation
           .completeDescriptionKey,
-
         this.getCheckReplacements(check),
       );
 
@@ -997,14 +1029,11 @@ const SecurityCheckupPage = {
   },
 
   renderChecks() {
-    const availableChecks =
-      this.report.checks.filter(
-        (check) =>
-          check.status !== "unavailable",
-      );
+    const visibleChecks =
+      this.report.checks;
 
     const actions =
-      availableChecks
+      visibleChecks
         .filter(
           (check) =>
             check.status !== "complete",
@@ -1032,7 +1061,7 @@ const SecurityCheckupPage = {
         );
 
     const completed =
-      availableChecks.filter(
+      visibleChecks.filter(
         (check) =>
           check.status === "complete",
       );
@@ -1070,7 +1099,7 @@ const SecurityCheckupPage = {
     this.renderSummary(
       actions,
       completed.length,
-      availableChecks.length,
+      visibleChecks.length,
     );
   },
 
@@ -1083,10 +1112,61 @@ const SecurityCheckupPage = {
         ? "ro-RO"
         : "en-US";
 
-    const formatted =
+    const differenceMs =
+      date.getTime() - Date.now();
+
+    const absoluteDifferenceMs =
+      Math.abs(differenceMs);
+
+    let relativeValue = 0;
+    let relativeUnit = "second";
+
+    if (
+      absoluteDifferenceMs >=
+      24 * 60 * 60 * 1000
+    ) {
+      relativeValue = Math.round(
+        differenceMs /
+          (24 * 60 * 60 * 1000),
+      );
+
+      relativeUnit = "day";
+    } else if (
+      absoluteDifferenceMs >=
+      60 * 60 * 1000
+    ) {
+      relativeValue = Math.round(
+        differenceMs /
+          (60 * 60 * 1000),
+      );
+
+      relativeUnit = "hour";
+    } else if (
+      absoluteDifferenceMs >=
+      60 * 1000
+    ) {
+      relativeValue = Math.round(
+        differenceMs /
+          (60 * 1000),
+      );
+
+      relativeUnit = "minute";
+    }
+
+    const relativeText =
+      new Intl.RelativeTimeFormat(
+        language,
+        {
+          numeric: "auto",
+        },
+      ).format(
+        relativeValue,
+        relativeUnit,
+      );
+
+    const fullDate =
       new Intl.DateTimeFormat(
         language,
-
         {
           dateStyle: "medium",
           timeStyle: "short",
@@ -1097,7 +1177,10 @@ const SecurityCheckupPage = {
       date.toISOString();
 
     this.elements.lastChecked.textContent =
-      formatted;
+      relativeText;
+
+    this.elements.lastChecked.title =
+      fullDate;
   },
 
   renderAccountState() {
@@ -1131,7 +1214,7 @@ const SecurityCheckupPage = {
     }
   },
 
-  openCheckAction(checkId) {
+  async openCheckAction(checkId) {
     const check =
       this.report
         ?.checks
@@ -1149,16 +1232,16 @@ const SecurityCheckupPage = {
       check.status === "blocked" ||
       check.status === "unavailable"
     ) {
-      return;
+      return false;
     }
 
-    this.requestSettingsPage(
+    return this.requestSettingsPage(
       presentation.page,
       presentation.parent,
     );
   },
 
-  async resolveSessionContext() {
+  resolveSessionContext() {
     if (!this.currentUser) {
       return {
         sessionId: "",
@@ -1166,26 +1249,14 @@ const SecurityCheckupPage = {
       };
     }
 
-    let sessionId = "";
-
-    try {
-      const synchronizedSession =
-        await syncSecuritySession(
-          this.currentUser,
-        );
-
-      sessionId =
-        String(
-          synchronizedSession
-            ?.sessionId ||
-          "",
-        );
-    } catch (error) {
-      console.warn(
-        "Security session could not be synchronized.",
-        error,
+    const storedContext =
+      getStoredSecuritySessionContext(
+        this.currentUser,
       );
-    }
+
+    const sessionId = String(
+      storedContext.sessionId || "",
+    );
 
     this.currentSessionId =
       sessionId;
@@ -1193,12 +1264,32 @@ const SecurityCheckupPage = {
     return {
       sessionId,
 
-      installationId:
-        String(
-          getSecurityInstallationId() ||
-          "",
-        ),
+      installationId: String(
+        storedContext.installationId || "",
+      ),
     };
+  },
+
+  restorePreloadedReport(user) {
+    const preloadedReport =
+      readPreloadedSecurityCheckup(
+        user?.uid || "",
+      );
+
+    if (!preloadedReport) {
+      return false;
+    }
+
+    this.report =
+      this.normalizeReport(
+        preloadedReport,
+      );
+
+    this.lastLoadedAt = Date.now();
+    this.renderReport();
+    this.setState("ready");
+
+    return true;
   },
 
   async loadPageData(
@@ -1241,11 +1332,15 @@ const SecurityCheckupPage = {
 
     try {
       const sessionContext =
-        await this.resolveSessionContext();
+        this.resolveSessionContext();
 
-      const response =
-        await getSecurityCheckup(
+      const report =
+        await preloadSecurityCheckup(
+          this.currentUser,
           sessionContext,
+          {
+            force: true,
+          },
         );
 
       if (
@@ -1258,7 +1353,7 @@ const SecurityCheckupPage = {
 
       this.report =
         this.normalizeReport(
-          response.data,
+          report,
         );
 
       this.lastLoadedAt =
@@ -1277,10 +1372,9 @@ const SecurityCheckupPage = {
         this.requestRevision
       ) {
         this.setState(
-          "error",
-          {
-            preserveContent,
-          },
+          preserveContent
+            ? "ready"
+            : "error",
         );
       }
     } finally {
@@ -1304,9 +1398,12 @@ const SecurityCheckupPage = {
 
   handleAuthState(user) {
     if (!user) {
+      this.stopRealtimeTrustState();
+
       this.currentUser = null;
       this.currentSessionId = "";
       this.report = null;
+
       this.setState("error");
       return;
     }
@@ -1319,11 +1416,115 @@ const SecurityCheckupPage = {
       return;
     }
 
+    const previousUid =
+      this.currentUser?.uid || "";
+
+    if (
+      previousUid &&
+      previousUid !== user.uid
+    ) {
+      this.report = null;
+      this.lastLoadedAt = 0;
+    }
+
     this.currentUser = user;
+
+    this.startRealtimeTrustState(user);
+
+    const restoredFromPreload =
+      this.restorePreloadedReport(user);
 
     void this.loadPageData({
       force: true,
+
+      preserveContent:
+        restoredFromPreload ||
+        Boolean(this.report),
     });
+  },
+
+  stopRealtimeTrustState() {
+    this.trustStateUnsubscribe?.();
+    this.trustStateUnsubscribe = null;
+    this.realtimeUid = "";
+    this.trustedDevicesRevision = null;
+  },
+
+  startRealtimeTrustState(user) {
+    if (
+      this.trustStateUnsubscribe &&
+      this.realtimeUid === user?.uid
+    ) {
+      return;
+    }
+
+    this.stopRealtimeTrustState();
+
+    if (
+      !user?.uid ||
+      user.isAnonymous
+    ) {
+      return;
+    }
+
+    this.realtimeUid = user.uid;
+
+    this.trustStateUnsubscribe =
+      onSnapshot(
+        doc(
+          db,
+          "user_security_alerts",
+          user.uid,
+        ),
+
+        (snapshot) => {
+          if (
+            this.currentUser?.uid !==
+            user.uid
+          ) {
+            return;
+          }
+
+          const revision = Number(
+            snapshot
+              .data()
+              ?.trustedDevicesRevision ||
+            0,
+          );
+
+          if (!Number.isFinite(revision)) {
+            return;
+          }
+
+          const previousRevision =
+            this.trustedDevicesRevision;
+
+          this.trustedDevicesRevision =
+            revision;
+
+          if (
+            previousRevision === null ||
+            previousRevision === revision
+          ) {
+            return;
+          }
+
+          void this.loadPageData({
+            force: true,
+            preserveContent:
+              Boolean(this.report),
+          });
+        },
+
+        (error) => {
+          console.warn(
+            "Security Checkup could not watch trusted-device changes.",
+            error,
+          );
+
+          this.stopRealtimeTrustState();
+        },
+      );
   },
 
   async init() {
@@ -1340,14 +1541,13 @@ const SecurityCheckupPage = {
     this.bindEvents();
     this.translatePage();
     this.setState("loading");
-    this.toggleCompletedPanel(false);
 
     this.authUnsubscribe?.();
+    this.stopRealtimeTrustState();
 
     this.authUnsubscribe =
       onAuthStateChanged(
         auth,
-
         (user) => {
           this.handleAuthState(user);
         },
@@ -1359,6 +1559,7 @@ const SecurityCheckupPage = {
     this.setInfoOpen(false);
     this.eventController?.abort();
     this.authUnsubscribe?.();
+    this.stopRealtimeTrustState();
 
     this.eventController = null;
     this.authUnsubscribe = null;

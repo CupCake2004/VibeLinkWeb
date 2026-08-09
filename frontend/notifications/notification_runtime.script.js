@@ -1049,6 +1049,57 @@ function bindGlobalEvents() {
 
         { signal }
     );
+
+    window.addEventListener(
+        'vibelink:security-push-message',
+
+        (event) => {
+            if (
+                document.visibilityState !==
+                    'visible'
+            ) {
+                return;
+            }
+
+            const detail =
+                event.detail || {};
+
+            notify({
+                title:
+                    String(
+                        detail.title ||
+                        'VibeLink Security'
+                    ),
+
+                body:
+                    String(
+                        detail.body || ''
+                    ),
+
+                category: 'critical',
+
+                critical:
+                    [
+                        'high',
+                        'critical'
+                    ].includes(
+                        String(
+                            detail.severity ||
+                            'low'
+                        )
+                    ),
+
+                tag:
+                    detail.alertId
+                        ? `security-alert-${detail.alertId}`
+                        : 'security-alert',
+
+                duration: 8500
+            });
+        },
+
+        { signal }
+    );
 }
 
 

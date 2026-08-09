@@ -1,15 +1,884 @@
-<section id="trusted-devices" class="advanced-settings-placeholder" aria-labelledby="trusted-devices-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Password and Security">
-      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+<section
+  id="trusted-devices"
+  class="trusted-devices is-loading"
+  aria-labelledby="trusted-devices-title"
+  aria-busy="true"
+>
+  <header class="trusted-devices__header">
+    <button
+      id="trusted-devices-back"
+      class="trusted-devices__back"
+      type="button"
+      data-settings-back
+      data-i18n-aria-label="trusted_devices_back_button"
+      aria-label="Back to Password and Security"
+    >
+      <i
+        class="fa-solid fa-arrow-left"
+        aria-hidden="true"
+      ></i>
     </button>
-    <div>
-      <span class="advanced-settings-placeholder__eyebrow">Password and Security</span>
-      <h2 id="trusted-devices-title">Trusted Devices</h2>
+
+    <div class="trusted-devices__heading">
+      <span
+        class="trusted-devices__eyebrow"
+        data-i18n="trusted_devices_eyebrow"
+      >
+        Account protection
+      </span>
+
+      <h2
+        id="trusted-devices-title"
+        class="trusted-devices__title"
+        data-i18n="trusted_devices_title"
+      >
+        Trusted Devices
+      </h2>
+
+      <p
+        class="trusted-devices__description"
+        data-i18n="trusted_devices_desc"
+      >
+        Choose the devices that VibeLink can recognize as yours.
+      </p>
+    </div>
+
+    <div
+      class="trusted-devices__info-wrapper advanced-settings-tooltip"
+    >
+      <button
+        id="trusted-devices-info-button"
+        class="trusted-devices__info-button advanced-settings-tooltip__button"
+        type="button"
+        aria-expanded="false"
+        aria-describedby="trusted-devices-info-tooltip"
+        data-i18n-aria-label="trusted_devices_info_button"
+        aria-label="More information about trusted devices"
+      >
+        <i
+          class="fa-solid fa-circle-info"
+          aria-hidden="true"
+        ></i>
+      </button>
+
+      <span
+        id="trusted-devices-info-tooltip"
+        class="trusted-devices__info-tooltip advanced-settings-tooltip__bubble"
+        role="tooltip"
+        data-i18n="trusted_devices_info_tooltip"
+      >
+        A trusted device is confirmed by you. It is different from an
+        active login session and can be removed without signing it out.
+      </span>
     </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <div
+    id="trusted-devices-loading"
+    class="trusted-devices__state trusted-devices__loading"
+    role="status"
+  >
+    <span
+      class="trusted-devices__loader"
+      aria-hidden="true"
+    ></span>
+
+    <div>
+      <h3
+        data-i18n="trusted_devices_loading_title"
+      >
+        Checking your trusted devices
+      </h3>
+
+      <p
+        data-i18n="trusted_devices_loading_desc"
+      >
+        We are securely matching this browser with your account.
+      </p>
+    </div>
+  </div>
+
+  <section
+    id="trusted-devices-error-state"
+    class="trusted-devices__state trusted-devices__error-state"
+    aria-labelledby="trusted-devices-error-title"
+    hidden
+  >
+    <span
+      class="trusted-devices__state-icon is-error"
+      aria-hidden="true"
+    >
+      <i
+        class="fa-solid fa-triangle-exclamation"
+      ></i>
+    </span>
+
+    <h3
+      id="trusted-devices-error-title"
+      data-i18n="trusted_devices_error_title"
+    >
+      Trusted devices could not be loaded
+    </h3>
+
+    <p
+      data-i18n="trusted_devices_error_desc"
+    >
+      Check your connection and try again.
+    </p>
+
+    <button
+      id="trusted-devices-retry"
+      class="trusted-devices__button trusted-devices__button--primary"
+      type="button"
+    >
+      <i
+        class="fa-solid fa-rotate-right"
+        aria-hidden="true"
+      ></i>
+
+      <span
+        data-i18n="trusted_devices_retry_button"
+      >
+        Try again
+      </span>
+    </button>
+  </section>
+
+  <section
+    id="trusted-devices-guest-state"
+    class="trusted-devices__guest-state"
+    aria-labelledby="trusted-devices-guest-title"
+    hidden
+  >
+    <div
+      class="trusted-devices__guest-visual"
+      aria-hidden="true"
+    >
+      <span
+        class="trusted-devices__guest-device"
+      >
+        <i
+          class="fa-solid fa-laptop"
+        ></i>
+      </span>
+
+      <span
+        class="trusted-devices__guest-lock"
+      >
+        <i
+          class="fa-solid fa-lock"
+        ></i>
+      </span>
+    </div>
+
+    <div
+      class="trusted-devices__guest-copy"
+    >
+      <span
+        class="trusted-devices__section-kicker"
+        data-i18n="trusted_devices_guest_eyebrow"
+      >
+        Guest account
+      </span>
+
+      <h3
+        id="trusted-devices-guest-title"
+        data-i18n="trusted_devices_guest_title"
+      >
+        Save your account first
+      </h3>
+
+      <p
+        data-i18n="trusted_devices_guest_desc"
+      >
+        Add an email and password before choosing trusted devices.
+      </p>
+
+      <button
+        id="trusted-devices-save-account"
+        class="trusted-devices__button trusted-devices__button--primary"
+        type="button"
+      >
+        <i
+          class="fa-solid fa-user-shield"
+          aria-hidden="true"
+        ></i>
+
+        <span
+          data-i18n="trusted_devices_save_account_button"
+        >
+          Save account
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <div
+    id="trusted-devices-content"
+    class="trusted-devices__content"
+    hidden
+  >
+    <section
+      class="trusted-devices__dashboard"
+      aria-label="Trusted device overview"
+      data-i18n-aria-label="trusted_devices_overview_label"
+    >
+      <article
+        class="trusted-devices__summary-card"
+      >
+        <div
+          class="trusted-devices__summary-topline"
+        >
+          <span
+            class="trusted-devices__section-kicker"
+            data-i18n="trusted_devices_summary_eyebrow"
+          >
+            Trust overview
+          </span>
+
+          <button
+            id="trusted-devices-refresh"
+            class="trusted-devices__refresh"
+            type="button"
+            data-i18n-aria-label="trusted_devices_refresh_button"
+            aria-label="Refresh trusted devices"
+          >
+            <i
+              class="fa-solid fa-rotate-right"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
+
+        <div
+          class="trusted-devices__trust-meter"
+          aria-hidden="true"
+        >
+          <span
+            class="trusted-devices__trust-meter-ring"
+          >
+            <i
+              class="fa-solid fa-shield-halved"
+            ></i>
+          </span>
+
+          <strong
+            id="trusted-devices-count"
+          >
+            0
+          </strong>
+        </div>
+
+        <div
+          class="trusted-devices__summary-copy"
+        >
+          <h3
+            data-i18n="trusted_devices_summary_title"
+          >
+            Devices you have confirmed
+          </h3>
+
+          <p
+            id="trusted-devices-count-description"
+            data-i18n="trusted_devices_count_zero"
+          >
+            No devices are trusted yet.
+          </p>
+        </div>
+
+        <ul
+          class="trusted-devices__trust-points"
+        >
+          <li>
+            <i
+              class="fa-solid fa-check"
+              aria-hidden="true"
+            ></i>
+
+            <span
+              data-i18n="trusted_devices_point_confirmed"
+            >
+              Added only after your confirmation
+            </span>
+          </li>
+
+          <li>
+            <i
+              class="fa-solid fa-key"
+              aria-hidden="true"
+            ></i>
+
+            <span
+              data-i18n="trusted_devices_point_sensitive"
+            >
+              Sensitive actions remain protected
+            </span>
+          </li>
+
+          <li>
+            <i
+              class="fa-solid fa-rotate-left"
+              aria-hidden="true"
+            ></i>
+
+            <span
+              data-i18n="trusted_devices_point_reversible"
+            >
+              Trust can be removed at any time
+            </span>
+          </li>
+        </ul>
+      </article>
+
+      <article
+        id="trusted-devices-current-card"
+        class="trusted-devices__current-card"
+        aria-labelledby="trusted-devices-current-heading"
+      >
+        <div
+          class="trusted-devices__current-header"
+        >
+          <div
+            class="trusted-devices__current-heading-wrap"
+          >
+            <span
+              class="trusted-devices__section-kicker"
+              data-i18n="trusted_devices_current_eyebrow"
+            >
+              This browser
+            </span>
+
+            <h3
+              id="trusted-devices-current-heading"
+              data-i18n="trusted_devices_current_title"
+            >
+              Current device
+            </h3>
+          </div>
+
+          <span
+            id="trusted-devices-current-status"
+            class="trusted-devices__status-pill"
+          >
+            <i
+              class="fa-solid fa-circle"
+              aria-hidden="true"
+            ></i>
+
+            <span
+              data-i18n="trusted_devices_status_checking"
+            >
+              Checking
+            </span>
+          </span>
+        </div>
+
+        <div
+          class="trusted-devices__current-device"
+        >
+          <span
+            class="trusted-devices__current-icon"
+            aria-hidden="true"
+          >
+            <i
+              id="trusted-devices-current-icon"
+              class="fa-solid fa-circle-question"
+            ></i>
+          </span>
+
+          <div
+            class="trusted-devices__current-copy"
+          >
+            <h4
+              id="trusted-devices-current-name"
+            >
+              Unknown browser · Unknown system
+            </h4>
+
+            <p
+              id="trusted-devices-current-type"
+              data-i18n="trusted_devices_device_unknown"
+            >
+              Unknown device
+            </p>
+          </div>
+        </div>
+
+        <dl
+          class="trusted-devices__current-details"
+        >
+          <div>
+            <dt>
+              <i
+                class="fa-regular fa-clock"
+                aria-hidden="true"
+              ></i>
+
+              <span
+                data-i18n="trusted_devices_last_active_label"
+              >
+                Last active
+              </span>
+            </dt>
+
+            <dd
+              id="trusted-devices-current-last-active"
+            >
+              —
+            </dd>
+          </div>
+
+          <div>
+            <dt>
+              <i
+                class="fa-solid fa-shield"
+                aria-hidden="true"
+              ></i>
+
+              <span
+                data-i18n="trusted_devices_trusted_since_label"
+              >
+                Trusted since
+              </span>
+            </dt>
+
+            <dd
+              id="trusted-devices-current-trusted-since"
+            >
+              —
+            </dd>
+          </div>
+        </dl>
+
+        <div
+          class="trusted-devices__current-footer"
+        >
+          <p
+            id="trusted-devices-current-help"
+          >
+            <i
+              class="fa-solid fa-circle-info"
+              aria-hidden="true"
+            ></i>
+
+            <span
+              data-i18n="trusted_devices_current_untrusted_help"
+            >
+              Confirm this device if it belongs only to you.
+            </span>
+          </p>
+
+          <button
+            id="trusted-devices-current-action"
+            class="trusted-devices__button trusted-devices__button--primary"
+            type="button"
+          >
+            <i
+              class="fa-solid fa-shield-halved"
+              aria-hidden="true"
+            ></i>
+
+            <span
+              data-i18n="trusted_devices_trust_current_button"
+            >
+              Trust this device
+            </span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <section
+      class="trusted-devices__list-section"
+      aria-labelledby="trusted-devices-list-title"
+    >
+      <div
+        class="trusted-devices__section-header"
+      >
+        <div>
+          <span
+            class="trusted-devices__section-kicker"
+            data-i18n="trusted_devices_list_eyebrow"
+          >
+            Confirmed devices
+          </span>
+
+          <h3
+            id="trusted-devices-list-title"
+            data-i18n="trusted_devices_list_title"
+          >
+            Your other trusted devices
+          </h3>
+
+          <p
+            data-i18n="trusted_devices_list_desc"
+          >
+            These devices remain trusted even when they do not have an
+            active session.
+          </p>
+        </div>
+
+        <span
+          id="trusted-devices-list-count"
+          class="trusted-devices__count-badge"
+          aria-live="polite"
+        >
+          0
+        </span>
+      </div>
+
+      <div
+        id="trusted-devices-grid"
+        class="trusted-devices__device-grid"
+      ></div>
+
+      <div
+        id="trusted-devices-empty"
+        class="trusted-devices__empty-state"
+      >
+        <span
+          aria-hidden="true"
+        >
+          <i
+            class="fa-solid fa-laptop-file"
+          ></i>
+        </span>
+
+        <div>
+          <h4
+            data-i18n="trusted_devices_empty_title"
+          >
+            No other trusted devices
+          </h4>
+
+          <p
+            data-i18n="trusted_devices_empty_desc"
+          >
+            Devices you confirm later will appear here.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="trusted-devices-remove-all-panel"
+      class="trusted-devices__remove-all"
+      aria-labelledby="trusted-devices-remove-all-title"
+      hidden
+    >
+      <span
+        class="trusted-devices__remove-all-icon"
+        aria-hidden="true"
+      >
+        <i
+          class="fa-solid fa-shield-virus"
+        ></i>
+      </span>
+
+      <div
+        class="trusted-devices__remove-all-copy"
+      >
+        <h3
+          id="trusted-devices-remove-all-title"
+          data-i18n="trusted_devices_remove_all_title"
+        >
+          Reset device trust
+        </h3>
+
+        <p
+          data-i18n="trusted_devices_remove_all_desc"
+        >
+          Remove trust from every device without ending active sessions.
+        </p>
+      </div>
+
+      <button
+        id="trusted-devices-open-remove-all"
+        class="trusted-devices__button trusted-devices__button--danger-quiet"
+        type="button"
+      >
+        <i
+          class="fa-solid fa-shield-xmark"
+          aria-hidden="true"
+        ></i>
+
+        <span
+          data-i18n="trusted_devices_remove_all_button"
+        >
+          Remove all
+        </span>
+      </button>
+    </section>
+
+  </div>
+
+  <template
+    id="trusted-devices-card-template"
+  >
+    <article
+      class="trusted-devices__device-card"
+    >
+      <div
+        class="trusted-devices__device-card-top"
+      >
+        <span
+          class="trusted-devices__device-icon"
+          aria-hidden="true"
+        >
+          <i
+            class="fa-solid fa-circle-question"
+          ></i>
+        </span>
+
+        <span
+          class="trusted-devices__device-trust-badge"
+        >
+          <i
+            class="fa-solid fa-shield"
+            aria-hidden="true"
+          ></i>
+
+          <span
+            data-i18n="trusted_devices_trusted_badge"
+          >
+            Trusted
+          </span>
+        </span>
+      </div>
+
+      <div
+        class="trusted-devices__device-copy"
+      >
+        <h4
+          class="trusted-devices__device-name"
+        ></h4>
+
+        <p
+          class="trusted-devices__device-type"
+        ></p>
+      </div>
+
+      <dl
+        class="trusted-devices__device-details"
+      >
+        <div>
+          <dt
+            data-i18n="trusted_devices_last_active_short"
+          >
+            Last active
+          </dt>
+
+          <dd
+            class="trusted-devices__device-last-active"
+          ></dd>
+        </div>
+
+        <div>
+          <dt
+            data-i18n="trusted_devices_trusted_since_short"
+          >
+            Trusted
+          </dt>
+
+          <dd
+            class="trusted-devices__device-trusted-since"
+          ></dd>
+        </div>
+      </dl>
+
+      <button
+        class="trusted-devices__device-remove"
+        type="button"
+        data-device-action="remove"
+      >
+        <i
+          class="fa-solid fa-shield-xmark"
+          aria-hidden="true"
+        ></i>
+
+        <span
+          data-i18n="trusted_devices_remove_device_button"
+        >
+          Remove trust
+        </span>
+      </button>
+    </article>
+  </template>
+
+  <div
+    id="trusted-devices-dialog"
+    class="trusted-devices-dialog"
+    role="presentation"
+    hidden
+  >
+    <button
+      class="trusted-devices-dialog__backdrop"
+      type="button"
+      data-dialog-close
+      tabindex="-1"
+      aria-hidden="true"
+    ></button>
+
+    <section
+      class="trusted-devices-dialog__panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trusted-devices-dialog-title"
+      aria-describedby="trusted-devices-dialog-description"
+    >
+      <button
+        id="trusted-devices-dialog-close"
+        class="trusted-devices-dialog__close"
+        type="button"
+        data-dialog-close
+        data-i18n-aria-label="trusted_devices_dialog_close"
+        aria-label="Close dialog"
+      >
+        <i
+          class="fa-solid fa-xmark"
+          aria-hidden="true"
+        ></i>
+      </button>
+
+      <span
+        id="trusted-devices-dialog-icon"
+        class="trusted-devices-dialog__icon"
+        aria-hidden="true"
+      >
+        <i
+          class="fa-solid fa-shield-halved"
+        ></i>
+      </span>
+
+      <div
+        class="trusted-devices-dialog__copy"
+      >
+        <span
+          id="trusted-devices-dialog-eyebrow"
+          class="trusted-devices__section-kicker"
+        ></span>
+
+        <h3
+          id="trusted-devices-dialog-title"
+        ></h3>
+
+        <p
+          id="trusted-devices-dialog-description"
+        ></p>
+      </div>
+
+      <form
+        id="trusted-devices-dialog-form"
+        novalidate
+      >
+        <div
+          id="trusted-devices-password-field"
+          class="trusted-devices-dialog__field"
+          hidden
+        >
+          <label
+            for="trusted-devices-password"
+            data-i18n="trusted_devices_password_label"
+          >
+            Current password
+          </label>
+
+          <div
+            class="trusted-devices-dialog__input-wrap"
+          >
+            <i
+              class="fa-solid fa-lock"
+              aria-hidden="true"
+            ></i>
+
+            <input
+              id="trusted-devices-password"
+              type="password"
+              inputmode="text"
+              autocomplete="current-password"
+              maxlength="128"
+              data-i18n-placeholder="trusted_devices_password_placeholder"
+              placeholder="Enter your password"
+            />
+
+            <button
+              id="trusted-devices-password-toggle"
+              class="trusted-devices-dialog__password-toggle"
+              type="button"
+              data-i18n-aria-label="trusted_devices_show_password"
+              aria-label="Show password"
+            >
+              <i
+                class="fa-solid fa-eye"
+                aria-hidden="true"
+              ></i>
+            </button>
+          </div>
+
+          <p
+            class="trusted-devices-dialog__field-help"
+            data-i18n="trusted_devices_password_help"
+          >
+            Confirmation prevents another open session from trusting itself.
+          </p>
+        </div>
+
+        <p
+          id="trusted-devices-dialog-error"
+          class="trusted-devices-dialog__error"
+          role="alert"
+          hidden
+        ></p>
+
+        <div
+          class="trusted-devices-dialog__actions"
+        >
+          <button
+            id="trusted-devices-dialog-cancel"
+            class="trusted-devices__button trusted-devices__button--secondary"
+            type="button"
+            data-dialog-close
+          >
+            <span
+              data-i18n="trusted_devices_dialog_cancel"
+            >
+              Cancel
+            </span>
+          </button>
+
+          <button
+            id="trusted-devices-dialog-confirm"
+            class="trusted-devices__button trusted-devices__button--primary"
+            type="submit"
+          >
+            <span
+              class="trusted-devices__button-label"
+            ></span>
+
+            <span
+              class="trusted-devices__button-spinner"
+              aria-hidden="true"
+            ></span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div
+    id="trusted-devices-toast"
+    class="trusted-devices-toast"
+    role="status"
+    aria-live="polite"
+    hidden
+  >
+    <i
+      class="fa-solid fa-circle-check"
+      aria-hidden="true"
+    ></i>
+
+    <span
+      id="trusted-devices-toast-message"
+    ></span>
+  </div>
 </section>

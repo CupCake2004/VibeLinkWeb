@@ -33,6 +33,8 @@ const SECURITY_ALERT_TYPES = Object.freeze({
   OTHER_SESSIONS_REVOKED: "other_sessions_revoked",
   TWO_STEP_ENABLED: "two_step_enabled",
   TWO_STEP_DISABLED: "two_step_disabled",
+  TWO_STEP_METHOD_ADDED: "two_step_method_added",
+  TWO_STEP_METHOD_REMOVED: "two_step_method_removed",
   RECOVERY_METHOD_ADDED: "recovery_method_added",
   RECOVERY_METHOD_REMOVED: "recovery_method_removed",
   RECOVERY_CODES_REGENERATED: "recovery_codes_regenerated",
@@ -137,6 +139,19 @@ const TYPE_CONFIGURATION = Object.freeze({
     preference: "twoStepChanges",
     required: true,
   },
+  [SECURITY_ALERT_TYPES.TWO_STEP_METHOD_ADDED]: {
+    category: "two_step",
+    baseScore: 42,
+    defaultSeverity: "medium",
+    preference: "twoStepChanges",
+  },
+  [SECURITY_ALERT_TYPES.TWO_STEP_METHOD_REMOVED]: {
+    category: "two_step",
+    baseScore: 78,
+    defaultSeverity: "high",
+    preference: "twoStepChanges",
+    required: true,
+  },
   [SECURITY_ALERT_TYPES.RECOVERY_METHOD_ADDED]: {
     category: "recovery",
     baseScore: 50,
@@ -238,6 +253,17 @@ const DEFAULT_SECURITY_ALERT_PREFERENCES = Object.freeze({
   highRiskActivity: true,
   schemaVersion: 1,
 });
+
+const REQUIRED_SECURITY_ALERT_CATEGORY_PREFERENCES = Object.freeze([
+  "newSignIns",
+  "credentialChanges",
+  "sessionChanges",
+  "twoStepChanges",
+  "recoveryChanges",
+  "trustedDeviceChanges",
+  "accountOwnershipChanges",
+  "highRiskActivity",
+]);
 
 function securityAlertUserRef(uid) {
   return getFirestore()
@@ -449,6 +475,9 @@ function mergePreferences(value = {}) {
   });
 
   merged.inAppEnabled = true;
+  REQUIRED_SECURITY_ALERT_CATEGORY_PREFERENCES.forEach((key) => {
+    merged[key] = true;
+  });
   merged.schemaVersion = 1;
 
   return merged;

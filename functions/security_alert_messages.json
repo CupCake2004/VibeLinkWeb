@@ -62,6 +62,14 @@
         "title": "Two-step verification disabled",
         "body": "Two-step verification was disabled for your account."
       },
+      "two_step_method_added": {
+        "title": "Verification method added",
+        "body": "A new two-step verification method was added to your account."
+      },
+      "two_step_method_removed": {
+        "title": "Verification method removed",
+        "body": "A two-step verification method was removed from your account."
+      },
       "recovery_method_added": {
         "title": "Recovery method added",
         "body": "A new account recovery method was added."
@@ -178,6 +186,14 @@
       "two_step_disabled": {
         "title": "Autentificare în doi pași dezactivată",
         "body": "Autentificarea în doi pași a fost dezactivată pentru contul tău."
+      },
+      "two_step_method_added": {
+        "title": "Metodă de verificare adăugată",
+        "body": "A fost adăugată o metodă nouă de autentificare în doi pași."
+      },
+      "two_step_method_removed": {
+        "title": "Metodă de verificare eliminată",
+        "body": "O metodă de autentificare în doi pași a fost eliminată din cont."
       },
       "recovery_method_added": {
         "title": "Metodă de recuperare adăugată",

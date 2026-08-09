@@ -33,26 +33,27 @@
       </p>
     </div>
 
-    <div class="security-checkup__info-wrapper">
+    <div class="security-checkup__info-wrapper advanced-settings-tooltip">
       <button
         id="security-checkup-info-button"
-        class="security-checkup__info-button"
+        class="security-checkup__info-button advanced-settings-tooltip__button"
         type="button"
         aria-expanded="false"
         aria-describedby="security-checkup-info-tooltip"
         data-i18n-aria-label="security_checkup_info_button"
         aria-label="More information about the security checkup"
       >
-        <i class="fa-solid fa-info" aria-hidden="true"></i>
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
       </button>
 
       <span
         id="security-checkup-info-tooltip"
-        class="security-checkup__info-tooltip"
+        class="security-checkup__info-tooltip advanced-settings-tooltip__bubble"
         role="tooltip"
         data-i18n="security_checkup_info_tooltip"
       >
-        The checkup reviews your current setup but cannot guarantee complete account security.
+        The checkup reviews your current setup and shows which protections are
+        active or still need attention.
       </span>
     </div>
   </header>
@@ -98,11 +99,7 @@
     </button>
   </div>
 
-  <div
-    id="security-checkup-content"
-    class="security-checkup__content"
-    hidden
-  >
+  <div id="security-checkup-content" class="security-checkup__content" hidden>
     <section
       id="security-checkup-guest-state"
       class="security-checkup__guest-state"
@@ -129,7 +126,8 @@
         </h3>
 
         <p data-i18n="security_checkup_guest_desc">
-          Add an email and password so you can recover your account and enable more protection.
+          Add an email and password so you can recover your account and enable
+          more protection.
         </p>
       </div>
 
@@ -181,6 +179,20 @@
           >
             Complete the remaining steps to strengthen your account setup.
           </p>
+
+          <span
+            class="security-checkup__summary-updated"
+            role="status"
+            aria-live="polite"
+          >
+            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+
+            <span data-i18n="security_checkup_last_checked_label">
+              Last checked
+            </span>
+
+            <time id="security-checkup-last-checked" datetime=""> -- </time>
+          </span>
         </div>
 
         <div class="security-checkup__summary-progress">
@@ -271,13 +283,7 @@
         class="security-checkup__section"
         aria-labelledby="security-checkup-completed-title"
       >
-        <button
-          id="security-checkup-completed-toggle"
-          class="security-checkup__section-toggle"
-          type="button"
-          aria-expanded="false"
-          aria-controls="security-checkup-completed-panel"
-        >
+        <div class="security-checkup__completed-heading">
           <span>
             <span
               id="security-checkup-completed-title"
@@ -295,22 +301,19 @@
             </span>
           </span>
 
-          <span class="security-checkup__toggle-end">
+          <span class="security-checkup__completed-count">
             <span
               id="security-checkup-completed-badge"
               class="security-checkup__count"
             >
               0
             </span>
-
-            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
           </span>
-        </button>
+        </div>
 
         <div
           id="security-checkup-completed-panel"
           class="security-checkup__completed-panel"
-          hidden
         >
           <div
             id="security-checkup-completed-list"
@@ -332,32 +335,18 @@
               </h4>
 
               <p data-i18n="security_checkup_no_completed_desc">
-                Complete the first recommendation to begin strengthening your setup.
+                Complete the first recommendation to begin strengthening your
+                setup.
               </p>
             </div>
           </div>
         </div>
       </section>
-
-      <p class="security-checkup__last-checked">
-        <i class="fa-regular fa-clock" aria-hidden="true"></i>
-
-        <span data-i18n="security_checkup_last_checked_label">
-          Last checked
-        </span>
-
-        <time id="security-checkup-last-checked" datetime="">
-          --
-        </time>
-      </p>
     </div>
   </div>
 
   <template id="security-checkup-action-template">
-    <article
-      class="security-checkup__action"
-      data-check-id=""
-    >
+    <article class="security-checkup__action" data-check-id="">
       <span class="security-checkup__action-icon" aria-hidden="true">
         <i class="fa-solid fa-shield"></i>
       </span>
@@ -380,10 +369,7 @@
   </template>
 
   <template id="security-checkup-completed-template">
-    <div
-      class="security-checkup__completed-item"
-      data-check-id=""
-    >
+    <div class="security-checkup__completed-item" data-check-id="">
       <span class="security-checkup__completed-icon" aria-hidden="true">
         <i class="fa-solid fa-check"></i>
       </span>

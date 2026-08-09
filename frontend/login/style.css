@@ -79,6 +79,153 @@
     --nav-hover-bg: color-mix(in srgb, var(--text-main) 10%, transparent);
 }
 
+/* Two-step verification challenge */
+.mfa-header {
+    margin-bottom: 22px;
+}
+
+.mfa-view-icon {
+    background: color-mix(in srgb, var(--primary-color, #c32cc7) 12%, transparent);
+    color: var(--primary-color, #c32cc7);
+}
+
+.mfa-kicker {
+    display: block;
+    margin: 11px 0 5px;
+    color: var(--primary-color, #c32cc7);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.mfa-method-list {
+    display: grid;
+    gap: 11px;
+}
+
+.mfa-method-button {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--border-color, rgba(15, 23, 42, 0.12));
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--card-bg, #fff) 93%, var(--text-main, #1f2937));
+    color: var(--text-main, #1f2937);
+    text-align: left;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.mfa-method-button:hover {
+    border-color: color-mix(in srgb, var(--primary-color, #c32cc7) 40%, transparent);
+    background: color-mix(in srgb, var(--primary-color, #c32cc7) 8%, var(--card-bg, #fff));
+    transform: translateY(-1px);
+}
+
+.mfa-method-icon {
+    display: inline-grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--primary-color, #c32cc7) 10%, transparent);
+    color: var(--primary-color, #c32cc7);
+}
+
+.mfa-method-button strong,
+.mfa-method-button small {
+    display: block;
+}
+
+.mfa-method-button strong {
+    font-size: 0.88rem;
+}
+
+.mfa-method-button small {
+    margin-top: 4px;
+    color: var(--text-color-subtitle, #697386);
+    font-size: 0.74rem;
+    line-height: 1.35;
+}
+
+.mfa-code-form {
+    margin-top: 18px;
+}
+
+.mfa-code-input {
+    width: 100%;
+    height: 56px;
+    border: 1px solid var(--border-color, rgba(15, 23, 42, 0.12));
+    border-radius: 14px;
+    background: var(--input-bg, rgba(255, 255, 255, 0.58));
+    color: var(--text-main, #1f2937);
+    font-size: 1.25rem;
+    font-weight: 760;
+    letter-spacing: 0.34em;
+    text-align: center;
+    outline: none;
+}
+
+.mfa-code-input:focus {
+    border-color: var(--primary-color, #c32cc7);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #c32cc7) 12%, transparent);
+}
+
+.mfa-field-error {
+    margin: 0;
+    color: #dc3655;
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+.mfa-text-button {
+    justify-self: center;
+    padding: 7px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--primary-color, #c32cc7);
+    font-size: 0.78rem;
+    font-weight: 720;
+    cursor: pointer;
+}
+
+.mfa-text-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.mfa-inline-loader {
+    display: flex;
+    min-height: 170px;
+    color: var(--text-color-subtitle, #697386);
+    font-size: 0.8rem;
+    font-weight: 650;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    text-align: center;
+}
+
+.mfa-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid color-mix(in srgb, var(--primary-color, #c32cc7) 18%, transparent);
+    border-top-color: var(--primary-color, #c32cc7);
+    border-radius: 50%;
+    animation: mfa-spin 760ms linear infinite;
+}
+
+@keyframes mfa-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 * {
     box-sizing: border-box;
 }

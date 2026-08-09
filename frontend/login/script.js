@@ -1,6 +1,10 @@
 import { auth, db } from "./firebase-config.js";
 
 import {
+    createMfaChallengeController,
+} from "./mfa_challenge.script.js";
+
+import {
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     signInAnonymously,
@@ -826,6 +830,11 @@ document.addEventListener(
                 document.getElementById(
                     "verify-email-view",
                 ),
+
+            mfa:
+                document.getElementById(
+                    "mfa-view",
+                ),
         };
 
         const authPanel =
@@ -1140,6 +1149,39 @@ document.addEventListener(
                 );
             }, 4500);
         }
+
+        const mfaChallengeController =
+            createMfaChallengeController({
+                auth,
+                showView,
+                showLoader,
+                showToast,
+                onResolved: async (result) => {
+                    try {
+                        await completeEmailLoginResult(
+                            result,
+                        );
+                    } catch (error) {
+                        console.error(
+                            "MFA sign-in completion failed:",
+                            error,
+                        );
+
+                        isAuthenticating = false;
+                        showLoader(false);
+                        showView("login");
+                        showToast(
+                            "login_mfa_completion_error",
+                            "error",
+                        );
+                    }
+                },
+                onCancelled: () => {
+                    isAuthenticating = false;
+                    showLoader(false);
+                    showView("login");
+                },
+            });
 
         async function loadLoginVisual() {
             const placeholder =
@@ -1499,6 +1541,75 @@ document.addEventListener(
             ].join("-");
         }
 
+        async function completeEmailLoginResult(
+            result,
+        ) {
+            if (!result?.user) {
+                throw new Error(
+                    "Authenticated user is unavailable.",
+                );
+            }
+
+            const pendingEmailChange =
+                getPendingEmailChange();
+
+            if (
+                pendingEmailChange &&
+                result.user.uid !==
+                    pendingEmailChange.uid
+            ) {
+                await signOut(auth);
+
+                throw Object.assign(
+                    new Error(
+                        "The authenticated UID does not match the original account.",
+                    ),
+                    {
+                        code:
+                            "vibelink/uid-mismatch",
+                    },
+                );
+            }
+
+            if (
+                pendingEmailChange &&
+                result.user.uid ===
+                    pendingEmailChange.uid &&
+                result.user.email
+                    ?.trim()
+                    .toLowerCase() ===
+                    String(
+                        pendingEmailChange.newEmail,
+                    )
+                        .trim()
+                        .toLowerCase() &&
+                result.user.emailVerified
+            ) {
+                clearPendingEmailChange();
+            }
+
+            if (!result.user.emailVerified) {
+                isAuthenticating = false;
+
+                openVerificationView(
+                    result.user,
+                );
+
+                showToast(
+                    "auth_email_not_verified",
+                    "info",
+                );
+
+                return;
+            }
+
+            await createOrUpdateUserProfile(
+                result.user,
+            );
+
+            redirectToApp();
+        }
+
         async function handleEmailLogin(event) {
             event.preventDefault();
 
@@ -1542,78 +1653,24 @@ document.addEventListener(
                         password,
                     );
 
-                if (!result?.user) {
-                    throw new Error(
-                        "Authenticated user is unavailable.",
-                    );
-                }
-
-                const pendingEmailChange =
-                    getPendingEmailChange();
-
-                if (
-                    pendingEmailChange &&
-                    result.user.uid !==
-                        pendingEmailChange.uid
-                ) {
-                    await signOut(auth);
-
-                    throw Object.assign(
-                        new Error(
-                            "The authenticated UID does not match the original account.",
-                        ),
-                        {
-                            code:
-                                "vibelink/uid-mismatch",
-                        },
-                    );
-                }
-
-                if (
-                    pendingEmailChange &&
-                    result.user.uid ===
-                        pendingEmailChange.uid &&
-                    result.user.email
-                        ?.trim()
-                        .toLowerCase() ===
-                        String(
-                            pendingEmailChange.newEmail,
-                        )
-                            .trim()
-                            .toLowerCase() &&
-                    result.user.emailVerified
-                ) {
-                    clearPendingEmailChange();
-                }
-
-                if (
-                    !result.user.emailVerified
-                ) {
-                    isAuthenticating =
-                        false;
-
-                    openVerificationView(
-                        result.user,
-                    );
-
-                    showToast(
-                        "auth_email_not_verified",
-                        "info",
-                    );
-
-                    return;
-                }
-
-                await createOrUpdateUserProfile(
-                    result.user,
+                await completeEmailLoginResult(
+                    result,
                 );
-
-                redirectToApp();
             } catch (error) {
                 console.error(
                     "Email authentication failed:",
                     error,
                 );
+
+                if (
+                    error?.code ===
+                    "auth/multi-factor-auth-required"
+                ) {
+                    showLoader(false);
+                    await mfaChallengeController
+                        .start(error);
+                    return;
+                }
 
                 isAuthenticating = false;
                 showLoader(false);
@@ -3388,6 +3445,7 @@ document.addEventListener(
         window.addEventListener(
             "pagehide",
             () => {
+                mfaChallengeController.destroy();
                 stopVerificationPolling();
                 clearResendCooldown();
 

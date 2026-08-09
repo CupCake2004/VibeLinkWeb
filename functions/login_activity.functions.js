@@ -32,6 +32,10 @@ const {
   normalizeLanguage,
 } = require("./security_alert_engine");
 
+const {
+  isExactInstallationSession,
+} = require("./login_activity_logic");
+
 const callableOptions = {
   region: LOGIN_ACTIVITY_REGION,
   timeoutSeconds: 20,
@@ -589,6 +593,68 @@ const getLoginActivity = onCall(
   },
 );
 
+const closeLoginActivitySession = onCall(
+  callableOptions,
+  async (request) => {
+    const uid = requireAuthenticatedRequest(request);
+    const sessionId = String(request.data?.sessionId || "");
+    const installationId = normalizeInstallationId(
+      request.data?.installationId,
+    );
+
+    if (!isValidSessionId(sessionId) || !installationId) {
+      throw new HttpsError(
+        "invalid-argument",
+        "A valid session and installation are required.",
+      );
+    }
+
+    const sessionRef = sessionDocument(uid, sessionId);
+    const sessionSnapshot = await sessionRef.get();
+
+    if (!sessionSnapshot.exists) {
+      return {
+        sessionId,
+        alreadyClosed: true,
+      };
+    }
+
+    const session = sessionSnapshot.data() || {};
+    const sessionInstallationId = normalizeInstallationId(
+      session.installationId,
+    );
+
+    if (!isExactInstallationSession(
+      sessionInstallationId,
+      installationId,
+    )) {
+      throw new HttpsError(
+        "failed-precondition",
+        "The session belongs to another installation.",
+      );
+    }
+
+    const alreadyClosed = session.status === "revoked";
+
+    if (!alreadyClosed) {
+      await sessionRef.set(
+        {
+          status: "revoked",
+          revokedAt: FieldValue.serverTimestamp(),
+          revokedReason: "user_signed_out",
+          lastSeenAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+    }
+
+    return {
+      sessionId,
+      alreadyClosed,
+    };
+  },
+);
+
 const revokeOtherLoginSessions = onCall(
   callableOptions,
   async (request) => {
@@ -726,6 +792,8 @@ const revokeOtherLoginSessions = onCall(
         type: SECURITY_ALERT_TYPES.OTHER_SESSIONS_REVOKED,
         sourceEventId: `session-revocation:${crypto.randomUUID()}`,
         sessionId: currentSessionId,
+        installationId: currentInstallationId,
+        device: currentSnapshot.data() || {},
         metadata: {
           revokedSessionCount,
           revocationRecordsComplete,
@@ -822,6 +890,8 @@ const revokeLoginSession = onCall(
         type: SECURITY_ALERT_TYPES.OTHER_SESSIONS_REVOKED,
         sourceEventId: `session-revocation:${crypto.randomUUID()}`,
         sessionId: currentSessionId,
+        installationId: currentInstallationId,
+        device: currentSnapshot.data() || {},
         metadata: {
           revokedSessionCount: 1,
           revocationRecordsComplete: true,
@@ -845,6 +915,7 @@ const revokeLoginSession = onCall(
 );
 
 module.exports = {
+  closeLoginActivitySession,
   getRequestUserAgent,
   parseDevice,
   recordLoginActivityBeforeSignIn,

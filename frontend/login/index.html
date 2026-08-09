@@ -843,6 +843,87 @@
                     </form>
                 </div>
 
+                <div id="mfa-view" class="auth-view hidden">
+                    <button
+                        class="view-back-btn"
+                        id="mfa-back-btn"
+                        type="button"
+                    >
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                        <span data-i18n="login_mfa_back">Back to login</span>
+                    </button>
+
+                    <header class="auth-header compact mfa-header">
+                        <span class="view-icon mfa-view-icon">
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        </span>
+
+                        <span class="mfa-kicker" data-i18n="login_mfa_kicker">
+                            Account protection
+                        </span>
+
+                        <h1 id="mfa-title" data-i18n="login_mfa_title">
+                            Complete your second step
+                        </h1>
+
+                        <p
+                            id="mfa-description"
+                            class="subtitle"
+                            data-i18n="login_mfa_description"
+                        >
+                            Use one of your verification methods to finish signing in.
+                        </p>
+                    </header>
+
+                    <div id="mfa-method-list" class="mfa-method-list"></div>
+
+                    <form id="mfa-code-form" class="auth-form mfa-code-form hidden" novalidate>
+                        <div class="input-group">
+                            <label for="mfa-code" data-i18n="login_mfa_code_label">
+                                6-digit code
+                            </label>
+
+                            <input
+                                id="mfa-code"
+                                class="mfa-code-input"
+                                name="code"
+                                type="text"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                maxlength="6"
+                                pattern="[0-9]{6}"
+                                placeholder="000000"
+                                required
+                            >
+                        </div>
+
+                        <p id="mfa-code-error" class="mfa-field-error hidden"></p>
+
+                        <div id="login-mfa-recaptcha"></div>
+
+                        <button id="mfa-submit-btn" type="submit" class="submit-btn">
+                            <span data-i18n="login_mfa_verify">Verify and continue</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </button>
+
+                        <button
+                            id="mfa-resend-btn"
+                            class="mfa-text-button hidden"
+                            type="button"
+                            disabled
+                        >
+                            <span id="mfa-resend-label">Send another code in 30s</span>
+                        </button>
+                    </form>
+
+                    <div id="mfa-inline-loader" class="mfa-inline-loader hidden" role="status">
+                        <span class="mfa-spinner" aria-hidden="true"></span>
+                        <span id="mfa-loader-label" data-i18n="login_mfa_preparing">
+                            Preparing your secure verification…
+                        </span>
+                    </div>
+                </div>
+
                 <div id="verify-email-view" class="auth-view hidden">
                     <button
                         class="view-back-btn"

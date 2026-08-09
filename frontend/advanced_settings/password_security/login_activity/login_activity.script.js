@@ -1,6 +1,7 @@
 import {
   app,
   auth,
+  db,
 } from "../../../login/firebase-config.js";
 
 import {
@@ -13,6 +14,14 @@ import {
   getFunctions,
   httpsCallable,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
+
+import {
+  collection,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
 import {
   getSecurityInstallationId,
@@ -45,6 +54,8 @@ const LoginActivityPage = {
   elements: {},
   eventController: null,
   authUnsubscribe: null,
+  realtimeUnsubscribe: null,
+  hasRealtimeSnapshot: false,
   toastTimer: null,
   requestRevision: 0,
   isLoading: false,
@@ -408,6 +419,7 @@ const LoginActivityPage = {
       this.renderSessions();
       this.setState("content");
       this.hasLoadedActivity = true;
+      this.startRealtimeSessions();
     } catch (error) {
       if (revision !== this.requestRevision || !this.root) {
         return;
@@ -430,6 +442,98 @@ const LoginActivityPage = {
         }
       }
     }
+  },
+
+  serializeRealtimeSession(documentSnapshot) {
+    const data = documentSnapshot.data() || {};
+    const serializeTimestamp = (value) =>
+      value?.toDate?.().toISOString?.() || value || null;
+
+    return {
+      sessionId: documentSnapshot.id,
+      browser: String(data.browser || "Unknown browser"),
+      browserVersion: String(data.browserVersion || ""),
+      operatingSystem: String(data.operatingSystem || "Unknown system"),
+      operatingSystemVersion: String(data.operatingSystemVersion || ""),
+      deviceType: ["desktop", "mobile", "tablet"].includes(data.deviceType)
+        ? data.deviceType
+        : "unknown",
+      signInMethod: ["password", "anonymous", "custom"].includes(
+        data.signInMethod,
+      )
+        ? data.signInMethod
+        : "unknown",
+      status: String(data.status || "active"),
+      installationId: String(data.installationId || ""),
+      signedInAt: serializeTimestamp(data.signedInAt),
+      lastSeenAt: serializeTimestamp(data.lastSeenAt),
+      revokedAt: serializeTimestamp(data.revokedAt),
+    };
+  },
+
+  startRealtimeSessions() {
+    this.realtimeUnsubscribe?.();
+    this.realtimeUnsubscribe = null;
+    this.hasRealtimeSnapshot = false;
+
+    if (!this.currentUser?.uid) {
+      return;
+    }
+
+    const sessionsQuery = query(
+      collection(
+        db,
+        "user_login_activity",
+        this.currentUser.uid,
+        "login_session_entries",
+      ),
+      orderBy("signedInAt", "desc"),
+      limit(30),
+    );
+
+    this.realtimeUnsubscribe = onSnapshot(
+      sessionsQuery,
+      (snapshot) => {
+        if (!this.root || !this.currentUser?.uid) {
+          return;
+        }
+
+        const previousActiveSessionIds = new Set(
+          this.sessions
+            .filter((session) => session.status !== "revoked")
+            .map((session) => session.sessionId),
+        );
+        const sessions = snapshot.docs
+          .map((documentSnapshot) =>
+            this.serializeRealtimeSession(documentSnapshot),
+          )
+          .filter((session) => session.status !== "revoked");
+        const nextActiveSessionIds = new Set(
+          sessions.map((session) => session.sessionId),
+        );
+        const remoteSessionWasClosed = this.hasRealtimeSnapshot &&
+          [...previousActiveSessionIds].some(
+            (sessionId) =>
+              sessionId !== this.currentSessionId &&
+              !nextActiveSessionIds.has(sessionId),
+          );
+
+        this.hasRealtimeSnapshot = true;
+        this.sessions = sessions;
+        updatePreloadedLoginActivity(this.currentUser.uid, {
+          currentSessionId: this.currentSessionId,
+          sessions,
+        });
+        this.renderSessions();
+
+        if (remoteSessionWasClosed) {
+          this.showToast("login_activity_revoke_session_success");
+        }
+      },
+      (error) => {
+        console.warn("Login activity realtime updates are unavailable.", error);
+      },
+    );
   },
 
   applyPreloadedActivity(activity) {
@@ -1006,6 +1110,8 @@ const LoginActivityPage = {
 
   handleAuthState(user) {
     if (!user) {
+      this.realtimeUnsubscribe?.();
+      this.realtimeUnsubscribe = null;
       this.currentUser = null;
       this.currentSessionId = "";
       this.sessions = [];
@@ -1047,6 +1153,7 @@ const LoginActivityPage = {
     }
 
     this.authUnsubscribe?.();
+    this.realtimeUnsubscribe?.();
     this.authUnsubscribe = onAuthStateChanged(auth, (user) => {
       this.handleAuthState(user);
     });
@@ -1061,6 +1168,8 @@ const LoginActivityPage = {
 
     this.eventController = null;
     this.authUnsubscribe = null;
+    this.realtimeUnsubscribe = null;
+    this.hasRealtimeSnapshot = false;
     this.toastTimer = null;
     this.currentUser = null;
     this.currentSessionId = "";

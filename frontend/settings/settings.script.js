@@ -117,14 +117,22 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
     init: "initLoginActivity",
     destroy: "destroyLoginActivity",
   }),
+  trusted_devices: Object.freeze({
+    init: "initTrustedDevices",
+    destroy: "destroyTrustedDevices",
+  }),
+  two_step_verification: Object.freeze({
+    init: "initTwoStepVerification",
+    destroy: "destroyTwoStepVerification",
+  }),
   security_alerts: Object.freeze({
     init: "initSecurityAlerts",
     destroy: "destroySecurityAlerts",
   }),
   security_checkup: Object.freeze({
-  init: "initSecurityCheckup",
-  destroy: "destroySecurityCheckup",
-}),
+    init: "initSecurityCheckup",
+    destroy: "destroySecurityCheckup",
+  }),
 });
 
 const ADVANCED_SETTINGS_PLACEHOLDER_LIFECYCLE = Object.freeze({
@@ -616,7 +624,11 @@ const settingsPaths = {
 
     style: `${BASE_PATH}/sign_out/sign_out.style.css`,
 
-    autoInit: true,
+    init: "initSignOut",
+
+    destroy: "destroySignOut",
+
+    isModule: true,
   },
 
   delete_account: {
@@ -1258,6 +1270,18 @@ window.closeSettingsSubpage = function (parentModuleName = null) {
         settingsSubpageState.isTransitioning = false;
 
         syncSettingsSubpageState();
+
+        window.dispatchEvent(
+          new CustomEvent(
+            "vibelink:settings-subpage-resumed",
+            {
+              detail: {
+                moduleName: previousEntry.moduleName,
+                closedModuleName: currentEntry.moduleName,
+              },
+            },
+          ),
+        );
 
         currentEntry.triggerElement?.focus?.({
           preventScroll: true,

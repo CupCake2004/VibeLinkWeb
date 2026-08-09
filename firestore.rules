@@ -1263,7 +1263,10 @@ service cloud.firestore {
      * trusted Cloud Functions.
      */
     match /user_security_alerts/{userId} {
-      allow read, write:
+      allow get:
+        if isOwner(userId);
+
+      allow list, write:
         if false;
 
       match /alert_entries/{alertId} {

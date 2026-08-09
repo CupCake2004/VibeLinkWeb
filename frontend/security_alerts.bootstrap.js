@@ -15,7 +15,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
 
 import {
+  deleteToken,
   getMessaging,
+  getToken,
   isSupported,
   onMessage,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-messaging.js";
@@ -39,17 +41,30 @@ const LOGIN_ACTIVITY_PRELOAD_STORAGE_KEY =
   "vibelink_login_activity_preload";
 const SECURITY_ALERT_OVERVIEW_PRELOAD_STORAGE_KEY =
   "vibelink_security_alert_overview_preload";
+const SECURITY_CHECKUP_PRELOAD_STORAGE_KEY =
+  "vibelink_security_checkup_preload";
+const TRUSTED_DEVICES_PRELOAD_STORAGE_KEY =
+  "vibelink_trusted_devices_preload";
+const TWO_STEP_VERIFICATION_PRELOAD_STORAGE_KEY =
+  "vibelink_two_step_verification_preload";
 const PENDING_SECURITY_ACTIONS_KEY = "vibelink_pending_security_actions";
+const SECURITY_PUSH_STORAGE_KEY = "vibelink_security_push_endpoint";
 const SECURITY_SESSION_SYNC_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SECURITY_SESSION_HEARTBEAT_MS = 15 * 1000;
 const PENDING_SECURITY_ACTION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SECURITY_PRELOAD_MAX_AGE_MS = 5 * 60 * 1000;
+const SECURITY_PUSH_CONFIRMATION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 const functions = getFunctions(app, SECURITY_ALERT_REGION);
 
 const ensureLoginActivitySession = httpsCallable(
   functions,
   "ensureLoginActivitySession",
+);
+
+const closeLoginActivitySession = httpsCallable(
+  functions,
+  "closeLoginActivitySession",
 );
 
 const recordSecurityLoginSession = httpsCallable(
@@ -67,6 +82,31 @@ const getSecurityAlertOverview = httpsCallable(
   "getSecurityAlertOverview",
 );
 
+const getSecurityCheckupRuntime = httpsCallable(
+  functions,
+  "getSecurityCheckup",
+);
+
+const getTrustedDevicesRuntime = httpsCallable(
+  functions,
+  "getTrustedDevices",
+);
+
+const getTwoStepVerificationOverviewRuntime = httpsCallable(
+  functions,
+  "getTwoStepVerificationOverview",
+);
+
+const getSecurityPushConfigurationRuntime = httpsCallable(
+  functions,
+  "getSecurityPushConfiguration",
+);
+
+const registerSecurityPushEndpointRuntime = httpsCallable(
+  functions,
+  "registerSecurityPushEndpoint",
+);
+
 let authUnsubscribe = null;
 let foregroundMessageUnsubscribe = null;
 let activeSyncPromise = null;
@@ -81,6 +121,16 @@ let loginActivityPreloadPromise = null;
 let loginActivityPreloadUid = "";
 let securityOverviewPreloadPromise = null;
 let securityOverviewPreloadUid = "";
+let securityCheckupPreloadPromise = null;
+let securityCheckupPreloadUid = "";
+let trustedDevicesPreloadPromise = null;
+let trustedDevicesPreloadUid = "";
+let twoStepVerificationPreloadPromise = null;
+let twoStepVerificationPreloadUid = "";
+let pushPermissionListenerBound = false;
+let activePushRefreshPromise = null;
+let cachedPushConfiguration = null;
+let pushWorkerRegistrationPromise = null;
 
 export function setSecuritySessionReplacementInProgress(isInProgress) {
   securitySessionReplacementInProgress = Boolean(isInProgress);
@@ -102,15 +152,13 @@ function createInstallationId() {
 }
 
 export function getSecurityInstallationId() {
+  const storedInstallationId = readSecurityInstallationId();
+
+  if (storedInstallationId) {
+    return storedInstallationId;
+  }
+
   try {
-    const stored = String(
-      window.localStorage.getItem(SECURITY_INSTALLATION_STORAGE_KEY) || "",
-    ).trim();
-
-    if (/^[A-Za-z0-9_-]{20,100}$/.test(stored)) {
-      return stored;
-    }
-
     const installationId = createInstallationId();
     window.localStorage.setItem(
       SECURITY_INSTALLATION_STORAGE_KEY,
@@ -122,6 +170,264 @@ export function getSecurityInstallationId() {
     console.warn("Security installation storage is unavailable.", error);
     return createInstallationId();
   }
+}
+
+function readStoredSecurityPushEndpoint() {
+  try {
+    const value = JSON.parse(
+      window.localStorage.getItem(SECURITY_PUSH_STORAGE_KEY) || "null",
+    );
+
+    return value && typeof value === "object" ? value : null;
+  } catch (error) {
+    console.warn("Security push endpoint storage could not be read.", error);
+    return null;
+  }
+}
+
+export function readSecurityInstallationId() {
+  try {
+    const stored = String(
+      window.localStorage.getItem(SECURITY_INSTALLATION_STORAGE_KEY) || "",
+    ).trim();
+
+    return /^[A-Za-z0-9_-]{20,100}$/.test(stored) ? stored : "";
+  } catch (error) {
+    console.warn("Security installation storage is unavailable.", error);
+    return "";
+  }
+}
+
+function storeSecurityPushEndpoint(value) {
+  try {
+    if (!value) {
+      window.localStorage.removeItem(SECURITY_PUSH_STORAGE_KEY);
+      return;
+    }
+
+    window.localStorage.setItem(
+      SECURITY_PUSH_STORAGE_KEY,
+      JSON.stringify(value),
+    );
+  } catch (error) {
+    console.warn("Security push endpoint storage could not be updated.", error);
+  }
+}
+
+function getRuntimePushDeviceSnapshot() {
+  const userAgent = navigator.userAgent || "";
+  const isMobile = /Mobi|Android|iPhone|iPod/i.test(userAgent);
+  const isTablet = /iPad|Tablet/i.test(userAgent);
+
+  return {
+    browser: navigator.userAgentData?.brands?.[0]?.brand || "Web browser",
+    browserVersion: navigator.userAgentData?.brands?.[0]?.version || "",
+    operatingSystem: navigator.userAgentData?.platform ||
+      navigator.platform ||
+      "Web",
+    operatingSystemVersion: "",
+    deviceType: isTablet ? "tablet" : isMobile ? "mobile" : "desktop",
+  };
+}
+
+function getRuntimePushServiceWorkerLocation(configuredPath) {
+  const isLocalDevelopmentHost = [
+    "localhost",
+    "127.0.0.1",
+    "::1",
+  ].includes(window.location.hostname);
+  const frontendPathMatch = window.location.pathname.match(
+    /^(.*\/frontend\/)/,
+  );
+
+  if (isLocalDevelopmentHost && frontendPathMatch) {
+    return {
+      path: `${frontendPathMatch[1]}firebase-messaging-sw.js`,
+      scope: frontendPathMatch[1],
+    };
+  }
+
+  return {
+    path: configuredPath || "/firebase-messaging-sw.js",
+    scope: "/",
+  };
+}
+
+function cacheSecurityPushConfiguration(configuration) {
+  if (
+    !configuration?.configured ||
+    !configuration?.vapidKey
+  ) {
+    return null;
+  }
+
+  cachedPushConfiguration = {
+    configured: true,
+    vapidKey: String(configuration.vapidKey),
+    serviceWorkerPath: String(
+      configuration.serviceWorkerPath || "/firebase-messaging-sw.js",
+    ),
+  };
+  return cachedPushConfiguration;
+}
+
+function prepareSecurityPushRuntime(configuration) {
+  const usableConfiguration = cacheSecurityPushConfiguration(configuration) ||
+    cachedPushConfiguration;
+
+  if (
+    !usableConfiguration ||
+    !window.isSecureContext ||
+    !("serviceWorker" in navigator)
+  ) {
+    return Promise.resolve(null);
+  }
+
+  if (!pushWorkerRegistrationPromise) {
+    const workerLocation = getRuntimePushServiceWorkerLocation(
+      usableConfiguration.serviceWorkerPath,
+    );
+
+    pushWorkerRegistrationPromise = navigator.serviceWorker.register(
+      workerLocation.path,
+      {
+        scope: workerLocation.scope,
+        updateViaCache: "none",
+      },
+    ).then(async (registration) => {
+      await navigator.serviceWorker.ready;
+      return registration;
+    }).catch((error) => {
+      pushWorkerRegistrationPromise = null;
+      throw error;
+    });
+  }
+
+  return pushWorkerRegistrationPromise;
+}
+
+export async function ensureSecurityPushEndpoint(
+  user = auth.currentUser,
+  options = {},
+) {
+  if (
+    !user?.uid ||
+    activePushRefreshPromise ||
+    !window.isSecureContext ||
+    typeof Notification === "undefined" ||
+    Notification.permission !== "granted" ||
+    !("serviceWorker" in navigator) ||
+    !(await isSupported())
+  ) {
+    return activePushRefreshPromise;
+  }
+
+  const storedEndpoint = readStoredSecurityPushEndpoint();
+  const hasReusableLocalPushPreference =
+    storedEndpoint?.uid === user.uid &&
+    (
+      Boolean(storedEndpoint.endpointId) ||
+      storedEndpoint.enabled === true
+    );
+
+  if (
+    options.force !== true &&
+    !hasReusableLocalPushPreference
+  ) {
+    return null;
+  }
+
+  const confirmedAt = Number(storedEndpoint?.confirmedAt || 0);
+
+  if (
+    options.force !== true &&
+    Number.isFinite(confirmedAt) &&
+    Date.now() - confirmedAt >= 0 &&
+    Date.now() - confirmedAt < SECURITY_PUSH_CONFIRMATION_MAX_AGE_MS
+  ) {
+    return storedEndpoint;
+  }
+
+  activePushRefreshPromise = (async () => {
+    let configuration = cacheSecurityPushConfiguration(options.configuration) ||
+      cachedPushConfiguration;
+
+    if (!configuration) {
+      const configurationResponse = await getSecurityPushConfigurationRuntime();
+      configuration = cacheSecurityPushConfiguration(
+        configurationResponse.data || {},
+      );
+    }
+
+    if (!configuration?.configured || !configuration?.vapidKey) {
+      throw new Error("push-unavailable");
+    }
+
+    const registration = await prepareSecurityPushRuntime(configuration);
+    const messaging = getMessaging(app);
+    let registrationToken = "";
+
+    try {
+      registrationToken = await getToken(messaging, {
+        vapidKey: configuration.vapidKey,
+        serviceWorkerRegistration: registration,
+      });
+    } catch (firstError) {
+      await deleteToken(messaging).catch(() => false);
+      await registration.pushManager
+        .getSubscription()
+        .then((subscription) => subscription?.unsubscribe())
+        .catch(() => false);
+      registrationToken = await getToken(messaging, {
+        vapidKey: configuration.vapidKey,
+        serviceWorkerRegistration: registration,
+      });
+    }
+
+    if (!registrationToken) {
+      throw new Error("push-unavailable");
+    }
+
+    const installationId = getSecurityInstallationId();
+    const response = await registerSecurityPushEndpointRuntime({
+      registrationToken,
+      installationId,
+      previousEndpointId:
+        storedEndpoint?.uid === user.uid
+          ? storedEndpoint.endpointId
+          : "",
+      language:
+        document.documentElement.lang || navigator.language || "en",
+      device: getRuntimePushDeviceSnapshot(),
+    });
+    const detail = {
+      active: true,
+      enabled: true,
+      endpointId: String(response.data?.endpointId || ""),
+      uid: user.uid,
+      installationId,
+      confirmedAt: Date.now(),
+      preferences: response.data?.preferences || null,
+    };
+
+    storeSecurityPushEndpoint(detail);
+    window.dispatchEvent(new CustomEvent(
+      "vibelink:security-push-endpoint-changed",
+      { detail },
+    ));
+    return detail;
+  })().finally(() => {
+    activePushRefreshPromise = null;
+  });
+
+  return activePushRefreshPromise;
+}
+
+function handleNotificationPermissionGranted() {
+  void ensureSecurityPushEndpoint(auth.currentUser, { force: true })
+    .catch((error) => {
+      console.warn("Security push could not be activated after permission.", error);
+    });
 }
 
 function readStoredLoginSession(uid) {
@@ -155,6 +461,15 @@ function storeLoginSession(uid, sessionId) {
   } catch (error) {
     console.warn("Login session could not be stored.", error);
   }
+}
+
+export function getStoredSecuritySessionContext(
+  user = auth.currentUser,
+) {
+  return {
+    sessionId: user?.uid ? readStoredLoginSession(user.uid) : "",
+    installationId: readSecurityInstallationId(),
+  };
 }
 
 function clearStoredLoginSession() {
@@ -204,6 +519,54 @@ export function clearSecuritySessionSync() {
     window.localStorage.removeItem(SECURITY_SESSION_SYNC_STORAGE_KEY);
   } catch (error) {
     console.warn("Security session sync state could not be cleared.", error);
+  }
+}
+
+export async function closeCurrentSecuritySession(user = auth.currentUser) {
+  if (!user?.uid) {
+    throw new Error("CURRENT_SECURITY_SESSION_USER_MISSING");
+  }
+
+  const sessionId = readStoredLoginSession(user.uid);
+  const installationId = readSecurityInstallationId();
+
+  if (!sessionId || !installationId) {
+    throw new Error("CURRENT_SECURITY_SESSION_CONTEXT_MISSING");
+  }
+
+  stopSecuritySessionWatch();
+  stopSecuritySessionHeartbeat();
+
+  try {
+    const response = await closeLoginActivitySession({
+      sessionId,
+      installationId,
+    });
+    const closedSessionId = String(response.data?.sessionId || "");
+
+    if (closedSessionId !== sessionId) {
+      throw new Error("CURRENT_SECURITY_SESSION_CONFIRMATION_MISMATCH");
+    }
+
+    stopSecuritySessionWatch();
+    stopSecuritySessionHeartbeat();
+    clearSecuritySessionSync();
+    clearStoredLoginSession();
+    clearSecurityPreloadCaches();
+
+    return {
+      closed: true,
+      sessionId,
+      installationId,
+      alreadyClosed: Boolean(response.data?.alreadyClosed),
+    };
+  } catch (error) {
+    if (auth.currentUser?.uid === user.uid) {
+      startSecuritySessionHeartbeat(user);
+      startSecuritySessionWatch(user, sessionId);
+    }
+
+    throw error;
   }
 }
 
@@ -370,6 +733,12 @@ export function updatePreloadedSecurityAlertOverview(uid, data) {
       uid,
       data,
     );
+
+    if (data.pushConfiguration) {
+      void prepareSecurityPushRuntime(data.pushConfiguration).catch((error) => {
+        console.warn("Security push runtime could not be prepared.", error);
+      });
+    }
   }
 }
 
@@ -388,7 +757,9 @@ export async function preloadSecurityAlertOverview(
   }
 
   securityOverviewPreloadUid = user.uid;
-  securityOverviewPreloadPromise = getSecurityAlertOverview()
+  securityOverviewPreloadPromise = getSecurityAlertOverview({
+    installationId: getSecurityInstallationId(),
+  })
     .then((response) => {
       const data = response.data || {};
 
@@ -403,11 +774,215 @@ export async function preloadSecurityAlertOverview(
   return securityOverviewPreloadPromise;
 }
 
+export function readPreloadedSecurityCheckup(uid) {
+  return readSecurityPreload(
+    SECURITY_CHECKUP_PRELOAD_STORAGE_KEY,
+    uid,
+  );
+}
+
+export function updatePreloadedSecurityCheckup(uid, data) {
+  if (uid && data) {
+    storeSecurityPreload(
+      SECURITY_CHECKUP_PRELOAD_STORAGE_KEY,
+      uid,
+      data,
+    );
+  }
+}
+
+export async function preloadSecurityCheckup(
+  user = auth.currentUser,
+  sessionContext = getStoredSecuritySessionContext(user),
+  options = {},
+) {
+  if (!user?.uid) {
+    return null;
+  }
+
+  if (!options.force) {
+    const cached = readPreloadedSecurityCheckup(user.uid);
+
+    if (cached) {
+      return cached;
+    }
+  }
+
+  if (
+    securityCheckupPreloadPromise &&
+    securityCheckupPreloadUid === user.uid
+  ) {
+    return securityCheckupPreloadPromise;
+  }
+
+  const requestContext = {
+    sessionId: String(sessionContext?.sessionId || ""),
+    installationId: String(sessionContext?.installationId || ""),
+  };
+
+  securityCheckupPreloadUid = user.uid;
+  securityCheckupPreloadPromise = getSecurityCheckupRuntime(
+    requestContext,
+  )
+    .then((response) => {
+      const data = response.data || {};
+
+      updatePreloadedSecurityCheckup(user.uid, data);
+      return data;
+    })
+    .finally(() => {
+      securityCheckupPreloadPromise = null;
+      securityCheckupPreloadUid = "";
+    });
+
+  return securityCheckupPreloadPromise;
+}
+
+export function readPreloadedTrustedDevices(uid) {
+  return readSecurityPreload(
+    TRUSTED_DEVICES_PRELOAD_STORAGE_KEY,
+    uid,
+  );
+}
+
+export function updatePreloadedTrustedDevices(uid, data) {
+  if (uid && data) {
+    storeSecurityPreload(
+      TRUSTED_DEVICES_PRELOAD_STORAGE_KEY,
+      uid,
+      data,
+    );
+  }
+}
+
+export async function preloadTrustedDevices(
+  user = auth.currentUser,
+  sessionContext = getStoredSecuritySessionContext(user),
+  options = {},
+) {
+  if (!user?.uid || user.isAnonymous) {
+    return null;
+  }
+
+  if (!options.force) {
+    const cached = readPreloadedTrustedDevices(user.uid);
+
+    if (cached) {
+      return cached;
+    }
+  }
+
+  if (
+    trustedDevicesPreloadPromise &&
+    trustedDevicesPreloadUid === user.uid
+  ) {
+    return trustedDevicesPreloadPromise;
+  }
+
+  const requestContext = {
+    currentSessionId: String(
+      sessionContext?.currentSessionId ||
+      sessionContext?.sessionId ||
+      "",
+    ),
+    installationId: String(sessionContext?.installationId || ""),
+  };
+
+  if (!requestContext.currentSessionId || !requestContext.installationId) {
+    return null;
+  }
+
+  trustedDevicesPreloadUid = user.uid;
+  trustedDevicesPreloadPromise = getTrustedDevicesRuntime(
+    requestContext,
+  )
+    .then((response) => {
+      const data = response.data || {};
+
+      updatePreloadedTrustedDevices(user.uid, data);
+      return data;
+    })
+    .finally(() => {
+      trustedDevicesPreloadPromise = null;
+      trustedDevicesPreloadUid = "";
+    });
+
+  return trustedDevicesPreloadPromise;
+}
+
+export function readPreloadedTwoStepVerification(uid) {
+  return readSecurityPreload(
+    TWO_STEP_VERIFICATION_PRELOAD_STORAGE_KEY,
+    uid,
+  );
+}
+
+export function updatePreloadedTwoStepVerification(uid, data) {
+  if (uid && data) {
+    storeSecurityPreload(
+      TWO_STEP_VERIFICATION_PRELOAD_STORAGE_KEY,
+      uid,
+      data,
+    );
+  }
+}
+
+export async function preloadTwoStepVerification(
+  user = auth.currentUser,
+  options = {},
+) {
+  if (!user?.uid || user.isAnonymous) {
+    return null;
+  }
+
+  if (!options.force) {
+    const cached = readPreloadedTwoStepVerification(user.uid);
+
+    if (cached) {
+      return cached;
+    }
+  }
+
+  if (
+    twoStepVerificationPreloadPromise &&
+    twoStepVerificationPreloadUid === user.uid
+  ) {
+    return twoStepVerificationPreloadPromise;
+  }
+
+  twoStepVerificationPreloadUid = user.uid;
+  twoStepVerificationPreloadPromise =
+    getTwoStepVerificationOverviewRuntime({
+      installationId: getSecurityInstallationId(),
+    })
+      .then((response) => {
+        const data = response.data || {};
+
+        updatePreloadedTwoStepVerification(user.uid, data);
+        return data;
+      })
+      .finally(() => {
+        twoStepVerificationPreloadPromise = null;
+        twoStepVerificationPreloadUid = "";
+      });
+
+  return twoStepVerificationPreloadPromise;
+}
+
 function clearSecurityPreloadCaches() {
   try {
     window.sessionStorage.removeItem(LOGIN_ACTIVITY_PRELOAD_STORAGE_KEY);
     window.sessionStorage.removeItem(
       SECURITY_ALERT_OVERVIEW_PRELOAD_STORAGE_KEY,
+    );
+    window.sessionStorage.removeItem(
+      SECURITY_CHECKUP_PRELOAD_STORAGE_KEY,
+    );
+    window.sessionStorage.removeItem(
+      TRUSTED_DEVICES_PRELOAD_STORAGE_KEY,
+    );
+    window.sessionStorage.removeItem(
+      TWO_STEP_VERIFICATION_PRELOAD_STORAGE_KEY,
     );
   } catch (error) {
     console.warn("Security preload caches could not be cleared.", error);
@@ -521,6 +1096,7 @@ async function performSecuritySessionSync(user, force) {
     alertCreated: Boolean(securityResponse.data?.alertCreated),
     alertId: String(securityResponse.data?.alertId || ""),
     severity: securityResponse.data?.severity || null,
+    decisionReason: String(securityResponse.data?.decisionReason || ""),
     alreadySynchronized: false,
   };
 
@@ -725,6 +1301,14 @@ export function startSecurityAlertsBootstrap() {
     return authUnsubscribe;
   }
 
+  if (!pushPermissionListenerBound) {
+    window.addEventListener(
+      "vibelink:notification-permission-granted",
+      handleNotificationPermissionGranted,
+    );
+    pushPermissionListenerBound = true;
+  }
+
   authUnsubscribe = onAuthStateChanged(auth, (user) => {
     if (!user) {
       stopSecuritySessionWatch();
@@ -739,10 +1323,37 @@ export function startSecurityAlertsBootstrap() {
       console.warn("Security alert overview could not be preloaded.", error);
     });
 
+    void ensureSecurityPushEndpoint(user).catch((error) => {
+      console.warn("Security push endpoint could not be refreshed.", error);
+    });
+
     void syncSecuritySession(user)
       .then((result) => Promise.allSettled([
         flushPendingSecurityActions(user),
         preloadLoginActivity(user, result.sessionId),
+        preloadSecurityCheckup(
+          user,
+          {
+            sessionId: result.sessionId,
+            installationId: result.installationId,
+          },
+          {
+            force: true,
+          },
+        ),
+        preloadTrustedDevices(
+          user,
+          {
+            currentSessionId: result.sessionId,
+            installationId: result.installationId,
+          },
+          {
+            force: true,
+          },
+        ),
+        preloadTwoStepVerification(user, {
+          force: true,
+        }),
       ]))
       .catch((error) => handleSecuritySyncFailure(user, error));
   });
@@ -819,6 +1430,13 @@ export function stopSecurityAlertsBootstrap() {
   stopSecuritySessionHeartbeat();
   authUnsubscribe?.();
   foregroundMessageUnsubscribe?.();
+  if (pushPermissionListenerBound) {
+    window.removeEventListener(
+      "vibelink:notification-permission-granted",
+      handleNotificationPermissionGranted,
+    );
+    pushPermissionListenerBound = false;
+  }
   authUnsubscribe = null;
   foregroundMessageUnsubscribe = null;
 }

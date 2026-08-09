@@ -32,12 +32,19 @@ const { logger } = require("firebase-functions");
 const archiver = require("archiver");
 
 const {
+    closeLoginActivitySession,
     recordLoginActivityBeforeSignIn,
     ensureLoginActivitySession,
     getLoginActivity,
     revokeLoginSession,
     revokeOtherLoginSessions
 } = require("./login_activity.functions");
+const {
+    getTrustedDevices,
+    removeAllTrustedDevices,
+    removeTrustedDevice,
+    trustCurrentDevice
+} = require("./trusted_devices.functions");
 const {
     acknowledgeSecurityAlertEntry,
     getSecurityAlertOverview,
@@ -60,6 +67,11 @@ const {
 const {
   getSecurityCheckup,
 } = require("./security_checkup.functions");
+
+const {
+    getTwoStepVerificationOverview,
+    reconcileTwoStepVerificationState
+} = require("./two_step_verification.functions");
 
 const {
     SECURITY_ALERT_TYPES,
@@ -601,7 +613,9 @@ exports.enforceAuthProviderBeforeSignIn =
 
 exports.ensureLoginActivitySession =
     ensureLoginActivitySession;
-    exports.getLoginActivity =
+exports.closeLoginActivitySession =
+    closeLoginActivitySession;
+exports.getLoginActivity =
     getLoginActivity;
 
 exports.revokeOtherLoginSessions =
@@ -609,6 +623,18 @@ exports.revokeOtherLoginSessions =
 
 exports.revokeLoginSession =
     revokeLoginSession;
+
+exports.getTrustedDevices =
+    getTrustedDevices;
+
+exports.trustCurrentDevice =
+    trustCurrentDevice;
+
+exports.removeTrustedDevice =
+    removeTrustedDevice;
+
+exports.removeAllTrustedDevices =
+    removeAllTrustedDevices;
 
 exports.recordSecurityLoginSession =
     recordSecurityLoginSession;
@@ -654,6 +680,12 @@ exports.retrySecurityAlertDeliveries =
 
 exports.getSecurityCheckup =
   getSecurityCheckup;
+
+exports.getTwoStepVerificationOverview =
+    getTwoStepVerificationOverview;
+
+exports.reconcileTwoStepVerificationState =
+    reconcileTwoStepVerificationState;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [
