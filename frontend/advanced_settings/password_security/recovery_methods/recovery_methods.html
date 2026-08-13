@@ -1,15 +1,193 @@
-<section id="recovery-methods" class="advanced-settings-placeholder" aria-labelledby="recovery-methods-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Password and Security">
+<section id="recovery-methods" class="recovery-methods" aria-labelledby="recovery-methods-title">
+  <header class="recovery-methods__header">
+    <button class="recovery-methods__back" type="button" data-settings-back data-i18n-aria-label="recovery_methods_back_aria" aria-label="Back to Password and Security">
       <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
     </button>
-    <div>
-      <span class="advanced-settings-placeholder__eyebrow">Password and Security</span>
-      <h2 id="recovery-methods-title">Recovery Methods</h2>
+
+    <div class="recovery-methods__heading">
+      <span class="recovery-methods__eyebrow" data-i18n="recovery_methods_eyebrow">Account protection</span>
+      <h2 id="recovery-methods-title" data-i18n="recovery_methods_title">Recovery &amp; Access</h2>
+      <p data-i18n="recovery_methods_description">Prepare secure ways to regain access before you need them.</p>
+    </div>
+
+    <div class="recovery-methods__info advanced-settings-tooltip">
+      <button
+        id="recovery-methods-info-button"
+        class="recovery-methods__info-button advanced-settings-tooltip__button"
+        type="button"
+        aria-expanded="false"
+        aria-describedby="recovery-methods-info-tooltip"
+        data-i18n-aria-label="recovery_methods_info_aria"
+        aria-label="About account recovery"
+      >
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+      <span
+        id="recovery-methods-info-tooltip"
+        class="recovery-methods__tooltip advanced-settings-tooltip__bubble"
+        role="tooltip"
+        data-i18n="recovery_methods_info_tooltip"
+      >Recovery methods are shown only after your identity and recent session are confirmed.</span>
     </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <section class="recovery-methods__loading" data-recovery-settings-state="loading" aria-live="polite">
+    <span class="recovery-methods__spinner" aria-hidden="true"></span>
+    <strong data-i18n="recovery_methods_loading">Checking your recovery protection…</strong>
+  </section>
+
+  <main class="recovery-methods__content" data-recovery-settings-state="content" hidden>
+    <article class="recovery-methods__summary">
+      <span class="recovery-methods__summary-icon" aria-hidden="true">
+        <i class="fa-solid fa-life-ring"></i>
+      </span>
+      <div>
+        <span class="recovery-methods__section-label" data-i18n="recovery_methods_summary_label">Recovery readiness</span>
+        <h3 data-recovery-summary-title>Recovery protection is being checked</h3>
+        <p data-recovery-summary-body></p>
+      </div>
+      <span class="recovery-methods__score"><strong data-recovery-score>0</strong><small data-i18n="recovery_methods_score_label">methods</small></span>
+    </article>
+
+    <div class="recovery-methods__grid">
+      <article class="recovery-methods__card recovery-methods__card--email">
+        <div class="recovery-methods__card-heading">
+          <span class="recovery-methods__card-icon"><i class="fa-regular fa-envelope" aria-hidden="true"></i></span>
+          <div>
+            <span class="recovery-methods__section-label" data-i18n="recovery_methods_primary_label">Primary recovery</span>
+            <h3 data-i18n="recovery_methods_email_title">Verified email</h3>
+          </div>
+          <span class="recovery-methods__status" data-recovery-email-status></span>
+        </div>
+        <p data-i18n="recovery_methods_email_body">A security code can be sent to your verified account address.</p>
+        <strong class="recovery-methods__destination" data-recovery-email-destination>—</strong>
+        <button class="recovery-methods__link" type="button" data-recovery-settings-action="open-email">
+          <span data-i18n="recovery_methods_review_email">Review email</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </article>
+
+      <article class="recovery-methods__card recovery-methods__card--codes">
+        <div class="recovery-methods__card-heading">
+          <span class="recovery-methods__card-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+          <div>
+            <span class="recovery-methods__section-label" data-i18n="recovery_methods_offline_label">Offline access</span>
+            <h3 data-i18n="recovery_methods_codes_title">Recovery codes</h3>
+          </div>
+          <span class="recovery-methods__status" data-recovery-codes-status></span>
+        </div>
+        <p data-i18n="recovery_methods_codes_body">Single-use codes let you recover the account when email or your authentication app is unavailable.</p>
+        <div class="recovery-methods__metric"><strong data-recovery-codes-remaining>0</strong><span data-i18n="recovery_methods_codes_remaining">unused codes</span></div>
+        <div class="recovery-methods__card-actions">
+          <button class="recovery-methods__button" type="button" data-recovery-settings-action="generate-codes">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+            <span data-recovery-generate-label data-i18n="recovery_methods_generate_codes">Generate codes</span>
+          </button>
+          <button class="recovery-methods__button recovery-methods__button--danger" type="button" data-recovery-settings-action="disable-codes" hidden>
+            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+            <span data-i18n="recovery_methods_disable_codes">Disable codes</span>
+          </button>
+        </div>
+      </article>
+
+      <article class="recovery-methods__card recovery-methods__card--protection">
+        <div class="recovery-methods__card-heading">
+          <span class="recovery-methods__card-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+          <div>
+            <span class="recovery-methods__section-label" data-i18n="recovery_methods_protection_label">Sign-in protection</span>
+            <h3 data-i18n="recovery_methods_mfa_title">Two-step verification</h3>
+          </div>
+          <span class="recovery-methods__status" data-recovery-mfa-status></span>
+        </div>
+        <p data-recovery-mfa-body></p>
+        <button class="recovery-methods__link" type="button" data-recovery-settings-action="open-mfa">
+          <span data-i18n="recovery_methods_review_mfa">Review two-step verification</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </article>
+
+      <article class="recovery-methods__card recovery-methods__card--future">
+        <div class="recovery-methods__card-heading">
+          <span class="recovery-methods__card-icon"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i></span>
+          <div>
+            <span class="recovery-methods__section-label" data-i18n="recovery_methods_identity_label">Identity recovery</span>
+            <h3 data-i18n="recovery_methods_identity_title">Verified provider required</h3>
+          </div>
+          <span class="recovery-methods__status is-planned" data-i18n="recovery_methods_planned">Planned</span>
+        </div>
+        <p data-i18n="recovery_methods_identity_body">Video selfie, identity document, WhatsApp, and manual review stay unavailable until their providers and retention policies are configured.</p>
+        <ul>
+          <li><i class="fa-solid fa-lock" aria-hidden="true"></i><span data-i18n="recovery_methods_no_fake_methods">Unavailable methods are never presented as working recovery choices.</span></li>
+          <li><i class="fa-solid fa-database" aria-hidden="true"></i><span data-i18n="recovery_methods_provider_adapter">Each future provider connects through the same adaptive recovery case.</span></li>
+        </ul>
+      </article>
+    </div>
+  </main>
+
+  <section class="recovery-methods__error" data-recovery-settings-state="error" hidden>
+    <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+    <h3 data-i18n="recovery_methods_error_title">Recovery settings could not be loaded</h3>
+    <p data-i18n="recovery_methods_error_body">Check your connection and try again.</p>
+    <button class="recovery-methods__button" type="button" data-recovery-settings-action="retry">
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+      <span data-i18n="recovery_methods_retry">Try again</span>
+    </button>
+  </section>
+
+  <div class="recovery-methods__dialog" data-recovery-dialog hidden>
+    <div class="recovery-methods__dialog-card" role="dialog" aria-modal="true" aria-labelledby="recovery-methods-dialog-title">
+      <button class="recovery-methods__dialog-close" type="button" data-recovery-dialog-close data-i18n-aria-label="recovery_methods_close" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <span class="recovery-methods__dialog-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+      <span class="recovery-methods__section-label" data-i18n="recovery_methods_confirm_label">Security confirmation</span>
+      <h3 id="recovery-methods-dialog-title" data-recovery-dialog-title></h3>
+      <p data-recovery-dialog-body></p>
+      <form data-recovery-dialog-form novalidate>
+        <label for="recovery-methods-password" data-i18n="recovery_methods_password_label">Current password</label>
+        <div class="recovery-methods__password-shell">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <input id="recovery-methods-password" name="password" type="password" autocomplete="current-password" data-i18n-placeholder="recovery_methods_password_placeholder" placeholder="Enter your current password">
+          <button type="button" data-recovery-settings-action="toggle-password" data-i18n-aria-label="recovery_methods_show_password" aria-label="Show password"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+        </div>
+        <p class="recovery-methods__field-error" data-recovery-dialog-error hidden></p>
+        <div class="recovery-methods__dialog-actions">
+          <button class="recovery-methods__button" type="button" data-recovery-dialog-close data-i18n="recovery_methods_cancel">Cancel</button>
+          <button class="recovery-methods__button recovery-methods__button--primary" type="submit"><span data-recovery-dialog-confirm></span></button>
+        </div>
+      </form>
+      <form data-recovery-mfa-form hidden novalidate>
+        <p data-recovery-mfa-description></p>
+        <label for="recovery-methods-mfa-code" data-i18n="recovery_methods_mfa_code_label">Verification code</label>
+        <div class="recovery-methods__password-shell">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <input id="recovery-methods-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+        </div>
+        <div id="recovery-methods-recaptcha"></div>
+        <p class="recovery-methods__field-error" data-recovery-mfa-error hidden></p>
+        <div class="recovery-methods__dialog-actions">
+          <button class="recovery-methods__button" type="button" data-recovery-dialog-close data-i18n="recovery_methods_cancel">Cancel</button>
+          <button class="recovery-methods__button recovery-methods__button--primary" type="submit"><span data-i18n="recovery_methods_verify_continue">Verify and continue</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="recovery-methods__dialog" data-recovery-codes-dialog hidden>
+    <div class="recovery-methods__dialog-card recovery-methods__dialog-card--codes" role="dialog" aria-modal="true" aria-labelledby="recovery-methods-codes-title">
+      <button class="recovery-methods__dialog-close" type="button" data-recovery-codes-close data-i18n-aria-label="recovery_methods_close" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <span class="recovery-methods__dialog-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+      <span class="recovery-methods__section-label" data-i18n="recovery_methods_codes_once_label">Shown once</span>
+      <h3 id="recovery-methods-codes-title" data-i18n="recovery_methods_codes_once_title">Save your recovery codes</h3>
+      <p data-i18n="recovery_methods_codes_once_body">Each code works once. Store them somewhere private and never send them to another person.</p>
+      <div class="recovery-methods__code-grid" data-recovery-code-grid></div>
+      <div class="recovery-methods__dialog-actions">
+        <button class="recovery-methods__button" type="button" data-recovery-settings-action="download-codes"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-i18n="recovery_methods_download_codes">Download</span></button>
+        <button class="recovery-methods__button recovery-methods__button--primary" type="button" data-recovery-settings-action="copy-codes"><i class="fa-regular fa-copy" aria-hidden="true"></i><span data-i18n="recovery_methods_copy_codes">Copy all</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="recovery-methods__toast" data-recovery-settings-toast hidden role="status" aria-live="polite">
+    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+    <span data-recovery-settings-toast-message></span>
+  </div>
 </section>

@@ -605,10 +605,13 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    if (confirmLogoutBtn) {
-        confirmLogoutBtn.addEventListener(
-            'click',
-            async () => {
+    async function performLogout(
+        triggerButton
+    ) {
+                if (triggerButton.disabled) {
+                    return;
+                }
+
                 const user =
                     auth.currentUser;
 
@@ -618,6 +621,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     return;
                 }
+
+                const originalText =
+                    triggerButton.textContent;
+
+                if (confirmLogoutBtn) {
+                    confirmLogoutBtn.disabled = true;
+                }
+
+                triggerButton.setAttribute(
+                    'aria-busy',
+                    'true'
+                );
+                triggerButton.textContent =
+                    window.LanguageProvider
+                        ?.getText?.(
+                            'logout_progress'
+                        ) ||
+                    'Logging out...';
 
                 try {
                     if (user.isAnonymous) {
@@ -632,6 +653,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.location.href =
                         `${BASE_PATH}/login/index.html`;
                 } catch (error) {
+                    if (confirmLogoutBtn) {
+                        confirmLogoutBtn.disabled = false;
+                    }
+
+                    triggerButton.removeAttribute(
+                        'aria-busy'
+                    );
+                    triggerButton.textContent =
+                        originalText;
+
                     console.error(
                         'Logout Error:',
                         error
@@ -641,6 +672,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         `Firebase Error: ${error.message}`
                     );
                 }
+    }
+
+    if (confirmLogoutBtn) {
+        confirmLogoutBtn.addEventListener(
+            'click',
+            () => {
+                void performLogout(
+                    confirmLogoutBtn
+                );
             }
         );
     }

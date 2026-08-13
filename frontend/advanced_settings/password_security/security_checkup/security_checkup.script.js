@@ -16,9 +16,8 @@ import {
   getStoredSecuritySessionContext,
   preloadSecurityCheckup,
   readPreloadedSecurityCheckup,
+  SECURITY_PRELOAD_MAX_AGE_MS,
 } from "../../../security_alerts.bootstrap.js";
-
-const SECURITY_CHECKUP_AUTO_REFRESH_MS = 30000;
 
 const CHECK_PRESENTATION = Object.freeze({
   account_saved: Object.freeze({
@@ -446,10 +445,7 @@ const SecurityCheckupPage = {
           return;
         }
 
-        void this.loadPageData({
-          force: true,
-          preserveContent: Boolean(this.report),
-        });
+        this.refreshIfStale();
       },
       { signal },
     );
@@ -562,7 +558,7 @@ const SecurityCheckupPage = {
       !this.currentUser ||
       this.isLoading ||
       Date.now() - this.lastLoadedAt <
-        SECURITY_CHECKUP_AUTO_REFRESH_MS
+        SECURITY_PRELOAD_MAX_AGE_MS
     ) {
       return;
     }
@@ -1307,7 +1303,7 @@ const SecurityCheckupPage = {
       this.report &&
       Date.now() -
         this.lastLoadedAt <
-        SECURITY_CHECKUP_AUTO_REFRESH_MS
+        SECURITY_PRELOAD_MAX_AGE_MS
     ) {
       return;
     }
@@ -1339,7 +1335,9 @@ const SecurityCheckupPage = {
           this.currentUser,
           sessionContext,
           {
-            force: true,
+            force: Boolean(
+              options.force,
+            ),
           },
         );
 
@@ -1434,13 +1432,12 @@ const SecurityCheckupPage = {
     const restoredFromPreload =
       this.restorePreloadedReport(user);
 
-    void this.loadPageData({
-      force: true,
-
-      preserveContent:
-        restoredFromPreload ||
-        Boolean(this.report),
-    });
+    if (!restoredFromPreload) {
+      void this.loadPageData({
+        preserveContent:
+          Boolean(this.report),
+      });
+    }
   },
 
   stopRealtimeTrustState() {

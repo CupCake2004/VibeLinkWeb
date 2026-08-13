@@ -282,6 +282,7 @@
         25px 10px 100px 60px;
     overflow-x: hidden;
     overflow-y: auto;
+    overflow-anchor: none;
     scrollbar-gutter: stable;
 }
 
@@ -363,6 +364,34 @@
 .settings-subpage-content,
 .settings-subpage-stage {
     box-sizing: border-box;
+    min-width: 0;
+}
+
+.settings-subpage-stage {
+    width: 100%;
+    max-width: 100%;
+    overflow-anchor: none;
+    isolation: isolate;
+}
+
+/* Toasts are portaled outside their Settings subpage so they stay fixed in
+   the lower-right corner. The display: contents context preserves each
+   screen's theme variables and scoped [hidden] behavior without creating a
+   second visible card or layout box. */
+.settings-toast-portal {
+    display: contents !important;
+}
+
+.settings-toast-portal > [hidden],
+[data-settings-toast-owner][hidden] {
+    display: none !important;
+}
+
+.settings-toast-portal > :is(
+    [role="status"],
+    [role="alert"]
+) {
+    z-index: 10100;
 }
 
 /* Shared temporary layout for Advanced Settings routes that are connected

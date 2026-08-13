@@ -117,6 +117,8 @@ const SecurityAlertsPage = {
   authUnsubscribe: null,
   realtimeUnsubscribe: null,
   preferencesRealtimeUnsubscribe: null,
+  realtimeUid: "",
+  preferencesRealtimeUid: "",
   realtimeAlertIds: new Set(),
   pendingAlertMutations: new Map(),
   lastRealtimeDocument: null,
@@ -318,7 +320,7 @@ const SecurityAlertsPage = {
 
     this.elements.retryButton?.addEventListener(
       "click",
-      () => void this.loadPageData(),
+      () => void this.loadPageData({ force: true }),
       { signal },
     );
 
@@ -482,12 +484,31 @@ const SecurityAlertsPage = {
       emailDeliveryConfigured: false,
     };
     this.pushConfiguration = data.pushConfiguration || {};
+    const storedPushEndpoint = this.readPushEndpoint();
+    const storedEndpointMatchesInstallation = Boolean(
+      storedPushEndpoint?.active &&
+      storedPushEndpoint?.endpointId &&
+      storedPushEndpoint?.uid === this.currentUser?.uid &&
+      storedPushEndpoint?.installationId === getSecurityInstallationId() &&
+      typeof Notification !== "undefined" &&
+      Notification.permission === "granted",
+    );
+    const backendPushEndpoint = data.localPushEndpoint || {};
+    const localPushIsActive = Boolean(
+      backendPushEndpoint.active || storedEndpointMatchesInstallation,
+    );
+
     this.localPushEndpoint = {
-      active: Boolean(data.localPushEndpoint?.active),
-      endpointId: String(data.localPushEndpoint?.endpointId || ""),
+      active: localPushIsActive,
+      endpointId: String(
+        backendPushEndpoint.endpointId ||
+        (storedEndpointMatchesInstallation
+          ? storedPushEndpoint.endpointId
+          : ""),
+      ),
       activeEndpointCount: Math.max(
-        0,
-        Number(data.localPushEndpoint?.activeEndpointCount || 0),
+        localPushIsActive ? 1 : 0,
+        Number(backendPushEndpoint.activeEndpointCount || 0),
       ),
     };
     this.account = data.account || {};
@@ -534,7 +555,14 @@ const SecurityAlertsPage = {
     try {
       const [synchronizedSession, overview] = await Promise.all([
         syncSecuritySession(this.currentUser),
-        preloadSecurityAlertOverview(this.currentUser),
+        preloadSecurityAlertOverview(
+          this.currentUser,
+          {
+            force: Boolean(
+              options.force,
+            ),
+          },
+        ),
       ]);
       this.currentSessionId = synchronizedSession.sessionId;
 
@@ -561,12 +589,22 @@ const SecurityAlertsPage = {
   },
 
   startRealtimeAlerts() {
-    this.realtimeUnsubscribe?.();
     this.startRealtimePreferences();
 
     if (!this.currentUser?.uid) {
       return;
     }
+
+    if (
+      this.realtimeUnsubscribe &&
+      this.realtimeUid === this.currentUser.uid
+    ) {
+      return;
+    }
+
+    this.realtimeUnsubscribe?.();
+    this.realtimeUnsubscribe = null;
+    this.realtimeUid = this.currentUser.uid;
 
     const alertsQuery = query(
       collection(
@@ -1040,12 +1078,20 @@ const SecurityAlertsPage = {
   },
 
   startRealtimePreferences() {
-    this.preferencesRealtimeUnsubscribe?.();
-    this.preferencesRealtimeUnsubscribe = null;
-
     if (!this.currentUser?.uid) {
       return;
     }
+
+    if (
+      this.preferencesRealtimeUnsubscribe &&
+      this.preferencesRealtimeUid === this.currentUser.uid
+    ) {
+      return;
+    }
+
+    this.preferencesRealtimeUnsubscribe?.();
+    this.preferencesRealtimeUnsubscribe = null;
+    this.preferencesRealtimeUid = this.currentUser.uid;
 
     this.preferencesRealtimeUnsubscribe = onSnapshot(
       doc(db, "user_security_alerts", this.currentUser.uid),
@@ -1901,7 +1947,10 @@ const SecurityAlertsPage = {
       this.elements.incidentConfirmPassword.value = "";
       this.isReportingIncident = false;
       this.closeIncidentPanel();
-      void this.loadPageData({ preserveContent: true });
+      void this.loadPageData({
+        force: true,
+        preserveContent: true,
+      });
       this.showToast(
         incidentRecorded
           ? "security_alerts_toast_account_secured"
@@ -1917,7 +1966,10 @@ const SecurityAlertsPage = {
         this.elements.incidentConfirmPassword.value = "";
         this.isReportingIncident = false;
         this.closeIncidentPanel();
-        void this.loadPageData({ preserveContent: true });
+        void this.loadPageData({
+          force: true,
+          preserveContent: true,
+        });
         this.showToast(
           "security_alerts_toast_password_changed_sync_pending",
           "warning",
@@ -2037,6 +2089,12 @@ const SecurityAlertsPage = {
 
   handleAuthState(user) {
     if (!user) {
+      this.realtimeUnsubscribe?.();
+      this.preferencesRealtimeUnsubscribe?.();
+      this.realtimeUnsubscribe = null;
+      this.preferencesRealtimeUnsubscribe = null;
+      this.realtimeUid = "";
+      this.preferencesRealtimeUid = "";
       this.currentUser = null;
       this.alerts = [];
       this.setState("error");
@@ -2112,6 +2170,8 @@ const SecurityAlertsPage = {
     this.authUnsubscribe = null;
     this.realtimeUnsubscribe = null;
     this.preferencesRealtimeUnsubscribe = null;
+    this.realtimeUid = "";
+    this.preferencesRealtimeUid = "";
     this.lastRealtimeDocument = null;
     this.toastTimer = null;
     this.currentUser = null;

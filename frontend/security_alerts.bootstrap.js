@@ -52,7 +52,7 @@ const SECURITY_PUSH_STORAGE_KEY = "vibelink_security_push_endpoint";
 const SECURITY_SESSION_SYNC_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SECURITY_SESSION_HEARTBEAT_MS = 15 * 1000;
 const PENDING_SECURITY_ACTION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const SECURITY_PRELOAD_MAX_AGE_MS = 5 * 60 * 1000;
+export const SECURITY_PRELOAD_MAX_AGE_MS = 5 * 60 * 1000;
 const SECURITY_PUSH_CONFIRMATION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 const functions = getFunctions(app, SECURITY_ALERT_REGION);
@@ -119,6 +119,7 @@ let watchedSessionId = "";
 let securitySessionReplacementInProgress = false;
 let loginActivityPreloadPromise = null;
 let loginActivityPreloadUid = "";
+let loginActivityPreloadSessionId = "";
 let securityOverviewPreloadPromise = null;
 let securityOverviewPreloadUid = "";
 let securityCheckupPreloadPromise = null;
@@ -657,25 +658,36 @@ export function updatePreloadedLoginActivity(uid, data) {
 export async function preloadLoginActivity(
   user = auth.currentUser,
   currentSessionId = "",
+  options = {},
 ) {
   if (!user?.uid || !currentSessionId) {
     return null;
   }
 
+  if (!options.force) {
+    const cached = readPreloadedLoginActivity(user.uid);
+
+    if (cached?.currentSessionId === currentSessionId) {
+      return cached;
+    }
+  }
+
   if (
     loginActivityPreloadPromise &&
-    loginActivityPreloadUid === user.uid
+    loginActivityPreloadUid === user.uid &&
+    loginActivityPreloadSessionId === currentSessionId
   ) {
     return loginActivityPreloadPromise;
   }
 
-  loginActivityPreloadUid = user.uid;
-  loginActivityPreloadPromise = getDocs(
+  const requestUid = user.uid;
+  const requestSessionId = currentSessionId;
+  const requestPromise = getDocs(
     query(
       collection(
         db,
         "user_login_activity",
-        user.uid,
+        requestUid,
         "login_session_entries",
       ),
       orderBy("signedInAt", "desc"),
@@ -685,14 +697,14 @@ export async function preloadLoginActivity(
     .then(async (snapshot) => {
       const snapshots = [...snapshot.docs];
 
-      if (!snapshots.some((entry) => entry.id === currentSessionId)) {
+      if (!snapshots.some((entry) => entry.id === requestSessionId)) {
         const currentSnapshot = await getDoc(
           doc(
             db,
             "user_login_activity",
-            user.uid,
+            requestUid,
             "login_session_entries",
-            currentSessionId,
+            requestSessionId,
           ),
         );
 
@@ -702,21 +714,31 @@ export async function preloadLoginActivity(
       }
 
       const data = {
-        currentSessionId,
+        currentSessionId: requestSessionId,
         sessions: snapshots
           .map(serializePreloadedSession)
           .filter((session) => session.status !== "revoked"),
       };
 
-      updatePreloadedLoginActivity(user.uid, data);
+      if (readStoredLoginSession(requestUid) === requestSessionId) {
+        updatePreloadedLoginActivity(requestUid, data);
+      }
+
       return data;
     })
     .finally(() => {
-      loginActivityPreloadPromise = null;
-      loginActivityPreloadUid = "";
+      if (loginActivityPreloadPromise === requestPromise) {
+        loginActivityPreloadPromise = null;
+        loginActivityPreloadUid = "";
+        loginActivityPreloadSessionId = "";
+      }
     });
 
-  return loginActivityPreloadPromise;
+  loginActivityPreloadUid = requestUid;
+  loginActivityPreloadSessionId = requestSessionId;
+  loginActivityPreloadPromise = requestPromise;
+
+  return requestPromise;
 }
 
 export function readPreloadedSecurityAlertOverview(uid) {
@@ -744,9 +766,18 @@ export function updatePreloadedSecurityAlertOverview(uid, data) {
 
 export async function preloadSecurityAlertOverview(
   user = auth.currentUser,
+  options = {},
 ) {
   if (!user?.uid) {
     return null;
+  }
+
+  if (!options.force) {
+    const cached = readPreloadedSecurityAlertOverview(user.uid);
+
+    if (cached) {
+      return cached;
+    }
   }
 
   if (
@@ -996,10 +1027,24 @@ function stopSecuritySessionWatch() {
   watchedSessionId = "";
 }
 
-async function signOutRevokedSecuritySession(user) {
+async function signOutRevokedSecuritySession(
+  user,
+  expectedSessionId = "",
+) {
+  const normalizedExpectedSessionId = String(
+    expectedSessionId || "",
+  ).trim();
+
   if (
     securitySessionReplacementInProgress ||
-    auth.currentUser?.uid !== user?.uid
+    auth.currentUser?.uid !== user?.uid ||
+    (
+      normalizedExpectedSessionId &&
+      (
+        watchedSessionUid !== user.uid ||
+        watchedSessionId !== normalizedExpectedSessionId
+      )
+    )
   ) {
     return;
   }
@@ -1046,7 +1091,7 @@ function startSecuritySessionWatch(user, sessionId) {
         snapshot.exists() &&
         snapshot.data()?.status === "revoked"
       ) {
-        void signOutRevokedSecuritySession(user);
+        void signOutRevokedSecuritySession(user, sessionId);
       }
     },
     (error) => {
@@ -1337,9 +1382,6 @@ export function startSecurityAlertsBootstrap() {
             sessionId: result.sessionId,
             installationId: result.installationId,
           },
-          {
-            force: true,
-          },
         ),
         preloadTrustedDevices(
           user,
@@ -1347,13 +1389,8 @@ export function startSecurityAlertsBootstrap() {
             currentSessionId: result.sessionId,
             installationId: result.installationId,
           },
-          {
-            force: true,
-          },
         ),
-        preloadTwoStepVerification(user, {
-          force: true,
-        }),
+        preloadTwoStepVerification(user),
       ]))
       .catch((error) => handleSecuritySyncFailure(user, error));
   });

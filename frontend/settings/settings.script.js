@@ -133,6 +133,10 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
     init: "initSecurityCheckup",
     destroy: "destroySecurityCheckup",
   }),
+  recovery_methods: Object.freeze({
+    init: "initRecoveryMethods",
+    destroy: "destroyRecoveryMethods",
+  }),
 });
 
 const ADVANCED_SETTINGS_PLACEHOLDER_LIFECYCLE = Object.freeze({
@@ -185,7 +189,11 @@ function isSettingsToast(element) {
   }
 
   return Array.from(element.classList).some(
-    (className) => className === "toast" || className.endsWith("-toast"),
+    (className) => (
+      className === "toast" ||
+      className.endsWith("-toast") ||
+      className.endsWith("__toast")
+    ),
   );
 }
 
@@ -211,8 +219,19 @@ function portalSettingsToasts(container, owner) {
         return;
       }
 
-      element.dataset.settingsToastOwner = owner;
-      document.body.appendChild(element);
+      const styleContext = element.parentElement;
+      const portal = document.createElement("div");
+
+      portal.className = "settings-toast-portal";
+      styleContext?.classList.forEach((className) => {
+        portal.classList.add(className);
+      });
+      portal.dataset.settingsToastOwner = owner;
+      portal.style.display = "contents";
+
+      element.removeAttribute("data-settings-toast-owner");
+      portal.appendChild(element);
+      document.body.appendChild(portal);
     });
 }
 

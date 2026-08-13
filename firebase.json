@@ -23,6 +23,15 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "rewrites": [
+      {
+        "source": "/api/remembered-device",
+        "function": {
+          "functionId": "rememberedDeviceGateway",
+          "region": "us-central1"
+        }
+      }
+    ],
     "headers": [
       {
         "source": "**/*.html",

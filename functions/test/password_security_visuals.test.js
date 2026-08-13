@@ -97,3 +97,75 @@ test("Password-security screens use responsive mosaic card layouts", () => {
     assert.match(styleSource, /grid-template-columns:\s*1fr/);
   }
 });
+
+test("Advanced Settings portals every password-security toast consistently", () => {
+  const settingsSource = readProjectFile(
+    "frontend/settings/settings.script.js",
+  );
+  const settingsStyle = readProjectFile(
+    "frontend/settings/settings.style.css",
+  );
+
+  assert.match(settingsSource, /className\.endsWith\("__toast"\)/);
+  assert.match(settingsSource, /portal\.className\s*=\s*"settings-toast-portal"/);
+  assert.match(settingsSource, /styleContext\?\.classList\.forEach/);
+  assert.match(settingsSource, /portal\.appendChild\(element\)/);
+  assert.match(settingsSource, /document\.body\.appendChild\(portal\)/);
+  assert.match(
+    settingsStyle,
+    /\.settings-toast-portal\s*>\s*\[hidden\][\s\S]{0,100}display:\s*none\s*!important/,
+  );
+  assert.match(
+    settingsStyle,
+    /\.settings-toast-portal\s*>\s*:is\([\s\S]{0,120}z-index:\s*10100/,
+  );
+});
+
+test("Recovery Methods uses the canonical tooltip icon and stable Settings stage", () => {
+  const recoveryHtml = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.html",
+  );
+  const settingsStyle = readProjectFile(
+    "frontend/settings/settings.style.css",
+  );
+
+  assert.match(recoveryHtml, /advanced-settings-tooltip__button/);
+  assert.match(recoveryHtml, /advanced-settings-tooltip__bubble/);
+  assert.match(recoveryHtml, /class="fa-solid fa-info"/);
+  assert.doesNotMatch(recoveryHtml, /fa-circle-info/);
+  assert.match(settingsStyle, /\.settings-subpage-drawer[\s\S]*overflow-anchor:\s*none/);
+  assert.match(settingsStyle, /\.settings-subpage-stage[\s\S]*min-width:\s*0/);
+});
+
+test("Security Alerts and Two-Step keep stable geometry while runtime state hydrates", () => {
+  const alertsSource = readProjectFile(
+    "frontend/advanced_settings/password_security/security_alerts/security_alerts.script.js",
+  );
+  const alertsStyle = readProjectFile(
+    "frontend/advanced_settings/password_security/security_alerts/security_alerts.style.css",
+  );
+  const twoStepSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+  const twoStepStyle = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.style.css",
+  );
+
+  assert.match(
+    alertsSource,
+    /storedEndpointMatchesInstallation[\s\S]{0,650}localPushIsActive/,
+  );
+  assert.match(
+    alertsStyle,
+    /\.security-alerts__history-shell[\s\S]{0,160}min-height:\s*388px/,
+  );
+  assert.match(
+    alertsStyle,
+    /\.security-alerts__preference-copy span[\s\S]{0,120}min-height:\s*2\.7em/,
+  );
+  assert.match(twoStepSource, /renderOverviewWithoutPanelMotion/);
+  assert.match(
+    twoStepStyle,
+    /data-two-step-panel-motion="instant"[\s\S]{0,100}transition:\s*none/,
+  );
+});

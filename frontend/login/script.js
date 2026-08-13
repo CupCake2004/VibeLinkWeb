@@ -5,12 +5,21 @@ import {
 } from "./mfa_challenge.script.js";
 
 import {
+    createAccountRecoveryController,
+} from "./account_recovery.script.js";
+
+import {
+    refreshRememberedDeviceAfterMfa,
+    registerRememberedDevice,
+    signInWithRememberedDevice,
+} from "../remembered_device.runtime.js";
+
+import {
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     signInAnonymously,
     sendEmailVerification,
     signOut,
-    sendPasswordResetEmail,
     onAuthStateChanged,
     updateProfile,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
@@ -48,6 +57,7 @@ let isAuthenticating = false;
 let isAwaitingVerification = false;
 let isRedirecting = false;
 let isVerificationCheckRunning = false;
+let rememberedDeviceCandidate = null;
 
 function getPendingEmailChange() {
     try {
@@ -835,6 +845,11 @@ document.addEventListener(
                 document.getElementById(
                     "mfa-view",
                 ),
+
+            rememberDevice:
+                document.getElementById(
+                    "remember-device-view",
+                ),
         };
 
         const authPanel =
@@ -855,11 +870,6 @@ document.addEventListener(
         const registerForm =
             document.getElementById(
                 "register-form",
-            );
-
-        const forgotForm =
-            document.getElementById(
-                "forgot-form",
             );
 
         const verificationEmail =
@@ -1160,6 +1170,10 @@ document.addEventListener(
                     try {
                         await completeEmailLoginResult(
                             result,
+                            {
+                                offerRememberedDevice:
+                                    true,
+                            },
                         );
                     } catch (error) {
                         console.error(
@@ -1180,6 +1194,35 @@ document.addEventListener(
                     isAuthenticating = false;
                     showLoader(false);
                     showView("login");
+                },
+            });
+
+        const accountRecoveryController =
+            createAccountRecoveryController({
+                showView,
+                showLoader,
+                showToast,
+                onReturnToLogin: (email = "") => {
+                    const loginEmailInput =
+                        document.getElementById(
+                            "email",
+                        );
+
+                    if (loginEmailInput && email) {
+                        loginEmailInput.value = email;
+                    }
+
+                    showView("login");
+                    loginEmailInput?.focus();
+                },
+                onAccountMismatch: async () => {
+                    await signOut(auth);
+                    isAuthenticating = false;
+                    showLoader(false);
+                    showView("login");
+                },
+                onCompleted: () => {
+                    redirectToApp();
                 },
             });
 
@@ -1541,8 +1584,72 @@ document.addEventListener(
             ].join("-");
         }
 
+        function getRememberedDeviceErrorKey(
+            error,
+        ) {
+            const code = String(
+                error?.code ||
+                error?.message ||
+                "",
+            ).toLowerCase();
+
+            if (
+                code.includes(
+                    "platform_authenticator_unavailable",
+                ) ||
+                code.includes(
+                    "webauthn_unavailable",
+                )
+            ) {
+                return "remember_device_error_unsupported";
+            }
+
+            if (
+                code.includes("network_changed") ||
+                error?.details?.requiresMfa
+            ) {
+                return "remember_device_error_security_check";
+            }
+
+            if (
+                code.includes("credential_unavailable") ||
+                code.includes("device_not_trusted")
+            ) {
+                return "remember_device_error_unavailable";
+            }
+
+            return "remember_device_error_generic";
+        }
+
+        async function offerRememberedDevice(
+            user,
+        ) {
+            try {
+                const refreshed =
+                    await refreshRememberedDeviceAfterMfa(
+                        user,
+                    );
+
+                if (refreshed?.remembered) {
+                    redirectToApp();
+                    return;
+                }
+
+                rememberedDeviceCandidate = user;
+                showLoader(false);
+                showView("rememberDevice");
+            } catch (error) {
+                console.warn(
+                    "Remembered-device offer is unavailable:",
+                    error,
+                );
+                redirectToApp();
+            }
+        }
+
         async function completeEmailLoginResult(
             result,
+            options = {},
         ) {
             if (!result?.user) {
                 throw new Error(
@@ -1607,6 +1714,86 @@ document.addEventListener(
                 result.user,
             );
 
+            if (
+                await accountRecoveryController
+                    .resumeAfterSignIn(
+                        result.user,
+                    )
+            ) {
+                isAuthenticating = false;
+                showLoader(false);
+                return;
+            }
+
+            if (
+                options.offerRememberedDevice
+            ) {
+                await offerRememberedDevice(
+                    result.user,
+                );
+                return;
+            }
+
+            redirectToApp();
+        }
+
+        async function handleRememberDeviceConfirmation() {
+            const user =
+                rememberedDeviceCandidate ||
+                auth.currentUser;
+
+            if (!user?.uid) {
+                isAuthenticating = false;
+                showView("login");
+                showToast(
+                    "remember_device_error_session",
+                    "error",
+                );
+                return;
+            }
+
+            showLoader(true);
+
+            try {
+                await registerRememberedDevice(
+                    user,
+                );
+                showToast(
+                    "remember_device_enabled",
+                    "success",
+                );
+                redirectToApp();
+            } catch (error) {
+                showLoader(false);
+                showView("rememberDevice");
+
+                if (
+                    isRememberedDeviceCancellation(
+                        error,
+                    )
+                ) {
+                    showToast(
+                        "remember_device_cancelled",
+                        "info",
+                    );
+                    return;
+                }
+
+                console.error(
+                    "Remembered-device registration failed:",
+                    error,
+                );
+                showToast(
+                    getRememberedDeviceErrorKey(
+                        error,
+                    ),
+                    "error",
+                );
+            }
+        }
+
+        function skipRememberedDevice() {
+            rememberedDeviceCandidate = null;
             redirectToApp();
         }
 
@@ -1646,6 +1833,61 @@ document.addEventListener(
             showLoader(true);
 
             try {
+                try {
+                    const rememberedSignIn =
+                        await signInWithRememberedDevice(
+                            email,
+                            password,
+                        );
+
+                    if (
+                        rememberedSignIn.remembered &&
+                        rememberedSignIn.result
+                    ) {
+                        await completeEmailLoginResult(
+                            rememberedSignIn.result,
+                        );
+                        return;
+                    }
+                } catch (rememberedError) {
+                    const rememberedCode = String(
+                        rememberedError?.code || "",
+                    );
+
+                    if (
+                        rememberedCode.includes(
+                            "invalid-credentials",
+                        )
+                    ) {
+                        throw Object.assign(
+                            rememberedError,
+                            {
+                                code:
+                                    "auth/invalid-credential",
+                            },
+                        );
+                    }
+
+                    if (
+                        rememberedCode.includes(
+                            "too-many-attempts",
+                        )
+                    ) {
+                        throw Object.assign(
+                            rememberedError,
+                            {
+                                code:
+                                    "auth/too-many-requests",
+                            },
+                        );
+                    }
+
+                    console.warn(
+                        "Remembered-browser verification is unavailable; continuing with standard Firebase sign-in.",
+                        rememberedError,
+                    );
+                }
+
                 const result =
                     await signInWithEmailAndPassword(
                         auth,
@@ -1914,76 +2156,6 @@ document.addEventListener(
                     translationKey,
                     "error",
                 );
-            }
-        }
-
-        async function handleForgotPassword(
-            event,
-        ) {
-            event.preventDefault();
-
-            const email =
-                document
-                    .getElementById(
-                        "forgot-email",
-                    )
-                    ?.value.trim();
-
-            if (
-                !email ||
-                !isValidEmail(email)
-            ) {
-                showToast(
-                    "auth_invalid_email",
-                    "error",
-                );
-
-                return;
-            }
-
-            showLoader(true);
-
-            try {
-                await sendPasswordResetEmail(
-                    auth,
-                    email,
-                );
-
-                forgotForm?.reset();
-                showView("login");
-
-                const loginEmailInput =
-                    document.getElementById(
-                        "email",
-                    );
-
-                if (loginEmailInput) {
-                    loginEmailInput.value =
-                        email;
-                }
-
-                showToast(
-                    "auth_reset_sent",
-                    "success",
-                );
-            } catch (error) {
-                console.error(
-                    "Password reset failed:",
-                    error,
-                );
-
-                const translationKey =
-                    error.code ===
-                    "auth/too-many-requests"
-                        ? "auth_too_many_requests"
-                        : "auth_reset_error";
-
-                showToast(
-                    translationKey,
-                    "error",
-                );
-            } finally {
-                showLoader(false);
             }
         }
 
@@ -3089,29 +3261,9 @@ document.addEventListener(
                             ?.value.trim() ||
                         "";
 
-                    const forgotEmail =
-                        document.getElementById(
-                            "forgot-email",
-                        );
-
-                    if (forgotEmail) {
-                        forgotEmail.value =
-                            loginEmail;
-                    }
-
-                    showView("forgot");
-                    forgotEmail?.focus();
-                },
-            );
-
-        document
-            .getElementById(
-                "back-to-login-from-forgot-btn",
-            )
-            ?.addEventListener(
-                "click",
-                () => {
-                    showView("login");
+                    accountRecoveryController.open(
+                        loginEmail,
+                    );
                 },
             );
 
@@ -3139,14 +3291,29 @@ document.addEventListener(
             handleEmailLogin,
         );
 
+        document
+            .getElementById(
+                "remember-device-confirm-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    void handleRememberDeviceConfirmation();
+                },
+            );
+
+        document
+            .getElementById(
+                "remember-device-skip-btn",
+            )
+            ?.addEventListener(
+                "click",
+                skipRememberedDevice,
+            );
+
         registerForm?.addEventListener(
             "submit",
             handleRegistration,
-        );
-
-        forgotForm?.addEventListener(
-            "submit",
-            handleForgotPassword,
         );
 
         document
@@ -3438,6 +3605,16 @@ document.addEventListener(
                         user,
                     );
 
+                    if (
+                        await accountRecoveryController
+                            .resumeAfterSignIn(
+                                user,
+                            )
+                    ) {
+                        showLoader(false);
+                        return;
+                    }
+
                     redirectToApp();
                 },
             );
@@ -3446,6 +3623,7 @@ document.addEventListener(
             "pagehide",
             () => {
                 mfaChallengeController.destroy();
+                accountRecoveryController.destroy();
                 stopVerificationPolling();
                 clearResendCooldown();
 

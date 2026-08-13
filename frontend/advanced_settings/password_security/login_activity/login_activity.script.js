@@ -179,7 +179,7 @@ const LoginActivityPage = {
     this.elements.retryButton?.addEventListener(
       "click",
       () => {
-        void this.loadCurrentUserActivity();
+        void this.loadCurrentUserActivity({ force: true });
       },
       { signal },
     );
@@ -359,8 +359,9 @@ const LoginActivityPage = {
   },
 
   async resolveCurrentSessionId(user) {
+    const storedSessionId = this.readStoredSessionId(user.uid);
     const locallyKnownSessionId = String(
-      this.currentSessionId || this.readStoredSessionId(user.uid) || "",
+      storedSessionId || this.currentSessionId || "",
     );
 
     if (/^[A-Za-z0-9_-]{20,100}$/.test(locallyKnownSessionId)) {
@@ -378,7 +379,29 @@ const LoginActivityPage = {
     return sessionId;
   },
 
-  async loadCurrentUserActivity() {
+  resolveFreshCurrentSessionId(preferredSessionId = "") {
+    const preferred = String(preferredSessionId || "");
+    const exactSession = this.sessions.find(
+      (session) => session.sessionId === preferred,
+    );
+
+    if (exactSession) {
+      return exactSession.sessionId;
+    }
+
+    const installationId = getSecurityInstallationId();
+    const installationSession = installationId
+      ? this.sessions.find(
+        (session) =>
+          session.status !== "revoked" &&
+          session.installationId === installationId,
+      )
+      : null;
+
+    return installationSession?.sessionId || preferred;
+  },
+
+  async loadCurrentUserActivity(options = {}) {
     const user = auth.currentUser;
 
     if (!user) {
@@ -403,17 +426,26 @@ const LoginActivityPage = {
 
     try {
       const currentSessionId = await this.resolveCurrentSessionId(user);
-      const activity = await preloadLoginActivity(user, currentSessionId);
+      const activity = await preloadLoginActivity(
+        user,
+        currentSessionId,
+        {
+          force: Boolean(options.force),
+        },
+      );
 
       if (revision !== this.requestRevision || !this.root) {
         return;
       }
 
-      this.currentSessionId = currentSessionId;
       this.sessions = (Array.isArray(activity?.sessions)
         ? activity.sessions
         : [])
         .filter((session) => session.status !== "revoked");
+      this.currentSessionId = this.resolveFreshCurrentSessionId(
+        currentSessionId,
+      );
+      this.storeSessionId(user.uid, this.currentSessionId);
 
       this.renderAccountMode();
       this.renderSessions();
@@ -518,8 +550,20 @@ const LoginActivityPage = {
               !nextActiveSessionIds.has(sessionId),
           );
 
-        this.hasRealtimeSnapshot = true;
         this.sessions = sessions;
+        const resolvedCurrentSessionId = this.resolveFreshCurrentSessionId(
+          this.currentSessionId,
+        );
+
+        if (resolvedCurrentSessionId !== this.currentSessionId) {
+          this.currentSessionId = resolvedCurrentSessionId;
+          this.storeSessionId(
+            this.currentUser.uid,
+            resolvedCurrentSessionId,
+          );
+        }
+
+        this.hasRealtimeSnapshot = true;
         updatePreloadedLoginActivity(this.currentUser.uid, {
           currentSessionId: this.currentSessionId,
           sessions,
@@ -541,14 +585,27 @@ const LoginActivityPage = {
       return false;
     }
 
-    this.currentSessionId = String(
-      activity.currentSessionId ||
-      this.readStoredSessionId(this.currentUser?.uid) ||
-      "",
+    const storedSessionId = this.readStoredSessionId(
+      this.currentUser?.uid,
     );
-    this.sessions = activity.sessions.filter(
+    const preferredSessionId = String(
+      storedSessionId || activity.currentSessionId || "",
+    );
+    const cachedSessions = activity.sessions.filter(
       (session) => session.status !== "revoked",
     );
+
+    if (
+      storedSessionId &&
+      !cachedSessions.some(
+        (session) => session.sessionId === storedSessionId,
+      )
+    ) {
+      return false;
+    }
+
+    this.sessions = cachedSessions;
+    this.currentSessionId = preferredSessionId;
     this.renderAccountMode();
     this.renderSessions();
     this.setState("content");

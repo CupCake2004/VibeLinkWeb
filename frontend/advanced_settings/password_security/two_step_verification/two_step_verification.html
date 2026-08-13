@@ -27,7 +27,7 @@
       <p
         class="two-step__description"
         data-i18n="two_step_description"
-      >Add a second check when your password is used on a new device.</p>
+      >Require a second verification whenever a new password sign-in starts.</p>
     </div>
 
     <div class="two-step__info-wrapper">
@@ -109,11 +109,11 @@
         <div>
           <span class="two-step__section-kicker" data-i18n="two_step_intro_kicker">Stronger account protection</span>
           <h3 data-i18n="two_step_intro_title">Add a second check when you sign in</h3>
-          <p data-i18n="two_step_intro_body">A verification code helps confirm that it is really you, even if someone else learns your password.</p>
+          <p data-i18n="two_step_intro_body">Two-step verification adds another identity check after your password. If someone learns your password, they still cannot access the account without a current code from the method connected here.</p>
         </div>
         <div class="two-step__recognized-note">
           <i class="fa-solid fa-laptop-file" aria-hidden="true"></i>
-          <span data-i18n="two_step_recognized_note">You will not be asked every time on devices your account already recognizes.</span>
+          <span data-i18n="two_step_recognized_note">An active signed-in session continues without repeated codes. After logout, a new password sign-in requires the connected factor again.</span>
         </div>
       </article>
 
@@ -121,7 +121,7 @@
         <div class="two-step__picker-heading">
           <span class="two-step__section-kicker" data-i18n="two_step_choose_kicker">Choose your second step</span>
           <h3 data-i18n="two_step_choose_title">How do you want to confirm it is you?</h3>
-          <p data-i18n="two_step_single_method_note">You can keep one method active. To switch later, turn off the current method first.</p>
+          <p data-i18n="two_step_single_method_note">Choose the method that is easiest for you to access securely. One method can remain active at a time; to switch later, turn off the current method first and complete the protected setup again.</p>
         </div>
 
         <div class="two-step__setup-options">
@@ -131,7 +131,7 @@
             </span>
             <span class="two-step__setup-option-copy">
               <strong data-i18n="two_step_totp_title">Authenticator app</strong>
-              <small data-i18n="two_step_totp_choice_body">Use Google Authenticator, Microsoft Authenticator or a similar app.</small>
+              <small data-i18n="two_step_totp_choice_body">Generate secure codes with Google Authenticator, Microsoft Authenticator or a similar app, even when your phone is offline.</small>
               <span class="two-step__recommended-badge" data-i18n="two_step_recommended_badge">Recommended</span>
             </span>
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
@@ -142,8 +142,8 @@
               <i class="fa-solid fa-comment-sms"></i>
             </span>
             <span class="two-step__setup-option-copy">
-              <strong data-i18n="two_step_sms_title">Text message</strong>
-              <small data-i18n="two_step_sms_choice_body">Receive a verification code on your mobile number.</small>
+              <strong data-i18n="two_step_sms_title">SMS</strong>
+              <small data-i18n="two_step_sms_choice_body">Receive a six-digit verification code by SMS on your verified mobile number. Carrier messaging rates may apply.</small>
             </span>
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
           </button>
@@ -172,12 +172,12 @@
       <article class="two-step__active-card">
         <div class="two-step__active-heading">
           <span class="two-step__active-shield" aria-hidden="true">
-            <i class="fa-solid fa-shield-circle-check"></i>
+            <i class="fa-solid fa-shield-halved"></i>
           </span>
           <div>
             <span class="two-step__active-badge" data-i18n="two_step_active_badge">On</span>
             <h3 data-i18n="two_step_status_on_title">Two-step verification is on</h3>
-            <p data-i18n="two_step_status_on_body">Your account asks for another proof when a sign-in needs it.</p>
+            <p data-i18n="two_step_status_on_body">Your account requests the connected factor after every complete password sign-in.</p>
           </div>
         </div>
 
@@ -204,7 +204,7 @@
           <span aria-hidden="true"><i class="fa-solid fa-user-shield"></i></span>
           <div>
             <h3 data-i18n="two_step_active_protection_title">What happens at sign-in</h3>
-            <p data-i18n="two_step_active_protection_body">When Firebase detects that a second step is needed, VibeLink asks for a current code from your connected method.</p>
+            <p data-i18n="two_step_active_protection_body">When a sign-in needs stronger confirmation, VibeLink asks for a current code from the connected method. The code is checked securely and is never saved in your VibeLink profile.</p>
           </div>
         </article>
         <article class="two-step__info-card">
@@ -241,6 +241,47 @@
       <span data-two-step-progress="1"></span>
       <span data-two-step-progress="2"></span>
       <span data-two-step-progress="3"></span>
+    </div>
+
+    <div class="two-step__screen" data-two-step-screen="access-email" hidden>
+      <span class="two-step__screen-icon" aria-hidden="true">
+        <i class="fa-solid fa-envelope-open-text"></i>
+      </span>
+      <h4 data-i18n="two_step_access_email_title">Enter the confirmation code</h4>
+      <p
+        data-two-step-email-description
+        data-i18n="two_step_access_email_body"
+      >We sent a six-digit confirmation code to your verified email address.</p>
+
+      <div class="two-step__email-security-note">
+        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        <span data-i18n="two_step_access_email_note">This extra check protects sensitive security changes from another open session.</span>
+      </div>
+
+      <form class="two-step__form" data-two-step-form="access-email" novalidate>
+        <label for="two-step-email-code" data-i18n="two_step_confirmation_code_label">Confirmation code</label>
+        <input
+          id="two-step-email-code"
+          class="two-step__code-input"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          placeholder="000000"
+          required
+        >
+        <p class="two-step__field-error" data-two-step-error="access-email" hidden></p>
+        <button class="two-step__button two-step__button--primary two-step__button--wide" type="submit">
+          <span data-i18n="two_step_continue">Continue</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+        <button class="two-step__text-button" type="button" data-two-step-action="resend-email" disabled>
+          <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+          <span data-two-step-email-resend-label data-i18n="two_step_email_resend">Send another code</span>
+        </button>
+      </form>
     </div>
 
     <div class="two-step__screen" data-two-step-screen="reauth">
@@ -429,7 +470,7 @@
 
     <div class="two-step__screen" data-two-step-screen="remove" hidden>
       <span class="two-step__screen-icon two-step__screen-icon--danger" aria-hidden="true">
-        <i class="fa-solid fa-shield-circle-xmark"></i>
+        <i class="fa-solid fa-shield-halved"></i>
       </span>
       <h4 data-i18n="two_step_remove_title">Remove this method?</h4>
       <p data-two-step-remove-description></p>

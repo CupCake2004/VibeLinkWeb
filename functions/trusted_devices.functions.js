@@ -34,6 +34,16 @@ const {
   isExactInstallationSession,
 } = require("./login_activity_logic");
 
+const {
+  revokeAllRememberedDeviceCredentialsForUser,
+  revokeRememberedCredentialsForInstallation,
+} = require("./remembered_device.functions");
+
+const {
+  revokeAllRememberedBrowsersForUser,
+  revokeRememberedBrowsersForInstallation,
+} = require("./remembered_browser.functions");
+
 const TRUSTED_DEVICES_REGION = "us-central1";
 const TRUSTED_DEVICES_RECENT_AUTH_SECONDS = 5 * 60;
 const TRUSTED_DEVICES_RESULT_LIMIT = 50;
@@ -184,6 +194,25 @@ function serializeInstallation(
     trustedAt: serializeTimestamp(
       data.trustedAt,
     ),
+    rememberedSignInEnabled:
+      Boolean(
+        data.rememberedSignInEnabled,
+      ) &&
+      timestampToMillis(
+        data.rememberedCredentialExpiresAt,
+      ) > Date.now(),
+    rememberedCredentialCount:
+      Math.max(
+        0,
+        Number(
+          data.rememberedCredentialCount ||
+            0,
+        ),
+      ),
+    rememberedCredentialExpiresAt:
+      serializeTimestamp(
+        data.rememberedCredentialExpiresAt,
+      ),
   };
 }
 
@@ -762,8 +791,12 @@ const removeTrustedDevice = onCall(
 
           alreadyRemoved =
             !targetSnapshot.exists ||
-            !isEffectivelyTrusted(
-              target,
+            (
+              !isEffectivelyTrusted(
+                target,
+              ) &&
+              !target
+                .rememberedSignInEnabled
             );
 
           if (alreadyRemoved) {
@@ -781,6 +814,19 @@ const removeTrustedDevice = onCall(
 
               trustMethod:
                 FieldValue.delete(),
+
+              rememberedSignInEnabled:
+                false,
+
+              rememberedCredentialCount:
+                0,
+
+              rememberedCredentialExpiresAt:
+                FieldValue.delete(),
+
+              rememberedCredentialUpdatedAt:
+                FieldValue
+                  .serverTimestamp(),
 
               trustedRemovedAt:
                 FieldValue
@@ -844,6 +890,29 @@ const removeTrustedDevice = onCall(
       });
     }
 
+    const revokedCredentialCount =
+      await revokeRememberedCredentialsForInstallation({
+        uid,
+
+        installationId:
+          targetInstallationId,
+
+        reason:
+          "trusted_device_removed",
+
+        updateInstallation:
+          false,
+      });
+
+    const revokedBrowserCount =
+      await revokeRememberedBrowsersForInstallation({
+        uid,
+        installationId:
+          targetInstallationId,
+        reason:
+          "trusted_device_removed",
+      });
+
     return {
       success: true,
       alreadyRemoved,
@@ -854,6 +923,9 @@ const removeTrustedDevice = onCall(
       removedCurrentDevice:
         targetInstallationId ===
         currentInstallationId,
+
+      revokedCredentialCount,
+      revokedBrowserCount,
     };
   },
 );
@@ -946,6 +1018,19 @@ const removeAllTrustedDevices =
                 trustMethod:
                   FieldValue.delete(),
 
+                rememberedSignInEnabled:
+                  false,
+
+                rememberedCredentialCount:
+                  0,
+
+                rememberedCredentialExpiresAt:
+                  FieldValue.delete(),
+
+                rememberedCredentialUpdatedAt:
+                  FieldValue
+                    .serverTimestamp(),
+
                 trustedRemovedAt:
                   FieldValue
                     .serverTimestamp(),
@@ -985,7 +1070,23 @@ const removeAllTrustedDevices =
         }
       }
 
-      if (removedCount > 0) {
+      const revokedCredentialCount =
+        await revokeAllRememberedDeviceCredentialsForUser(
+          uid,
+          "all_trusted_devices_removed",
+        );
+
+      const revokedBrowserCount =
+        await revokeAllRememberedBrowsersForUser(
+          uid,
+          "all_trusted_devices_removed",
+        );
+
+      if (
+        removedCount > 0 ||
+        revokedCredentialCount > 0 ||
+        revokedBrowserCount > 0
+      ) {
         await securityAlertUserRef(uid)
           .set(
             {
@@ -1028,6 +1129,8 @@ const removeAllTrustedDevices =
         success: true,
         removedCount,
         removedCurrentDevice,
+        revokedCredentialCount,
+        revokedBrowserCount,
       };
     },
   );

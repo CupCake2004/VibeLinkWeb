@@ -14,6 +14,7 @@
   --two-step-border: var(--border-color, rgba(15, 23, 42, 0.12));
   --two-step-input: rgba(255, 255, 255, 0.54);
   --two-step-shadow: var(--shadow-color, rgba(15, 23, 42, 0.09));
+  --two-step-stage-min-height: 490px;
 
   position: relative;
   box-sizing: border-box;
@@ -21,15 +22,6 @@
   margin: 0 auto;
   padding: 18px clamp(14px, 2.8vw, 30px) 28px;
   color: var(--two-step-text);
-}
-
-.settings-subpage-drawer:has(.two-step) {
-  scrollbar-gutter: auto;
-  scrollbar-width: none;
-}
-
-.settings-subpage-drawer:has(.two-step)::-webkit-scrollbar {
-  display: none;
 }
 
 [data-theme="dark"] .two-step {
@@ -221,7 +213,7 @@
 
 .two-step__state {
   display: flex;
-  min-height: 340px;
+  min-height: var(--two-step-stage-min-height);
   padding: 38px 22px;
   border: 1px solid var(--two-step-border);
   border-radius: 22px;
@@ -609,6 +601,7 @@
 
 .two-step__panel-viewport {
   width: 100%;
+  min-height: var(--two-step-stage-min-height);
   overflow-x: clip;
 }
 
@@ -630,6 +623,14 @@
 
 .two-step[data-two-step-panel="flow"] .two-step__panel-track {
   transform: translateX(-50%);
+}
+
+.two-step[data-two-step-flow-context="access"] .two-step__panel-track {
+  transition: none;
+}
+
+.two-step[data-two-step-panel-motion="instant"] .two-step__panel-track {
+  transition: none;
 }
 
 .two-step__setup,
@@ -952,6 +953,25 @@
   font-size: 1.08rem;
 }
 
+.two-step[data-two-step-flow-context="access"] .two-step__flow-header {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+
+.two-step[data-two-step-flow-context="access"] .two-step__flow-back,
+.two-step[data-two-step-flow-context="access"] .two-step__flow-header h3,
+.two-step[data-two-step-flow-context="access"] .two-step__flow-header .two-step__section-kicker {
+  display: none;
+}
+
+.two-step[data-two-step-flow-context="access"] .two-step__flow-header p {
+  max-width: 620px;
+  margin: 0 auto;
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
 .two-step__progress {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1008,6 +1028,28 @@
 .two-step__screen > p,
 .two-step__totp-copy > p {
   margin: 7px auto 20px;
+}
+
+.two-step__email-security-note {
+  display: flex;
+  width: min(100%, 460px);
+  margin: 0 auto 18px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--two-step-accent) 22%, var(--two-step-border));
+  border-radius: 13px;
+  background: var(--two-step-surface-accent);
+  color: var(--two-step-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  text-align: left;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.two-step__email-security-note i {
+  margin-top: 2px;
+  color: var(--two-step-accent);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--two-step-accent) 36%, transparent));
 }
 
 .two-step__form {
@@ -1348,6 +1390,10 @@
 }
 
 @media (max-width: 560px) {
+  .two-step {
+    --two-step-stage-min-height: 560px;
+  }
+
   .two-step__header {
     grid-template-columns: 38px minmax(0, 1fr) 36px;
     gap: 10px;

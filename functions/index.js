@@ -69,9 +69,42 @@ const {
 } = require("./security_checkup.functions");
 
 const {
+    completeTwoStepAccessVerification,
     getTwoStepVerificationOverview,
-    reconcileTwoStepVerificationState
+    reconcileTwoStepVerificationState,
+    requestTwoStepEmailVerification,
+    verifyTwoStepEmailCode
 } = require("./two_step_verification.functions");
+
+const {
+    cleanupAccountRecoveryCases,
+    completeAccountRecoveryFollowup,
+    completeAccountRecoveryPassword,
+    disableRecoveryCodes,
+    getAccountRecoveryFollowup,
+    getRecoveryMethodsOverview,
+    regenerateRecoveryCodes,
+    selectAccountRecoveryMethod,
+    startAccountRecovery,
+    updateAccountRecoveryReason,
+    verifyAccountRecoveryMethod
+} = require("./account_recovery.functions");
+
+const {
+    beginRememberedDeviceRegistration,
+    beginRememberedDeviceSignIn,
+    cleanupExpiredRememberedDevices,
+    completeRememberedDeviceRegistration,
+    completeRememberedDeviceSignIn,
+    refreshRememberedDeviceSecurityContext,
+    revokeAllRememberedDeviceCredentials,
+    revokeRememberedDeviceCredential
+} = require("./remembered_device.functions");
+
+const {
+    cleanupExpiredRememberedBrowsers,
+    rememberedDeviceGateway
+} = require("./remembered_browser.functions");
 
 const {
     SECURITY_ALERT_TYPES,
@@ -686,6 +719,78 @@ exports.getTwoStepVerificationOverview =
 
 exports.reconcileTwoStepVerificationState =
     reconcileTwoStepVerificationState;
+
+exports.requestTwoStepEmailVerification =
+    requestTwoStepEmailVerification;
+
+exports.verifyTwoStepEmailCode =
+    verifyTwoStepEmailCode;
+
+exports.completeTwoStepAccessVerification =
+    completeTwoStepAccessVerification;
+
+exports.startAccountRecovery =
+    startAccountRecovery;
+
+exports.updateAccountRecoveryReason =
+    updateAccountRecoveryReason;
+
+exports.selectAccountRecoveryMethod =
+    selectAccountRecoveryMethod;
+
+exports.verifyAccountRecoveryMethod =
+    verifyAccountRecoveryMethod;
+
+exports.completeAccountRecoveryPassword =
+    completeAccountRecoveryPassword;
+
+exports.getAccountRecoveryFollowup =
+    getAccountRecoveryFollowup;
+
+exports.completeAccountRecoveryFollowup =
+    completeAccountRecoveryFollowup;
+
+exports.getRecoveryMethodsOverview =
+    getRecoveryMethodsOverview;
+
+exports.regenerateRecoveryCodes =
+    regenerateRecoveryCodes;
+
+exports.disableRecoveryCodes =
+    disableRecoveryCodes;
+
+exports.cleanupAccountRecoveryCases =
+    cleanupAccountRecoveryCases;
+
+exports.beginRememberedDeviceRegistration =
+    beginRememberedDeviceRegistration;
+
+exports.completeRememberedDeviceRegistration =
+    completeRememberedDeviceRegistration;
+
+exports.beginRememberedDeviceSignIn =
+    beginRememberedDeviceSignIn;
+
+exports.completeRememberedDeviceSignIn =
+    completeRememberedDeviceSignIn;
+
+exports.refreshRememberedDeviceSecurityContext =
+    refreshRememberedDeviceSecurityContext;
+
+exports.revokeRememberedDeviceCredential =
+    revokeRememberedDeviceCredential;
+
+exports.revokeAllRememberedDeviceCredentials =
+    revokeAllRememberedDeviceCredentials;
+
+exports.cleanupExpiredRememberedDevices =
+    cleanupExpiredRememberedDevices;
+
+exports.rememberedDeviceGateway =
+    rememberedDeviceGateway;
+
+exports.cleanupExpiredRememberedBrowsers =
+    cleanupExpiredRememberedBrowsers;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [

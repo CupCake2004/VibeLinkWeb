@@ -29,6 +29,7 @@
 
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="login_visual.style.css">
+    <link rel="stylesheet" href="account_recovery.style.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -365,6 +366,90 @@
                             Sign up
                         </button>
                     </p>
+                </div>
+
+                <div id="remember-device-view" class="auth-view hidden remember-device-view">
+                    <header class="auth-header compact remember-device-header">
+                        <span class="view-icon remember-device-icon">
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        </span>
+
+                        <span class="remember-device-kicker" data-i18n="remember_device_kicker">
+                            Faster secure sign-in
+                        </span>
+
+                        <h1 data-i18n="remember_device_title">
+                            Remember this device?
+                        </h1>
+
+                        <p class="subtitle" data-i18n="remember_device_description">
+                            Save this private browser after completing two-step verification. Your email and password will still be required when you sign in.
+                        </p>
+                    </header>
+
+                    <div class="remember-device-surface">
+                        <div class="remember-device-benefit">
+                            <span class="remember-device-benefit-icon" aria-hidden="true">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </span>
+
+                            <div>
+                                <strong data-i18n="remember_device_benefit_title">
+                                    Skip only the second step
+                                </strong>
+
+                                <p data-i18n="remember_device_benefit_body">
+                                    VibeLink stores a secure browser credential. It never stores your password in this browser credential.
+                                </p>
+                            </div>
+                        </div>
+
+                        <ul class="remember-device-points">
+                            <li>
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                <span data-i18n="remember_device_point_expiry">
+                                    Recognition expires automatically after 30 days.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                <span data-i18n="remember_device_point_control">
+                                    Remove it at any time from Trusted Devices.
+                                </span>
+                            </li>
+
+                            <li>
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                <span data-i18n="remember_device_point_risk">
+                                    A new network or security risk still requires your password and second step.
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="remember-device-actions">
+                        <button
+                            id="remember-device-confirm-btn"
+                            class="submit-btn"
+                            type="button"
+                        >
+                            <span data-i18n="remember_device_confirm">
+                                Remember this device
+                            </span>
+
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </button>
+
+                        <button
+                            id="remember-device-skip-btn"
+                            class="remember-device-skip"
+                            type="button"
+                            data-i18n="remember_device_skip"
+                        >
+                            Not now
+                        </button>
+                    </div>
                 </div>
 
                 <div id="register-view" class="auth-view hidden">
@@ -772,75 +857,86 @@
                     </p>
                 </div>
 
-                <div id="forgot-password-view" class="auth-view hidden">
+                <div
+                    id="forgot-password-view"
+                    class="auth-view recovery hidden"
+                    data-recovery-state="identification"
+                >
                     <button
                         class="view-back-btn"
-                        id="back-to-login-from-forgot-btn"
+                        data-recovery-back
                         type="button"
                     >
                         <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
 
-                        <span data-i18n="login_back_to_login">
+                        <span data-i18n="recovery_back_login">
                             Back to login
                         </span>
                     </button>
 
-                    <header class="auth-header compact">
-                        <span class="view-icon">
-                            <i class="fa-solid fa-key" aria-hidden="true"></i>
+                    <header class="recovery__header">
+                        <span class="recovery__header-icon" aria-hidden="true">
+                            <i class="fa-solid fa-shield-halved"></i>
                         </span>
 
-                        <h1 data-i18n="forgot_title">
-                            Reset your password
-                        </h1>
-
-                        <p class="subtitle" data-i18n="forgot_subtitle">
-                            Enter your email and we’ll send you a reset link.
-                        </p>
-                    </header>
-
-                    <form id="forgot-form" class="auth-form" novalidate>
-                        <div class="input-group">
-                            <label
-                                for="forgot-email"
-                                data-i18n="login_email_label"
-                            >
-                                Email address
-                            </label>
-
-                            <div class="input-shell">
-                                <i
-                                    class="fa-regular fa-envelope field-icon"
-                                    aria-hidden="true"
-                                ></i>
-
-                                <input
-                                    type="email"
-                                    id="forgot-email"
-                                    name="email"
-                                    data-i18n-placeholder="login_email_ph"
-                                    placeholder="Enter your email address"
-                                    autocomplete="email"
-                                    required
-                                >
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            id="forgot-submit-btn"
-                            class="submit-btn"
-                        >
-                            <span data-i18n="btn_send_reset">
-                                Send reset link
+                        <div>
+                            <span class="recovery__kicker" data-i18n="recovery_kicker">
+                                Account recovery
                             </span>
 
-                            <i
-                                class="fa-solid fa-paper-plane"
-                                aria-hidden="true"
-                            ></i>
-                        </button>
-                    </form>
+                            <h1 data-recovery-title>
+                                Find your account
+                            </h1>
+
+                            <p class="subtitle" data-recovery-description>
+                                Enter the details connected to your VibeLink account.
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="recovery__progress" aria-hidden="true">
+                        <span data-recovery-progress="1"></span>
+                        <span data-recovery-progress="2"></span>
+                        <span data-recovery-progress="3"></span>
+                        <span data-recovery-progress="4"></span>
+                        <span data-recovery-progress="5"></span>
+                    </div>
+
+                    <div class="recovery__viewport">
+                        <section
+                            class="recovery__container"
+                            data-recovery-container="identification"
+                            aria-live="polite"
+                        ></section>
+
+                        <section
+                            class="recovery__container"
+                            data-recovery-container="method"
+                            aria-live="polite"
+                            hidden
+                        ></section>
+
+                        <section
+                            class="recovery__container"
+                            data-recovery-container="identity"
+                            aria-live="polite"
+                            hidden
+                        ></section>
+
+                        <section
+                            class="recovery__container"
+                            data-recovery-container="secure"
+                            aria-live="polite"
+                            hidden
+                        ></section>
+
+                        <section
+                            class="recovery__container"
+                            data-recovery-container="result"
+                            aria-live="polite"
+                            hidden
+                        ></section>
+                    </div>
                 </div>
 
                 <div id="mfa-view" class="auth-view hidden">

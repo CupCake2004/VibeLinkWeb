@@ -103,3 +103,9 @@
 #sign_out .cancel-btn:hover {
     background-color: color-mix(in srgb, var(--nav-icon-active) 15%, transparent) !important;
 }
+
+#sign_out .logout-btn:disabled,
+#sign_out .cancel-btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}

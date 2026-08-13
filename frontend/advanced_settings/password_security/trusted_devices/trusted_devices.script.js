@@ -24,19 +24,22 @@ import {
   getStoredSecuritySessionContext,
   preloadTrustedDevices,
   readPreloadedTrustedDevices,
+  SECURITY_PRELOAD_MAX_AGE_MS,
   setSecuritySessionReplacementInProgress,
   syncSecuritySession,
   updatePreloadedTrustedDevices,
 } from "../../../security_alerts.bootstrap.js";
+
+import {
+  prepareRememberedDeviceRuntime,
+  registerRememberedDevice,
+} from "../../../remembered_device.runtime.js";
 
 const TRUSTED_DEVICES_REGION =
   "us-central1";
 
 const TRUSTED_DEVICES_TOAST_DURATION_MS =
   4600;
-
-const TRUSTED_DEVICES_AUTO_REFRESH_MS =
-  30000;
 
 const TRUSTED_DEVICES_DIALOG_MODES =
   Object.freeze({
@@ -49,12 +52,6 @@ const functions = getFunctions(
   app,
   TRUSTED_DEVICES_REGION,
 );
-
-const trustCurrentDeviceRuntime =
-  httpsCallable(
-    functions,
-    "trustCurrentDevice",
-  );
 
 const removeTrustedDeviceRuntime =
   httpsCallable(
@@ -822,11 +819,7 @@ const TrustedDevicesPage = {
           return;
         }
 
-        void this.loadTrustedDevices({
-          force: true,
-          preserveContent:
-            this.hasLoaded,
-        });
+        this.refreshIfStale();
       },
 
       {
@@ -1039,6 +1032,27 @@ const TrustedDevicesPage = {
       trustedAt:
         value.trustedAt ||
         null,
+
+      rememberedSignInEnabled:
+        Boolean(
+          value
+            .rememberedSignInEnabled,
+        ),
+
+      rememberedCredentialCount:
+        Math.max(
+          0,
+          Number(
+            value
+              .rememberedCredentialCount ||
+            0,
+          ),
+        ),
+
+      rememberedCredentialExpiresAt:
+        value
+          .rememberedCredentialExpiresAt ||
+        null,
     };
   },
 
@@ -1193,6 +1207,9 @@ const TrustedDevicesPage = {
         ...this.report.currentDevice,
         trusted: false,
         trustedAt: null,
+        rememberedSignInEnabled: false,
+        rememberedCredentialCount: 0,
+        rememberedCredentialExpiresAt: null,
       };
     }
 
@@ -1212,6 +1229,9 @@ const TrustedDevicesPage = {
         ...this.report.currentDevice,
         trusted: false,
         trustedAt: null,
+        rememberedSignInEnabled: false,
+        rememberedCredentialCount: 0,
+        rememberedCredentialExpiresAt: null,
       };
     }
 
@@ -1225,7 +1245,7 @@ const TrustedDevicesPage = {
       this.isLoading ||
       Date.now() -
         this.lastLoadedAt <
-        TRUSTED_DEVICES_AUTO_REFRESH_MS
+        SECURITY_PRELOAD_MAX_AGE_MS
     ) {
       return;
     }
@@ -1534,7 +1554,9 @@ const TrustedDevicesPage = {
           user,
           sessionContext,
           {
-            force: true,
+            force: Boolean(
+              options.force,
+            ),
           },
         );
 
@@ -1720,6 +1742,10 @@ const TrustedDevicesPage = {
     const isTrusted =
       device.trusted;
 
+    const isRemembered =
+      device
+        .rememberedSignInEnabled;
+
     const statusLabel =
       this.elements
         .currentStatus
@@ -1850,8 +1876,10 @@ const TrustedDevicesPage = {
         this.getTranslation(
           device.reported
             ? "trusted_devices_current_reported_help"
-            : isTrusted
-              ? "trusted_devices_current_trusted_help"
+            : isRemembered
+              ? "trusted_devices_current_remembered_help"
+              : isTrusted
+                ? "trusted_devices_current_upgrade_help"
               : canManage
                 ? "trusted_devices_current_untrusted_help"
                 : "trusted_devices_current_unavailable_help",
@@ -1874,7 +1902,7 @@ const TrustedDevicesPage = {
         .classList
         .toggle(
           "trusted-devices__button--primary",
-          !isTrusted,
+          !isRemembered,
         );
 
       this.elements
@@ -1882,23 +1910,23 @@ const TrustedDevicesPage = {
         .classList
         .toggle(
           "trusted-devices__button--danger-quiet",
-          isTrusted,
+          isRemembered,
         );
     }
 
     if (actionIcon) {
       actionIcon.className =
-        isTrusted
+        isRemembered
           ? "fa-solid fa-shield-halved"
-          : "fa-solid fa-shield-halved";
+          : "fa-solid fa-fingerprint";
     }
 
     if (actionLabel) {
       actionLabel.textContent =
         this.getTranslation(
-          isTrusted
+          isRemembered
             ? "trusted_devices_remove_current_button"
-            : "trusted_devices_trust_current_button",
+            : "trusted_devices_enable_secure_signin_button",
         );
     }
   },
@@ -2355,7 +2383,8 @@ const TrustedDevicesPage = {
     }
 
     this.openDialog(
-      device.trusted
+      device
+        .rememberedSignInEnabled
         ? TRUSTED_DEVICES_DIALOG_MODES
             .REMOVE
         : TRUSTED_DEVICES_DIALOG_MODES
@@ -3240,12 +3269,12 @@ const TrustedDevicesPage = {
         context.installationId;
 
       const response =
-        await trustCurrentDeviceRuntime(
-          context,
+        await registerRememberedDevice(
+          user,
         );
 
       this.applyTrustedDevice(
-        response.data?.device ||
+        response?.device ||
         {},
       );
 
@@ -3462,6 +3491,29 @@ const TrustedDevicesPage = {
 
     if (
       code.includes(
+        "multi-factor-auth-required",
+      ) ||
+      String(
+        error?.details?.reason ||
+        "",
+      ).includes(
+        "multi_factor",
+      )
+    ) {
+      return "trusted_devices_error_recent_auth";
+    }
+
+    if (
+      error?.name ===
+        "NotAllowedError" ||
+      error?.name ===
+        "AbortError"
+    ) {
+      return "trusted_devices_error_device_verification_cancelled";
+    }
+
+    if (
+      code.includes(
         "wrong-password",
       ) ||
       code.includes(
@@ -3674,13 +3726,13 @@ const TrustedDevicesPage = {
         user,
       );
 
-    void this
-      .loadTrustedDevices({
-        force: true,
-        preserveContent:
-          restoredFromPreload ||
-          this.hasLoaded,
-      });
+    if (!restoredFromPreload) {
+      void this
+        .loadTrustedDevices({
+          preserveContent:
+            this.hasLoaded,
+        });
+    }
   },
 
   async init() {
@@ -3699,6 +3751,9 @@ const TrustedDevicesPage = {
 
     this.bindEvents();
     this.translatePage();
+
+    void prepareRememberedDeviceRuntime()
+      .catch(() => null);
 
     this.setPageState(
       "loading",

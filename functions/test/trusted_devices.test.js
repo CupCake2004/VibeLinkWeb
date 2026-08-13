@@ -104,7 +104,7 @@ test("Trusted Devices uses preload cache and resynchronizes only after password 
     reauthentication,
   );
   const trustCall = frontendSource.indexOf(
-    "await trustCurrentDeviceRuntime(",
+    "await registerRememberedDevice(",
     reauthentication,
   );
 
@@ -187,7 +187,7 @@ test("every concrete Trusted Devices translation exists in English and Romanian"
       .filter((key) => key !== "trusted_devices_device_"),
   );
 
-  assert.equal(keys.size, 98);
+  assert.equal(keys.size, 101);
 
   for (const key of keys) {
     const matches = languageSource.match(

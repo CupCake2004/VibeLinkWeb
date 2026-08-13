@@ -1304,6 +1304,68 @@ service cloud.firestore {
     }
 
     /*
+     * Short-lived email codes and proof tokens for protected two-step
+     * verification access are available only to trusted Cloud Functions.
+     */
+    match /two_step_email_challenges/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * Recovery cases, offline-code hashes, identity indexes, and rate-limit
+     * records are backend-only. Clients use callable functions exclusively.
+     */
+    match /account_recovery_cases/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_settings/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_identity_index/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * WebAuthn public keys, one-time challenges and rate-limit counters are
+     * backend-only. Browsers use callable functions with App Check instead.
+     */
+    match /remembered_device_credentials/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_device_challenges/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_device_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_browser_sessions/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_browser_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
      * Legacy email-extension documents remain server-only
      * until their TTL cleanup completes.
      */

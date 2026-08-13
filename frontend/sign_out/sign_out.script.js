@@ -15,7 +15,9 @@ async function handleSignOut(confirmButton) {
 
   const originalText = confirmButton.textContent;
   confirmButton.disabled = true;
-  confirmButton.textContent = "Logging out...";
+  confirmButton.textContent =
+    window.LanguageProvider?.getText?.("logout_progress") ||
+    "Logging out...";
 
   try {
     const currentUser = auth.currentUser;

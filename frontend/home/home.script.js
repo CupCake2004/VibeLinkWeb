@@ -1,6 +1,6 @@
 import { auth, db } from '../login/firebase-config.js'; 
 import { doc, onSnapshot, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js"; 
-import { onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { beforeAuthStateChanged, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { getDatabase, ref, onValue, onDisconnect, set, remove, push, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 import { ChatController } from './chat.script.js';
@@ -77,6 +77,14 @@ const UserHomeLogic = {
     currentUserId: null, 
     isInitialized: false, 
     hasProcessedStreakThisSession: false,
+    authUnsubscribe: null,
+    beforeAuthUnsubscribe: null,
+    presenceConnectedUnsubscribe: null,
+    presenceUsersUnsubscribe: null,
+    presenceConnectionRef: null,
+    presenceLastOnlineRef: null,
+    presenceDisconnectOperations: [],
+    presenceUid: "",
 
     dailyTopics: [
         "Ce te-a făcut să zâmbești astăzi?",
@@ -111,12 +119,29 @@ const UserHomeLogic = {
         this.ensureGlobalDataExists(); 
         this.startContentListeners();
 
-        onAuthStateChanged(auth, async (user) => {
+        this.beforeAuthUnsubscribe = beforeAuthStateChanged(
+            auth,
+            async (nextUser) => {
+                if (
+                    this.presenceUid &&
+                    nextUser?.uid !== this.presenceUid
+                ) {
+                    await this.clearRealPresence();
+                }
+            }
+        );
+
+        this.authUnsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
                 this.currentUserId = user.uid;
                 this.startUserListener(user);
-                this.setupRealPresence(user);
+                await this.setupRealPresence(user);
+                return;
             }
+
+            this.currentUserId = null;
+            this.userUnsubscribe?.();
+            this.userUnsubscribe = null;
         });
     },
 
@@ -585,42 +610,130 @@ const UserHomeLogic = {
         }
     },
     
-    setupRealPresence: function(user) {
-        const dbRealtime = getDatabase(); 
-        const myConnectionsRef = ref(dbRealtime, `status/${user.uid}/connections`);
-        const lastOnlineRef = ref(dbRealtime, `status/${user.uid}/lastOnline`);
-        const connectedRef = ref(dbRealtime, '.info/connected');
-        
-        onValue(connectedRef, (snap) => {
-            if (snap.val() === true) {
-                const conRef = push(myConnectionsRef);
-                onDisconnect(conRef).remove();
-                onDisconnect(lastOnlineRef).set(rtdbTimestamp());
-                set(conRef, { device: 'web', connected_at: rtdbTimestamp() });
-            }
-        });
-        
-        const allUsersRef = ref(dbRealtime, 'status');
-        onValue(allUsersRef, (snap) => {
-            if (snap.exists()) {
-                const allData = snap.val();
-                let activeUsersCount = 0;
-                
-                for (const uid in allData) {
-                    if (allData[uid].connections) {
-                        const connectionKeys = Object.keys(allData[uid].connections);
-                        if (connectionKeys.length > 0) {
-                            activeUsersCount++;
-                        }
-                    }
+    clearRealPresence: async function() {
+        this.presenceConnectedUnsubscribe?.();
+        this.presenceUsersUnsubscribe?.();
+        this.presenceConnectedUnsubscribe = null;
+        this.presenceUsersUnsubscribe = null;
+
+        const connectionRef = this.presenceConnectionRef;
+        const lastOnlineRef = this.presenceLastOnlineRef;
+        const disconnectOperations = [
+            ...this.presenceDisconnectOperations,
+        ];
+
+        this.presenceConnectionRef = null;
+        this.presenceLastOnlineRef = null;
+        this.presenceDisconnectOperations = [];
+        this.presenceUid = "";
+
+        const [connectionRemoval] = await Promise.allSettled([
+            connectionRef ? remove(connectionRef) : Promise.resolve(),
+            lastOnlineRef
+                ? set(lastOnlineRef, rtdbTimestamp())
+                : Promise.resolve(),
+        ]);
+        const connectionRemoved =
+            !connectionRef || connectionRemoval.status === "fulfilled";
+
+        if (connectionRemoval.status === "rejected") {
+            console.warn(
+                "Current realtime presence could not be removed immediately.",
+                connectionRemoval.reason,
+            );
+        }
+
+        if (connectionRemoved) {
+            await Promise.allSettled(
+                disconnectOperations.map((operation) => operation.cancel()),
+            );
+        }
+    },
+
+    setupRealPresence: async function(user) {
+        if (
+            this.presenceUid === user.uid &&
+            this.presenceConnectedUnsubscribe
+        ) {
+            return;
+        }
+
+        await this.clearRealPresence();
+
+        const dbRealtime = getDatabase();
+        const presenceUid = user.uid;
+        const myConnectionsRef = ref(
+            dbRealtime,
+            `status/${presenceUid}/connections`,
+        );
+        const lastOnlineRef = ref(
+            dbRealtime,
+            `status/${presenceUid}/lastOnline`,
+        );
+        const connectedRef = ref(dbRealtime, ".info/connected");
+        const allUsersRef = ref(dbRealtime, "status");
+
+        this.presenceUid = presenceUid;
+        this.presenceLastOnlineRef = lastOnlineRef;
+
+        this.presenceConnectedUnsubscribe = onValue(
+            connectedRef,
+            async (snapshot) => {
+                if (snapshot.val() !== true) {
+                    this.presenceConnectionRef = null;
+                    this.presenceDisconnectOperations = [];
+                    return;
                 }
-                
-                this.updateOnlineStatus(activeUsersCount);
-                this.updateHUD(this.previousTimeBank || 0, activeUsersCount);
-            } else {
+
+                const connectionRef = push(myConnectionsRef);
+                const connectionDisconnect = onDisconnect(connectionRef);
+                const lastOnlineDisconnect = onDisconnect(lastOnlineRef);
+
+                try {
+                    await connectionDisconnect.remove();
+                    await lastOnlineDisconnect.set(rtdbTimestamp());
+
+                    if (this.presenceUid !== presenceUid) {
+                        await remove(connectionRef);
+                        return;
+                    }
+
+                    this.presenceConnectionRef = connectionRef;
+                    this.presenceDisconnectOperations = [
+                        connectionDisconnect,
+                        lastOnlineDisconnect,
+                    ];
+
+                    await set(connectionRef, {
+                        device: "web",
+                        connected_at: rtdbTimestamp(),
+                    });
+                } catch (error) {
+                    console.warn("Realtime presence could not be registered.", error);
+                }
+            },
+        );
+
+        this.presenceUsersUnsubscribe = onValue(allUsersRef, (snapshot) => {
+            if (!snapshot.exists()) {
                 this.updateOnlineStatus(0);
                 this.updateHUD(this.previousTimeBank || 0, 0);
+                return;
             }
+
+            const allData = snapshot.val();
+            let activeUsersCount = 0;
+
+            for (const uid in allData) {
+                const connections = allData[uid]?.connections;
+
+                if (connections && Object.keys(connections).length > 0) {
+                    activeUsersCount += 1;
+                }
+            }
+
+            this.updateOnlineStatus(activeUsersCount);
+            this.updateHUD(this.previousTimeBank || 0, activeUsersCount);
         });
     },
     

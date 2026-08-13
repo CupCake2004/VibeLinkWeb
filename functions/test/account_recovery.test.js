@@ -1,0 +1,237 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const {
+  ACCOUNT_RECOVERY_STATES,
+  createRecoveryCodes,
+  createSecureDigest,
+  digestsEqual,
+  filterRecoveryMethodsForReason,
+  maskEmailAddress,
+  maskPhoneNumber,
+  normalizeEmailCode,
+  normalizeRecoveryCode,
+  normalizeRecoveryIdentifier,
+  serializeRecoveryMethods,
+  validateNewPassword,
+} = require("../account_recovery.logic");
+
+const projectRoot = path.resolve(__dirname, "..", "..");
+
+function readProjectFile(relativePath) {
+  return fs.readFileSync(path.join(projectRoot, relativePath), "utf8");
+}
+
+test("recovery identifiers are normalized without accepting ambiguous input", () => {
+  assert.deepEqual(normalizeRecoveryIdentifier(" Mihail@Example.COM "), {
+    type: "email",
+    value: "mihail@example.com",
+  });
+  assert.deepEqual(normalizeRecoveryIdentifier("+40 722 123 456"), {
+    type: "phone",
+    value: "+40722123456",
+  });
+  assert.deepEqual(normalizeRecoveryIdentifier("@Mihail.Radu"), {
+    type: "username",
+    value: "mihail.radu",
+  });
+  assert.equal(normalizeRecoveryIdentifier("not valid input").type, "invalid");
+});
+
+test("recovery destinations are masked before they reach the client", () => {
+  const email = maskEmailAddress("mihail.radu@example.com");
+  const phone = maskPhoneNumber("+40722123456");
+
+  assert.match(email, /^m.+u@example\.com$/);
+  assert.doesNotMatch(email, /mihail\.radu/);
+  assert.equal(phone.endsWith("456"), true);
+  assert.doesNotMatch(phone, /40722123/);
+});
+
+test("offline recovery codes have a stable single-use input format", () => {
+  const codes = createRecoveryCodes(10);
+
+  assert.equal(codes.length, 10);
+  assert.equal(new Set(codes).size, 10);
+  codes.forEach((code) => assert.match(code, /^VLNK-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/));
+  assert.equal(normalizeRecoveryCode(codes[0]), codes[0].replaceAll("-", ""));
+  assert.equal(normalizeEmailCode("187 008"), "187008");
+  assert.equal(normalizeEmailCode("123"), "");
+});
+
+test("recovery secrets are compared safely and password rules match the UI", () => {
+  const digest = createSecureDigest("secret-value", "case", "token");
+  const same = createSecureDigest("secret-value", "case", "token");
+  const different = createSecureDigest("secret-value", "case", "other");
+
+  assert.equal(digestsEqual(digest, same), true);
+  assert.equal(digestsEqual(digest, different), false);
+  assert.equal(validateNewPassword("Short1").valid, false);
+  assert.equal(validateNewPassword("A-long-password-2026").valid, true);
+});
+
+test("only verified, implemented recovery methods are exposed", () => {
+  const methods = serializeRecoveryMethods({
+    userRecord: {
+      email: "mihail@example.com",
+      emailVerified: true,
+      phoneNumber: "+40722123456",
+      multiFactor: { enrolledFactors: [{ factorId: "totp" }] },
+    },
+    recoveryCodesRemaining: 4,
+  });
+
+  assert.deepEqual(methods.map((method) => method.id), ["email", "recovery_code"]);
+  assert.doesNotMatch(JSON.stringify(methods), /sms|whatsapp|video_selfie|identity_document/);
+  assert.deepEqual(
+    filterRecoveryMethodsForReason(methods, "lost_email_or_phone").map(
+      (method) => method.id,
+    ),
+    ["recovery_code"],
+  );
+});
+
+test("the adaptive state model contains identity and mandatory secure-account branches", () => {
+  assert.equal(new Set(Object.values(ACCOUNT_RECOVERY_STATES)).size, 22);
+  assert.equal(ACCOUNT_RECOVERY_STATES.ACCOUNT_LOOKUP, "account_lookup");
+  assert.equal(ACCOUNT_RECOVERY_STATES.IDENTITY_METHOD_SELECTION, "identity_method_selection");
+  assert.equal(ACCOUNT_RECOVERY_STATES.REVIEW_PENDING, "review_pending");
+  assert.equal(ACCOUNT_RECOVERY_STATES.CONTACT_INFORMATION_REVIEW, "contact_information_review");
+  assert.equal(ACCOUNT_RECOVERY_STATES.SESSION_DEVICE_REVIEW, "session_device_review");
+  assert.equal(ACCOUNT_RECOVERY_STATES.RECOVERY_COMPLETED, "recovery_completed");
+});
+
+test("backend recovery cases hash secrets, rate-limit starts and revoke sessions", () => {
+  const source = readProjectFile("functions/account_recovery.functions.js");
+
+  assert.match(source, /ACCOUNT_RECOVERY_RATE_LIMITS/);
+  assert.match(source, /RATE_LIMIT_MAX_STARTS/);
+  assert.match(source, /caseTokenHash:\s*createCaseTokenHash/);
+  assert.match(source, /emailCodeHash:\s*createEmailCodeHash/);
+  assert.match(source, /createRecoveryCodeHash/);
+  assert.match(source, /transaction\.get\(caseRef\)/);
+  assert.match(source, /transaction\.update\(settingsRef/);
+  assert.match(source, /transaction\.set\(caseRef/);
+  assert.match(source, /requireRecentAuthentication/);
+  assert.match(source, /getAuth\(\)\.revokeRefreshTokens/);
+  assert.match(source, /revokedReason:\s*"account_recovery"/);
+  assert.match(source, /ACCOUNT_RECOVERY_ENFORCE_APP_CHECK/);
+  assert.match(source, /codes:\s*storedCodes/);
+  assert.match(source, /mergeFields:[\s\S]*?"codes"/);
+});
+
+test("all recovery callables and cleanup are exported", () => {
+  const source = readProjectFile("functions/index.js");
+  const names = [
+    "startAccountRecovery",
+    "updateAccountRecoveryReason",
+    "selectAccountRecoveryMethod",
+    "verifyAccountRecoveryMethod",
+    "completeAccountRecoveryPassword",
+    "getAccountRecoveryFollowup",
+    "completeAccountRecoveryFollowup",
+    "getRecoveryMethodsOverview",
+    "regenerateRecoveryCodes",
+    "disableRecoveryCodes",
+    "cleanupAccountRecoveryCases",
+  ];
+
+  names.forEach((name) => {
+    assert.match(source, new RegExp(`exports\\.${name}\\s*=\\s*${name}`));
+  });
+});
+
+test("login uses five adaptive containers and no Firebase reset-email shortcut", () => {
+  const html = readProjectFile("frontend/login/index.html");
+  const login = readProjectFile("frontend/login/script.js");
+  const recovery = readProjectFile("frontend/login/account_recovery.script.js");
+  const containers = html.match(/data-recovery-container=/g) || [];
+
+  assert.equal(containers.length, 5);
+  assert.match(recovery, /createAccountRecoveryController/);
+  assert.match(recovery, /vibelink_account_recovery_followup/);
+  assert.match(recovery, /completeAccountRecoveryFollowup/);
+  assert.match(recovery, /onAccountMismatch/);
+  assert.match(login, /resumeAfterSignIn/);
+  assert.doesNotMatch(login, /sendPasswordResetEmail/);
+});
+
+test("preventive Recovery and Access settings are routed and synchronized", () => {
+  const settings = readProjectFile("frontend/settings/settings.script.js");
+  const page = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.script.js",
+  );
+  const backend = readProjectFile("functions/account_recovery.functions.js");
+
+  assert.match(settings, /recovery_methods:[\s\S]*initRecoveryMethods/);
+  assert.match(settings, /recovery_methods:[\s\S]*destroyRecoveryMethods/);
+  assert.match(page, /recoveryMethodsRevision/);
+  assert.match(page, /onSnapshot/);
+  assert.match(page, /container\?\.querySelector\?\.\("#recovery-methods"\)/);
+  assert.match(page, /configuredCount = \[emailReady, codesReady\]/);
+  assert.match(page, /setSecuritySessionReplacementInProgress/);
+  assert.match(page, /syncSecuritySession/);
+  assert.match(backend, /recoveryMethodsRevision:\s*FieldValue\.increment\(1\)/);
+});
+
+test("Recovery and Access uses one compact themed surface and the shared tooltip", () => {
+  const html = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.html",
+  );
+  const style = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.style.css",
+  );
+
+  assert.match(html, /advanced-settings-tooltip__button/);
+  assert.match(html, /advanced-settings-tooltip__bubble/);
+  assert.match(html, /class="fa-solid fa-info"/);
+  assert.doesNotMatch(html, /fa-circle-info/);
+  assert.match(style, /\.recovery-methods__content\s*\{[\s\S]*overflow:\s*hidden/);
+  assert.match(style, /grid-template-areas:[\s\S]*"email codes"/);
+  assert.match(style, /\.recovery-methods__card\s*\{[\s\S]*background:\s*transparent/);
+  assert.match(style, /:root\[data-theme="dark"\] \.recovery-methods/);
+  assert.doesNotMatch(style, /--recovery-soft:\s*color-mix\([^;]*--input-bg/);
+});
+
+test("recovery case internals are inaccessible through Firestore clients", () => {
+  const rules = readProjectFile("firestore.rules");
+
+  for (const collection of [
+    "account_recovery_cases",
+    "account_recovery_settings",
+    "account_recovery_rate_limits",
+    "account_identity_index",
+  ]) {
+    assert.match(
+      rules,
+      new RegExp(`match /${collection}\\/\\{document=\\*\\*\\} \\{[\\s\\S]*?allow read, write:\\s*if false;`),
+    );
+  }
+});
+
+test("all recovery UI strings are available in English and Romanian", () => {
+  const language = readProjectFile("frontend/themes/language_manager.script.js");
+  const sources = [
+    readProjectFile("frontend/login/account_recovery.script.js"),
+    readProjectFile("frontend/advanced_settings/password_security/recovery_methods/recovery_methods.html"),
+    readProjectFile("frontend/advanced_settings/password_security/recovery_methods/recovery_methods.script.js"),
+  ].join("\n");
+  const keys = new Set([
+    ...Array.from(
+      sources.matchAll(/recovery_(?!_)(?:methods_)?[a-z_]+/g),
+      (match) => match[0],
+    ),
+  ]);
+
+  keys.delete("recovery_methods_overview");
+  keys.delete("recovery_followup");
+
+  keys.forEach((key) => {
+    const occurrences = language.match(new RegExp(`"${key}"`, "g")) || [];
+    assert.ok(occurrences.length >= 2, `Missing EN/RO translation for ${key}`);
+  });
+});

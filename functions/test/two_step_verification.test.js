@@ -13,6 +13,15 @@ const {
   snapshotsEqual,
 } = require("../two_step_verification.logic");
 
+const {
+  buildVerificationEmail,
+  createCodeDigest,
+  createTokenDigest,
+  digestsEqual,
+  maskEmailAddress,
+  normalizeVerificationCode,
+} = require("../two_step_access.logic");
+
 const projectRoot = path.resolve(__dirname, "..", "..");
 
 function readProjectFile(relativePath) {
@@ -78,6 +87,50 @@ test("phone masking reveals only the final three digits", () => {
   assert.doesNotMatch(masked, /722|123/);
 });
 
+test("email access codes are masked, normalized and compared safely", () => {
+  const digest = createCodeDigest({
+    uid: "user-1",
+    challengeId: "challenge-1",
+    salt: "salt-1",
+    code: "187008",
+  });
+  const sameDigest = createCodeDigest({
+    uid: "user-1",
+    challengeId: "challenge-1",
+    salt: "salt-1",
+    code: "187008",
+  });
+  const wrongDigest = createCodeDigest({
+    uid: "user-1",
+    challengeId: "challenge-1",
+    salt: "salt-1",
+    code: "187009",
+  });
+
+  assert.equal(maskEmailAddress("mihail3@gmail.com"), "m*****3@gmail.com");
+  assert.equal(normalizeVerificationCode("187 008"), "187008");
+  assert.equal(normalizeVerificationCode("123"), "");
+  assert.equal(digestsEqual(digest, sameDigest), true);
+  assert.equal(digestsEqual(digest, wrongDigest), false);
+  assert.equal(createTokenDigest("proof").length, 64);
+});
+
+test("email access messages never expose anything except the requested code", () => {
+  const romanian = buildVerificationEmail({
+    code: "187008",
+    language: "ro",
+  });
+  const english = buildVerificationEmail({
+    code: "187008",
+    language: "en",
+  });
+
+  assert.match(romanian.subject, /confirmare/i);
+  assert.match(romanian.text, /187008/);
+  assert.match(english.subject, /confirmation/i);
+  assert.match(english.text, /187008/);
+});
+
 test("two-step callables and Settings lifecycle are exported", () => {
   const indexSource = readProjectFile("functions/index.js");
   const settingsSource = readProjectFile("frontend/settings/settings.script.js");
@@ -89,6 +142,18 @@ test("two-step callables and Settings lifecycle are exported", () => {
   assert.match(
     indexSource,
     /exports\.reconcileTwoStepVerificationState\s*=\s*reconcileTwoStepVerificationState/,
+  );
+  assert.match(
+    indexSource,
+    /exports\.requestTwoStepEmailVerification\s*=\s*requestTwoStepEmailVerification/,
+  );
+  assert.match(
+    indexSource,
+    /exports\.verifyTwoStepEmailCode\s*=\s*verifyTwoStepEmailCode/,
+  );
+  assert.match(
+    indexSource,
+    /exports\.completeTwoStepAccessVerification\s*=\s*completeTwoStepAccessVerification/,
   );
   assert.match(settingsSource, /initTwoStepVerification/);
   assert.match(settingsSource, /destroyTwoStepVerification/);
@@ -176,6 +241,11 @@ test("two-step single-method experience is translated in English and Romanian", 
     "two_step_single_method_error",
     "two_step_totp_flow_title",
     "two_step_sms_flow_title",
+    "two_step_access_flow_title",
+    "two_step_access_email_sent_body",
+    "two_step_access_email_reused_body",
+    "two_step_email_code_invalid",
+    "two_step_method_flow_body",
   ];
 
   requiredKeys.forEach((key) => {
@@ -205,8 +275,141 @@ test("two-step setup uses themed compact choices and an in-page sliding flow", (
   assert.match(pageSource, /is-entering-\$\{transitionDirection\}/);
   assert.match(styleSource, /\.two-step__panel-track\s*\{/);
   assert.match(styleSource, /translateX\(-50%\)/);
-  assert.match(styleSource, /\.settings-subpage-drawer:has\(\.two-step\)::\-webkit-scrollbar/);
+  assert.doesNotMatch(styleSource, /settings-subpage-drawer:has\(\.two-step\)/);
   assert.match(styleSource, /width: min\(100%, 620px\)/);
   assert.match(styleSource, /background: var\(--two-step-accent\)/);
   assert.doesNotMatch(styleSource, /--two-step-accent-secondary/);
+});
+
+test("two-step access verifies email before password and exposes only real methods", () => {
+  const htmlSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.html",
+  );
+  const pageSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+  const languageSource = readProjectFile(
+    "frontend/themes/language_manager.script.js",
+  );
+
+  const emailScreenIndex = htmlSource.indexOf(
+    'data-two-step-screen="access-email"',
+  );
+  const passwordScreenIndex = htmlSource.indexOf(
+    'data-two-step-screen="reauth"',
+  );
+
+  assert.ok(emailScreenIndex >= 0);
+  assert.ok(passwordScreenIndex > emailScreenIndex);
+  assert.match(pageSource, /requestTwoStepEmailVerificationRuntime/);
+  assert.match(pageSource, /verifyTwoStepEmailCodeRuntime/);
+  assert.match(pageSource, /completeTwoStepAccessVerificationRuntime/);
+  assert.match(pageSource, /this\.showScreen\("reauth", 2\)/);
+  assert.match(htmlSource, /fa-shield-halved/);
+  assert.doesNotMatch(htmlSource, /fa-shield-circle-check/);
+  assert.doesNotMatch(languageSource, /"two_step_sms_title": "(?:Text message|Mesaj text|SMS sau WhatsApp)"/);
+});
+
+test("two-step access avoids duplicate automatic emails and preserves drawer width", () => {
+  const pageSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+  const styleSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.style.css",
+  );
+
+  assert.match(pageSource, /accessAutoRequestAttempted/);
+  assert.match(pageSource, /initialOverview\?\.eligible/);
+  assert.doesNotMatch(styleSource, /settings-subpage-drawer:has\(\.two-step\)/);
+  assert.match(styleSource, /--two-step-stage-min-height:\s*490px/);
+  assert.match(
+    styleSource,
+    /\.two-step__state\s*\{[\s\S]*?min-height:\s*var\(--two-step-stage-min-height\)/,
+  );
+  assert.match(
+    styleSource,
+    /\.two-step__panel-viewport\s*\{[\s\S]*?min-height:\s*var\(--two-step-stage-min-height\)/,
+  );
+  assert.match(
+    styleSource,
+    /data-two-step-flow-context="access"[^\{]*\.two-step__panel-track\s*\{[\s\S]*?transition:\s*none/,
+  );
+});
+
+test("two-step email delivery distinguishes a new send from a reused challenge", () => {
+  const backendSource = readProjectFile(
+    "functions/two_step_verification.functions.js",
+  );
+  const pageSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+
+  assert.match(backendSource, /deliveryAcceptedCount:\s*delivery\.acceptedCount/);
+  assert.match(backendSource, /deliveryMessageIdHash:\s*delivery\.messageIdHash/);
+  assert.match(backendSource, /Two-step confirmation email accepted by SMTP/);
+  assert.match(backendSource, /Two-step confirmation email request reused/);
+  assert.match(backendSource, /deliveryState:\s*reservation\.shouldSend/);
+  assert.doesNotMatch(
+    backendSource,
+    /Two-step confirmation email accepted by SMTP[\s\S]{0,320}\b(?:uid|email),/,
+  );
+  assert.match(pageSource, /result\.sent[\s\S]*two_step_access_email_reused_body/);
+});
+
+test("two-step access confirmation keeps only the centered explanation", () => {
+  const pageSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+  const styleSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.style.css",
+  );
+
+  assert.match(pageSource, /twoStepFlowContext = "access"/);
+  assert.doesNotMatch(
+    pageSource,
+    /currentScreen === "access-email"[\s\S]{0,120}\[data-settings-back\]/,
+  );
+  assert.match(
+    styleSource,
+    /data-two-step-flow-context="access"[\s\S]*\.two-step__flow-back/,
+  );
+  assert.match(
+    styleSource,
+    /data-two-step-flow-context="access"[\s\S]*text-align:\s*center/,
+  );
+});
+
+test("two-step access remains unlocked only for the current app login session", () => {
+  const pageSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+
+  assert.match(pageSource, /TWO_STEP_ACCESS_SESSION_PREFIX/);
+  assert.match(pageSource, /sessionStorage\.setItem/);
+  assert.match(pageSource, /sessionStorage\.getItem/);
+  assert.match(pageSource, /getStoredSecuritySessionContext/);
+  assert.match(pageSource, /lastSignInTime/);
+  assert.match(pageSource, /persistSessionAccess\(\)/);
+  assert.match(pageSource, /restoreSessionAccess\(\)/);
+  assert.doesNotMatch(pageSource, /ACCESS_VALIDITY_MS/);
+});
+
+test("removing two-step verification reauthenticates before confirmation", () => {
+  const htmlSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.html",
+  );
+  const pageSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+
+  assert.match(
+    pageSource,
+    /intent === "remove"[\s\S]{0,420}showScreen\("reauth", 1\)/,
+  );
+  assert.match(
+    pageSource,
+    /flowIntent === "remove"[\s\S]{0,220}showScreen\("remove", 2\)/,
+  );
+  assert.doesNotMatch(htmlSource, /fa-shield-circle-xmark/);
+  assert.match(htmlSource, /two-step__screen-icon--danger[\s\S]{0,120}fa-shield-halved/);
 });

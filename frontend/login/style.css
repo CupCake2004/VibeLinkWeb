@@ -1484,6 +1484,139 @@ html[data-strong-focus="true"]
     line-height: 1.45;
 }
 
+.remember-device-benefit-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    color: var(--primary-color);
+    background: color-mix(
+        in srgb,
+        var(--primary-color) 14%,
+        transparent
+    );
+    border-radius: 13px;
+}
+
+.remember-device-view {
+    gap: 20px;
+}
+
+.remember-device-header {
+    margin-bottom: 0;
+    text-align: center;
+}
+
+.remember-device-icon {
+    margin-inline: auto;
+    color: var(--primary-color);
+    background: color-mix(
+        in srgb,
+        var(--primary-color) 15%,
+        transparent
+    );
+}
+
+.remember-device-kicker {
+    color: var(--primary-color);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.remember-device-surface {
+    display: grid;
+    gap: 17px;
+    padding: 17px;
+    background: color-mix(
+        in srgb,
+        var(--card-bg) 93%,
+        var(--primary-color) 7%
+    );
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+}
+
+.remember-device-benefit {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+
+.remember-device-benefit strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-main);
+    font-size: 14px;
+}
+
+.remember-device-benefit p,
+.remember-device-points {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.remember-device-points {
+    display: grid;
+    gap: 9px;
+    padding: 0;
+    list-style: none;
+}
+
+.remember-device-points li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+}
+
+.remember-device-points i {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    color: var(--success-color);
+    background: color-mix(
+        in srgb,
+        var(--success-color) 13%,
+        transparent
+    );
+    border-radius: 50%;
+    font-size: 9px;
+}
+
+.remember-device-actions {
+    display: grid;
+    gap: 9px;
+}
+
+.remember-device-skip {
+    justify-self: center;
+    padding: 8px 14px;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.remember-device-skip:hover,
+.remember-device-skip:focus-visible {
+    color: var(--primary-color);
+    background: color-mix(
+        in srgb,
+        var(--primary-color) 10%,
+        transparent
+    );
+}
+
 @media (max-width: 1100px) {
     .split-layout {
         grid-template-columns: minmax(0, 1fr) minmax(410px, 0.9fr);
