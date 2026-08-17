@@ -950,19 +950,72 @@ const TrustedDevicesPage = {
     }
   },
 
+  inferDeviceType(
+    value = {},
+  ) {
+    const explicitType =
+      String(
+        value.deviceType ||
+        "",
+      )
+        .trim()
+        .toLowerCase();
+
+    if (
+      [
+        "desktop",
+        "mobile",
+        "tablet",
+      ].includes(
+        explicitType,
+      )
+    ) {
+      return explicitType;
+    }
+
+    const platform = [
+      value.browser,
+      value.operatingSystem,
+      value.operatingSystemVersion,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    if (
+      /\b(ipad|tablet)\b/.test(
+        platform,
+      )
+    ) {
+      return "tablet";
+    }
+
+    if (
+      /\b(android|iphone|ios|mobile)\b/.test(
+        platform,
+      )
+    ) {
+      return "mobile";
+    }
+
+    if (
+      /\b(windows|macos|mac os|linux|chrome os|cros)\b/.test(
+        platform,
+      )
+    ) {
+      return "desktop";
+    }
+
+    return "unknown";
+  },
+
   normalizeDevice(
     value = {},
   ) {
-    const deviceType = [
-      "desktop",
-      "mobile",
-      "tablet",
-      "unknown",
-    ].includes(
-      value.deviceType,
-    )
-      ? value.deviceType
-      : "unknown";
+    const deviceType =
+      this.inferDeviceType(
+        value,
+      );
 
     return {
       installationId:
@@ -1746,6 +1799,32 @@ const TrustedDevicesPage = {
       device
         .rememberedSignInEnabled;
 
+    const statusKey =
+      isTrusted
+        ? "trusted_devices_status_trusted"
+        : "trusted_devices_status_not_trusted";
+
+    const deviceTypeKey =
+      this.getDeviceTypeTranslationKey(
+        device.deviceType,
+      );
+
+    const helpKey =
+      device.reported
+        ? "trusted_devices_current_reported_help"
+        : isRemembered
+          ? "trusted_devices_current_remembered_help"
+          : isTrusted
+            ? "trusted_devices_current_upgrade_help"
+            : canManage
+              ? "trusted_devices_current_untrusted_help"
+              : "trusted_devices_current_unavailable_help";
+
+    const actionKey =
+      isRemembered
+        ? "trusted_devices_remove_current_button"
+        : "trusted_devices_enable_secure_signin_button";
+
     const statusLabel =
       this.elements
         .currentStatus
@@ -1799,11 +1878,12 @@ const TrustedDevicesPage = {
       );
 
     if (statusLabel) {
+      statusLabel.dataset.i18n =
+        statusKey;
+
       statusLabel.textContent =
         this.getTranslation(
-          isTrusted
-            ? "trusted_devices_status_trusted"
-            : "trusted_devices_status_not_trusted",
+          statusKey,
         );
     }
 
@@ -1837,9 +1917,15 @@ const TrustedDevicesPage = {
     ) {
       this.elements
         .currentType
+        .dataset
+        .i18n =
+        deviceTypeKey;
+
+      this.elements
+        .currentType
         .textContent =
-        this.getDeviceTypeLabel(
-          device.deviceType,
+        this.getTranslation(
+          deviceTypeKey,
         );
     }
 
@@ -1872,17 +1958,12 @@ const TrustedDevicesPage = {
     }
 
     if (helpLabel) {
+      helpLabel.dataset.i18n =
+        helpKey;
+
       helpLabel.textContent =
         this.getTranslation(
-          device.reported
-            ? "trusted_devices_current_reported_help"
-            : isRemembered
-              ? "trusted_devices_current_remembered_help"
-              : isTrusted
-                ? "trusted_devices_current_upgrade_help"
-              : canManage
-                ? "trusted_devices_current_untrusted_help"
-                : "trusted_devices_current_unavailable_help",
+          helpKey,
         );
     }
 
@@ -1922,11 +2003,12 @@ const TrustedDevicesPage = {
     }
 
     if (actionLabel) {
+      actionLabel.dataset.i18n =
+        actionKey;
+
       actionLabel.textContent =
         this.getTranslation(
-          isRemembered
-            ? "trusted_devices_remove_current_button"
-            : "trusted_devices_enable_secure_signin_button",
+          actionKey,
         );
     }
   },
@@ -1962,6 +2044,9 @@ const TrustedDevicesPage = {
       );
 
     if (statusLabel) {
+      statusLabel.dataset.i18n =
+        "trusted_devices_status_unavailable";
+
       statusLabel.textContent =
         this.getTranslation(
           "trusted_devices_status_unavailable",
@@ -1996,6 +2081,12 @@ const TrustedDevicesPage = {
     ) {
       this.elements
         .currentType
+        .dataset
+        .i18n =
+        "trusted_devices_current_unavailable_desc";
+
+      this.elements
+        .currentType
         .textContent =
         this.getTranslation(
           "trusted_devices_current_unavailable_desc",
@@ -2023,6 +2114,9 @@ const TrustedDevicesPage = {
     }
 
     if (helpLabel) {
+      helpLabel.dataset.i18n =
+        "trusted_devices_current_unavailable_help";
+
       helpLabel.textContent =
         this.getTranslation(
           "trusted_devices_current_unavailable_help",
@@ -2269,7 +2363,7 @@ const TrustedDevicesPage = {
     );
   },
 
-  getDeviceTypeLabel(
+  getDeviceTypeTranslationKey(
     deviceType,
   ) {
     const normalizedType =
@@ -2283,8 +2377,16 @@ const TrustedDevicesPage = {
         ? deviceType
         : "unknown";
 
+    return `trusted_devices_device_${normalizedType}`;
+  },
+
+  getDeviceTypeLabel(
+    deviceType,
+  ) {
     return this.getTranslation(
-      `trusted_devices_device_${normalizedType}`,
+      this.getDeviceTypeTranslationKey(
+        deviceType,
+      ),
     );
   },
 

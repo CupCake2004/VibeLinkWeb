@@ -52,6 +52,7 @@ const {
   normalizeRecoveryCode,
   normalizeRecoveryIdentifier,
   normalizeRecoveryReason,
+  requiresIdentityVerificationForReason,
   serializeRecoveryMethods,
   validateNewPassword,
 } = require("./account_recovery.logic");
@@ -555,6 +556,11 @@ function serializeCase(data) {
       identityDocument: false,
       manualReview: false,
     },
+    requiresIdentityVerification:
+      requiresIdentityVerificationForReason(
+        data.reason,
+      ),
+    identityRecoveryAvailable: false,
   };
 }
 
@@ -886,10 +892,21 @@ const updateAccountRecoveryReason = onCall(
       reason,
     );
 
+    const requiresIdentityVerification =
+      requiresIdentityVerificationForReason(
+        reason,
+      );
+
+    const nextState =
+      requiresIdentityVerification ||
+      availableMethods.length === 0
+        ? ACCOUNT_RECOVERY_STATES.IDENTITY_METHOD_SELECTION
+        : ACCOUNT_RECOVERY_STATES.METHOD_SELECTION;
+
     await ref.set({
       reason,
       availableMethods,
-      state: ACCOUNT_RECOVERY_STATES.METHOD_SELECTION,
+      state: nextState,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
 
@@ -898,7 +915,7 @@ const updateAccountRecoveryReason = onCall(
         ...data,
         reason,
         availableMethods,
-        state: ACCOUNT_RECOVERY_STATES.METHOD_SELECTION,
+        state: nextState,
       }),
     };
   },

@@ -1036,6 +1036,29 @@ html[data-strong-focus="true"]
     font-size: 13px;
 }
 
+.account-access-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 15px auto 0;
+    padding: 7px 12px;
+    color: var(--primary-color);
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.account-access-link:hover {
+    background: var(--primary-soft);
+}
+
 .password-strength-container {
     margin-top: 10px;
     padding: 12px;
@@ -1592,6 +1615,29 @@ html[data-strong-focus="true"]
 .remember-device-actions {
     display: grid;
     gap: 9px;
+    justify-items: center;
+    margin-top: 12px;
+}
+
+#remember-device-confirm-btn {
+    width: min(100%, 270px);
+    min-height: 42px;
+    color: #fff;
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    box-shadow: 0 8px 20px
+        color-mix(in srgb, var(--primary-color) 28%, transparent);
+}
+
+#remember-device-confirm-btn:hover,
+#remember-device-confirm-btn:focus-visible {
+    color: #fff;
+    background: color-mix(
+        in srgb,
+        var(--primary-color) 88%,
+        #fff 12%
+    );
+    border-color: var(--primary-color);
 }
 
 .remember-device-skip {

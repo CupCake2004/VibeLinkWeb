@@ -29,6 +29,11 @@ import {
   httpsCallable,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
 
+import {
+  setSecuritySessionReplacementInProgress,
+  syncSecuritySession,
+} from "../../../security_alerts.bootstrap.js";
+
 const emailAddressFunctions = getFunctions(
   app,
   "us-central1",
@@ -1275,6 +1280,8 @@ const EmailAddressPage = {
     let profileSyncFailed = false;
     let verificationFailed = false;
 
+    setSecuritySessionReplacementInProgress(true);
+
     try {
       const credential = EmailAuthProvider.credential(
         this.conversionDraft.email,
@@ -1326,6 +1333,15 @@ const EmailAddressPage = {
       await this.applyRegisteredUser(
         auth.currentUser || linkedUser,
       );
+
+      try {
+        await syncSecuritySession(linkedUser, { force: true });
+      } catch (error) {
+        console.warn(
+          "The converted account session will be synchronized in the background.",
+          error,
+        );
+      }
 
       await recordSecurityActionSafely(
         "guest_account_saved",
@@ -1385,6 +1401,7 @@ const EmailAddressPage = {
         );
       }
     } finally {
+      setSecuritySessionReplacementInProgress(false);
       this.setConversionSubmitting(false);
     }
   },

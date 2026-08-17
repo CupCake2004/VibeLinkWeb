@@ -466,6 +466,10 @@
   line-height: 1.4;
 }
 
+.security-alerts__status-copy p {
+  min-height: 2.8em;
+}
+
 .security-alerts__status-metrics {
   display: flex;
   gap: 8px;

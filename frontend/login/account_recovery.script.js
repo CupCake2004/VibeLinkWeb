@@ -42,17 +42,31 @@ const FALLBACK_TEXT = Object.freeze({
   recovery_reason_body: "Your answer helps VibeLink show only the recovery methods that are safe for this situation.",
   recovery_reason_forgot: "I forgot my password",
   recovery_reason_hacked: "Someone accessed my account",
-  recovery_reason_contact: "I cannot access my email or phone",
+  recovery_reason_contact: "I cannot access my email or device",
   recovery_reason_changed: "Someone changed my account information",
-  recovery_reason_authenticator: "I cannot use my authentication method",
+  recovery_reason_authenticator: "I cannot use two-step verification",
   recovery_method_title: "Choose a recovery method",
   recovery_method_body: "VibeLink only shows methods already connected securely to this account.",
   recovery_email_method: "Send a code by email",
   recovery_code_method: "Use a recovery code",
   recovery_codes_available: "{count} available codes",
   recovery_try_another: "Try another way",
+  recovery_other_direct_method: "Use another recovery method",
+  recovery_cant_access_methods: "Can't access these methods?",
   recovery_no_method_title: "No verified method is available",
   recovery_no_method_body: "Automatic recovery cannot continue safely. Identity verification will appear here after a verified provider is connected.",
+  recovery_identity_title: "Verify your identity",
+  recovery_identity_body: "This situation cannot be solved safely with a password reset alone.",
+  recovery_identity_video_title: "Video selfie",
+  recovery_identity_video_body: "Record a short guided video so a verified provider can compare your identity.",
+  recovery_identity_document_title: "Identity document",
+  recovery_identity_document_body: "Submit an accepted identity document through a provider with a defined retention policy.",
+  recovery_identity_manual_title: "Manual review",
+  recovery_identity_manual_body: "Send the recovery case to a protected support review queue.",
+  recovery_identity_unavailable: "Not available",
+  recovery_identity_provider_notice: "These methods remain unavailable until their verified providers and data-retention rules are connected.",
+  recovery_change_reason: "Choose a different problem",
+  recovery_back_methods: "Back to recovery methods",
   recovery_code_title: "Enter the security code",
   recovery_email_code_body: "Enter the six-digit code sent to {destination}.",
   recovery_offline_code_body: "Enter one of the recovery codes you saved earlier.",
@@ -194,6 +208,10 @@ export function createAccountRecoveryController({
   let codeDestination = "";
   let codeResendAfterSeconds = 0;
   let signInResult = null;
+  let entryMode = "password-reset";
+  let reason = "forgot_password";
+  let advancedReasonSelected = false;
+  let requiresIdentityVerification = false;
   let busy = false;
 
   function text(key, fallback = "") {
@@ -319,18 +337,17 @@ export function createAccountRecoveryController({
     state = "reason";
     setHeading("recovery_reason_title", "recovery_reason_body");
     const reasons = [
-      ["forgot_password", "recovery_reason_forgot", "fa-solid fa-key"],
       ["account_hacked", "recovery_reason_hacked", "fa-solid fa-user-shield"],
-      ["lost_email_or_phone", "recovery_reason_contact", "fa-solid fa-address-card"],
+      ["lost_email_or_device", "recovery_reason_contact", "fa-solid fa-laptop"],
       ["account_information_changed", "recovery_reason_changed", "fa-solid fa-pen-to-square"],
-      ["lost_authenticator", "recovery_reason_authenticator", "fa-solid fa-mobile-screen-button"],
+      ["lost_authenticator", "recovery_reason_authenticator", "fa-solid fa-shield-halved"],
     ];
     setContent("identification", `
       <form class="recovery__form" data-recovery-form="reason">
         <div class="recovery__choice-list">
           ${reasons.map(([value, key, icon], index) => `
             <label class="recovery__choice">
-              <input type="radio" name="reason" value="${value}" ${index === 0 ? "checked" : ""}>
+              <input type="radio" name="reason" value="${value}" ${reason === value || (!reasons.some(([candidate]) => candidate === reason) && index === 0) ? "checked" : ""}>
               <span class="recovery__choice-icon"><i class="${icon}" aria-hidden="true"></i></span>
               <strong>${text(key)}</strong>
               <span class="recovery__radio" aria-hidden="true"></span>
@@ -351,17 +368,7 @@ export function createAccountRecoveryController({
     setHeading("recovery_method_title", "recovery_method_body");
 
     if (!methods.length) {
-      state = "identity-unavailable";
-      setHeading("recovery_no_method_title", "recovery_no_method_body");
-      setContent("identity", `
-        <article class="recovery__empty">
-          <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
-          <h2>${text("recovery_no_method_title")}</h2>
-          <p>${text("recovery_no_method_body")}</p>
-        </article>
-        <button class="recovery__secondary" type="button" data-recovery-action="back-reason">${text("recovery_try_another")}</button>
-      `);
-      showContainer("identity", 3);
+      renderIdentityOptions();
       return;
     }
 
@@ -385,9 +392,58 @@ export function createAccountRecoveryController({
         `;
         }).join("")}
       </div>
-      <button class="recovery__text-button" type="button" data-recovery-action="back-reason">${text("recovery_try_another")}</button>
+      <button class="recovery__text-button" type="button" data-recovery-action="advanced-recovery">${text("recovery_cant_access_methods")}</button>
     `);
     showContainer("method", 2);
+  }
+
+  function renderIdentityOptions() {
+    state = "identity";
+    setHeading("recovery_identity_title", "recovery_identity_body");
+    const identityMethods = [
+      [
+        "video-selfie",
+        "fa-solid fa-camera",
+        "recovery_identity_video_title",
+        "recovery_identity_video_body",
+      ],
+      [
+        "identity-document",
+        "fa-solid fa-id-card",
+        "recovery_identity_document_title",
+        "recovery_identity_document_body",
+      ],
+      [
+        "manual-review",
+        "fa-solid fa-user-shield",
+        "recovery_identity_manual_title",
+        "recovery_identity_manual_body",
+      ],
+    ];
+
+    setContent("identity", `
+      <div class="recovery__identity-list" aria-label="${text("recovery_identity_title")}">
+        ${identityMethods.map(([id, icon, titleKey, bodyKey]) => `
+          <article class="recovery__identity-method" data-recovery-identity-method="${id}" aria-disabled="true">
+            <span class="recovery__method-icon"><i class="${icon}" aria-hidden="true"></i></span>
+            <span>
+              <strong>${text(titleKey)}</strong>
+              <small>${text(bodyKey)}</small>
+            </span>
+            <em>${text("recovery_identity_unavailable")}</em>
+          </article>
+        `).join("")}
+      </div>
+      <p class="recovery__provider-notice">
+        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        <span>${text("recovery_identity_provider_notice")}</span>
+      </p>
+      <div class="recovery__identity-actions">
+        ${methods.length ? `<button class="recovery__secondary" type="button" data-recovery-action="back-methods">${text("recovery_back_methods")}</button>` : ""}
+        <button class="recovery__text-button" type="button" data-recovery-action="change-reason">${text("recovery_change_reason")}</button>
+      </div>
+    `);
+    showContainer("identity", 3);
   }
 
   function startCountdown(seconds) {
@@ -437,7 +493,8 @@ export function createAccountRecoveryController({
         </button>
       </form>
       ${selectedMethod === "email" ? `<button class="recovery__text-button" type="button" data-recovery-action="resend">${text("recovery_resend")}</button>` : ""}
-      <button class="recovery__text-button" type="button" data-recovery-action="other-method">${text("recovery_try_another")}</button>
+      ${methods.length > 1 ? `<button class="recovery__text-button" type="button" data-recovery-action="other-method">${text("recovery_other_direct_method")}</button>` : ""}
+      <button class="recovery__text-button" type="button" data-recovery-action="advanced-recovery">${text("recovery_cant_access_methods")}</button>
     `);
     showContainer("method", 2);
     startCountdown(resendAfterSeconds);
@@ -639,12 +696,22 @@ export function createAccountRecoveryController({
   }
 
   async function submitReason(form) {
-    const reason = String(new FormData(form).get("reason") || "forgot_password");
+    reason = String(new FormData(form).get("reason") || "account_hacked");
     await run(async () => {
       const response = await updateReason({ caseId, caseToken, reason });
+      advancedReasonSelected = true;
       methods = Array.isArray(response.data?.availableMethods)
         ? response.data.availableMethods
         : methods;
+      requiresIdentityVerification = Boolean(
+        response.data?.requiresIdentityVerification,
+      );
+
+      if (requiresIdentityVerification || methods.length === 0) {
+        renderIdentityOptions();
+        return;
+      }
+
       renderMethods();
     });
   }
@@ -759,7 +826,13 @@ export function createAccountRecoveryController({
     const action = event.target.closest("[data-recovery-action]")
       ?.dataset.recoveryAction;
     if (!action) return;
-    if (action === "confirm-account") renderMethods();
+    if (action === "confirm-account") {
+      if (entryMode === "account-access") {
+        renderReason();
+      } else {
+        renderMethods();
+      }
+    }
     if (action === "search-again") {
       caseId = "";
       caseToken = "";
@@ -767,8 +840,16 @@ export function createAccountRecoveryController({
       methods = [];
       renderIdentification();
     }
-    if (action === "back-reason") renderReason();
     if (action === "other-method") renderMethods();
+    if (action === "advanced-recovery") {
+      if (advancedReasonSelected) {
+        renderIdentityOptions();
+      } else {
+        renderReason();
+      }
+    }
+    if (action === "change-reason") renderReason();
+    if (action === "back-methods") renderMethods();
     if (action === "resend") void chooseMethod("email");
     if (action === "toggle-password") {
       const input = root.querySelector("#recovery-password");
@@ -792,9 +873,9 @@ export function createAccountRecoveryController({
       return;
     }
     if (state === "confirmation") renderIdentification();
-    else if (state === "reason") renderMethods();
+    else if (state === "reason") renderConfirmation();
     else if (state === "method") renderConfirmation();
-    else if (state === "identity-unavailable") renderReason();
+    else if (state === "identity") renderReason();
     else if (state === "code") renderMethods();
     else if (state === "password") renderMethods();
   }, { signal: eventController.signal });
@@ -804,7 +885,7 @@ export function createAccountRecoveryController({
     else if (state === "confirmation") renderConfirmation();
     else if (state === "reason") renderReason();
     else if (state === "method") renderMethods();
-    else if (state === "identity-unavailable") renderMethods();
+    else if (state === "identity") renderIdentityOptions();
     else if (state === "code") renderCode(codeDestination, codeResendAfterSeconds);
     else if (state === "password") renderPassword();
     else if (state === "signin-required") renderSignInRequired(signInResult);
@@ -813,7 +894,7 @@ export function createAccountRecoveryController({
   }, { signal: eventController.signal });
 
   return {
-    open(prefill = "") {
+    open(prefill = "", options = {}) {
       identifier = String(prefill || "").trim();
       caseId = "";
       caseToken = "";
@@ -824,6 +905,14 @@ export function createAccountRecoveryController({
       codeDestination = "";
       codeResendAfterSeconds = 0;
       signInResult = null;
+      entryMode = options.mode === "account-access"
+        ? "account-access"
+        : "password-reset";
+      reason = entryMode === "account-access"
+        ? "account_hacked"
+        : "forgot_password";
+      advancedReasonSelected = false;
+      requiresIdentityVerification = false;
       showView("forgot");
       renderIdentification();
     },

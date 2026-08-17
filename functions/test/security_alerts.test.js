@@ -2,6 +2,14 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const projectRoot = path.resolve(__dirname, "..", "..");
+
+function readProjectFile(relativePath) {
+  return fs.readFileSync(path.join(projectRoot, relativePath), "utf8");
+}
 
 const {
   buildSecurityLoginDecision,
@@ -134,4 +142,41 @@ test("multiple installations remain independently eligible for push", () => {
     .map((endpoint) => endpoint.id);
 
   assert.deepEqual(eligibleIds, ["laptop-one", "laptop-two"]);
+});
+
+test("security alerts render account cards only after overview hydration", () => {
+  const page = readProjectFile(
+    "frontend/advanced_settings/password_security/security_alerts/security_alerts.script.js",
+  );
+
+  assert.match(page, /hasHydratedOverview:\s*false/);
+  assert.match(page, /if \(this\.hasHydratedOverview\) \{[\s\S]*this\.renderStatus\(\)/);
+  assert.match(page, /this\.hasHydratedOverview = true;[\s\S]*this\.renderPreferences\(\)/);
+});
+
+test("security alerts keep dynamic translations and stale visual state stable", () => {
+  const page = readProjectFile(
+    "frontend/advanced_settings/password_security/security_alerts/security_alerts.script.js",
+  );
+  const bootstrap = readProjectFile("frontend/security_alerts.bootstrap.js");
+  const style = readProjectFile(
+    "frontend/advanced_settings/password_security/security_alerts/security_alerts.style.css",
+  );
+
+  assert.match(page, /statusTitle\.dataset\.i18n = titleKey/);
+  assert.match(page, /statusDescription\.dataset\.i18n = descriptionKey/);
+  assert.match(page, /emailDetail\.dataset\.i18n = key/);
+  assert.match(page, /pushDetail\.dataset\.i18n = key/);
+  assert.match(
+    page,
+    /readPreloadedSecurityAlertOverview\(user\.uid, \{\s*allowStale: true/,
+  );
+  assert.match(
+    bootstrap,
+    /!allowStale && Date\.now\(\) - cachedAt > SECURITY_PRELOAD_MAX_AGE_MS/,
+  );
+  assert.match(
+    style,
+    /\.security-alerts__status-copy p \{\s*min-height: 2\.8em/,
+  );
 });

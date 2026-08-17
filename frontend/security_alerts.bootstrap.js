@@ -571,17 +571,18 @@ export async function closeCurrentSecuritySession(user = auth.currentUser) {
   }
 }
 
-function readSecurityPreload(storageKey, uid) {
+function readSecurityPreload(storageKey, uid, options = {}) {
   try {
     const cached = JSON.parse(
       window.sessionStorage.getItem(storageKey) || "null",
     );
     const cachedAt = Number(cached?.cachedAt || 0);
+    const allowStale = Boolean(options.allowStale);
 
     if (
       cached?.uid !== uid ||
       !Number.isFinite(cachedAt) ||
-      Date.now() - cachedAt > SECURITY_PRELOAD_MAX_AGE_MS
+      (!allowStale && Date.now() - cachedAt > SECURITY_PRELOAD_MAX_AGE_MS)
     ) {
       return null;
     }
@@ -741,10 +742,11 @@ export async function preloadLoginActivity(
   return requestPromise;
 }
 
-export function readPreloadedSecurityAlertOverview(uid) {
+export function readPreloadedSecurityAlertOverview(uid, options = {}) {
   return readSecurityPreload(
     SECURITY_ALERT_OVERVIEW_PRELOAD_STORAGE_KEY,
     uid,
+    options,
   );
 }
 

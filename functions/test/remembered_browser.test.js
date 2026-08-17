@@ -117,6 +117,18 @@ test("remembered browser inputs and origins are strictly normalized", () => {
     ),
     false,
   );
+  assert.equal(
+    isAllowedRememberedBrowserOrigin(
+      "http://127.0.0.1:5501",
+    ),
+    false,
+  );
+  assert.equal(
+    isAllowedRememberedBrowserOrigin(
+      "http://127.0.0.1:5502",
+    ),
+    false,
+  );
 });
 
 test("remembered browser rate limits expose neither email nor network", () => {
@@ -161,6 +173,147 @@ test("login keeps email and password visible while browser trust stays invisible
   assert.match(runtime, /credentials: "same-origin"/);
   assert.doesNotMatch(runtime, /localStorage\.setItem/);
   assert.doesNotMatch(runtime, /sessionStorage\.setItem/);
+});
+
+test("MFA completion always offers browser trust when its status refresh is unavailable", () => {
+  const login = readProjectFile(
+    "frontend/login/script.js",
+  );
+  const offerStart = login.indexOf(
+    "async function offerRememberedDevice",
+  );
+  const offerEnd = login.indexOf(
+    "async function completeEmailLoginResult",
+    offerStart,
+  );
+  const offerSource = login.slice(
+    offerStart,
+    offerEnd,
+  );
+
+  assert.match(offerSource, /refreshRememberedDeviceAfterMfa/);
+  assert.match(offerSource, /catch[\s\S]*showView\("rememberDevice"\)/);
+  assert.doesNotMatch(offerSource, /catch[\s\S]*redirectToApp\(\)/);
+});
+
+test("remembered-browser registration preserves MFA token context and validates the active installation session", () => {
+  const runtime = readProjectFile(
+    "frontend/remembered_device.runtime.js",
+  );
+  const backend = readProjectFile(
+    "functions/remembered_browser.functions.js",
+  );
+
+  assert.match(runtime, /options\.user\.getIdToken\(false\)/);
+  assert.doesNotMatch(runtime, /syncSecuritySession/);
+  assert.match(runtime, /AUTH_TOKEN_REQUEST_TIMEOUT_MS/);
+  assert.match(backend, /decoded\.vibelinkSessionId/);
+  assert.match(
+    backend,
+    /claimedSessionId[\s\S]*requestedSessionId[\s\S]*claimedSessionId !== requestedSessionId/,
+  );
+  assert.match(
+    backend,
+    /claimedSessionId \|\| requestedSessionId/,
+  );
+  assert.match(backend, /allowInstallationBinding:\s*true/);
+  assert.match(backend, /isExactInstallationSession/);
+});
+
+test("authenticated browser registration bypasses web attestation while public sign-in remains protected", () => {
+  const runtime = readProjectFile(
+    "frontend/remembered_device.runtime.js",
+  );
+  const backend = readProjectFile(
+    "functions/remembered_browser.functions.js",
+  );
+
+  assert.match(
+    runtime,
+    /if \(!options\.user\)[\s\S]*getAppCheckHeader/,
+  );
+  assert.match(runtime, /new AbortController\(\)/);
+  assert.match(runtime, /REQUEST_TIMEOUT/);
+  assert.match(
+    backend,
+    /REMEMBERED_DEVICE_ENFORCE_APP_CHECK[\s\S]*default:\s*true/,
+  );
+  assert.match(
+    backend,
+    /action === "sign_in"[\s\S]*await requireAppCheck\(request\)/,
+  );
+  assert.match(backend, /requireAuthenticatedUser/);
+  assert.match(backend, /hasRealSecondFactor/);
+  assert.match(backend, /isExactInstallationSession/);
+});
+
+test("remembered-browser success redirects and is shown by the app toast runtime", () => {
+  const login = readProjectFile(
+    "frontend/login/script.js",
+  );
+  const notifications = readProjectFile(
+    "frontend/notifications/notification_runtime.script.js",
+  );
+  const styles = readProjectFile(
+    "frontend/login/style.css",
+  );
+
+  const confirmationStart = login.indexOf(
+    "async function handleRememberDeviceConfirmation",
+  );
+  const confirmationEnd = login.indexOf(
+    "function skipRememberedDevice",
+    confirmationStart,
+  );
+  const confirmationSource = login.slice(
+    confirmationStart,
+    confirmationEnd,
+  );
+
+  assert.match(
+    confirmationSource,
+    /await registerRememberedDevice[\s\S]*registration\?\.remembered[\s\S]*queueAppToast[\s\S]*redirectToApp\(\)/,
+  );
+  assert.match(
+    confirmationSource,
+    /isRememberingDevice[\s\S]*aria-busy[\s\S]*fa-spinner fa-spin/,
+  );
+  assert.match(
+    notifications,
+    /showPendingAppToast\(\)/,
+  );
+  assert.match(
+    notifications,
+    /window\.sessionStorage\.removeItem/,
+  );
+  assert.match(
+    styles,
+    /\.remember-device-actions\s*\{[\s\S]*margin-top:\s*12px/,
+  );
+  assert.match(
+    login,
+    /function isRememberedDeviceCancellation/,
+  );
+});
+
+test("email verification keeps the authenticated session and continues to the app", () => {
+  const login = readProjectFile(
+    "frontend/login/script.js",
+  );
+  const completionStart = login.indexOf(
+    "async function completeVerification",
+  );
+  const completionEnd = login.indexOf(
+    "async function checkVerificationState",
+    completionStart,
+  );
+  const completionSource = login.slice(
+    completionStart,
+    completionEnd,
+  );
+
+  assert.doesNotMatch(completionSource, /signOut\(auth\)/);
+  assert.match(completionSource, /redirectToApp\(\)/);
 });
 
 test("gateway verifies the first factor without storing or logging passwords", () => {

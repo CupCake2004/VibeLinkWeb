@@ -29,11 +29,16 @@ const ACCOUNT_RECOVERY_STATES = Object.freeze({
 
 const ACCOUNT_RECOVERY_REASONS = new Set([
   "forgot_password",
-  "lost_email_or_phone",
+  "lost_email_or_device",
   "lost_authenticator",
   "account_hacked",
   "account_information_changed",
   "unrecognized_activity",
+]);
+
+const IDENTITY_REQUIRED_RECOVERY_REASONS = new Set([
+  "lost_authenticator",
+  "account_information_changed",
 ]);
 
 const DIRECT_RECOVERY_METHODS = new Set([
@@ -85,6 +90,11 @@ function normalizeRecoveryIdentifier(value) {
 
 function normalizeRecoveryReason(value) {
   const reason = String(value || "").trim().toLowerCase();
+
+  if (reason === "lost_email_or_phone") {
+    return "lost_email_or_device";
+  }
+
   return ACCOUNT_RECOVERY_REASONS.has(reason)
     ? reason
     : "forgot_password";
@@ -221,14 +231,23 @@ function filterRecoveryMethodsForReason(methods, reason) {
   const normalizedReason = normalizeRecoveryReason(reason);
   const availableMethods = Array.isArray(methods) ? methods : [];
 
+  if (requiresIdentityVerificationForReason(normalizedReason)) {
+    return [];
+  }
+
   if (
-    normalizedReason === "lost_email_or_phone" ||
-    normalizedReason === "account_information_changed"
+    normalizedReason === "lost_email_or_device"
   ) {
     return availableMethods.filter((method) => method?.id !== "email");
   }
 
   return [...availableMethods];
+}
+
+function requiresIdentityVerificationForReason(reason) {
+  return IDENTITY_REQUIRED_RECOVERY_REASONS.has(
+    normalizeRecoveryReason(reason),
+  );
 }
 
 function isDirectRecoveryMethod(value) {
@@ -243,6 +262,7 @@ module.exports = {
   ACCOUNT_RECOVERY_REASONS,
   ACCOUNT_RECOVERY_STATES,
   DIRECT_RECOVERY_METHODS,
+  IDENTITY_REQUIRED_RECOVERY_REASONS,
   IDENTITY_ADAPTER_METHODS,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -261,6 +281,7 @@ module.exports = {
   normalizeRecoveryCode,
   normalizeRecoveryIdentifier,
   normalizeRecoveryReason,
+  requiresIdentityVerificationForReason,
   serializeRecoveryMethods,
   validateNewPassword,
 };

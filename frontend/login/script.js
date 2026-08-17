@@ -12,7 +12,7 @@ import {
     refreshRememberedDeviceAfterMfa,
     registerRememberedDevice,
     signInWithRememberedDevice,
-} from "../remembered_device.runtime.js";
+} from "../remembered_device.runtime.js?v=20260814-5";
 
 import {
     signInWithEmailAndPassword,
@@ -45,6 +45,8 @@ const EMAIL_CHANGE_PENDING_KEY =
     "vibelink_email_change_pending";
 const EMAIL_CHANGE_PENDING_MAX_AGE_MS =
     24 * 60 * 60 * 1000;
+const PENDING_APP_TOAST_KEY =
+    "vibelink_pending_app_toast";
 
 const GENERATED_ANONYMOUS_NAME_PATTERN =
     /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
@@ -58,6 +60,7 @@ let isAwaitingVerification = false;
 let isRedirecting = false;
 let isVerificationCheckRunning = false;
 let rememberedDeviceCandidate = null;
+let isRememberingDevice = false;
 
 function getPendingEmailChange() {
     try {
@@ -225,6 +228,29 @@ function redirectToApp() {
     window.location.replace(
         "../app/app.html",
     );
+}
+
+function queueAppToast(
+    titleKey,
+    bodyKey,
+    category = "success",
+) {
+    try {
+        window.sessionStorage.setItem(
+            PENDING_APP_TOAST_KEY,
+            JSON.stringify({
+                titleKey,
+                bodyKey,
+                category,
+                createdAt: Date.now(),
+            }),
+        );
+    } catch (error) {
+        console.warn(
+            "Post-login notification could not be queued.",
+            error,
+        );
+    }
 }
 
 async function sendNotification(
@@ -1330,36 +1356,40 @@ document.addEventListener(
         }
 
         async function completeVerification() {
-            const verifiedEmail =
-                auth.currentUser?.email ||
-                "";
+            const verifiedUser = auth.currentUser;
 
             stopVerificationPolling();
             clearResendCooldown();
 
-            await signOut(auth);
-
             isRegistering = false;
-            isAuthenticating = false;
+            isAuthenticating = true;
             isAwaitingVerification = false;
-
-            const loginEmailInput =
-                document.getElementById(
-                    "email",
-                );
-
-            if (loginEmailInput) {
-                loginEmailInput.value =
-                    verifiedEmail;
-            }
-
-            showLoader(false);
-            showView("login");
 
             showToast(
                 "auth_email_verified_success",
                 "success",
             );
+
+            if (!verifiedUser) {
+                isAuthenticating = false;
+                showLoader(false);
+                showView("login");
+                return;
+            }
+
+            try {
+                showLoader(true);
+                await createOrUpdateUserProfile(
+                    verifiedUser,
+                );
+            } catch (error) {
+                console.warn(
+                    "Verified account profile refresh was deferred:",
+                    error,
+                );
+            }
+
+            redirectToApp();
         }
 
         async function checkVerificationState() {
@@ -1621,6 +1651,27 @@ document.addEventListener(
             return "remember_device_error_generic";
         }
 
+        function isRememberedDeviceCancellation(
+            error,
+        ) {
+            const name = String(
+                error?.name || "",
+            ).toLowerCase();
+            const code = String(
+                error?.code ||
+                error?.message ||
+                "",
+            ).toLowerCase();
+
+            return (
+                name === "aborterror" ||
+                name === "notallowederror" ||
+                code.includes("cancelled") ||
+                code.includes("canceled") ||
+                code.includes("ceremony-aborted")
+            );
+        }
+
         async function offerRememberedDevice(
             user,
         ) {
@@ -1640,10 +1691,12 @@ document.addEventListener(
                 showView("rememberDevice");
             } catch (error) {
                 console.warn(
-                    "Remembered-device offer is unavailable:",
+                    "Remembered-device status could not be refreshed; the offer remains available:",
                     error,
                 );
-                redirectToApp();
+                rememberedDeviceCandidate = user;
+                showLoader(false);
+                showView("rememberDevice");
             }
         }
 
@@ -1738,6 +1791,10 @@ document.addEventListener(
         }
 
         async function handleRememberDeviceConfirmation() {
+            if (isRememberingDevice) {
+                return;
+            }
+
             const user =
                 rememberedDeviceCandidate ||
                 auth.currentUser;
@@ -1752,16 +1809,61 @@ document.addEventListener(
                 return;
             }
 
-            showLoader(true);
+            const confirmButton =
+                document.getElementById(
+                    "remember-device-confirm-btn",
+                );
+            const confirmLabel =
+                confirmButton?.querySelector(
+                    "span",
+                );
+            const confirmIcon =
+                confirmButton?.querySelector(
+                    "i",
+                );
+
+            isRememberingDevice = true;
+
+            if (confirmButton) {
+                confirmButton.disabled = true;
+                confirmButton.setAttribute(
+                    "aria-busy",
+                    "true",
+                );
+            }
+
+            if (confirmLabel) {
+                confirmLabel.textContent =
+                    getText(
+                        "remember_device_saving",
+                    );
+            }
+
+            if (confirmIcon) {
+                confirmIcon.className =
+                    "fa-solid fa-spinner fa-spin";
+            }
 
             try {
-                await registerRememberedDevice(
+                const registration =
+                    await registerRememberedDevice(
                     user,
                 );
-                showToast(
+
+                if (!registration?.remembered) {
+                    throw new Error(
+                        "REMEMBERED_BROWSER_REGISTRATION_NOT_CONFIRMED",
+                    );
+                }
+
+                queueAppToast(
+                    "remember_device_enabled_title",
                     "remember_device_enabled",
                     "success",
                 );
+                rememberedDeviceCandidate = null;
+                isAuthenticating = false;
+                showLoader(false);
                 redirectToApp();
             } catch (error) {
                 showLoader(false);
@@ -1789,6 +1891,33 @@ document.addEventListener(
                     ),
                     "error",
                 );
+            } finally {
+                isRememberingDevice = false;
+
+                if (confirmButton) {
+                    confirmButton.disabled = false;
+                    confirmButton.removeAttribute(
+                        "aria-busy",
+                    );
+                }
+
+                if (
+                    confirmLabel &&
+                    !isRedirecting
+                ) {
+                    confirmLabel.textContent =
+                        getText(
+                            "remember_device_confirm",
+                        );
+                }
+
+                if (
+                    confirmIcon &&
+                    !isRedirecting
+                ) {
+                    confirmIcon.className =
+                        "fa-solid fa-arrow-right";
+                }
             }
         }
 
@@ -1899,11 +2028,6 @@ document.addEventListener(
                     result,
                 );
             } catch (error) {
-                console.error(
-                    "Email authentication failed:",
-                    error,
-                );
-
                 if (
                     error?.code ===
                     "auth/multi-factor-auth-required"
@@ -1913,6 +2037,11 @@ document.addEventListener(
                         .start(error);
                     return;
                 }
+
+                console.error(
+                    "Email authentication failed:",
+                    error,
+                );
 
                 isAuthenticating = false;
                 showLoader(false);
@@ -3299,6 +3428,30 @@ document.addEventListener(
                 "click",
                 () => {
                     void handleRememberDeviceConfirmation();
+                },
+            );
+
+        document
+            .getElementById(
+                "account-access-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    const loginEmail =
+                        document
+                            .getElementById(
+                                "email",
+                            )
+                            ?.value.trim() ||
+                        "";
+
+                    accountRecoveryController.open(
+                        loginEmail,
+                        {
+                            mode: "account-access",
+                        },
+                    );
                 },
             );
 

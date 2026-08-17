@@ -14,11 +14,13 @@ import {
 import {
   getSecurityInstallationId,
   getStoredSecuritySessionContext,
-  syncSecuritySession,
 } from "./security_alerts.bootstrap.js";
 
 const REMEMBERED_BROWSER_ENDPOINT =
   "/api/remembered-device";
+const REMEMBERED_BROWSER_REQUEST_TIMEOUT_MS = 15_000;
+const APP_CHECK_REQUEST_TIMEOUT_MS = 5_000;
+const AUTH_TOKEN_REQUEST_TIMEOUT_MS = 5_000;
 
 function getLanguage() {
   return String(
@@ -46,19 +48,34 @@ function createGatewayError(status, payload = {}) {
 }
 
 async function getAppCheckHeader() {
+  let timeoutId = null;
+
   try {
-    const result = await getToken(
-      appCheck,
-      false,
-    );
+    const timeout = new Promise((_, reject) => {
+      timeoutId = window.setTimeout(
+        () => reject(
+          new Error("APP_CHECK_TIMEOUT"),
+        ),
+        APP_CHECK_REQUEST_TIMEOUT_MS,
+      );
+    });
+    const result = await Promise.race([
+      getToken(appCheck, false),
+      timeout,
+    ]);
 
     return String(result?.token || "");
   } catch (error) {
-    console.warn(
-      "App Check token is unavailable for remembered-browser verification.",
-      error,
+    const gatewayError = createGatewayError(
+      0,
+      { error: "APP_CHECK_UNAVAILABLE" },
     );
-    return "";
+    gatewayError.cause = error;
+    throw gatewayError;
+  } finally {
+    if (timeoutId) {
+      window.clearTimeout(timeoutId);
+    }
   }
 }
 
@@ -70,19 +87,54 @@ async function requestGateway(
   const headers = {
     "Content-Type": "application/json",
   };
-  const appCheckToken = await getAppCheckHeader();
 
-  if (appCheckToken) {
-    headers["X-Firebase-AppCheck"] =
-      appCheckToken;
+  if (!options.user) {
+    const appCheckToken =
+      await getAppCheckHeader();
+
+    if (appCheckToken) {
+      headers["X-Firebase-AppCheck"] =
+        appCheckToken;
+    }
   }
 
   if (options.user) {
-    headers.Authorization = `Bearer ${
-      await options.user.getIdToken(true)
-    }`;
+    let timeoutId = null;
+
+    try {
+      const timeout = new Promise((_, reject) => {
+        timeoutId = window.setTimeout(
+          () => reject(
+            new Error("AUTH_TOKEN_TIMEOUT"),
+          ),
+          AUTH_TOKEN_REQUEST_TIMEOUT_MS,
+        );
+      });
+      const idToken = await Promise.race([
+        options.user.getIdToken(false),
+        timeout,
+      ]);
+
+      headers.Authorization = `Bearer ${idToken}`;
+    } catch (error) {
+      const gatewayError = createGatewayError(
+        0,
+        { error: "AUTH_TOKEN_UNAVAILABLE" },
+      );
+      gatewayError.cause = error;
+      throw gatewayError;
+    } finally {
+      if (timeoutId) {
+        window.clearTimeout(timeoutId);
+      }
+    }
   }
 
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    REMEMBERED_BROWSER_REQUEST_TIMEOUT_MS,
+  );
   let response;
 
   try {
@@ -92,6 +144,7 @@ async function requestGateway(
         method: "POST",
         credentials: "same-origin",
         cache: "no-store",
+        signal: controller.signal,
         headers,
         body: JSON.stringify({
           action,
@@ -102,10 +155,17 @@ async function requestGateway(
   } catch (error) {
     const gatewayError = createGatewayError(
       0,
-      { error: "NETWORK_UNAVAILABLE" },
+      {
+        error:
+          error?.name === "AbortError"
+            ? "REQUEST_TIMEOUT"
+            : "NETWORK_UNAVAILABLE",
+      },
     );
     gatewayError.cause = error;
     throw gatewayError;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 
   let result = {};
@@ -126,37 +186,29 @@ async function requestGateway(
   return result;
 }
 
-async function requireCurrentSecurityContext(user) {
+function getCurrentSecurityContext(user) {
   if (!user?.uid) {
     throw new Error(
       "REMEMBERED_BROWSER_AUTH_REQUIRED",
     );
   }
 
-  let context = getStoredSecuritySessionContext(user);
+  const storedContext =
+    getStoredSecuritySessionContext(user);
+  const installationId = getSecurityInstallationId();
 
-  if (!context.sessionId || !context.installationId) {
-    const synchronized = await syncSecuritySession(
-      user,
-      { force: true },
-    );
-
-    context = {
-      sessionId: String(
-        synchronized?.sessionId || "",
-      ),
-      installationId:
-        getSecurityInstallationId(),
-    };
-  }
-
-  if (!context.sessionId || !context.installationId) {
+  if (!installationId) {
     throw new Error(
       "REMEMBERED_BROWSER_SESSION_CONTEXT_MISSING",
     );
   }
 
-  return context;
+  return {
+    sessionId: String(
+      storedContext?.sessionId || "",
+    ),
+    installationId,
+  };
 }
 
 export async function getRememberedDeviceCapability() {
@@ -173,8 +225,7 @@ export async function prepareRememberedDeviceRuntime() {
 export async function registerRememberedDevice(
   user = auth.currentUser,
 ) {
-  const context =
-    await requireCurrentSecurityContext(user);
+  const context = getCurrentSecurityContext(user);
 
   return requestGateway(
     "register",
@@ -190,8 +241,7 @@ export async function registerRememberedDevice(
 export async function refreshRememberedDeviceAfterMfa(
   user = auth.currentUser,
 ) {
-  const context =
-    await requireCurrentSecurityContext(user);
+  const context = getCurrentSecurityContext(user);
 
   return requestGateway(
     "refresh",

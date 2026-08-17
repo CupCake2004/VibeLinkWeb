@@ -31,15 +31,17 @@
     </div>
   </header>
 
-  <section class="recovery-methods__loading" data-recovery-settings-state="loading" aria-live="polite">
+  <section class="recovery-methods__loading" data-recovery-settings-state="loading" aria-live="polite" hidden>
     <span class="recovery-methods__spinner" aria-hidden="true"></span>
-    <strong data-i18n="recovery_methods_loading">Checking your recovery protection…</strong>
+    <div class="recovery-methods__loading-copy">
+      <strong data-i18n="recovery_methods_loading">Checking your recovery protection…</strong>
+    </div>
   </section>
 
   <main class="recovery-methods__content" data-recovery-settings-state="content" hidden>
     <article class="recovery-methods__summary">
       <span class="recovery-methods__summary-icon" aria-hidden="true">
-        <i class="fa-solid fa-life-ring"></i>
+        <i class="fa-solid fa-shield-halved"></i>
       </span>
       <div>
         <span class="recovery-methods__section-label" data-i18n="recovery_methods_summary_label">Recovery readiness</span>
@@ -52,7 +54,7 @@
     <div class="recovery-methods__grid">
       <article class="recovery-methods__card recovery-methods__card--email">
         <div class="recovery-methods__card-heading">
-          <span class="recovery-methods__card-icon"><i class="fa-regular fa-envelope" aria-hidden="true"></i></span>
+          <span class="recovery-methods__card-icon" aria-hidden="true"><i class="fa-solid fa-envelope"></i></span>
           <div>
             <span class="recovery-methods__section-label" data-i18n="recovery_methods_primary_label">Primary recovery</span>
             <h3 data-i18n="recovery_methods_email_title">Verified email</h3>
@@ -69,7 +71,7 @@
 
       <article class="recovery-methods__card recovery-methods__card--codes">
         <div class="recovery-methods__card-heading">
-          <span class="recovery-methods__card-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+          <span class="recovery-methods__card-icon" aria-hidden="true"><i class="fa-solid fa-key"></i></span>
           <div>
             <span class="recovery-methods__section-label" data-i18n="recovery_methods_offline_label">Offline access</span>
             <h3 data-i18n="recovery_methods_codes_title">Recovery codes</h3>
@@ -92,7 +94,7 @@
 
       <article class="recovery-methods__card recovery-methods__card--protection">
         <div class="recovery-methods__card-heading">
-          <span class="recovery-methods__card-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+          <span class="recovery-methods__card-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
           <div>
             <span class="recovery-methods__section-label" data-i18n="recovery_methods_protection_label">Sign-in protection</span>
             <h3 data-i18n="recovery_methods_mfa_title">Two-step verification</h3>
@@ -108,7 +110,7 @@
 
       <article class="recovery-methods__card recovery-methods__card--future">
         <div class="recovery-methods__card-heading">
-          <span class="recovery-methods__card-icon"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i></span>
+          <span class="recovery-methods__card-icon" aria-hidden="true"><i class="fa-solid fa-fingerprint"></i></span>
           <div>
             <span class="recovery-methods__section-label" data-i18n="recovery_methods_identity_label">Identity recovery</span>
             <h3 data-i18n="recovery_methods_identity_title">Verified provider required</h3>
@@ -135,7 +137,7 @@
   </section>
 
   <div class="recovery-methods__dialog" data-recovery-dialog hidden>
-    <div class="recovery-methods__dialog-card" role="dialog" aria-modal="true" aria-labelledby="recovery-methods-dialog-title">
+    <div class="recovery-methods__dialog-card" role="dialog" aria-modal="true" aria-labelledby="recovery-methods-dialog-title" tabindex="-1">
       <button class="recovery-methods__dialog-close" type="button" data-recovery-dialog-close data-i18n-aria-label="recovery_methods_close" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       <span class="recovery-methods__dialog-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
       <span class="recovery-methods__section-label" data-i18n="recovery_methods_confirm_label">Security confirmation</span>
@@ -165,14 +167,14 @@
         <p class="recovery-methods__field-error" data-recovery-mfa-error hidden></p>
         <div class="recovery-methods__dialog-actions">
           <button class="recovery-methods__button" type="button" data-recovery-dialog-close data-i18n="recovery_methods_cancel">Cancel</button>
-          <button class="recovery-methods__button recovery-methods__button--primary" type="submit"><span data-i18n="recovery_methods_verify_continue">Verify and continue</span></button>
+          <button class="recovery-methods__button recovery-methods__button--primary" type="submit" data-recovery-mfa-confirm><span data-i18n="recovery_methods_verify_continue">Verify and continue</span></button>
         </div>
       </form>
     </div>
   </div>
 
   <div class="recovery-methods__dialog" data-recovery-codes-dialog hidden>
-    <div class="recovery-methods__dialog-card recovery-methods__dialog-card--codes" role="dialog" aria-modal="true" aria-labelledby="recovery-methods-codes-title">
+    <div class="recovery-methods__dialog-card recovery-methods__dialog-card--codes" role="dialog" aria-modal="true" aria-labelledby="recovery-methods-codes-title" tabindex="-1">
       <button class="recovery-methods__dialog-close" type="button" data-recovery-codes-close data-i18n-aria-label="recovery_methods_close" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       <span class="recovery-methods__dialog-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
       <span class="recovery-methods__section-label" data-i18n="recovery_methods_codes_once_label">Shown once</span>
@@ -181,7 +183,7 @@
       <div class="recovery-methods__code-grid" data-recovery-code-grid></div>
       <div class="recovery-methods__dialog-actions">
         <button class="recovery-methods__button" type="button" data-recovery-settings-action="download-codes"><i class="fa-solid fa-download" aria-hidden="true"></i><span data-i18n="recovery_methods_download_codes">Download</span></button>
-        <button class="recovery-methods__button recovery-methods__button--primary" type="button" data-recovery-settings-action="copy-codes"><i class="fa-regular fa-copy" aria-hidden="true"></i><span data-i18n="recovery_methods_copy_codes">Copy all</span></button>
+        <button class="recovery-methods__button recovery-methods__button--primary" type="button" data-recovery-settings-action="copy-codes"><i class="fa-solid fa-copy" aria-hidden="true"></i><span data-i18n="recovery_methods_copy_codes">Copy all</span></button>
       </div>
     </div>
   </div>

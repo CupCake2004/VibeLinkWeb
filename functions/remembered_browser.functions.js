@@ -328,6 +328,7 @@ async function loadCurrentSessionContext({
   uid,
   sessionId,
   installationId,
+  allowInstallationBinding = false,
 }) {
   if (!sessionId || !installationId) {
     throw httpError(
@@ -352,6 +353,17 @@ async function loadCurrentSessionContext({
       "SESSION_INACTIVE",
       "The current login session is inactive.",
     );
+  }
+
+  if (
+    !normalizeInstallationId(session.installationId) &&
+    allowInstallationBinding
+  ) {
+    await snapshot.ref.set({
+      installationId,
+      lastSeenAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    session.installationId = installationId;
   }
 
   if (
@@ -630,20 +642,40 @@ async function handleRegisterOrRefresh({
   body,
   refreshOnly,
 }) {
-  const { user } = await requireAuthenticatedUser(
+  const { decoded, user } = await requireAuthenticatedUser(
     request,
   );
   const uid = user.uid;
-  const sessionId = normalizeSessionId(
+  const requestedSessionId = normalizeSessionId(
     body.currentSessionId,
   );
   const installationId = normalizeInstallationId(
     body.installationId,
   );
+  const claimedSessionId = normalizeSessionId(
+    decoded.vibelinkSessionId,
+  );
+
+  if (
+    claimedSessionId &&
+    requestedSessionId &&
+    claimedSessionId !== requestedSessionId
+  ) {
+    throw httpError(
+      403,
+      "SESSION_CLAIM_MISMATCH",
+      "The requested login session is not the authenticated session.",
+    );
+  }
+
+  const sessionId =
+    claimedSessionId || requestedSessionId;
+
   const currentContext = await loadCurrentSessionContext({
     uid,
     sessionId,
     installationId,
+    allowInstallationBinding: true,
   });
   const installationRef = securityAlertInstallationsRef(
     uid,
@@ -836,6 +868,15 @@ async function handleRegisterOrRefresh({
       language: body.language,
     });
   }
+
+  logger.info(
+    "Remembered-browser registration completed.",
+    {
+      action: refreshOnly ? "refresh" : "register",
+      remembered: true,
+      alreadyRegistered: outcome.alreadyRegistered,
+    },
+  );
 
   sendJson(response, 200, {
     success: true,
@@ -1075,11 +1116,11 @@ const rememberedDeviceGateway = onRequest(
       }
 
       requireAllowedOrigin(request);
-      await requireAppCheck(request);
       const body = readRequestBody(request);
       const action = String(body.action || "").trim();
 
       if (action === "sign_in") {
+        await requireAppCheck(request);
         await handleRememberedBrowserSignIn({
           request,
           response,
@@ -1112,17 +1153,25 @@ const rememberedDeviceGateway = onRequest(
         error?.publicCode || "INTERNAL_ERROR",
       );
 
+      const logContext = {
+        action: String(
+          request.body?.action || "unknown",
+        ).slice(0, 40),
+        status,
+        errorCode: String(
+          error?.code || publicCode,
+        ).slice(0, 100),
+      };
+
       if (status >= 500) {
         logger.error(
           "Remembered-browser request failed.",
-          {
-            action: String(
-              request.body?.action || "unknown",
-            ).slice(0, 40),
-            errorCode: String(
-              error?.code || publicCode,
-            ).slice(0, 100),
-          },
+          logContext,
+        );
+      } else {
+        logger.warn(
+          "Remembered-browser request rejected.",
+          logContext,
         );
       }
 

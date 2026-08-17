@@ -16,6 +16,8 @@ const {
   normalizeEmailCode,
   normalizeRecoveryCode,
   normalizeRecoveryIdentifier,
+  normalizeRecoveryReason,
+  requiresIdentityVerificationForReason,
   serializeRecoveryMethods,
   validateNewPassword,
 } = require("../account_recovery.logic");
@@ -88,10 +90,32 @@ test("only verified, implemented recovery methods are exposed", () => {
   assert.deepEqual(methods.map((method) => method.id), ["email", "recovery_code"]);
   assert.doesNotMatch(JSON.stringify(methods), /sms|whatsapp|video_selfie|identity_document/);
   assert.deepEqual(
-    filterRecoveryMethodsForReason(methods, "lost_email_or_phone").map(
+    filterRecoveryMethodsForReason(methods, "lost_email_or_device").map(
       (method) => method.id,
     ),
     ["recovery_code"],
+  );
+  assert.deepEqual(
+    filterRecoveryMethodsForReason(methods, "lost_authenticator"),
+    [],
+  );
+  assert.deepEqual(
+    filterRecoveryMethodsForReason(methods, "account_information_changed"),
+    [],
+  );
+  assert.deepEqual(
+    filterRecoveryMethodsForReason(methods, "account_hacked").map(
+      (method) => method.id,
+    ),
+    ["email", "recovery_code"],
+  );
+  assert.equal(
+    normalizeRecoveryReason("lost_email_or_phone"),
+    "lost_email_or_device",
+  );
+  assert.equal(
+    requiresIdentityVerificationForReason("lost_authenticator"),
+    true,
   );
 });
 
@@ -160,6 +184,24 @@ test("login uses five adaptive containers and no Firebase reset-email shortcut",
   assert.doesNotMatch(login, /sendPasswordResetEmail/);
 });
 
+test("password reset and advanced account recovery have separate entry paths", () => {
+  const html = readProjectFile("frontend/login/index.html");
+  const login = readProjectFile("frontend/login/script.js");
+  const recovery = readProjectFile("frontend/login/account_recovery.script.js");
+  const backend = readProjectFile("functions/account_recovery.functions.js");
+
+  assert.match(html, /id="account-access-btn"/);
+  assert.match(login, /account-access-btn[\s\S]*mode:\s*"account-access"/);
+  assert.match(recovery, /entryMode === "account-access"[\s\S]*renderReason\(\)/);
+  assert.match(recovery, /methods\.length > 1[\s\S]*recovery_other_direct_method/);
+  assert.match(recovery, /recovery_cant_access_methods/);
+  assert.match(recovery, /recovery_identity_video_title/);
+  assert.match(recovery, /recovery_identity_document_title/);
+  assert.match(recovery, /recovery_identity_manual_title/);
+  assert.match(backend, /ACCOUNT_RECOVERY_STATES\.IDENTITY_METHOD_SELECTION/);
+  assert.match(backend, /requiresIdentityVerificationForReason/);
+});
+
 test("preventive Recovery and Access settings are routed and synchronized", () => {
   const settings = readProjectFile("frontend/settings/settings.script.js");
   const page = readProjectFile(
@@ -195,6 +237,36 @@ test("Recovery and Access uses one compact themed surface and the shared tooltip
   assert.match(style, /\.recovery-methods__card\s*\{[\s\S]*background:\s*transparent/);
   assert.match(style, /:root\[data-theme="dark"\] \.recovery-methods/);
   assert.doesNotMatch(style, /--recovery-soft:\s*color-mix\([^;]*--input-bg/);
+});
+
+test("recovery-code generation avoids duplicate session round trips and overlapping dialogs", () => {
+  const page = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.script.js",
+  );
+  const protectedActionStart = page.indexOf("async continueProtectedAction");
+  const protectedActionEnd = page.indexOf("async submitPassword", protectedActionStart);
+  const protectedAction = page.slice(protectedActionStart, protectedActionEnd);
+  const openCodesPosition = protectedAction.indexOf("this.openCodesDialog()");
+  const hideConfirmationPosition = protectedAction.indexOf("this.elements.dialog.hidden = true");
+
+  assert.doesNotMatch(protectedAction, /getIdToken\(true\)/);
+  assert.ok(hideConfirmationPosition >= 0);
+  assert.ok(hideConfirmationPosition < openCodesPosition);
+  assert.match(page, /Generating codes…/);
+  assert.match(page, /sessionRefreshPromise/);
+  assert.match(page, /!this\.resolver && !this\.sessionRefreshPromise/);
+});
+
+test("recovery-code confirmation has no clipped tinted backdrop", () => {
+  const style = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.style.css",
+  );
+  const dialogStart = style.indexOf(".recovery-methods__dialog {");
+  const dialogEnd = style.indexOf("}", dialogStart);
+  const dialogRule = style.slice(dialogStart, dialogEnd);
+
+  assert.match(dialogRule, /background:\s*transparent/);
+  assert.match(dialogRule, /backdrop-filter:\s*none/);
 });
 
 test("recovery case internals are inaccessible through Firestore clients", () => {

@@ -205,6 +205,25 @@ test("two-step UI preloads and listens for cross-device revisions", () => {
   assert.match(pageSource, /onSnapshot/);
 });
 
+test("two-step settings access is bound to the account installation", () => {
+  const pageSource = readProjectFile(
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
+  );
+  const backendSource = readProjectFile(
+    "functions/two_step_verification.functions.js",
+  );
+
+  assert.match(
+    pageSource,
+    /stored\.installationId\s*===\s*identity\.installationId/,
+  );
+  assert.match(pageSource, /installationId:\s*getSecurityInstallationId\(\)/);
+  assert.match(backendSource, /requireAccessInstallationId/);
+  assert.match(backendSource, /createInstallationGrantKey/);
+  assert.match(backendSource, /installationIdHash/);
+  assert.doesNotMatch(pageSource, /loginStartedAt|lastSignInTime/);
+});
+
 test("two-step UI keeps exactly one active method and has no add-method screen", () => {
   const htmlSource = readProjectFile(
     "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.html",
@@ -379,19 +398,33 @@ test("two-step access confirmation keeps only the centered explanation", () => {
   );
 });
 
-test("two-step access remains unlocked only for the current app login session", () => {
+test("two-step email confirmation remains valid for 30 days on the same installation", () => {
   const pageSource = readProjectFile(
     "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.script.js",
   );
+  const backendSource = readProjectFile(
+    "functions/two_step_verification.functions.js",
+  );
 
   assert.match(pageSource, /TWO_STEP_ACCESS_SESSION_PREFIX/);
+  assert.match(pageSource, /TWO_STEP_ACCESS_VALIDITY_MS\s*=\s*30\s*\*/);
   assert.match(pageSource, /sessionStorage\.setItem/);
   assert.match(pageSource, /sessionStorage\.getItem/);
   assert.match(pageSource, /getStoredSecuritySessionContext/);
-  assert.match(pageSource, /lastSignInTime/);
-  assert.match(pageSource, /persistSessionAccess\(\)/);
+  assert.match(pageSource, /stored\.sessionId\s*===\s*identity\.sessionId/);
+  assert.match(
+    pageSource,
+    /stored\.installationId\s*===\s*identity\.installationId/,
+  );
+  assert.match(pageSource, /overview\?\.settingsAccess/);
+  assert.match(pageSource, /serverAccess\?\.valid/);
+  assert.doesNotMatch(pageSource, /lastSignInTime/);
+  assert.match(pageSource, /persistSessionAccess\(/);
   assert.match(pageSource, /restoreSessionAccess\(\)/);
-  assert.doesNotMatch(pageSource, /ACCESS_VALIDITY_MS/);
+  assert.match(backendSource, /TWO_STEP_ACCESS_GRANT_VALIDITY_MS\s*=\s*30\s*\*/);
+  assert.match(backendSource, /deviceGrants/);
+  assert.match(backendSource, /if \(existingGrant\.valid\)/);
+  assert.match(backendSource, /expiresAt:\s*Timestamp\.fromMillis/);
 });
 
 test("removing two-step verification reauthenticates before confirmation", () => {

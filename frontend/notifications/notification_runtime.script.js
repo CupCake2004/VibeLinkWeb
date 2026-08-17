@@ -65,6 +65,12 @@ const BROWSER_KEY_PREFIX =
 const LIMIT_NOTICE_PREFIX =
     'vibelink_daily_limit_notice_';
 
+const PENDING_APP_TOAST_KEY =
+    'vibelink_pending_app_toast';
+
+const PENDING_APP_TOAST_MAX_AGE_MS =
+    30 * 1000;
+
 
 let policy =
     clone(DEFAULT_POLICY);
@@ -671,6 +677,73 @@ function showToast({
 }
 
 
+function showPendingAppToast() {
+    let pending = null;
+
+    try {
+        pending = JSON.parse(
+            window.sessionStorage.getItem(
+                PENDING_APP_TOAST_KEY
+            ) || 'null'
+        );
+
+        window.sessionStorage.removeItem(
+            PENDING_APP_TOAST_KEY
+        );
+    } catch (error) {
+        window.sessionStorage.removeItem(
+            PENDING_APP_TOAST_KEY
+        );
+
+        console.warn(
+            'Post-login notification could not be read:',
+            error
+        );
+
+        return;
+    }
+
+    const createdAt =
+        Number(pending?.createdAt || 0);
+
+    const allowedCategories =
+        new Set([
+            'success',
+            'info',
+            'warning',
+            'error'
+        ]);
+
+    if (
+        !pending?.titleKey ||
+        !pending?.bodyKey ||
+        !Number.isFinite(createdAt) ||
+        Date.now() - createdAt < 0 ||
+        Date.now() - createdAt >
+            PENDING_APP_TOAST_MAX_AGE_MS
+    ) {
+        return;
+    }
+
+    showToast({
+        title: translate(
+            String(pending.titleKey)
+        ),
+        body: translate(
+            String(pending.bodyKey)
+        ),
+        category:
+            allowedCategories.has(
+                pending.category
+            )
+                ? pending.category
+                : 'info',
+        critical: false,
+        duration: 6500
+    });
+}
+
+
 function showBrowserNotification({
     title,
     body,
@@ -1165,6 +1238,7 @@ function initNotificationRuntime() {
     }
 
     bindGlobalEvents();
+    showPendingAppToast();
 
     authUnsubscribe =
         onAuthStateChanged(

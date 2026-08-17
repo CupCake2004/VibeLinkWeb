@@ -81,7 +81,7 @@ const CHECK_PRESENTATION = Object.freeze({
   }),
 
   current_installation_recognized: Object.freeze({
-    icon: "fa-solid fa-laptop-shield",
+    icon: "fa-solid fa-desktop",
     titleKey: "security_checkup_check_current_device_title",
     completeDescriptionKey:
       "security_checkup_check_current_device_complete_desc",

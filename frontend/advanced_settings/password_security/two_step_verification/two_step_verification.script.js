@@ -50,7 +50,8 @@ import {
 const TWO_STEP_REGION = "us-central1";
 const TOAST_DURATION_MS = 4400;
 const RESEND_DELAY_SECONDS = 30;
-const TWO_STEP_ACCESS_SESSION_PREFIX = "vibelink:two-step-access:v1";
+const TWO_STEP_ACCESS_SESSION_PREFIX = "vibelink:two-step-access:v2";
+const TWO_STEP_ACCESS_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_FACTOR_COUNT = 1;
 
 const functions = getFunctions(app, TWO_STEP_REGION);
@@ -206,14 +207,23 @@ const TwoStepVerificationPage = {
 
     this.elements.states.forEach((element) => {
       const elementState = element.dataset.twoStepState;
-      const isSlidingPanel = elementState === "dashboard" || elementState === "flow";
+      const isManagedPanel =
+        elementState === "dashboard" ||
+        elementState === "flow";
 
-      if (isSlidingPanel) {
-        const isActivePanel = isPanelState && elementState === name;
+      if (isManagedPanel) {
+        const isActivePanel =
+          isPanelState &&
+          elementState === name;
 
-        element.hidden = false;
+        element.hidden = !isActivePanel;
         element.inert = !isActivePanel;
-        element.setAttribute("aria-hidden", String(!isActivePanel));
+
+        element.setAttribute(
+          "aria-hidden",
+          String(!isActivePanel),
+        );
+
         return;
       }
 
@@ -228,7 +238,7 @@ const TwoStepVerificationPage = {
       delete this.root.dataset.twoStepPanel;
     }
 
-    this.root?.setAttribute(
+    this.root.setAttribute(
       "aria-busy",
       name === "loading" ? "true" : "false",
     );
@@ -237,33 +247,51 @@ const TwoStepVerificationPage = {
   showScreen(name, progressStep = 1) {
     const previousScreen = this.currentScreen;
     const previousProgressStep = this.currentProgressStep;
+
     const transitionDirection =
-      previousScreen && progressStep < previousProgressStep
+      previousScreen &&
+      progressStep < previousProgressStep
         ? "back"
         : "forward";
 
     this.currentScreen = name;
     this.currentProgressStep = progressStep;
+
     this.showState("flow");
 
     this.elements.screens.forEach((screen) => {
-      const isCurrentScreen = screen.dataset.twoStepScreen === name;
+      const isCurrentScreen =
+        screen.dataset.twoStepScreen === name;
 
       screen.hidden = !isCurrentScreen;
+
       screen.classList.remove(
         "is-entering-forward",
         "is-entering-back",
       );
 
-      if (isCurrentScreen && previousScreen !== name) {
-        screen.classList.add(`is-entering-${transitionDirection}`);
+      if (
+        isCurrentScreen &&
+        previousScreen !== name
+      ) {
+        screen.classList.add(
+          `is-entering-${transitionDirection}`,
+        );
       }
     });
 
     this.elements.progress.forEach((segment, index) => {
       const step = index + 1;
-      segment.classList.toggle("is-active", step === progressStep);
-      segment.classList.toggle("is-complete", step < progressStep);
+
+      segment.classList.toggle(
+        "is-active",
+        step === progressStep,
+      );
+
+      segment.classList.toggle(
+        "is-complete",
+        step < progressStep,
+      );
     });
 
     const focusTarget = this.elements.flow.querySelector(
@@ -271,12 +299,26 @@ const TwoStepVerificationPage = {
       `[data-two-step-screen="${name}"] button`,
     );
 
-    window.requestAnimationFrame(() => focusTarget?.focus());
+    window.requestAnimationFrame(() => {
+      focusTarget?.focus({
+        preventScroll: true,
+      });
+    });
   },
 
   setBusy(isBusy, labelKey = "two_step_saving") {
     this.isBusy = Boolean(isBusy);
     this.elements.busy.hidden = !this.isBusy;
+
+    this.root.classList.toggle(
+      "is-busy",
+      this.isBusy,
+    );
+
+    this.elements.flow.setAttribute(
+      "aria-busy",
+      String(this.isBusy),
+    );
 
     if (labelKey) {
       this.elements.busyLabel.textContent = this.getText(
@@ -300,19 +342,27 @@ const TwoStepVerificationPage = {
   },
 
   clearFieldErrors() {
-    this.root.querySelectorAll("[data-two-step-error]").forEach((element) => {
-      element.textContent = "";
-      element.hidden = true;
-    });
+    this.root
+      .querySelectorAll("[data-two-step-error]")
+      .forEach((element) => {
+        element.textContent = "";
+        element.hidden = true;
+      });
   },
 
   showToast(message, isError = false) {
     window.clearTimeout(this.toastTimer);
 
     this.elements.toastMessage.textContent = message;
-    this.elements.toast.classList.toggle("is-error", isError);
 
-    const icon = this.elements.toast.querySelector("i");
+    this.elements.toast.classList.toggle(
+      "is-error",
+      isError,
+    );
+
+    const icon =
+      this.elements.toast.querySelector("i");
+
     icon.className = isError
       ? "fa-solid fa-circle-exclamation"
       : "fa-solid fa-circle-check";
@@ -328,45 +378,98 @@ const TwoStepVerificationPage = {
 
   getErrorMessage(error) {
     const messages = {
-      "auth/invalid-credential": "two_step_error_password",
-      "auth/wrong-password": "two_step_error_password",
-      "auth/invalid-verification-code": "two_step_error_code",
-      "auth/code-expired": "two_step_error_code_expired",
-      "auth/invalid-phone-number": "two_step_error_phone",
-      "auth/missing-phone-number": "two_step_error_phone",
-      "auth/too-many-requests": "two_step_error_too_many",
-      "auth/requires-recent-login": "two_step_error_recent_login",
-      "auth/maximum-second-factor-count-exceeded": "two_step_error_factor_limit",
-      "auth/second-factor-already-in-use": "two_step_error_factor_exists",
-      "auth/user-token-expired": "two_step_error_session_expired",
-      "functions/unauthenticated": "two_step_error_session_expired",
-      "functions/invalid-argument": "two_step_email_code_invalid",
-      "functions/deadline-exceeded": "two_step_email_code_expired",
-      "functions/resource-exhausted": "two_step_email_code_limited",
-      "functions/unavailable": "two_step_email_delivery_error",
-      "functions/failed-precondition": "two_step_access_reauth_error",
-      "functions/permission-denied": "two_step_access_expired_error",
-      "two-step/factor-not-found": "two_step_error_factor_missing",
+      "auth/invalid-credential":
+        "two_step_error_password",
+
+      "auth/wrong-password":
+        "two_step_error_password",
+
+      "auth/invalid-verification-code":
+        "two_step_error_code",
+
+      "auth/code-expired":
+        "two_step_error_code_expired",
+
+      "auth/invalid-phone-number":
+        "two_step_error_phone",
+
+      "auth/missing-phone-number":
+        "two_step_error_phone",
+
+      "auth/too-many-requests":
+        "two_step_error_too_many",
+
+      "auth/requires-recent-login":
+        "two_step_error_recent_login",
+
+      "auth/maximum-second-factor-count-exceeded":
+        "two_step_error_factor_limit",
+
+      "auth/second-factor-already-in-use":
+        "two_step_error_factor_exists",
+
+      "auth/user-token-expired":
+        "two_step_error_session_expired",
+
+      "auth/invalid-user-token":
+        "two_step_error_session_expired",
+
+      "auth/user-signed-out":
+        "two_step_error_session_expired",
+
+      "functions/unauthenticated":
+        "two_step_error_session_expired",
+
+      "functions/invalid-argument":
+        "two_step_email_code_invalid",
+
+      "functions/deadline-exceeded":
+        "two_step_email_code_expired",
+
+      "functions/resource-exhausted":
+        "two_step_email_code_limited",
+
+      "functions/unavailable":
+        "two_step_email_delivery_error",
+
+      "functions/failed-precondition":
+        "two_step_access_reauth_error",
+
+      "functions/permission-denied":
+        "two_step_access_expired_error",
+
+      "two-step/factor-not-found":
+        "two_step_error_factor_missing",
+
+      "two-step/auth-required":
+        "two_step_error_session_expired",
     };
 
-    const key = messages[error?.code] || messages[error?.message];
+    const key =
+      messages[error?.code] ||
+      messages[error?.message];
 
     return key
-      ? this.getText(key, "The security check could not be completed.")
+      ? this.getText(
+          key,
+          "The security check could not be completed.",
+        )
       : this.getText(
-        "two_step_error_generic",
-        "Something went wrong. Please try again.",
-      );
+          "two_step_error_generic",
+          "Something went wrong. Please try again.",
+        );
   },
 
   getFactorPresentation(factor) {
     if (factor.type === "totp") {
       return {
-        icon: "fa-solid fa-mobile-screen-button",
+        icon: "fa-solid fa-key",
+
         title: this.getText(
           "two_step_totp_title",
           "Authenticator app",
         ),
+
         detail: this.getText(
           "two_step_totp_method_detail",
           "Time-based verification codes",
@@ -375,35 +478,42 @@ const TwoStepVerificationPage = {
     }
 
     return {
-      icon: "fa-solid fa-comment-sms",
+      icon: "fa-solid fa-comment",
+
       title: this.getText(
         "two_step_sms_title",
         "SMS",
       ),
-      detail: factor.phoneNumber || this.getText(
-        "two_step_phone_hidden",
-        "Verified mobile number",
-      ),
+
+      detail:
+        factor.phoneNumber ||
+        this.getText(
+          "two_step_phone_hidden",
+          "Verified mobile number",
+        ),
     };
   },
 
-  renderOverview(overview, { skipAccessGate = false } = {}) {
+  renderOverview(overview) {
     this.overview = {
       ...overview,
-      factors: Array.isArray(overview?.factors) ? overview.factors : [],
+
+      settingsAccess:
+        overview?.settingsAccess ||
+        null,
+
+      factors: Array.isArray(overview?.factors)
+        ? overview.factors
+        : [],
     };
 
-    if (!skipAccessGate && !this.hasFreshAccess()) {
-      void this.beginAccessVerification();
-      return;
-    }
-
-    const activeFactor = this.overview.factors[0] || null;
+    const activeFactor =
+      this.overview.factors[0] || null;
 
     this.elements.modes.forEach((element) => {
-      element.hidden = element.dataset.twoStepMode !== (
-        activeFactor ? "active" : "setup"
-      );
+      element.hidden =
+        element.dataset.twoStepMode !==
+        (activeFactor ? "active" : "setup");
     });
 
     if (activeFactor) {
@@ -413,53 +523,57 @@ const TwoStepVerificationPage = {
     this.showState("dashboard");
   },
 
-  renderOverviewWithoutPanelMotion(overview, options = {}) {
-    if (!this.root) {
-      return;
-    }
-
-    this.root.dataset.twoStepPanelMotion = "instant";
-    this.renderOverview(overview, options);
-
-    // Commit the dashboard position before restoring normal user-triggered
-    // slide transitions. This prevents the entire Settings stage from
-    // shifting after the access confirmation finishes.
-    void this.elements.panels?.offsetWidth;
-    delete this.root.dataset.twoStepPanelMotion;
-  },
-
   renderCurrentMethod(factor) {
-    const presentation = this.getFactorPresentation(factor);
+    const presentation =
+      this.getFactorPresentation(factor);
 
-    this.elements.currentMethodIcon.querySelector("i").className =
-      presentation.icon;
-    this.elements.currentMethodTitle.textContent = presentation.title;
-    this.elements.currentMethodDetail.textContent = presentation.detail;
+    this.elements
+      .currentMethodIcon
+      .querySelector("i")
+      .className = presentation.icon;
+
+    this.elements.currentMethodTitle.textContent =
+      presentation.title;
+
+    this.elements.currentMethodDetail.textContent =
+      presentation.detail;
   },
 
-  getAccessSessionStorageKey(uid = this.currentUser?.uid) {
-    const normalizedUid = String(uid || "").trim();
+  getAccessSessionStorageKey(
+    uid = this.currentUser?.uid,
+  ) {
+    const normalizedUid =
+      String(uid || "").trim();
 
     return normalizedUid
       ? `${TWO_STEP_ACCESS_SESSION_PREFIX}:${normalizedUid}`
       : "";
   },
 
-  getAccessSessionIdentity(user = this.currentUser) {
-    const session = getStoredSecuritySessionContext(user) || {};
+  getAccessSessionIdentity(
+    user = this.currentUser,
+  ) {
+    const session =
+      getStoredSecuritySessionContext(user) || {};
 
     return {
       uid: String(user?.uid || "").trim(),
-      sessionId: String(session.sessionId || "").trim(),
+
+      sessionId:
+        String(session.sessionId || "").trim(),
+
       installationId: String(
-        session.installationId || getSecurityInstallationId(),
+        session.installationId ||
+        getSecurityInstallationId(),
       ).trim(),
-      loginStartedAt: String(user?.metadata?.lastSignInTime || "").trim(),
     };
   },
 
-  clearSessionAccess(uid = this.currentUser?.uid) {
-    const key = this.getAccessSessionStorageKey(uid);
+  clearSessionAccess(
+    uid = this.currentUser?.uid,
+  ) {
+    const key =
+      this.getAccessSessionStorageKey(uid);
 
     if (!key) {
       return;
@@ -468,24 +582,48 @@ const TwoStepVerificationPage = {
     try {
       window.sessionStorage.removeItem(key);
     } catch (error) {
-      console.warn("[TwoStep] Session access cleanup was unavailable.", error);
+      console.warn(
+        "[TwoStep] Session access cleanup was unavailable.",
+        error,
+      );
     }
   },
 
-  persistSessionAccess() {
-    const identity = this.getAccessSessionIdentity();
-    const key = this.getAccessSessionStorageKey(identity.uid);
+  persistSessionAccess(expiresAtValue = "") {
+    const identity =
+      this.getAccessSessionIdentity();
+
+    const key =
+      this.getAccessSessionStorageKey(
+        identity.uid,
+      );
 
     if (
       !key ||
       !identity.sessionId ||
-      !identity.installationId ||
-      !identity.loginStartedAt
+      !identity.installationId
     ) {
       return false;
     }
 
     const verifiedAt = Date.now();
+    const requestedExpiresAt = Date.parse(
+      String(expiresAtValue || ""),
+    );
+    const expiresAt = Number.isFinite(
+      requestedExpiresAt,
+    )
+      ? Math.min(
+          requestedExpiresAt,
+          verifiedAt +
+            TWO_STEP_ACCESS_VALIDITY_MS,
+        )
+      : verifiedAt +
+        TWO_STEP_ACCESS_VALIDITY_MS;
+
+    if (expiresAt <= verifiedAt) {
+      return false;
+    }
 
     try {
       window.sessionStorage.setItem(
@@ -493,79 +631,206 @@ const TwoStepVerificationPage = {
         JSON.stringify({
           ...identity,
           verifiedAt,
+          expiresAt,
         }),
       );
-      this.accessVerifiedUid = identity.uid;
-      this.accessVerifiedAt = verifiedAt;
+
+      this.accessVerifiedUid =
+        identity.uid;
+
+      this.accessVerifiedAt =
+        verifiedAt;
+
       return true;
     } catch (error) {
-      console.warn("[TwoStep] Session access could not be cached.", error);
+      console.warn(
+        "[TwoStep] Session access could not be cached.",
+        error,
+      );
+
       return false;
     }
   },
 
   restoreSessionAccess() {
-    const identity = this.getAccessSessionIdentity();
-    const key = this.getAccessSessionStorageKey(identity.uid);
+    const identity =
+      this.getAccessSessionIdentity();
+
+    const key =
+      this.getAccessSessionStorageKey(
+        identity.uid,
+      );
 
     if (!key) {
       return false;
     }
 
     try {
-      const stored = JSON.parse(window.sessionStorage.getItem(key) || "null");
+      const stored = JSON.parse(
+        window.sessionStorage.getItem(key) ||
+        "null",
+      );
+
+      const verifiedAt = Number(
+        stored?.verifiedAt || 0,
+      );
+      const expiresAt = Number(
+        stored?.expiresAt || 0,
+      );
       const matchesCurrentSession = Boolean(
         stored &&
         stored.uid === identity.uid &&
         identity.sessionId &&
         stored.sessionId === identity.sessionId &&
         identity.installationId &&
-        stored.installationId === identity.installationId &&
-        identity.loginStartedAt &&
-        stored.loginStartedAt === identity.loginStartedAt &&
-        Number(stored.verifiedAt || 0) > 0
+        stored.installationId ===
+          identity.installationId &&
+        verifiedAt > 0 &&
+        expiresAt > Date.now() &&
+        expiresAt <=
+          verifiedAt +
+            TWO_STEP_ACCESS_VALIDITY_MS
       );
 
       if (!matchesCurrentSession) {
         window.sessionStorage.removeItem(key);
+
         this.accessVerifiedUid = "";
         this.accessVerifiedAt = 0;
+
         return false;
       }
 
-      this.accessVerifiedUid = identity.uid;
-      this.accessVerifiedAt = Number(stored.verifiedAt);
+      this.accessVerifiedUid =
+        identity.uid;
+
+      this.accessVerifiedAt =
+        verifiedAt;
+
       return true;
     } catch (error) {
       this.clearSessionAccess(identity.uid);
+
       this.accessVerifiedUid = "";
       this.accessVerifiedAt = 0;
+
       return false;
     }
   },
 
   hasFreshAccess() {
+    const serverAccess =
+      this.overview?.settingsAccess;
+    const serverExpiresAt = Date.parse(
+      String(
+        serverAccess?.expiresAt ||
+        "",
+      ),
+    );
+
+    if (
+      serverAccess?.valid &&
+      Number.isFinite(serverExpiresAt) &&
+      serverExpiresAt > Date.now()
+    ) {
+      this.accessVerifiedUid =
+        this.currentUser?.uid || "";
+
+      this.accessVerifiedAt = Date.parse(
+        String(
+          serverAccess.verifiedAt ||
+          "",
+        ),
+      ) || Date.now();
+
+      return true;
+    }
+
+    if (serverAccess) {
+      this.clearSessionAccess();
+
+      return false;
+    }
+
     return this.restoreSessionAccess();
+  },
+
+  applySettingsAccessGrant(result = {}) {
+    const verifiedAt = String(
+      result.verifiedAt ||
+      new Date().toISOString(),
+    );
+    const expiresAt = String(
+      result.expiresAt || "",
+    );
+    const expiresAtMillis = Date.parse(
+      expiresAt,
+    );
+
+    if (
+      !Number.isFinite(expiresAtMillis) ||
+      expiresAtMillis <= Date.now()
+    ) {
+      return false;
+    }
+
+    const overview = {
+      ...(
+        this.overview ||
+        this.getFallbackOverview(
+          this.currentUser,
+        )
+      ),
+
+      settingsAccess: {
+        valid: true,
+        verifiedAt,
+        expiresAt,
+        validityDays: Number(
+          result.validityDays || 30,
+        ),
+      },
+    };
+
+    this.overview = overview;
+
+    updatePreloadedTwoStepVerification(
+      this.currentUser.uid,
+      overview,
+    );
+
+    this.persistSessionAccess(
+      expiresAt,
+    );
+
+    return true;
   },
 
   getCurrentLanguage() {
     return String(
-      window.LanguageProvider?.getCurrentLanguage?.() ||
+      window.LanguageProvider
+        ?.getCurrentLanguage?.() ||
       document.documentElement.lang ||
       "en",
     ).toLowerCase();
   },
 
   getFallbackOverview(user) {
-    const factors = getLocalFactorOverview(user);
+    const factors =
+      getLocalFactorOverview(user);
 
     return {
-      eligible: Boolean(user?.emailVerified && !user.isAnonymous),
+      eligible: Boolean(
+        user?.emailVerified &&
+        !user.isAnonymous,
+      ),
+
       reason: user?.isAnonymous
         ? "guest"
         : user?.emailVerified
           ? ""
           : "email_unverified",
+
       enabled: factors.length > 0,
       factorCount: factors.length,
       maxFactorCount: MAX_FACTOR_COUNT,
@@ -574,7 +839,10 @@ const TwoStepVerificationPage = {
     };
   },
 
-  async loadOverview({ force = false, preserveContent = false } = {}) {
+  async loadOverview({
+    force = false,
+    preserveContent = false,
+  } = {}) {
     const user = this.currentUser;
 
     if (!user?.uid) {
@@ -582,9 +850,13 @@ const TwoStepVerificationPage = {
       return;
     }
 
-    const revision = ++this.requestRevision;
+    const revision =
+      ++this.requestRevision;
+
     const cached = !force
-      ? readPreloadedTwoStepVerification(user.uid)
+      ? readPreloadedTwoStepVerification(
+          user.uid,
+        )
       : null;
 
     if (cached) {
@@ -594,37 +866,56 @@ const TwoStepVerificationPage = {
     }
 
     try {
-      const loadedOverview = await preloadTwoStepVerification(
-        user,
-        {
-          force,
-        },
-      );
+      const loadedOverview =
+        await preloadTwoStepVerification(
+          user,
+          {
+            force,
+          },
+        );
 
-      if (revision !== this.requestRevision || this.currentUser?.uid !== user.uid) {
+      if (
+        revision !== this.requestRevision ||
+        this.currentUser?.uid !== user.uid
+      ) {
         return;
       }
 
-      const overview = loadedOverview || this.getFallbackOverview(user);
+      const overview =
+        loadedOverview ||
+        this.getFallbackOverview(user);
 
       if (force || !cached) {
-        updatePreloadedTwoStepVerification(user.uid, overview);
+        updatePreloadedTwoStepVerification(
+          user.uid,
+          overview,
+        );
       }
 
       if (!overview.eligible) {
-        this.showBlockedState(overview.reason);
+        this.showBlockedState(
+          overview.reason,
+        );
+
         return;
       }
 
-      this.observedRevision = Number(overview.revision || 0);
+      this.observedRevision =
+        Number(overview.revision || 0);
+
       this.renderOverview(overview);
       this.startRealtimeState(user.uid);
     } catch (error) {
-      if (revision !== this.requestRevision) {
+      if (
+        revision !==
+        this.requestRevision
+      ) {
         return;
       }
 
-      const fallback = cached || this.getFallbackOverview(user);
+      const fallback =
+        cached ||
+        this.getFallbackOverview(user);
 
       if (fallback.eligible) {
         this.renderOverview(fallback);
@@ -632,41 +923,69 @@ const TwoStepVerificationPage = {
       }
 
       if (fallback.reason) {
-        this.showBlockedState(fallback.reason);
+        this.showBlockedState(
+          fallback.reason,
+        );
+
         return;
       }
 
-      console.error("[TwoStep] Overview failed:", error);
-      this.elements.loadError.textContent = this.getErrorMessage(error);
+      console.error(
+        "[TwoStep] Overview failed:",
+        error,
+      );
+
+      this.elements.loadError.textContent =
+        this.getErrorMessage(error);
+
       this.showState("error");
     }
   },
 
   showBlockedState(reason) {
-    const isGuest = reason === "guest" || !this.currentUser;
+    const isGuest =
+      reason === "guest" ||
+      !this.currentUser;
 
-    this.elements.blockedTitle.textContent = this.getText(
-      isGuest ? "two_step_guest_title" : "two_step_blocked_title",
-      isGuest ? "Sign in to manage this setting" : "Verify your email first",
-    );
+    this.elements.blockedTitle.textContent =
+      this.getText(
+        isGuest
+          ? "two_step_guest_title"
+          : "two_step_blocked_title",
 
-    this.elements.blockedBody.textContent = this.getText(
-      isGuest ? "two_step_guest_body" : "two_step_blocked_body",
-      isGuest
-        ? "Two-step verification is available for saved accounts."
-        : "A verified email address is required before you can add a second verification step.",
-    );
+        isGuest
+          ? "Sign in to manage this setting"
+          : "Verify your email first",
+      );
+
+    this.elements.blockedBody.textContent =
+      this.getText(
+        isGuest
+          ? "two_step_guest_body"
+          : "two_step_blocked_body",
+
+        isGuest
+          ? "Two-step verification is available for saved accounts."
+          : "A verified email address is required before you can add a second verification step.",
+      );
 
     const action = this.root.querySelector(
       '[data-two-step-action="blocked-action"] span',
     );
 
     action.textContent = this.getText(
-      isGuest ? "two_step_guest_action" : "two_step_blocked_action",
-      isGuest ? "Go to sign in" : "Open email settings",
+      isGuest
+        ? "two_step_guest_action"
+        : "two_step_blocked_action",
+
+      isGuest
+        ? "Go to sign in"
+        : "Open email settings",
     );
 
-    this.root.dataset.blockedReason = isGuest ? "guest" : "email";
+    this.root.dataset.blockedReason =
+      isGuest ? "guest" : "email";
+
     this.showState("blocked");
   },
 
@@ -679,125 +998,283 @@ const TwoStepVerificationPage = {
     }
 
     this.stateUnsubscribe?.();
+
     this.stateUnsubscribe = null;
     this.stateUid = uid;
+
     this.stateUnsubscribe = onSnapshot(
-      doc(db, "user_security_alerts", uid),
+      doc(
+        db,
+        "user_security_alerts",
+        uid,
+      ),
+
       (snapshot) => {
-        if (this.currentUser?.uid !== uid) {
+        if (
+          this.currentUser?.uid !== uid
+        ) {
           return;
         }
 
-        const revision = Number(snapshot.data()?.twoStepRevision || 0);
+        const revision = Number(
+          snapshot
+            .data()
+            ?.twoStepRevision ||
+          0,
+        );
 
-        if (!revision || revision === this.observedRevision || this.isBusy) {
+        if (
+          !revision ||
+          revision ===
+            this.observedRevision ||
+          this.isBusy
+        ) {
           return;
         }
 
-        this.observedRevision = revision;
-        void this.loadOverview({ force: true, preserveContent: true });
+        this.observedRevision =
+          revision;
+
+        void this.loadOverview({
+          force: true,
+          preserveContent: true,
+        });
       },
-      (error) => console.warn("[TwoStep] Realtime state unavailable.", error),
+
+      (error) => {
+        console.warn(
+          "[TwoStep] Realtime state unavailable.",
+          error,
+        );
+      },
     );
   },
 
-  async beginAccessVerification({ forceResend = false } = {}) {
-    if (!this.currentUser?.uid || !this.overview?.eligible) {
+  async beginAccessVerification({
+    forceResend = false,
+  } = {}) {
+    if (
+      !this.currentUser?.uid ||
+      !this.overview?.eligible
+    ) {
       return;
     }
 
     if (
       !forceResend &&
       this.flowIntent === "access" &&
-      (this.emailChallengeId || this.accessRequestPromise)
+      (
+        this.emailChallengeId ||
+        this.accessRequestPromise
+      )
     ) {
       this.showState("flow");
       return this.accessRequestPromise;
     }
 
-    if (!forceResend && this.accessAutoRequestAttempted) {
+    if (
+      !forceResend &&
+      this.accessAutoRequestAttempted
+    ) {
       this.showState("flow");
       return;
     }
 
-    if (this.flowIntent !== "access") {
+    if (
+      this.flowIntent !== "access"
+    ) {
       this.resetFlowRuntime();
+
       this.flowIntent = "access";
       this.elements.emailCode.value = "";
     }
 
-    this.root.dataset.twoStepFlowContext = "access";
+    this.root.dataset.twoStepFlowContext =
+      "access";
 
-    this.elements.flowKicker.textContent = this.getText(
-      "two_step_access_kicker",
-      "Security check",
+    this.elements.flowKicker.textContent =
+      this.getText(
+        "two_step_access_kicker",
+        "Security check",
+      );
+
+    this.elements.flowTitle.textContent =
+      this.getText(
+        "two_step_access_flow_title",
+        "Confirm it is you",
+      );
+
+    this.elements.flowDescription.textContent =
+      this.getText(
+        "two_step_access_flow_body",
+        "Complete these checks before viewing or changing two-step verification.",
+      );
+
+    this.showScreen(
+      "access-email",
+      1,
     );
-    this.elements.flowTitle.textContent = this.getText(
-      "two_step_access_flow_title",
-      "Confirm it is you",
-    );
-    this.elements.flowDescription.textContent = this.getText(
-      "two_step_access_flow_body",
-      "Complete these checks before viewing or changing two-step verification.",
-    );
-    this.showScreen("access-email", 1);
+
     this.setFieldError("access-email");
 
     const requestPromise = (async () => {
       this.accessAutoRequestAttempted = true;
-      this.setBusy(true, "two_step_email_sending");
+
+      this.setBusy(
+        true,
+        "two_step_email_sending",
+      );
 
       try {
-        const response = await requestTwoStepEmailVerificationRuntime({
-          language: this.getCurrentLanguage(),
-        });
-        const result = response.data || {};
+        const response =
+          await requestTwoStepEmailVerificationRuntime({
+            language:
+              this.getCurrentLanguage(),
 
-        this.emailChallengeId = String(result.challengeId || "");
-        this.emailMaskedAddress = String(result.maskedEmail || "");
-        this.emailDeliveryState = result.sent ? "sent" : "recently-sent";
-        this.elements.emailCodeDescription.textContent = this.formatText(
+            installationId:
+              getSecurityInstallationId(),
+          });
+
+        const result =
+          response.data || {};
+
+        if (
+          result.accessGranted &&
+          this.applySettingsAccessGrant(
+            result,
+          )
+        ) {
+          const nextIntent =
+            this.pendingIntentAfterAccess;
+
+          const nextFactor =
+            this.pendingFactorAfterAccess;
+
+          this.pendingIntentAfterAccess =
+            "";
+
+          this.pendingFactorAfterAccess =
+            null;
+
+          this.resetFlowRuntime();
+          this.flowIntent = "";
+
+          window.setTimeout(() => {
+            if (nextIntent) {
+              void this.beginProtectedFlow(
+                nextIntent,
+                nextFactor,
+              );
+            } else {
+              this.renderOverview(
+                this.overview,
+              );
+            }
+          }, 0);
+
+          return;
+        }
+
+        this.emailChallengeId =
+          String(
+            result.challengeId || "",
+          );
+
+        this.emailMaskedAddress =
+          String(
+            result.maskedEmail || "",
+          );
+
+        this.emailDeliveryState =
           result.sent
-            ? "two_step_access_email_sent_body"
-            : "two_step_access_email_reused_body",
-          { email: this.emailMaskedAddress },
-          result.sent
-            ? `We sent a six-digit confirmation code to ${this.emailMaskedAddress || "your verified email"}.`
-            : `A code was requested recently for ${this.emailMaskedAddress || "your verified email"}. Check Inbox and Spam, or request another code when the timer ends.`,
-        );
+            ? "sent"
+            : "recently-sent";
+
+        this.elements.emailCodeDescription.textContent =
+          this.formatText(
+            result.sent
+              ? "two_step_access_email_sent_body"
+              : "two_step_access_email_reused_body",
+
+            {
+              email:
+                this.emailMaskedAddress,
+            },
+
+            result.sent
+              ? `We sent a six-digit confirmation code to ${this.emailMaskedAddress || "your verified email"}.`
+              : `A code was requested recently for ${this.emailMaskedAddress || "your verified email"}. Check Inbox and Spam, or request another code when the timer ends.`,
+          );
+
         this.startEmailResendCountdown(
-          Number(result.resendAfterSeconds || RESEND_DELAY_SECONDS),
+          Number(
+            result.resendAfterSeconds ||
+            RESEND_DELAY_SECONDS,
+          ),
         );
       } catch (error) {
-        this.setFieldError("access-email", this.getErrorMessage(error));
-        this.elements.emailResendButton.disabled = false;
-        this.elements.emailResendLabel.textContent = this.getText(
-          "two_step_email_resend",
-          "Send another code",
+        this.setFieldError(
+          "access-email",
+          this.getErrorMessage(error),
         );
+
+        this.elements
+          .emailResendButton
+          .disabled = false;
+
+        this.elements
+          .emailResendLabel
+          .textContent = this.getText(
+            "two_step_email_resend",
+            "Send another code",
+          );
       } finally {
         this.setBusy(false);
         this.accessRequestPromise = null;
       }
     })();
 
-    this.accessRequestPromise = requestPromise;
+    this.accessRequestPromise =
+      requestPromise;
+
     return requestPromise;
   },
 
-  startEmailResendCountdown(delaySeconds = RESEND_DELAY_SECONDS) {
-    window.clearInterval(this.resendTimer);
+  startEmailResendCountdown(
+    delaySeconds =
+      RESEND_DELAY_SECONDS,
+  ) {
+    window.clearInterval(
+      this.resendTimer,
+    );
 
-    let remaining = Math.max(0, Math.ceil(delaySeconds));
+    let remaining = Math.max(
+      0,
+      Math.ceil(delaySeconds),
+    );
+
     const render = () => {
-      this.elements.emailResendButton.disabled = remaining > 0;
-      this.elements.emailResendLabel.textContent = remaining > 0
-        ? this.formatText(
-          "two_step_email_resend_countdown",
-          { seconds: remaining },
-          `Send another code in ${remaining}s`,
-        )
-        : this.getText("two_step_email_resend", "Send another code");
+      this.elements
+        .emailResendButton
+        .disabled = remaining > 0;
+
+      this.elements
+        .emailResendLabel
+        .textContent =
+        remaining > 0
+          ? this.formatText(
+              "two_step_email_resend_countdown",
+
+              {
+                seconds: remaining,
+              },
+
+              `Send another code in ${remaining}s`,
+            )
+          : this.getText(
+              "two_step_email_resend",
+              "Send another code",
+            );
     };
 
     render();
@@ -806,67 +1283,113 @@ const TwoStepVerificationPage = {
       return;
     }
 
-    this.resendTimer = window.setInterval(() => {
-      remaining -= 1;
-      render();
+    this.resendTimer =
+      window.setInterval(() => {
+        remaining -= 1;
+        render();
 
-      if (remaining <= 0) {
-        window.clearInterval(this.resendTimer);
-      }
-    }, 1000);
+        if (remaining <= 0) {
+          window.clearInterval(
+            this.resendTimer,
+          );
+        }
+      }, 1000);
   },
 
   async handleAccessEmailCode(form) {
-    const code = String(new FormData(form).get("code") || "")
-      .replace(/\D/g, "");
+    const code = String(
+      new FormData(form).get("code") ||
+      "",
+    ).replace(/\D/g, "");
 
-    if (code.length !== 6 || !this.emailChallengeId) {
+    if (
+      code.length !== 6 ||
+      !this.emailChallengeId
+    ) {
       this.setFieldError(
         "access-email",
+
         this.getText(
           "two_step_email_code_required",
           "Enter the six-digit code sent to your email.",
         ),
       );
+
       return;
     }
 
-    this.setBusy(true, "two_step_email_verifying");
+    this.setBusy(
+      true,
+      "two_step_email_verifying",
+    );
+
     this.setFieldError("access-email");
 
     try {
-      const response = await verifyTwoStepEmailCodeRuntime({
-        challengeId: this.emailChallengeId,
-        code,
-      });
+      const response =
+        await verifyTwoStepEmailCodeRuntime({
+          challengeId:
+            this.emailChallengeId,
 
-      this.emailVerificationToken = String(
-        response.data?.verificationToken || "",
-      );
+          code,
+
+          installationId:
+            getSecurityInstallationId(),
+        });
+
+      this.emailVerificationToken =
+        String(
+          response.data
+            ?.verificationToken ||
+          "",
+        );
+
       this.elements.password.value = "";
-      this.showScreen("reauth", 2);
+
+      this.showScreen(
+        "reauth",
+        2,
+      );
     } catch (error) {
-      this.setFieldError("access-email", this.getErrorMessage(error));
+      this.setFieldError(
+        "access-email",
+        this.getErrorMessage(error),
+      );
     } finally {
       this.setBusy(false);
     }
   },
 
-  async beginProtectedFlow(intent, factor = null) {
-    if (this.isBusy || !this.currentUser) {
+  async beginProtectedFlow(
+    intent,
+    factor = null,
+  ) {
+    if (
+      this.isBusy ||
+      !this.currentUser
+    ) {
       return;
     }
 
     if (!this.hasFreshAccess()) {
-      this.pendingIntentAfterAccess = intent;
-      this.pendingFactorAfterAccess = factor;
+      this.pendingIntentAfterAccess =
+        intent;
+
+      this.pendingFactorAfterAccess =
+        factor;
+
       await this.beginAccessVerification();
       return;
     }
 
     if (
       intent.startsWith("enroll-") &&
-      (this.overview?.factors?.length || 0) >= MAX_FACTOR_COUNT
+      (
+        this.overview
+          ?.factors
+          ?.length ||
+        0
+      ) >= MAX_FACTOR_COUNT
     ) {
       this.showToast(
         this.getText(
@@ -875,38 +1398,56 @@ const TwoStepVerificationPage = {
         ),
         true,
       );
+
       return;
     }
 
     this.resetFlowRuntime();
+
     this.flowIntent = intent;
-    this.root.dataset.twoStepFlowContext = "protected";
+
+    this.root.dataset.twoStepFlowContext =
+      "protected";
+
     this.pendingFactor = factor;
-    this.elements.flowKicker.textContent = this.getText(
-      "two_step_confirm_kicker",
-      "Security confirmation",
-    );
-    this.elements.flowTitle.textContent = this.getText(
-      intent === "remove"
-        ? "two_step_remove_flow_title"
-        : intent === "enroll-phone"
-          ? "two_step_sms_flow_title"
-          : "two_step_totp_flow_title",
-      intent === "remove"
-        ? "Turn off two-step verification"
-        : intent === "enroll-phone"
-          ? "Set up SMS codes"
-          : "Set up an authenticator app",
-    );
-    this.elements.flowDescription.textContent = this.getText(
-      "two_step_method_flow_body",
-      "Follow the secure steps below. Only one verification method can remain active.",
-    );
+
+    this.elements.flowKicker.textContent =
+      this.getText(
+        "two_step_confirm_kicker",
+        "Security confirmation",
+      );
+
+    this.elements.flowTitle.textContent =
+      this.getText(
+        intent === "remove"
+          ? "two_step_remove_flow_title"
+          : intent === "enroll-phone"
+            ? "two_step_sms_flow_title"
+            : "two_step_totp_flow_title",
+
+        intent === "remove"
+          ? "Turn off two-step verification"
+          : intent === "enroll-phone"
+            ? "Set up SMS codes"
+            : "Set up an authenticator app",
+      );
+
+    this.elements.flowDescription.textContent =
+      this.getText(
+        "two_step_method_flow_body",
+        "Follow the secure steps below. Only one verification method can remain active.",
+      );
 
     if (intent === "remove") {
       this.elements.password.value = "";
+
       this.setFieldError("reauth");
-      this.showScreen("reauth", 1);
+
+      this.showScreen(
+        "reauth",
+        1,
+      );
+
       return;
     }
 
@@ -919,132 +1460,280 @@ const TwoStepVerificationPage = {
   },
 
   async handleReauthentication(form) {
-    const password = String(new FormData(form).get("password") || "");
+    const password = String(
+      new FormData(form).get("password") ||
+      "",
+    );
 
     this.clearFieldErrors();
 
     if (!password) {
       this.setFieldError(
         "reauth",
-        this.getText("two_step_password_required", "Enter your current password."),
+
+        this.getText(
+          "two_step_password_required",
+          "Enter your current password.",
+        ),
       );
+
       return;
     }
 
-    this.setBusy(true, "two_step_confirming");
-    setSecuritySessionReplacementInProgress(true);
+    this.setBusy(
+      true,
+      "two_step_confirming",
+    );
+
+    setSecuritySessionReplacementInProgress(
+      true,
+    );
 
     try {
-      await reauthenticateWithPassword(this.currentUser, password);
+      await reauthenticateWithPassword(
+        this.currentUser,
+        password,
+      );
+
       await this.finishReauthentication();
     } catch (error) {
-      if (isMultiFactorRequiredError(error)) {
-        this.reauthResolver = createMultiFactorResolver(error);
+      if (
+        isMultiFactorRequiredError(
+          error,
+        )
+      ) {
+        this.reauthResolver =
+          createMultiFactorResolver(
+            error,
+          );
+
         this.renderExistingFactors();
+
         this.showScreen(
           "existing-factor",
-          this.flowIntent === "access" ? 2 : 1,
+          this.flowIntent === "access"
+            ? 2
+            : 1,
         );
+
         return;
       }
 
-      this.setFieldError("reauth", this.getErrorMessage(error));
+      const errorCode =
+        error?.code ||
+        error?.message ||
+        "";
+
+      if (
+        errorCode ===
+          "auth/invalid-credential" ||
+        errorCode ===
+          "auth/wrong-password"
+      ) {
+        this.setFieldError(
+          "reauth",
+          this.getErrorMessage(error),
+        );
+      } else {
+        console.error(
+          "[TwoStep] Reauthentication failed.",
+          error,
+        );
+
+        this.showToast(
+          this.getErrorMessage(error),
+          true,
+        );
+      }
     } finally {
       this.setBusy(false);
 
       if (!this.reauthResolver) {
-        setSecuritySessionReplacementInProgress(false);
+        setSecuritySessionReplacementInProgress(
+          false,
+        );
       }
     }
   },
 
   renderExistingFactors() {
-    const factors = getResolverFactors(this.reauthResolver);
-    this.elements.existingFactors.replaceChildren();
+    const factors =
+      getResolverFactors(
+        this.reauthResolver,
+      );
+
+    this.elements
+      .existingFactors
+      .replaceChildren();
 
     factors.forEach((factor) => {
-      const presentation = this.getFactorPresentation(factor);
-      const button = document.createElement("button");
+      const presentation =
+        this.getFactorPresentation(
+          factor,
+        );
+
+      const button =
+        document.createElement(
+          "button",
+        );
 
       button.type = "button";
-      button.className = "two-step__choice";
-      button.dataset.twoStepAction = "existing-factor";
-      button.dataset.factorUid = factor.uid;
+      button.className =
+        "two-step__choice";
+
+      button.dataset.twoStepAction =
+        "existing-factor";
+
+      button.dataset.factorUid =
+        factor.uid;
+
       button.innerHTML = `
-        <span class="two-step__choice-icon"><i class="${presentation.icon}" aria-hidden="true"></i></span>
-        <span><strong></strong><small></small></span>
-        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        <span class="two-step__choice-icon">
+          <i
+            class="${presentation.icon}"
+            aria-hidden="true"
+          ></i>
+        </span>
+
+        <span>
+          <strong></strong>
+          <small></small>
+        </span>
+
+        <i
+          class="fa-solid fa-chevron-right"
+          aria-hidden="true"
+        ></i>
       `;
-      button.querySelector("strong").textContent = presentation.title;
-      button.querySelector("small").textContent = presentation.detail;
-      this.elements.existingFactors.appendChild(button);
+
+      button
+        .querySelector("strong")
+        .textContent =
+        presentation.title;
+
+      button
+        .querySelector("small")
+        .textContent =
+        presentation.detail;
+
+      this.elements
+        .existingFactors
+        .appendChild(button);
     });
   },
 
-  async selectExistingFactor(factorUid) {
-    const factor = getResolverFactors(this.reauthResolver).find(
-      (entry) => entry.uid === factorUid,
-    );
+  async selectExistingFactor(
+    factorUid,
+  ) {
+    const factor =
+      getResolverFactors(
+        this.reauthResolver,
+      ).find(
+        (entry) =>
+          entry.uid === factorUid,
+      );
 
     if (!factor) {
       return;
     }
 
     this.resolverFactor = factor;
-    this.elements.existingCodeDescription.textContent =
+
+    this.elements
+      .existingCodeDescription
+      .textContent =
       factor.type === "phone"
         ? this.formatText(
-          "two_step_existing_phone_code_body",
-          { phone: factor.phoneNumber || "" },
-          `Enter the code sent to ${factor.phoneNumber || "your phone"}.`,
-        )
+            "two_step_existing_phone_code_body",
+
+            {
+              phone:
+                factor.phoneNumber ||
+                "",
+            },
+
+            `Enter the code sent to ${factor.phoneNumber || "your phone"}.`,
+          )
         : this.getText(
-          "two_step_existing_totp_code_body",
-          "Enter the current code from your authenticator app.",
-        );
+            "two_step_existing_totp_code_body",
+            "Enter the current code from your authenticator app.",
+          );
 
     if (factor.type === "phone") {
-      this.setBusy(true, "two_step_sending_code");
+      this.setBusy(
+        true,
+        "two_step_sending_code",
+      );
 
       try {
-        this.recaptchaVerifier = this.recaptchaVerifier ||
-          createInvisibleRecaptcha("two-step-recaptcha");
-        this.resolverVerificationId = await beginResolverPhoneChallenge(
-          this.reauthResolver,
-          factor.hint,
-          this.recaptchaVerifier,
-        );
+        this.recaptchaVerifier =
+          this.recaptchaVerifier ||
+          createInvisibleRecaptcha(
+            "two-step-recaptcha",
+          );
+
+        this.resolverVerificationId =
+          await beginResolverPhoneChallenge(
+            this.reauthResolver,
+            factor.hint,
+            this.recaptchaVerifier,
+          );
       } catch (error) {
-        this.showToast(this.getErrorMessage(error), true);
+        this.showToast(
+          this.getErrorMessage(error),
+          true,
+        );
+
         return;
       } finally {
         this.setBusy(false);
       }
     }
 
-    this.elements.existingCode.value = "";
+    this.elements.existingCode.value =
+      "";
+
     this.showScreen(
       "existing-code",
-      this.flowIntent === "access" ? 2 : 1,
+      this.flowIntent === "access"
+        ? 2
+        : 1,
     );
   },
 
   async handleExistingCode(form) {
-    const code = String(new FormData(form).get("code") || "").replace(/\D/g, "");
+    const code = String(
+      new FormData(form).get("code") ||
+      "",
+    ).replace(/\D/g, "");
 
     if (code.length !== 6) {
       this.setFieldError(
         "existing-code",
-        this.getText("two_step_code_required", "Enter the 6-digit code."),
+
+        this.getText(
+          "two_step_code_required",
+          "Enter the 6-digit code.",
+        ),
       );
+
       return;
     }
 
-    this.setBusy(true, "two_step_verifying");
-    this.setFieldError("existing-code");
+    this.setBusy(
+      true,
+      "two_step_verifying",
+    );
+
+    this.setFieldError(
+      "existing-code",
+    );
 
     try {
-      if (this.resolverFactor.type === "totp") {
+      if (
+        this.resolverFactor.type ===
+        "totp"
+      ) {
         await resolveTotpChallenge(
           this.reauthResolver,
           this.resolverFactor.hint,
@@ -1060,60 +1749,156 @@ const TwoStepVerificationPage = {
 
       this.reauthResolver = null;
       this.currentUser = auth.currentUser;
+
       await this.finishReauthentication();
     } catch (error) {
-      this.setFieldError("existing-code", this.getErrorMessage(error));
+      const errorCode =
+        error?.code ||
+        error?.message ||
+        "";
+
+      if (
+        errorCode ===
+          "auth/invalid-verification-code" ||
+        errorCode ===
+          "auth/code-expired"
+      ) {
+        this.setFieldError(
+          "existing-code",
+          this.getErrorMessage(error),
+        );
+      } else {
+        console.error(
+          "[TwoStep] Existing factor verification failed.",
+          error,
+        );
+
+        this.showToast(
+          this.getErrorMessage(error),
+          true,
+        );
+      }
     } finally {
       this.setBusy(false);
 
       if (!this.reauthResolver) {
-        setSecuritySessionReplacementInProgress(false);
+        setSecuritySessionReplacementInProgress(
+          false,
+        );
       }
     }
   },
 
   async finishReauthentication() {
-    this.currentUser = auth.currentUser || this.currentUser;
-    await this.currentUser.getIdToken(true);
-    await syncSecuritySession(this.currentUser, { force: true });
-    setSecuritySessionReplacementInProgress(false);
+    this.currentUser =
+      auth.currentUser ||
+      this.currentUser;
 
-    if (this.flowIntent === "access") {
-      await completeTwoStepAccessVerificationRuntime({
-        challengeId: this.emailChallengeId,
-        verificationToken: this.emailVerificationToken,
-      });
+    if (!this.currentUser?.uid) {
+      throw new Error(
+        "two-step/auth-required",
+      );
+    }
 
-      const nextIntent = this.pendingIntentAfterAccess;
-      const nextFactor = this.pendingFactorAfterAccess;
+    await this.currentUser.getIdToken(
+      true,
+    );
 
-      this.accessVerifiedUid = this.currentUser.uid;
-      this.accessVerifiedAt = Date.now();
-      this.persistSessionAccess();
-      this.pendingIntentAfterAccess = "";
-      this.pendingFactorAfterAccess = null;
+    try {
+      await syncSecuritySession(
+        this.currentUser,
+        {
+          force: true,
+        },
+      );
+    } catch (error) {
+      console.warn(
+        "[TwoStep] Security session refresh was deferred after reauthentication.",
+        error,
+      );
+    }
+
+    setSecuritySessionReplacementInProgress(
+      false,
+    );
+
+    if (
+      this.flowIntent === "access"
+    ) {
+      const accessResponse =
+        await completeTwoStepAccessVerificationRuntime({
+          challengeId:
+            this.emailChallengeId,
+
+          verificationToken:
+            this.emailVerificationToken,
+
+          installationId:
+            getSecurityInstallationId(),
+        });
+
+      const nextIntent =
+        this.pendingIntentAfterAccess;
+
+      const nextFactor =
+        this.pendingFactorAfterAccess;
+
+      this.accessVerifiedUid =
+        this.currentUser.uid;
+
+      this.accessVerifiedAt =
+        Date.now();
+
+      this.applySettingsAccessGrant(
+        accessResponse.data || {},
+      );
+
+      this.pendingIntentAfterAccess =
+        "";
+
+      this.pendingFactorAfterAccess =
+        null;
+
       this.resetFlowRuntime();
       this.flowIntent = "";
 
       if (nextIntent) {
-        await this.beginProtectedFlow(nextIntent, nextFactor);
+        await this.beginProtectedFlow(
+          nextIntent,
+          nextFactor,
+        );
       } else {
-        this.renderOverviewWithoutPanelMotion(this.overview, {
-          skipAccessGate: true,
-        });
+        this.renderOverview(
+          this.overview,
+        );
       }
 
       return;
     }
 
-    if (this.flowIntent === "remove") {
+    if (
+      this.flowIntent === "remove"
+    ) {
       this.renderRemoveConfirmation();
-      this.showScreen("remove", 2);
+
+      this.showScreen(
+        "remove",
+        2,
+      );
+
       return;
     }
 
-    if ((this.overview?.factors?.length || 0) >= MAX_FACTOR_COUNT) {
+    if (
+      (
+        this.overview
+          ?.factors
+          ?.length ||
+        0
+      ) >= MAX_FACTOR_COUNT
+    ) {
       this.cancelFlow();
+
       this.showToast(
         this.getText(
           "two_step_single_method_error",
@@ -1121,10 +1906,14 @@ const TwoStepVerificationPage = {
         ),
         true,
       );
+
       return;
     }
 
-    if (this.flowIntent === "enroll-phone") {
+    if (
+      this.flowIntent ===
+      "enroll-phone"
+    ) {
       this.beginPhoneSetup();
       return;
     }
@@ -1132,77 +1921,162 @@ const TwoStepVerificationPage = {
     await this.beginTotpSetup();
   },
 
-  async beginTotpSetup(progressStep = 1) {
-    this.setBusy(true, "two_step_preparing");
+  async beginTotpSetup(
+    progressStep = 1,
+  ) {
+    this.setBusy(
+      true,
+      "two_step_preparing",
+    );
 
     try {
-      this.totpEnrollment = await beginTotpEnrollment(this.currentUser);
-      this.elements.secretKey.textContent = this.totpEnrollment.secretKey;
+      this.totpEnrollment =
+        await beginTotpEnrollment(
+          this.currentUser,
+        );
+
+      this.elements.secretKey.textContent =
+        this.totpEnrollment.secretKey;
+
       await renderQrCode(
         this.elements.qr,
         this.totpEnrollment.qrCodeUrl,
       );
-      this.elements.totpCode.value = "";
-      this.startTotpCountdown(this.totpEnrollment.codeIntervalSeconds);
-      this.showScreen("totp", progressStep);
+
+      this.elements.totpCode.value =
+        "";
+
+      this.startTotpCountdown(
+        this.totpEnrollment
+          .codeIntervalSeconds,
+      );
+
+      this.showScreen(
+        "totp",
+        progressStep,
+      );
     } catch (error) {
-      this.showToast(this.getErrorMessage(error), true);
+      this.showToast(
+        this.getErrorMessage(error),
+        true,
+      );
     } finally {
       this.setBusy(false);
     }
   },
 
-  startTotpCountdown(intervalSeconds = 30) {
-    window.clearInterval(this.countdownTimer);
+  startTotpCountdown(
+    intervalSeconds = 30,
+  ) {
+    window.clearInterval(
+      this.countdownTimer,
+    );
 
     const render = () => {
-      const elapsedSeconds = Math.floor(Date.now() / 1000);
-      const remaining = intervalSeconds - (elapsedSeconds % intervalSeconds);
-      this.elements.countdown.textContent = this.formatText(
-        "two_step_code_refresh_countdown",
-        { seconds: remaining },
-        `Code refreshes in ${remaining}s`,
-      );
+      const elapsedSeconds =
+        Math.floor(
+          Date.now() / 1000,
+        );
+
+      const remaining =
+        intervalSeconds -
+        (
+          elapsedSeconds %
+          intervalSeconds
+        );
+
+      this.elements.countdown.textContent =
+        this.formatText(
+          "two_step_code_refresh_countdown",
+
+          {
+            seconds: remaining,
+          },
+
+          `Code refreshes in ${remaining}s`,
+        );
     };
 
     render();
-    this.countdownTimer = window.setInterval(render, 1000);
+
+    this.countdownTimer =
+      window.setInterval(
+        render,
+        1000,
+      );
   },
 
   async handleTotpEnrollment(form) {
-    const code = String(new FormData(form).get("code") || "").replace(/\D/g, "");
+    const code = String(
+      new FormData(form).get("code") ||
+      "",
+    ).replace(/\D/g, "");
 
-    if (code.length !== 6 || !this.totpEnrollment?.secret) {
+    if (
+      code.length !== 6 ||
+      !this.totpEnrollment?.secret
+    ) {
       this.setFieldError(
         "totp",
-        this.getText("two_step_code_required", "Enter the 6-digit code."),
+
+        this.getText(
+          "two_step_code_required",
+          "Enter the 6-digit code.",
+        ),
       );
+
       return;
     }
 
-    this.setBusy(true, "two_step_activating");
+    this.setBusy(
+      true,
+      "two_step_activating",
+    );
+
     this.setFieldError("totp");
-    setSecuritySessionReplacementInProgress(true);
+
+    setSecuritySessionReplacementInProgress(
+      true,
+    );
 
     try {
       await finishTotpEnrollment(
         this.currentUser,
         this.totpEnrollment.secret,
         code,
-        this.getText("two_step_totp_title", "Authenticator app"),
+
+        this.getText(
+          "two_step_totp_title",
+          "Authenticator app",
+        ),
       );
-      await this.afterFactorMutation("added");
+
+      await this.afterFactorMutation(
+        "added",
+      );
     } catch (error) {
-      this.setFieldError("totp", this.getErrorMessage(error));
+      this.setFieldError(
+        "totp",
+        this.getErrorMessage(error),
+      );
     } finally {
-      setSecuritySessionReplacementInProgress(false);
+      setSecuritySessionReplacementInProgress(
+        false,
+      );
+
       this.setBusy(false);
     }
   },
 
-  beginPhoneSetup(progressStep = 1) {
+  beginPhoneSetup(
+    progressStep = 1,
+  ) {
     this.elements.phone.value = "";
-    this.showScreen("phone", progressStep);
+
+    this.showScreen(
+      "phone",
+      progressStep,
+    );
   },
 
   normalizePhoneNumber(value) {
@@ -1212,141 +2086,265 @@ const TwoStepVerificationPage = {
   },
 
   async handlePhoneEnrollment(form) {
-    const phoneNumber = this.normalizePhoneNumber(
-      new FormData(form).get("phone"),
-    );
+    const phoneNumber =
+      this.normalizePhoneNumber(
+        new FormData(form).get(
+          "phone",
+        ),
+      );
 
-    if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
+    if (
+      !/^\+[1-9]\d{7,14}$/.test(
+        phoneNumber,
+      )
+    ) {
       this.setFieldError(
         "phone",
+
         this.getText(
           "two_step_phone_invalid",
           "Enter a valid number with its country code, for example +407…",
         ),
       );
+
       return;
     }
 
-    this.setBusy(true, "two_step_sending_code");
+    this.setBusy(
+      true,
+      "two_step_sending_code",
+    );
+
     this.setFieldError("phone");
 
     try {
-      this.recaptchaVerifier = this.recaptchaVerifier ||
-        createInvisibleRecaptcha("two-step-recaptcha");
-      this.phoneVerificationId = await beginPhoneEnrollment(
-        this.currentUser,
-        phoneNumber,
-        this.recaptchaVerifier,
-      );
-      this.phoneNumber = phoneNumber;
-      this.elements.phoneCode.value = "";
-      this.elements.phoneCodeDescription.textContent = this.formatText(
-        "two_step_phone_code_body",
-        { phone: phoneNumber },
-        `We sent a 6-digit code to ${phoneNumber}.`,
-      );
+      this.recaptchaVerifier =
+        this.recaptchaVerifier ||
+        createInvisibleRecaptcha(
+          "two-step-recaptcha",
+        );
+
+      this.phoneVerificationId =
+        await beginPhoneEnrollment(
+          this.currentUser,
+          phoneNumber,
+          this.recaptchaVerifier,
+        );
+
+      this.phoneNumber =
+        phoneNumber;
+
+      this.elements.phoneCode.value =
+        "";
+
+      this.elements.phoneCodeDescription.textContent =
+        this.formatText(
+          "two_step_phone_code_body",
+
+          {
+            phone: phoneNumber,
+          },
+
+          `We sent a 6-digit code to ${phoneNumber}.`,
+        );
+
       this.startResendCountdown();
-      this.showScreen("phone-code", 3);
+
+      this.showScreen(
+        "phone-code",
+        3,
+      );
     } catch (error) {
-      this.setFieldError("phone", this.getErrorMessage(error));
+      this.setFieldError(
+        "phone",
+        this.getErrorMessage(error),
+      );
     } finally {
       this.setBusy(false);
     }
   },
 
   async handlePhoneCode(form) {
-    const code = String(new FormData(form).get("code") || "").replace(/\D/g, "");
+    const code = String(
+      new FormData(form).get("code") ||
+      "",
+    ).replace(/\D/g, "");
 
-    if (code.length !== 6 || !this.phoneVerificationId) {
+    if (
+      code.length !== 6 ||
+      !this.phoneVerificationId
+    ) {
       this.setFieldError(
         "phone-code",
-        this.getText("two_step_code_required", "Enter the 6-digit code."),
+
+        this.getText(
+          "two_step_code_required",
+          "Enter the 6-digit code.",
+        ),
       );
+
       return;
     }
 
-    this.setBusy(true, "two_step_activating");
+    this.setBusy(
+      true,
+      "two_step_activating",
+    );
+
     this.setFieldError("phone-code");
-    setSecuritySessionReplacementInProgress(true);
+
+    setSecuritySessionReplacementInProgress(
+      true,
+    );
 
     try {
       await finishPhoneEnrollment(
         this.currentUser,
         this.phoneVerificationId,
         code,
-        this.getText("two_step_sms_title", "SMS"),
+
+        this.getText(
+          "two_step_sms_title",
+          "SMS",
+        ),
       );
-      await this.afterFactorMutation("added");
+
+      await this.afterFactorMutation(
+        "added",
+      );
     } catch (error) {
-      this.setFieldError("phone-code", this.getErrorMessage(error));
+      this.setFieldError(
+        "phone-code",
+        this.getErrorMessage(error),
+      );
     } finally {
-      setSecuritySessionReplacementInProgress(false);
+      setSecuritySessionReplacementInProgress(
+        false,
+      );
+
       this.setBusy(false);
     }
   },
 
   startResendCountdown() {
-    window.clearInterval(this.resendTimer);
+    window.clearInterval(
+      this.resendTimer,
+    );
 
-    let remaining = RESEND_DELAY_SECONDS;
-    this.elements.resendButton.disabled = true;
+    let remaining =
+      RESEND_DELAY_SECONDS;
+
+    this.elements
+      .resendButton
+      .disabled = true;
 
     const render = () => {
       if (remaining <= 0) {
-        window.clearInterval(this.resendTimer);
-        this.elements.resendButton.disabled = false;
-        this.elements.resendLabel.textContent = this.getText(
-          "two_step_resend_now",
-          "Send another code",
+        window.clearInterval(
+          this.resendTimer,
         );
+
+        this.elements
+          .resendButton
+          .disabled = false;
+
+        this.elements
+          .resendLabel
+          .textContent = this.getText(
+            "two_step_resend_now",
+            "Send another code",
+          );
+
         return;
       }
 
-      this.elements.resendLabel.textContent = this.formatText(
-        "two_step_resend_countdown",
-        { seconds: remaining },
-        `Send another code in ${remaining}s`,
-      );
+      this.elements
+        .resendLabel
+        .textContent = this.formatText(
+          "two_step_resend_countdown",
+
+          {
+            seconds: remaining,
+          },
+
+          `Send another code in ${remaining}s`,
+        );
+
       remaining -= 1;
     };
 
     render();
-    this.resendTimer = window.setInterval(render, 1000);
+
+    this.resendTimer =
+      window.setInterval(
+        render,
+        1000,
+      );
   },
 
   async resendPhoneCode() {
-    if (this.elements.resendButton.disabled || !this.phoneNumber) {
+    if (
+      this.elements.resendButton.disabled ||
+      !this.phoneNumber
+    ) {
       return;
     }
 
-    this.setBusy(true, "two_step_sending_code");
+    this.setBusy(
+      true,
+      "two_step_sending_code",
+    );
 
     try {
       this.recaptchaVerifier?.clear();
-      this.recaptchaVerifier = createInvisibleRecaptcha("two-step-recaptcha");
-      this.phoneVerificationId = await beginPhoneEnrollment(
-        this.currentUser,
-        this.phoneNumber,
-        this.recaptchaVerifier,
-      );
+
+      this.recaptchaVerifier =
+        createInvisibleRecaptcha(
+          "two-step-recaptcha",
+        );
+
+      this.phoneVerificationId =
+        await beginPhoneEnrollment(
+          this.currentUser,
+          this.phoneNumber,
+          this.recaptchaVerifier,
+        );
+
       this.startResendCountdown();
+
       this.showToast(
-        this.getText("two_step_code_sent", "A new verification code was sent."),
+        this.getText(
+          "two_step_code_sent",
+          "A new verification code was sent.",
+        ),
       );
     } catch (error) {
-      this.showToast(this.getErrorMessage(error), true);
+      this.showToast(
+        this.getErrorMessage(error),
+        true,
+      );
     } finally {
       this.setBusy(false);
     }
   },
 
   renderRemoveConfirmation() {
-    const presentation = this.getFactorPresentation(this.pendingFactor || {});
-    this.elements.removeDescription.textContent = this.formatText(
-      "two_step_remove_body",
-      { method: presentation.title },
-      `${presentation.title} will no longer be accepted as a second verification step.`,
-    );
+    const presentation =
+      this.getFactorPresentation(
+        this.pendingFactor || {},
+      );
+
+    this.elements.removeDescription.textContent =
+      this.formatText(
+        "two_step_remove_body",
+
+        {
+          method:
+            presentation.title,
+        },
+
+        `${presentation.title} will no longer be accepted as a second verification step.`,
+      );
   },
 
   async confirmRemove() {
@@ -1354,124 +2352,318 @@ const TwoStepVerificationPage = {
       return;
     }
 
-    this.setBusy(true, "two_step_removing");
-    setSecuritySessionReplacementInProgress(true);
+    const removalUser =
+      this.currentUser;
 
-    try {
-      const removal = await removeEnrolledFactor(
-        this.currentUser,
-        this.pendingFactor.uid,
+    const removalUid =
+      String(
+        removalUser?.uid ||
+        "",
       );
 
-      await this.afterFactorMutation("removed", {
-        localFactors: removal.factors,
-        tokenExpired: removal.tokenExpired,
-      });
+    this.setBusy(
+      true,
+      "two_step_removing",
+    );
+
+    setSecuritySessionReplacementInProgress(
+      true,
+    );
+
+    try {
+      const removal =
+        await removeEnrolledFactor(
+          removalUser,
+          this.pendingFactor.uid,
+        );
+
+      await this.afterFactorMutation(
+        "removed",
+        {
+          localFactors:
+            removal.factors,
+
+          tokenExpired:
+            removal.tokenExpired,
+
+          user:
+            removalUser,
+
+          uid:
+            removalUid,
+        },
+      );
     } catch (error) {
-      this.showToast(this.getErrorMessage(error), true);
+      if (
+        error?.message ===
+        "two-step/factor-not-found"
+      ) {
+        await this.afterFactorMutation(
+          "removed",
+          {
+            localFactors:
+              getLocalFactorOverview(
+                removalUser,
+              ),
+
+            user:
+              removalUser,
+
+            uid:
+              removalUid,
+          },
+        );
+
+        return;
+      }
+
+      console.error(
+        "[TwoStep] Verification method removal failed.",
+        error,
+      );
+
+      this.showToast(
+        this.getErrorMessage(error),
+        true,
+      );
     } finally {
-      setSecuritySessionReplacementInProgress(false);
+      setSecuritySessionReplacementInProgress(
+        false,
+      );
+
       this.setBusy(false);
     }
   },
 
-  async afterFactorMutation(change, mutation = {}) {
-    this.currentUser = auth.currentUser || this.currentUser;
+  async afterFactorMutation(
+    change,
+    mutation = {},
+  ) {
+    const mutationUser =
+      mutation.user ||
+      auth.currentUser ||
+      this.currentUser;
 
-    try {
-      await refreshCurrentUser(this.currentUser);
-      this.currentUser = auth.currentUser || this.currentUser;
-      await this.currentUser.getIdToken(true);
-    } catch (error) {
-      if (error?.code !== "auth/user-token-expired") {
-        throw error;
+    const mutationUid =
+      String(
+        mutation.uid ||
+        mutationUser?.uid ||
+        this.currentUser?.uid ||
+        "",
+      );
+
+    let sessionInvalidated =
+      Boolean(
+        mutation.tokenExpired,
+      );
+
+    this.currentUser =
+      mutationUser;
+
+    if (
+      mutationUser?.uid &&
+      auth.currentUser?.uid ===
+        mutationUser.uid
+    ) {
+      try {
+        await refreshCurrentUser(
+          mutationUser,
+        );
+
+        this.currentUser =
+          auth.currentUser ||
+          mutationUser;
+
+        await this.currentUser.getIdToken(
+          true,
+        );
+      } catch (error) {
+        sessionInvalidated =
+          sessionInvalidated ||
+          [
+            "auth/user-token-expired",
+            "auth/invalid-user-token",
+            "auth/user-signed-out",
+          ].includes(error?.code);
+
+        console.warn(
+          "[TwoStep] Authentication refresh was deferred after the factor changed.",
+          error,
+        );
       }
+    } else {
+      sessionInvalidated = true;
     }
 
-    const session = getStoredSecuritySessionContext(this.currentUser) || {};
-    let overview = this.getFallbackOverview(this.currentUser);
+    const session =
+      getStoredSecuritySessionContext(
+        mutationUser,
+      ) || {};
 
-    if (Array.isArray(mutation.localFactors)) {
+    let overview =
+      this.getFallbackOverview(
+        mutationUser,
+      );
+
+    if (
+      Array.isArray(
+        mutation.localFactors,
+      )
+    ) {
       overview = {
         ...overview,
-        enabled: mutation.localFactors.length > 0,
-        factorCount: mutation.localFactors.length,
-        factors: mutation.localFactors,
+
+        enabled:
+          mutation.localFactors.length >
+          0,
+
+        factorCount:
+          mutation.localFactors.length,
+
+        factors:
+          mutation.localFactors,
       };
     }
 
-    try {
-      const response = await reconcileTwoStepVerificationStateRuntime({
-        sessionId: String(session.sessionId || ""),
-        installationId: String(
-          session.installationId || getSecurityInstallationId(),
-        ),
-      });
+    const activeUser =
+      auth.currentUser?.uid ===
+      mutationUid
+        ? auth.currentUser
+        : null;
 
-      overview = response.data?.overview || response.data || overview;
-    } catch (error) {
-      console.warn("[TwoStep] Server state will reconcile on the next refresh.", error);
+    if (activeUser) {
+      try {
+        const response =
+          await reconcileTwoStepVerificationStateRuntime({
+            sessionId: String(
+              session.sessionId || "",
+            ),
+
+            installationId: String(
+              session.installationId ||
+              getSecurityInstallationId(),
+            ),
+          });
+
+        overview =
+          response.data?.overview ||
+          response.data ||
+          overview;
+      } catch (error) {
+        console.warn(
+          "[TwoStep] Server state will reconcile on the next refresh.",
+          error,
+        );
+      }
+
+      try {
+        await syncSecuritySession(
+          activeUser,
+          {
+            force: true,
+          },
+        );
+      } catch (error) {
+        console.warn(
+          "[TwoStep] Login session refresh was deferred.",
+          error,
+        );
+      }
     }
 
-    try {
-      await syncSecuritySession(this.currentUser, { force: true });
-    } catch (error) {
-      console.warn("[TwoStep] Login session refresh was deferred.", error);
+    if (mutationUid) {
+      updatePreloadedTwoStepVerification(
+        mutationUid,
+        overview,
+      );
     }
 
-    updatePreloadedTwoStepVerification(this.currentUser.uid, overview);
     this.overview = overview;
 
-    this.elements.successTitle.textContent = this.getText(
-      change === "added"
-        ? "two_step_success_added_title"
-        : "two_step_success_removed_title",
-      change === "added" ? "Verification method added" : "Verification method removed",
-    );
-    this.elements.successBody.textContent = mutation.tokenExpired
-      ? this.getText(
-          "two_step_success_removed_reauth_body",
-          "The method was removed. Sign in again to continue securely.",
-        )
-      : this.getText(
-          change === "added"
-            ? "two_step_success_added_body"
-            : "two_step_success_removed_body",
-          "Your account protection has been updated on every signed-in device.",
-        );
+    this.elements.successTitle.textContent =
+      this.getText(
+        change === "added"
+          ? "two_step_success_added_title"
+          : "two_step_success_removed_title",
+
+        change === "added"
+          ? "Verification method added"
+          : "Verification method removed",
+      );
+
+    this.elements.successBody.textContent =
+      sessionInvalidated
+        ? this.getText(
+            "two_step_success_removed_reauth_body",
+            "The method was removed. Sign in again to continue securely.",
+          )
+        : this.getText(
+            change === "added"
+              ? "two_step_success_added_body"
+              : "two_step_success_removed_body",
+
+            "Your account protection has been updated on every signed-in device.",
+          );
 
     this.showToast(
       this.getText(
         change === "added"
           ? "two_step_success_added_title"
           : "two_step_success_removed_title",
+
         change === "added"
           ? "Verification method added"
           : "Verification method removed",
       ),
     );
-    this.showScreen("success", 3);
+
+    this.showScreen(
+      "success",
+      3,
+    );
   },
 
   async copySecret() {
-    const secret = this.totpEnrollment?.secretKey;
+    const secret =
+      this.totpEnrollment?.secretKey;
 
     if (!secret) {
       return;
     }
 
     try {
-      await navigator.clipboard.writeText(secret);
-      this.showToast(this.getText("two_step_key_copied", "Setup key copied."));
+      await navigator.clipboard.writeText(
+        secret,
+      );
+
+      this.showToast(
+        this.getText(
+          "two_step_key_copied",
+          "Setup key copied.",
+        ),
+      );
     } catch (error) {
-      this.showToast(this.getText("two_step_copy_failed", "The setup key could not be copied."), true);
+      this.showToast(
+        this.getText(
+          "two_step_copy_failed",
+          "The setup key could not be copied.",
+        ),
+        true,
+      );
     }
   },
 
   resetFlowRuntime() {
-    window.clearInterval(this.countdownTimer);
-    window.clearInterval(this.resendTimer);
+    window.clearInterval(
+      this.countdownTimer,
+    );
+
+    window.clearInterval(
+      this.resendTimer,
+    );
+
     this.clearFieldErrors();
+
     this.reauthResolver = null;
     this.resolverFactor = null;
     this.resolverVerificationId = "";
@@ -1484,14 +2676,30 @@ const TwoStepVerificationPage = {
     this.emailDeliveryState = "";
     this.accessRequestPromise = null;
     this.accessAutoRequestAttempted = false;
+
+    this.root?.classList.remove(
+      "is-busy",
+    );
+
+    this.elements.flow?.setAttribute(
+      "aria-busy",
+      "false",
+    );
+
     this.pendingFactor = null;
     this.currentScreen = "";
     this.currentProgressStep = 0;
-    delete this.root?.dataset.twoStepFlowContext;
+
+    delete this.root
+      ?.dataset
+      .twoStepFlowContext;
 
     this.recaptchaVerifier?.clear();
     this.recaptchaVerifier = null;
-    setSecuritySessionReplacementInProgress(false);
+
+    setSecuritySessionReplacementInProgress(
+      false,
+    );
   },
 
   cancelFlow() {
@@ -1501,14 +2709,30 @@ const TwoStepVerificationPage = {
 
     this.resetFlowRuntime();
     this.flowIntent = "";
-    this.renderOverview(this.overview || this.getFallbackOverview(this.currentUser));
+
+    this.renderOverview(
+      this.overview ||
+      this.getFallbackOverview(
+        this.currentUser,
+      ),
+    );
   },
 
   finishFlow() {
     this.resetFlowRuntime();
     this.flowIntent = "";
-    this.renderOverview(this.overview || this.getFallbackOverview(this.currentUser));
-    void this.loadOverview({ force: true, preserveContent: true });
+
+    this.renderOverview(
+      this.overview ||
+      this.getFallbackOverview(
+        this.currentUser,
+      ),
+    );
+
+    void this.loadOverview({
+      force: true,
+      preserveContent: true,
+    });
   },
 
   handleFlowBack() {
@@ -1516,39 +2740,83 @@ const TwoStepVerificationPage = {
       return;
     }
 
-    if (this.flowIntent === "access") {
-      if (this.currentScreen === "access-email") {
+    if (
+      this.flowIntent === "access"
+    ) {
+      if (
+        this.currentScreen ===
+        "access-email"
+      ) {
         return;
       }
 
-      if (this.currentScreen === "reauth") {
-        this.showScreen("access-email", 1);
+      if (
+        this.currentScreen ===
+        "reauth"
+      ) {
+        this.showScreen(
+          "access-email",
+          1,
+        );
+
         return;
       }
 
-      if (this.currentScreen === "existing-factor") {
-        this.showScreen("reauth", 2);
+      if (
+        this.currentScreen ===
+        "existing-factor"
+      ) {
+        this.showScreen(
+          "reauth",
+          2,
+        );
+
         return;
       }
 
-      if (this.currentScreen === "existing-code") {
-        this.showScreen("existing-factor", 2);
+      if (
+        this.currentScreen ===
+        "existing-code"
+      ) {
+        this.showScreen(
+          "existing-factor",
+          2,
+        );
+
         return;
       }
     }
 
-    if (["totp", "phone"].includes(this.currentScreen)) {
+    if (
+      ["totp", "phone"].includes(
+        this.currentScreen,
+      )
+    ) {
       this.cancelFlow();
       return;
     }
 
-    if (this.currentScreen === "phone-code") {
-      this.showScreen("phone", 2);
+    if (
+      this.currentScreen ===
+      "phone-code"
+    ) {
+      this.showScreen(
+        "phone",
+        2,
+      );
+
       return;
     }
 
-    if (this.currentScreen === "existing-code") {
-      this.showScreen("existing-factor", 1);
+    if (
+      this.currentScreen ===
+      "existing-code"
+    ) {
+      this.showScreen(
+        "existing-factor",
+        1,
+      );
+
       return;
     }
 
@@ -1556,127 +2824,309 @@ const TwoStepVerificationPage = {
   },
 
   handleBlockedAction() {
-    if (this.root.dataset.blockedReason === "guest") {
-      window.location.href = "/frontend/login/index.html";
+    if (
+      this.root.dataset.blockedReason ===
+      "guest"
+    ) {
+      window.location.href =
+        "/frontend/login/index.html";
+
       return;
     }
 
-    if (typeof window.openSettingsSubpage === "function") {
+    if (
+      typeof window.openSettingsSubpage ===
+      "function"
+    ) {
       void window.openSettingsSubpage(
         "email_address",
         "contact_information",
-        this.root.querySelector('[data-two-step-action="blocked-action"]'),
+
+        this.root.querySelector(
+          '[data-two-step-action="blocked-action"]',
+        ),
       );
     }
   },
 
   bindEvents() {
     this.eventController?.abort();
-    this.eventController = new AbortController();
-    const { signal } = this.eventController;
 
-    this.root.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-two-step-action]");
+    this.eventController =
+      new AbortController();
 
-      if (!button || this.isBusy) {
-        return;
-      }
+    const { signal } =
+      this.eventController;
 
-      const action = button.dataset.twoStepAction;
+    this.root.addEventListener(
+      "click",
 
-      if (action === "setup-totp") {
-        void this.beginProtectedFlow("enroll-totp");
-      } else if (action === "setup-phone") {
-        void this.beginProtectedFlow("enroll-phone");
-      } else if (action === "remove-active") {
-        const factor = this.overview?.factors?.[0] || null;
-        void this.beginProtectedFlow("remove", factor);
-      } else if (action === "refresh" || action === "retry") {
-        void this.loadOverview({ force: true, preserveContent: action === "refresh" });
-      } else if (action === "blocked-action") {
-        this.handleBlockedAction();
-      } else if (action === "flow-back" || action === "cancel-flow") {
-        this.handleFlowBack();
-      } else if (action === "existing-factor") {
-        void this.selectExistingFactor(button.dataset.factorUid);
-      } else if (action === "toggle-password") {
-        const visible = this.elements.password.type === "text";
-        this.elements.password.type = visible ? "password" : "text";
-        button.querySelector("i").className = visible
-          ? "fa-solid fa-eye"
-          : "fa-solid fa-eye-slash";
-      } else if (action === "copy-secret") {
-        void this.copySecret();
-      } else if (action === "resend-phone") {
-        void this.resendPhoneCode();
-      } else if (action === "resend-email") {
-        void this.beginAccessVerification({ forceResend: true });
-      } else if (action === "confirm-remove") {
-        void this.confirmRemove();
-      } else if (action === "finish") {
-        this.finishFlow();
-      }
-    }, { signal });
+      (event) => {
+        const button =
+          event.target.closest(
+            "[data-two-step-action]",
+          );
 
-    this.root.querySelectorAll("[data-two-step-form]").forEach((form) => {
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-
-        const name = form.dataset.twoStepForm;
-
-        if (name === "access-email") {
-          void this.handleAccessEmailCode(form);
-        } else if (name === "reauth") {
-          void this.handleReauthentication(form);
-        } else if (name === "existing-code") {
-          void this.handleExistingCode(form);
-        } else if (name === "totp") {
-          void this.handleTotpEnrollment(form);
-        } else if (name === "phone") {
-          void this.handlePhoneEnrollment(form);
-        } else if (name === "phone-code") {
-          void this.handlePhoneCode(form);
+        if (
+          !button ||
+          this.isBusy
+        ) {
+          return;
         }
-      }, { signal });
-    });
 
-    this.root.querySelectorAll(".two-step__code-input").forEach((input) => {
-      input.addEventListener("input", () => {
-        input.value = input.value.replace(/\D/g, "").slice(0, 6);
-      }, { signal });
-    });
+        const action =
+          button.dataset.twoStepAction;
 
-    window.addEventListener("vibelink:language-changed", () => {
-      const flowIsVisible = this.root.dataset.twoStepPanel === "flow";
+        if (
+          action === "setup-totp"
+        ) {
+          void this.beginProtectedFlow(
+            "enroll-totp",
+          );
+        } else if (
+          action === "setup-phone"
+        ) {
+          void this.beginProtectedFlow(
+            "enroll-phone",
+          );
+        } else if (
+          action === "remove-active"
+        ) {
+          const factor =
+            this.overview
+              ?.factors
+              ?.[0] ||
+            null;
 
-      this.translatePage();
+          void this.beginProtectedFlow(
+            "remove",
+            factor,
+          );
+        } else if (
+          action === "refresh" ||
+          action === "retry"
+        ) {
+          void this.loadOverview({
+            force: true,
 
-      if (this.flowIntent === "access" && this.emailMaskedAddress) {
-        this.elements.emailCodeDescription.textContent = this.formatText(
-          this.emailDeliveryState === "sent"
-            ? "two_step_access_email_sent_body"
-            : "two_step_access_email_reused_body",
-          { email: this.emailMaskedAddress },
-          this.emailDeliveryState === "sent"
-            ? `We sent a six-digit confirmation code to ${this.emailMaskedAddress}.`
-            : `A code was requested recently for ${this.emailMaskedAddress}. Check Inbox and Spam, or request another code when the timer ends.`,
+            preserveContent:
+              action === "refresh",
+          });
+        } else if (
+          action === "blocked-action"
+        ) {
+          this.handleBlockedAction();
+        } else if (
+          action === "flow-back" ||
+          action === "cancel-flow"
+        ) {
+          this.handleFlowBack();
+        } else if (
+          action === "existing-factor"
+        ) {
+          void this.selectExistingFactor(
+            button.dataset.factorUid,
+          );
+        } else if (
+          action === "toggle-password"
+        ) {
+          const visible =
+            this.elements.password.type ===
+            "text";
+
+          this.elements.password.type =
+            visible
+              ? "password"
+              : "text";
+
+          button
+            .querySelector("i")
+            .className = visible
+            ? "fa-solid fa-eye"
+            : "fa-solid fa-eye-slash";
+        } else if (
+          action === "copy-secret"
+        ) {
+          void this.copySecret();
+        } else if (
+          action === "resend-phone"
+        ) {
+          void this.resendPhoneCode();
+        } else if (
+          action === "resend-email"
+        ) {
+          void this.beginAccessVerification({
+            forceResend: true,
+          });
+        } else if (
+          action === "confirm-remove"
+        ) {
+          void this.confirmRemove();
+        } else if (
+          action === "finish"
+        ) {
+          this.finishFlow();
+        }
+      },
+
+      {
+        signal,
+      },
+    );
+
+    this.root
+      .querySelectorAll(
+        "[data-two-step-form]",
+      )
+      .forEach((form) => {
+        form.addEventListener(
+          "submit",
+
+          (event) => {
+            event.preventDefault();
+
+            const name =
+              form.dataset.twoStepForm;
+
+            if (
+              name === "access-email"
+            ) {
+              void this.handleAccessEmailCode(
+                form,
+              );
+            } else if (
+              name === "reauth"
+            ) {
+              void this.handleReauthentication(
+                form,
+              );
+            } else if (
+              name === "existing-code"
+            ) {
+              void this.handleExistingCode(
+                form,
+              );
+            } else if (
+              name === "totp"
+            ) {
+              void this.handleTotpEnrollment(
+                form,
+              );
+            } else if (
+              name === "phone"
+            ) {
+              void this.handlePhoneEnrollment(
+                form,
+              );
+            } else if (
+              name === "phone-code"
+            ) {
+              void this.handlePhoneCode(
+                form,
+              );
+            }
+          },
+
+          {
+            signal,
+          },
         );
-      }
+      });
 
-      if (this.overview && !flowIsVisible) {
-        this.renderOverview(this.overview);
-      }
-    }, { signal });
+    this.root
+      .querySelectorAll(
+        ".two-step__code-input",
+      )
+      .forEach((input) => {
+        input.addEventListener(
+          "input",
 
-    window.addEventListener("vibelink:settings-subpage-resumed", (event) => {
-      if (event.detail?.moduleName === "two_step_verification") {
-        void this.loadOverview({ preserveContent: true });
-      }
-    }, { signal });
+          () => {
+            input.value =
+              input.value
+                .replace(/\D/g, "")
+                .slice(0, 6);
+          },
+
+          {
+            signal,
+          },
+        );
+      });
+
+    window.addEventListener(
+      "vibelink:language-changed",
+
+      () => {
+        const flowIsVisible =
+          this.root.dataset.twoStepPanel ===
+          "flow";
+
+        this.translatePage();
+
+        if (
+          this.flowIntent === "access" &&
+          this.emailMaskedAddress
+        ) {
+          this.elements.emailCodeDescription.textContent =
+            this.formatText(
+              this.emailDeliveryState ===
+                "sent"
+                ? "two_step_access_email_sent_body"
+                : "two_step_access_email_reused_body",
+
+              {
+                email:
+                  this.emailMaskedAddress,
+              },
+
+              this.emailDeliveryState ===
+                "sent"
+                ? `We sent a six-digit confirmation code to ${this.emailMaskedAddress}.`
+                : `A code was requested recently for ${this.emailMaskedAddress}. Check Inbox and Spam, or request another code when the timer ends.`,
+            );
+        }
+
+        if (
+          this.overview &&
+          !flowIsVisible
+        ) {
+          this.renderOverview(
+            this.overview,
+          );
+        }
+      },
+
+      {
+        signal,
+      },
+    );
+
+    window.addEventListener(
+      "vibelink:settings-subpage-resumed",
+
+      (event) => {
+        if (
+          event.detail?.moduleName ===
+          "two_step_verification"
+        ) {
+          void this.loadOverview({
+            preserveContent: true,
+          });
+        }
+      },
+
+      {
+        signal,
+      },
+    );
   },
 
   async init() {
-    this.root = document.getElementById("two-step-verification");
+    this.root =
+      document.getElementById(
+        "two-step-verification",
+      );
 
     if (!this.root) {
       return;
@@ -1685,82 +3135,182 @@ const TwoStepVerificationPage = {
     this.cacheElements();
     this.bindEvents();
     this.translatePage();
-    this.accessAutoRequestAttempted = false;
 
-    const initialUser = auth.currentUser;
-    const initialCache = initialUser
-      ? readPreloadedTwoStepVerification(initialUser.uid)
-      : null;
-    const initialOverview = initialUser
-      ? initialCache || this.getFallbackOverview(initialUser)
-      : null;
+    this.accessAutoRequestAttempted =
+      false;
 
-    if (initialUser && initialOverview?.eligible) {
-      this.currentUser = initialUser;
-      this.renderOverview(initialOverview);
-    } else if (initialUser && initialOverview?.reason) {
-      this.currentUser = initialUser;
-      this.showBlockedState(initialOverview.reason);
+    const initialUser =
+      auth.currentUser;
+
+    const initialCache =
+      initialUser
+        ? readPreloadedTwoStepVerification(
+            initialUser.uid,
+          )
+        : null;
+
+    const initialOverview =
+      initialUser
+        ? initialCache ||
+          this.getFallbackOverview(
+            initialUser,
+          )
+        : null;
+
+    if (
+      initialUser &&
+      initialOverview?.eligible
+    ) {
+      this.currentUser =
+        initialUser;
+
+      this.renderOverview(
+        initialOverview,
+      );
+    } else if (
+      initialUser &&
+      initialOverview?.reason
+    ) {
+      this.currentUser =
+        initialUser;
+
+      this.showBlockedState(
+        initialOverview.reason,
+      );
     } else {
       this.showState("loading");
     }
 
     this.authUnsubscribe?.();
-    this.authUnsubscribe = onAuthStateChanged(auth, (user) => {
-      const previousUid = this.currentUser?.uid || "";
-      this.currentUser = user;
 
-      if (!user) {
-        this.clearSessionAccess(previousUid);
-        this.accessVerifiedUid = "";
-        this.accessVerifiedAt = 0;
-        this.showBlockedState("guest");
-        return;
-      }
+    this.authUnsubscribe =
+      onAuthStateChanged(
+        auth,
 
-      if (previousUid && previousUid !== user.uid) {
-        this.clearSessionAccess(previousUid);
-        this.resetFlowRuntime();
-        this.accessVerifiedUid = "";
-        this.accessVerifiedAt = 0;
-        this.pendingIntentAfterAccess = "";
-        this.pendingFactorAfterAccess = null;
-      }
+        (user) => {
+          const previousUid =
+            this.currentUser?.uid ||
+            "";
 
-      const cached = readPreloadedTwoStepVerification(user.uid);
-      const immediateOverview = cached || this.getFallbackOverview(user);
+          this.currentUser = user;
 
-      if (immediateOverview.eligible) {
-        this.renderOverview(immediateOverview);
-      } else {
-        this.showBlockedState(immediateOverview.reason);
-      }
+          if (!user) {
+            this.clearSessionAccess(
+              previousUid,
+            );
 
-      void preloadTwoStepVerification(user)
-        .then((overview) => {
-          if (!overview || this.currentUser?.uid !== user.uid) {
+            this.accessVerifiedUid =
+              "";
+
+            this.accessVerifiedAt = 0;
+
+            this.showBlockedState(
+              "guest",
+            );
+
             return;
           }
 
-          if (!overview.eligible) {
-            this.showBlockedState(overview.reason);
-            return;
+          if (
+            previousUid &&
+            previousUid !== user.uid
+          ) {
+            this.clearSessionAccess(
+              previousUid,
+            );
+
+            this.resetFlowRuntime();
+
+            this.accessVerifiedUid =
+              "";
+
+            this.accessVerifiedAt = 0;
+
+            this.pendingIntentAfterAccess =
+              "";
+
+            this.pendingFactorAfterAccess =
+              null;
           }
 
-          this.observedRevision = Number(overview.revision || 0);
-          this.renderOverview(overview);
-          this.startRealtimeState(user.uid);
-        })
-        .catch(() => this.loadOverview({ preserveContent: Boolean(cached) }));
-    });
+          const cached =
+            readPreloadedTwoStepVerification(
+              user.uid,
+            );
+
+          const immediateOverview =
+            cached ||
+            this.getFallbackOverview(
+              user,
+            );
+
+          if (
+            immediateOverview.eligible
+          ) {
+            this.renderOverview(
+              immediateOverview,
+            );
+          } else {
+            this.showBlockedState(
+              immediateOverview.reason,
+            );
+          }
+
+          void preloadTwoStepVerification(
+            user,
+          )
+            .then((overview) => {
+              if (
+                !overview ||
+                this.currentUser?.uid !==
+                  user.uid
+              ) {
+                return;
+              }
+
+              if (!overview.eligible) {
+                this.showBlockedState(
+                  overview.reason,
+                );
+
+                return;
+              }
+
+              this.observedRevision =
+                Number(
+                  overview.revision ||
+                  0,
+                );
+
+              this.renderOverview(
+                overview,
+              );
+
+              this.startRealtimeState(
+                user.uid,
+              );
+            })
+            .catch(() => {
+              this.loadOverview({
+                preserveContent:
+                  Boolean(cached),
+              });
+            });
+        },
+      );
   },
 
   destroy() {
     this.requestRevision += 1;
+
     this.eventController?.abort();
     this.authUnsubscribe?.();
     this.stateUnsubscribe?.();
-    window.clearTimeout(this.toastTimer);
+
+    window.clearTimeout(
+      this.toastTimer,
+    );
+
     this.resetFlowRuntime();
 
     this.root = null;
@@ -1784,5 +3334,8 @@ const TwoStepVerificationPage = {
   },
 };
 
-window.initTwoStepVerification = () => TwoStepVerificationPage.init();
-window.destroyTwoStepVerification = () => TwoStepVerificationPage.destroy();
+window.initTwoStepVerification =
+  () => TwoStepVerificationPage.init();
+
+window.destroyTwoStepVerification =
+  () => TwoStepVerificationPage.destroy();

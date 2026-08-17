@@ -61,12 +61,38 @@ const RecoveryMethodsPage = {
   resolverFactor: null,
   resolverVerificationId: "",
   recaptcha: null,
+  sessionRefreshPromise: null,
+  lastFocusedElement: null,
+  loadingTimer: null,
 
   text(key, fallback = "") {
     const value = window.LanguageProvider?.getText?.(key);
     return typeof value === "string" && value !== key
       ? value
       : fallback || key;
+  },
+
+  focusWithoutScroll(element) {
+    if (!element?.isConnected) return;
+
+    try {
+      element.focus({ preventScroll: true });
+    } catch (error) {
+      element.focus();
+    }
+  },
+
+  rememberFocus() {
+    const activeElement = document.activeElement;
+    this.lastFocusedElement = activeElement instanceof HTMLElement
+      ? activeElement
+      : null;
+  },
+
+  restoreFocus() {
+    const target = this.lastFocusedElement;
+    this.lastFocusedElement = null;
+    this.focusWithoutScroll(target);
   },
 
   cacheElements() {
@@ -95,6 +121,7 @@ const RecoveryMethodsPage = {
       mfaDescription: query("[data-recovery-mfa-description]"),
       mfaCode: query("#recovery-methods-mfa-code"),
       mfaError: query("[data-recovery-mfa-error]"),
+      mfaConfirm: query("[data-recovery-mfa-confirm]"),
       codesDialog: query("[data-recovery-codes-dialog]"),
       codeGrid: query("[data-recovery-code-grid]"),
       toast: query("[data-recovery-settings-toast]"),
@@ -104,8 +131,11 @@ const RecoveryMethodsPage = {
 
   showState(name) {
     this.elements.states.forEach((element) => {
-      element.hidden = element.dataset.recoverySettingsState !== name;
+      const isActive = element.dataset.recoverySettingsState === name;
+      element.hidden = !isActive;
     });
+
+    this.root.setAttribute("aria-busy", String(name === "loading"));
   },
 
   readCache(uid) {
@@ -196,12 +226,22 @@ const RecoveryMethodsPage = {
       : null;
 
     if (cached) {
+      window.clearTimeout(this.loadingTimer);
+      this.loadingTimer = null;
       this.overview = cached;
       this.render();
       return cached;
     }
 
-    if (!preserve && !this.overview) this.showState("loading");
+    if (!preserve && !this.overview) {
+      window.clearTimeout(this.loadingTimer);
+      this.root.setAttribute("aria-busy", "true");
+      this.loadingTimer = window.setTimeout(() => {
+        if (this.root && !this.overview && this.loadPromise) {
+          this.showState("loading");
+        }
+      }, 320);
+    }
 
     const request = getOverview()
       .then((response) => {
@@ -224,6 +264,9 @@ const RecoveryMethodsPage = {
         return null;
       })
       .finally(() => {
+        window.clearTimeout(this.loadingTimer);
+        this.loadingTimer = null;
+
         if (this.loadPromise === request) {
           this.loadPromise = null;
         }
@@ -240,6 +283,7 @@ const RecoveryMethodsPage = {
 
   openDialog(action) {
     if (this.busy || !this.user?.email) return;
+    this.rememberFocus();
     this.action = action;
     this.resolver = null;
     this.resolverFactor = null;
@@ -269,7 +313,7 @@ const RecoveryMethodsPage = {
       action === "disable" ? "Disable codes" : "Continue",
     );
     this.elements.dialog.hidden = false;
-    this.elements.password.focus();
+    this.focusWithoutScroll(this.elements.password);
   },
 
   closeDialog() {
@@ -282,6 +326,7 @@ const RecoveryMethodsPage = {
     this.recaptcha?.clear?.();
     this.recaptcha = null;
     setSecuritySessionReplacementInProgress(false);
+    this.restoreFocus();
   },
 
   setDialogError(element, key, fallback) {
@@ -289,9 +334,64 @@ const RecoveryMethodsPage = {
     element.hidden = false;
   },
 
+  setActionBusy(isBusy) {
+    this.busy = Boolean(isBusy);
+    const isGenerating = this.action !== "disable";
+
+    this.root.classList.toggle("is-busy", this.busy);
+    this.elements.dialog.setAttribute("aria-busy", String(this.busy));
+    this.elements.password.disabled = this.busy;
+    this.elements.mfaCode.disabled = this.busy;
+    this.elements.dialogConfirm.closest("button").disabled = this.busy;
+    this.elements.mfaConfirm.disabled = this.busy;
+    this.root
+      .querySelectorAll("[data-recovery-dialog-close]")
+      .forEach((button) => {
+        button.disabled = this.busy;
+      });
+
+    if (this.busy) {
+      this.elements.dialogConfirm.textContent = this.text(
+        isGenerating
+          ? "recovery_methods_generating_codes"
+          : "recovery_methods_disabling_codes",
+        isGenerating ? "Generating codes…" : "Disabling codes…",
+      );
+    } else {
+      this.elements.dialogConfirm.textContent = this.text(
+        this.action === "disable"
+          ? "recovery_methods_disable_codes"
+          : "recovery_methods_confirm_generate",
+        this.action === "disable" ? "Disable codes" : "Generate securely",
+      );
+    }
+  },
+
+  refreshSecuritySessionAfterProtectedAction() {
+    const user = this.user;
+
+    if (!user?.uid) {
+      setSecuritySessionReplacementInProgress(false);
+      return;
+    }
+
+    const refreshPromise = syncSecuritySession(user, { force: true })
+      .catch((error) => {
+        console.warn("Recovery settings session refresh was deferred.", error);
+      })
+      .finally(() => {
+        if (this.sessionRefreshPromise === refreshPromise) {
+          this.sessionRefreshPromise = null;
+          setSecuritySessionReplacementInProgress(false);
+        }
+      });
+
+    this.sessionRefreshPromise = refreshPromise;
+  },
+
   async continueProtectedAction() {
-    await this.user.getIdToken(true);
     let response;
+    const wasDisableAction = this.action === "disable";
 
     if (this.action === "disable") {
       response = await disableCodes();
@@ -305,6 +405,7 @@ const RecoveryMethodsPage = {
         remaining: this.codes.length,
         generatedAt: response.data?.generatedAt || null,
       };
+      this.elements.dialog.hidden = true;
       this.openCodesDialog();
       this.showToast("recovery_methods_codes_generated", "New recovery codes were generated.");
     }
@@ -313,6 +414,10 @@ const RecoveryMethodsPage = {
     this.render();
     this.elements.dialog.hidden = true;
     this.action = "";
+
+    if (wasDisableAction) {
+      this.restoreFocus();
+    }
   },
 
   async submitPassword(event) {
@@ -325,7 +430,7 @@ const RecoveryMethodsPage = {
       return;
     }
 
-    this.busy = true;
+    this.setActionBusy(true);
     this.elements.dialogError.hidden = true;
     setSecuritySessionReplacementInProgress(true);
 
@@ -333,8 +438,8 @@ const RecoveryMethodsPage = {
       const credential = EmailAuthProvider.credential(this.user.email, password);
       await reauthenticateWithCredential(this.user, credential);
       this.user = auth.currentUser || this.user;
-      await syncSecuritySession(this.user, { force: true });
       await this.continueProtectedAction();
+      this.refreshSecuritySessionAfterProtectedAction();
     } catch (error) {
       if (isMultiFactorRequiredError(error)) {
         try {
@@ -359,9 +464,9 @@ const RecoveryMethodsPage = {
         );
       }
     } finally {
-      this.busy = false;
+      this.setActionBusy(false);
 
-      if (!this.resolver) {
+      if (!this.resolver && !this.sessionRefreshPromise) {
         setSecuritySessionReplacementInProgress(false);
       }
     }
@@ -397,7 +502,7 @@ const RecoveryMethodsPage = {
       );
     }
 
-    this.elements.mfaCode.focus();
+    this.focusWithoutScroll(this.elements.mfaCode);
   },
 
   async submitMfa(event) {
@@ -410,7 +515,7 @@ const RecoveryMethodsPage = {
       return;
     }
 
-    this.busy = true;
+    this.setActionBusy(true);
     this.elements.mfaError.hidden = true;
 
     try {
@@ -421,16 +526,16 @@ const RecoveryMethodsPage = {
       }
 
       this.user = auth.currentUser;
-      await syncSecuritySession(this.user, { force: true });
       this.resolver = null;
       await this.continueProtectedAction();
+      this.refreshSecuritySessionAfterProtectedAction();
     } catch (error) {
       console.error("Recovery settings second factor failed.", error);
       this.setDialogError(this.elements.mfaError, "recovery_methods_mfa_code_invalid", "The verification code is not correct.");
     } finally {
-      this.busy = false;
+      this.setActionBusy(false);
 
-      if (!this.resolver) {
+      if (!this.resolver && !this.sessionRefreshPromise) {
         setSecuritySessionReplacementInProgress(false);
       }
     }
@@ -444,12 +549,16 @@ const RecoveryMethodsPage = {
       this.elements.codeGrid.appendChild(element);
     });
     this.elements.codesDialog.hidden = false;
+    this.focusWithoutScroll(
+      this.elements.codesDialog.querySelector(".recovery-methods__dialog-card"),
+    );
   },
 
   closeCodesDialog() {
     this.elements.codesDialog.hidden = true;
     this.codes = [];
     this.elements.codeGrid.replaceChildren();
+    this.restoreFocus();
   },
 
   async copyCodes() {
@@ -520,6 +629,7 @@ const RecoveryMethodsPage = {
     this.elements.toast.querySelector("i").className = error
       ? "fa-solid fa-circle-exclamation"
       : "fa-solid fa-circle-check";
+    this.elements.toast.classList.toggle("is-error", error);
     this.elements.toast.hidden = false;
     this.toastTimer = window.setTimeout(() => {
       this.elements.toast.hidden = true;
@@ -571,6 +681,20 @@ const RecoveryMethodsPage = {
     });
     this.elements.dialogForm.addEventListener("submit", (event) => void this.submitPassword(event), { signal });
     this.elements.mfaForm.addEventListener("submit", (event) => void this.submitMfa(event), { signal });
+    this.root.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || this.busy) return;
+
+      if (!this.elements.codesDialog.hidden) {
+        event.preventDefault();
+        this.closeCodesDialog();
+        return;
+      }
+
+      if (!this.elements.dialog.hidden) {
+        event.preventDefault();
+        this.closeDialog();
+      }
+    }, { signal });
     window.addEventListener("vibelink:language-changed", () => this.translate(), { signal });
   },
 
@@ -581,6 +705,7 @@ const RecoveryMethodsPage = {
     this.cacheElements();
     this.bindEvents();
     this.translate();
+    this.root.setAttribute("aria-busy", "true");
     this.authUnsubscribe = onAuthStateChanged(auth, (user) => {
       this.user = user;
       if (!user || user.isAnonymous) {
@@ -598,11 +723,17 @@ const RecoveryMethodsPage = {
   },
 
   destroy() {
+    if (this.root) {
+      this.root.classList.remove("is-busy");
+      this.root.removeAttribute("aria-busy");
+    }
+
     this.events?.abort();
     this.authUnsubscribe?.();
     this.stateUnsubscribe?.();
     this.recaptcha?.clear?.();
     window.clearTimeout(this.toastTimer);
+    window.clearTimeout(this.loadingTimer);
     this.events = null;
     this.authUnsubscribe = null;
     this.stateUnsubscribe = null;
@@ -613,8 +744,11 @@ const RecoveryMethodsPage = {
     this.overview = null;
     this.codes = [];
     this.busy = false;
+    this.sessionRefreshPromise = null;
     this.loadPromise = null;
     this.observedRevision = 0;
+    this.lastFocusedElement = null;
+    this.loadingTimer = null;
     setSecuritySessionReplacementInProgress(false);
   },
 };

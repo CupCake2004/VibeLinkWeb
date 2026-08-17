@@ -130,6 +130,7 @@ const SecurityAlertsPage = {
   isLoadingMore: false,
   isReportingIncident: false,
   isSynchronizingPush: false,
+  hasHydratedOverview: false,
 
   getTranslation(key) {
     return window.LanguageProvider?.getText?.(key) || key;
@@ -184,9 +185,12 @@ const SecurityAlertsPage = {
       });
 
     this.updatePasswordToggle();
-    this.renderStatus();
-    this.renderAccountState();
-    this.renderAlerts();
+
+    if (this.hasHydratedOverview) {
+      this.renderStatus();
+      this.renderAccountState();
+      this.renderAlerts();
+    }
   },
 
   cacheElements() {
@@ -518,6 +522,7 @@ const SecurityAlertsPage = {
         (alert) => alert.type !== LEGACY_SECURITY_TEST_ALERT_TYPE,
       )
       : [];
+    this.hasHydratedOverview = true;
 
     this.renderPreferences();
     this.renderAccountState();
@@ -809,6 +814,8 @@ const SecurityAlertsPage = {
     const icon = this.elements.status.querySelector(".security-alerts__status-icon i");
 
     this.elements.status.dataset.status = status;
+    this.elements.statusTitle.dataset.i18n = titleKey;
+    this.elements.statusDescription.dataset.i18n = descriptionKey;
     this.elements.statusTitle.textContent = this.getTranslation(titleKey);
     this.elements.statusDescription.textContent = this.getTranslation(
       descriptionKey,
@@ -858,6 +865,7 @@ const SecurityAlertsPage = {
             ? "security_alerts_email_unverified_desc"
             : "security_alerts_email_desc";
 
+      this.elements.emailDetail.dataset.i18n = key;
       this.elements.emailDetail.textContent = this.getTranslation(key);
     }
   },
@@ -897,6 +905,7 @@ const SecurityAlertsPage = {
           ? "security_alerts_push_blocked_desc"
           : "security_alerts_push_desc";
 
+      this.elements.pushDetail.dataset.i18n = key;
       this.elements.pushDetail.textContent = this.getTranslation(key);
     }
   },
@@ -946,6 +955,7 @@ const SecurityAlertsPage = {
         : "security_alerts_push_deactivating_desc";
 
       if (this.elements.pushDetail) {
+        this.elements.pushDetail.dataset.i18n = progressKey;
         this.elements.pushDetail.textContent = this.getTranslation(progressKey);
       }
     }
@@ -2097,6 +2107,7 @@ const SecurityAlertsPage = {
       this.preferencesRealtimeUid = "";
       this.currentUser = null;
       this.alerts = [];
+      this.hasHydratedOverview = false;
       this.setState("error");
       return;
     }
@@ -2107,13 +2118,16 @@ const SecurityAlertsPage = {
 
     if (this.currentUser?.uid && this.currentUser.uid !== user.uid) {
       this.alerts = [];
+      this.hasHydratedOverview = false;
       this.realtimeAlertIds.clear();
       this.pendingAlertMutations.clear();
     }
 
     this.currentUser = user;
     const restored = this.applyOverviewData(
-      readPreloadedSecurityAlertOverview(user.uid),
+      readPreloadedSecurityAlertOverview(user.uid, {
+        allowStale: true,
+      }),
     );
 
     if (restored) {
@@ -2139,7 +2153,9 @@ const SecurityAlertsPage = {
     if (auth.currentUser) {
       this.currentUser = auth.currentUser;
       const restored = this.applyOverviewData(
-        readPreloadedSecurityAlertOverview(auth.currentUser.uid),
+        readPreloadedSecurityAlertOverview(auth.currentUser.uid, {
+          allowStale: true,
+        }),
       );
 
       if (restored) {
@@ -2163,6 +2179,7 @@ const SecurityAlertsPage = {
     this.authUnsubscribe?.();
     this.realtimeUnsubscribe?.();
     this.preferencesRealtimeUnsubscribe?.();
+    this.hasHydratedOverview = false;
     window.clearTimeout(this.toastTimer);
     this.elements.toast?.remove();
 

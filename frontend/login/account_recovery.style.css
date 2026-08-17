@@ -358,6 +358,71 @@
     font-size: 0.72rem;
 }
 
+.recovery__identity-list,
+.recovery__identity-actions {
+    display: grid;
+    gap: 10px;
+}
+
+.recovery__identity-method {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+}
+
+.recovery__identity-method strong,
+.recovery__identity-method small {
+    display: block;
+}
+
+.recovery__identity-method strong {
+    color: var(--text-main);
+    font-size: 0.82rem;
+}
+
+.recovery__identity-method small {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    line-height: 1.45;
+}
+
+.recovery__identity-method em {
+    padding: 5px 8px;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-main) 7%, transparent);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-style: normal;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.recovery__provider-notice {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 9px;
+    margin: 13px 0;
+    padding: 11px 12px;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--recovery-accent) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--recovery-accent) 22%, var(--border-color));
+    border-radius: 13px;
+    font-size: 0.7rem;
+    line-height: 1.5;
+}
+
+.recovery__provider-notice i {
+    margin-top: 2px;
+    color: var(--recovery-accent);
+}
+
 .recovery__empty {
     padding: 22px 18px;
     text-align: center;
@@ -526,5 +591,19 @@
 
     .recovery__choice {
         min-height: 52px;
+    }
+
+    .recovery__identity-method {
+        grid-template-columns: 40px minmax(0, 1fr);
+    }
+
+    .recovery__identity-method .recovery__method-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .recovery__identity-method em {
+        grid-column: 2;
+        justify-self: start;
     }
 }

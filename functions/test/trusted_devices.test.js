@@ -128,6 +128,30 @@ test("Trusted Devices actions update the cached UI before background refresh", (
   assert.match(frontendSource, /void this\s*\.loadTrustedDevices/);
 });
 
+test("Trusted Devices keeps dynamic labels stable after translations rerun", () => {
+  const frontendSource = readProjectFile(trustedFrontendPath);
+
+  assert.match(frontendSource, /statusLabel\.dataset\.i18n\s*=\s*statusKey/);
+  assert.match(frontendSource, /\.currentType\s*\.dataset\s*\.i18n\s*=\s*deviceTypeKey/);
+  assert.match(frontendSource, /helpLabel\.dataset\.i18n\s*=\s*helpKey/);
+  assert.match(frontendSource, /actionLabel\.dataset\.i18n\s*=\s*actionKey/);
+  assert.match(
+    frontendSource,
+    /rememberedSignInEnabled[\s\S]*trusted_devices_remove_current_button/,
+  );
+});
+
+test("Trusted Devices infers a computer when Windows metadata has no device type", () => {
+  const frontendSource = readProjectFile(trustedFrontendPath);
+
+  assert.match(frontendSource, /inferDeviceType\s*\(/);
+  assert.match(frontendSource, /windows\|macos\|mac os\|linux\|chrome os\|cros/);
+  assert.match(
+    frontendSource,
+    /this\.inferDeviceType\(\s*value,\s*\)/,
+  );
+});
+
 test("Trusted Devices synchronizes trust changes across signed-in devices", () => {
   const frontendSource = readProjectFile(trustedFrontendPath);
   const backendSource = readProjectFile("functions/trusted_devices.functions.js");

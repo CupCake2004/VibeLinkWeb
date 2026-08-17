@@ -62,6 +62,8 @@ const EMAIL_REQUEST_WINDOW_MS = 15 * 60 * 1000;
 const EMAIL_REQUEST_LIMIT = 5;
 const EMAIL_CODE_ATTEMPT_LIMIT = 5;
 const EMAIL_PROOF_EXPIRY_MS = 5 * 60 * 1000;
+const TWO_STEP_ACCESS_GRANT_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_TWO_STEP_ACCESS_GRANTS = 12;
 const RECENT_AUTH_MAX_AGE_SECONDS = 10 * 60;
 
 const BREVO_SMTP_KEY = defineSecret("BREVO_SMTP_KEY");
@@ -282,7 +284,97 @@ function timestampMillis(value) {
   return typeof value?.toMillis === "function" ? value.toMillis() : 0;
 }
 
-function createOverview(userRecord, factors, revision = 0) {
+function requireAccessInstallationId(request) {
+  const installationId = normalizeInstallationId(
+    request.data?.installationId,
+  );
+
+  if (!installationId) {
+    throw new HttpsError(
+      "invalid-argument",
+      "A valid installation identifier is required.",
+    );
+  }
+
+  return installationId;
+}
+
+function createInstallationGrantKey(installationId) {
+  return `device_${createTokenDigest(installationId).slice(0, 48)}`;
+}
+
+function readDeviceAccessGrant(
+  accessData,
+  installationId,
+  now,
+) {
+  const grantKey = createInstallationGrantKey(installationId);
+  const grants = accessData?.deviceGrants;
+  const grant = grants && typeof grants === "object"
+    ? grants[grantKey]
+    : null;
+  const verifiedAt = timestampMillis(grant?.verifiedAt);
+  const expiresAt = timestampMillis(grant?.expiresAt);
+  const valid = Boolean(
+    verifiedAt > 0 &&
+    expiresAt > now,
+  );
+
+  return {
+    grantKey,
+    valid,
+    verifiedAt,
+    expiresAt,
+  };
+}
+
+function createSettingsAccessOverview(grant) {
+  return {
+    valid: Boolean(grant?.valid),
+    verifiedAt: grant?.valid
+      ? new Date(grant.verifiedAt).toISOString()
+      : "",
+    expiresAt: grant?.valid
+      ? new Date(grant.expiresAt).toISOString()
+      : "",
+    validityDays: TWO_STEP_ACCESS_GRANT_VALIDITY_MS / (24 * 60 * 60 * 1000),
+  };
+}
+
+function createUpdatedDeviceGrants(accessData, grantKey, now) {
+  const currentGrants = accessData?.deviceGrants;
+  const activeEntries = Object.entries(
+    currentGrants && typeof currentGrants === "object"
+      ? currentGrants
+      : {},
+  )
+    .filter(([key, value]) => (
+      /^device_[a-f0-9]{48}$/.test(key) &&
+      timestampMillis(value?.expiresAt) > now
+    ))
+    .sort((left, right) => (
+      timestampMillis(right[1]?.expiresAt) -
+      timestampMillis(left[1]?.expiresAt)
+    ))
+    .slice(0, MAX_TWO_STEP_ACCESS_GRANTS - 1);
+  const grants = Object.fromEntries(activeEntries);
+
+  grants[grantKey] = {
+    verifiedAt: Timestamp.fromMillis(now),
+    expiresAt: Timestamp.fromMillis(
+      now + TWO_STEP_ACCESS_GRANT_VALIDITY_MS,
+    ),
+  };
+
+  return grants;
+}
+
+function createOverview(
+  userRecord,
+  factors,
+  revision = 0,
+  settingsAccess = createSettingsAccessOverview(null),
+) {
   const anonymous = isAnonymousAccount(userRecord);
   const passwordProvider = hasPasswordProvider(userRecord);
   const emailVerified = Boolean(userRecord.emailVerified);
@@ -306,6 +398,7 @@ function createOverview(userRecord, factors, revision = 0) {
     maxFactorCount: MAX_FACTOR_COUNT,
     factors,
     revision: Math.max(0, Number(revision || 0)),
+    settingsAccess,
   };
 }
 
@@ -423,6 +516,8 @@ const requestTwoStepEmailVerification = onCall(
     const userRecord = await getAuth().getUser(uid);
     const email = requireEligibleEmail(userRecord);
     const language = normalizeLanguage(request.data?.language);
+    const installationId = requireAccessInstallationId(request);
+    const installationIdHash = createTokenDigest(installationId);
     const now = Date.now();
     const code = createVerificationCode();
     const challengeId = createChallengeId();
@@ -439,12 +534,26 @@ const requestTwoStepEmailVerification = onCall(
     const reservation = await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(accessRef);
       const current = snapshot.data() || {};
+      const existingGrant = readDeviceAccessGrant(
+        current,
+        installationId,
+        now,
+      );
       const currentExpiry = timestampMillis(current.expiresAt);
       const currentResendAt = timestampMillis(current.resendAvailableAt);
+
+      if (existingGrant.valid) {
+        return {
+          accessGranted: true,
+          verifiedAt: existingGrant.verifiedAt,
+          expiresAt: existingGrant.expiresAt,
+        };
+      }
 
       if (
         current.challengeId &&
         current.codeHash &&
+        digestsEqual(installationIdHash, current.installationIdHash) &&
         currentExpiry > now &&
         currentResendAt > now &&
         current.deliveryState !== "failed"
@@ -487,6 +596,7 @@ const requestTwoStepEmailVerification = onCall(
         requestCount,
         proofTokenHash: FieldValue.delete(),
         proofExpiresAt: FieldValue.delete(),
+        installationIdHash,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
@@ -498,6 +608,16 @@ const requestTwoStepEmailVerification = onCall(
         resendAt,
       };
     });
+
+    if (reservation.accessGranted) {
+      return {
+        accessGranted: true,
+        verifiedAt: new Date(reservation.verifiedAt).toISOString(),
+        expiresAt: new Date(reservation.expiresAt).toISOString(),
+        validityDays:
+          TWO_STEP_ACCESS_GRANT_VALIDITY_MS / (24 * 60 * 60 * 1000),
+      };
+    }
 
     if (reservation.limited) {
       throw new HttpsError(
@@ -608,6 +728,8 @@ const verifyTwoStepEmailCode = onCall(
   callableOptions,
   async (request) => {
     const uid = requireAuthenticatedUser(request);
+    const installationId = requireAccessInstallationId(request);
+    const installationIdHash = createTokenDigest(installationId);
     const challengeId = String(request.data?.challengeId || "")
       .trim()
       .slice(0, 80);
@@ -638,6 +760,10 @@ const verifyTwoStepEmailCode = onCall(
       const attempts = Math.max(0, Number(data.attempts || 0));
 
       if (String(data.challengeId || "") !== challengeId) {
+        return { status: "missing" };
+      }
+
+      if (!digestsEqual(installationIdHash, data.installationIdHash)) {
         return { status: "missing" };
       }
 
@@ -715,6 +841,9 @@ const completeTwoStepAccessVerification = onCall(
   callableOptions,
   async (request) => {
     const uid = requireAuthenticatedUser(request);
+    const installationId = requireAccessInstallationId(request);
+    const installationIdHash = createTokenDigest(installationId);
+    const grantKey = createInstallationGrantKey(installationId);
     const challengeId = String(request.data?.challengeId || "")
       .trim()
       .slice(0, 80);
@@ -751,6 +880,7 @@ const completeTwoStepAccessVerification = onCall(
       const data = snapshot.data() || {};
       const proofExpiresAt = timestampMillis(data.proofExpiresAt);
       const matches = String(data.challengeId || "") === challengeId &&
+        digestsEqual(installationIdHash, data.installationIdHash) &&
         proofExpiresAt > now &&
         digestsEqual(submittedTokenHash, data.proofTokenHash);
 
@@ -758,7 +888,27 @@ const completeTwoStepAccessVerification = onCall(
         return false;
       }
 
-      transaction.delete(accessRef);
+      const deviceGrants = createUpdatedDeviceGrants(
+        data,
+        grantKey,
+        now,
+      );
+
+      transaction.update(accessRef, {
+        deviceGrants,
+        challengeId: FieldValue.delete(),
+        codeHash: FieldValue.delete(),
+        salt: FieldValue.delete(),
+        attempts: FieldValue.delete(),
+        deliveryState: FieldValue.delete(),
+        expiresAt: FieldValue.delete(),
+        resendAvailableAt: FieldValue.delete(),
+        proofTokenHash: FieldValue.delete(),
+        proofExpiresAt: FieldValue.delete(),
+        installationIdHash: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
       return true;
     });
 
@@ -772,6 +922,11 @@ const completeTwoStepAccessVerification = onCall(
     return {
       accessGranted: true,
       verifiedAt: new Date(now).toISOString(),
+      expiresAt: new Date(
+        now + TWO_STEP_ACCESS_GRANT_VALIDITY_MS,
+      ).toISOString(),
+      validityDays:
+        TWO_STEP_ACCESS_GRANT_VALIDITY_MS / (24 * 60 * 60 * 1000),
     };
   },
 );
@@ -780,11 +935,25 @@ const getTwoStepVerificationOverview = onCall(
   callableOptions,
   async (request) => {
     const uid = requireAuthenticatedUser(request);
-    const userRecord = await getAuth().getUser(uid);
+    const installationId = requireAccessInstallationId(request);
+    const [userRecord, accessSnapshot] = await Promise.all([
+      getAuth().getUser(uid),
+      twoStepAccessRef(uid).get(),
+    ]);
     const factors = normalizeAdminFactors(userRecord);
     const revision = await initializeStateIfMissing(uid, factors);
+    const accessGrant = readDeviceAccessGrant(
+      accessSnapshot.data() || {},
+      installationId,
+      Date.now(),
+    );
 
-    return createOverview(userRecord, factors, revision);
+    return createOverview(
+      userRecord,
+      factors,
+      revision,
+      createSettingsAccessOverview(accessGrant),
+    );
   },
 );
 
@@ -792,6 +961,7 @@ const reconcileTwoStepVerificationState = onCall(
   callableOptions,
   async (request) => {
     const uid = requireAuthenticatedUser(request);
+    const installationId = requireAccessInstallationId(request);
     const userRecord = await getAuth().getUser(uid);
     const factors = normalizeAdminFactors(userRecord);
     const currentSnapshot = createStoredFactorSnapshot(factors);
@@ -845,17 +1015,27 @@ const reconcileTwoStepVerificationState = onCall(
         events: result.events,
         factorCount: factors.length,
         sessionId: String(request.data?.sessionId || "").slice(0, 100),
-        installationId: normalizeInstallationId(
-          request.data?.installationId,
-        ),
+        installationId,
         language: normalizeLanguage(request.data?.language),
       });
     }
 
+    const accessSnapshot = await twoStepAccessRef(uid).get();
+    const accessGrant = readDeviceAccessGrant(
+      accessSnapshot.data() || {},
+      installationId,
+      Date.now(),
+    );
+
     return {
       changed: result.changed,
       revision: result.revision,
-      overview: createOverview(userRecord, factors, result.revision),
+      overview: createOverview(
+        userRecord,
+        factors,
+        result.revision,
+        createSettingsAccessOverview(accessGrant),
+      ),
     };
   },
 );
