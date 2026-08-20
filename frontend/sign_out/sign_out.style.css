@@ -1,111 +1,388 @@
-#sign_out.sign-out-wrapper {
-    max-width: 500px;
-    margin: 0 auto;
-    padding: 20px;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+.sign-out {
+  --sign-out-accent: var(--nav-icon-active, #b347d9);
+  --sign-out-surface: var(--card-bg, #ffffff);
+  --sign-out-text: var(--text-main, #172033);
+  --sign-out-muted: var(--text-color-subtitle, #667085);
+  --sign-out-border: var(--border-color, rgba(15, 23, 42, 0.12));
+  --sign-out-danger: var(--status-danger, #e05260);
+
+  width: min(100%, 820px);
+  margin: 0 auto;
+  padding: 24px clamp(14px, 3vw, 32px) 48px;
+  color: var(--sign-out-text);
 }
 
-#sign_out .sign-out-header {
-    text-align: center;
-    position: relative;
-    margin-bottom: 40px;
+.sign-out *,
+.sign-out *::before,
+.sign-out *::after {
+  box-sizing: border-box;
 }
 
-#sign_out .sign-out-container {
-    flex: 1;
-    display: flex;
+.sign-out [hidden] {
+  display: none !important;
+}
+
+.sign-out__header {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.sign-out__back {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--sign-out-border);
+  border-radius: 50%;
+  background: var(--sign-out-surface);
+  color: var(--sign-out-accent);
+  box-shadow: 0 5px 16px var(--shadow-color, rgba(15, 23, 42, 0.08));
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.sign-out__back:hover {
+  border-color:
+    color-mix(in srgb, var(--sign-out-accent) 42%, var(--sign-out-border));
+  background:
+    color-mix(in srgb, var(--sign-out-accent) 9%, var(--sign-out-surface));
+  transform: translateX(-2px);
+}
+
+.sign-out__back:focus-visible,
+.sign-out__cancel:focus-visible,
+.sign-out__confirm:focus-visible {
+  outline: 3px solid
+    color-mix(in srgb, var(--sign-out-accent) 28%, transparent);
+  outline-offset: 2px;
+}
+
+.sign-out__heading {
+  min-width: 0;
+}
+
+.sign-out__eyebrow,
+.sign-out__section-label {
+  display: block;
+  color: var(--sign-out-accent);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.sign-out__heading h2,
+.sign-out__heading p,
+.sign-out__hero h3,
+.sign-out__hero p,
+.sign-out__fact p,
+.sign-out__note,
+.sign-out__toast p {
+  margin: 0;
+}
+
+.sign-out__heading h2 {
+  margin: 4px 0 6px;
+  font-size: clamp(25px, 4vw, 32px);
+  line-height: 1.15;
+}
+
+.sign-out__heading p {
+  max-width: 590px;
+  color: var(--sign-out-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.sign-out__content {
+  display: grid;
+  margin-top: 22px;
+  place-items: center;
+}
+
+.sign-out__card {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 710px);
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid var(--sign-out-border);
+  border-radius: 20px;
+  background: var(--sign-out-surface);
+  box-shadow: 0 14px 36px var(--shadow-color, rgba(15, 23, 42, 0.1));
+}
+
+.sign-out__card::before {
+  position: absolute;
+  top: 0;
+  right: 16%;
+  left: 16%;
+  height: 1px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--sign-out-accent) 45%, transparent),
+      transparent
+    );
+  content: "";
+}
+
+.sign-out__hero {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+
+.sign-out__hero-icon {
+  display: grid;
+  width: 66px;
+  height: 66px;
+  margin-bottom: 14px;
+  place-items: center;
+  border: 1px solid
+    color-mix(in srgb, var(--sign-out-accent) 25%, transparent);
+  border-radius: 19px;
+  background:
+    color-mix(in srgb, var(--sign-out-accent) 12%, transparent);
+  color: var(--sign-out-accent);
+  box-shadow:
+    0 10px 24px
+    color-mix(in srgb, var(--sign-out-accent) 13%, transparent);
+}
+
+.sign-out__hero-icon i {
+  font-size: 25px;
+}
+
+.sign-out__hero h3 {
+  margin-top: 5px;
+  font-size: clamp(20px, 3vw, 25px);
+  line-height: 1.25;
+}
+
+.sign-out__hero p {
+  max-width: 520px;
+  margin-top: 7px;
+  color: var(--sign-out-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.sign-out__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 23px;
+}
+
+.sign-out__fact {
+  display: grid;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--sign-out-border);
+  border-radius: 14px;
+  background:
+    color-mix(in srgb, var(--sign-out-accent) 3.5%, transparent);
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 9px;
+}
+
+.sign-out__fact-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background:
+    color-mix(in srgb, var(--sign-out-accent) 12%, transparent);
+  color: var(--sign-out-accent);
+}
+
+.sign-out__fact strong {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.sign-out__fact p {
+  margin-top: 3px;
+  color: var(--sign-out-muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.sign-out__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: 11px;
+  margin-top: 23px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sign-out-border);
+}
+
+.sign-out__cancel,
+.sign-out__confirm {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 1px solid var(--sign-out-border);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.sign-out__cancel {
+  background: transparent;
+  color: var(--sign-out-text);
+}
+
+.sign-out__cancel:hover:not(:disabled) {
+  border-color:
+    color-mix(in srgb, var(--sign-out-accent) 45%, var(--sign-out-border));
+  background:
+    color-mix(in srgb, var(--sign-out-accent) 8%, transparent);
+  transform: translateY(-1px);
+}
+
+.sign-out__confirm {
+  border-color: var(--sign-out-accent);
+  background: var(--sign-out-accent);
+  color: #ffffff;
+  box-shadow:
+    0 9px 22px
+    color-mix(in srgb, var(--sign-out-accent) 24%, transparent);
+}
+
+.sign-out__confirm:hover:not(:disabled) {
+  box-shadow:
+    0 11px 26px
+    color-mix(in srgb, var(--sign-out-accent) 31%, transparent);
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.sign-out__cancel:disabled,
+.sign-out__confirm:disabled,
+.sign-out__back:disabled {
+  cursor: wait;
+  opacity: 0.55;
+  transform: none;
+}
+
+.sign-out__note {
+  margin-top: 13px;
+  color: var(--sign-out-muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.sign-out__toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 1100;
+  display: grid;
+  width: min(360px, calc(100vw - 32px));
+  padding: 13px 15px;
+  border: 1px solid
+    color-mix(in srgb, var(--sign-out-danger) 50%, var(--sign-out-border));
+  border-radius: 13px;
+  background: var(--sign-out-surface);
+  color: var(--sign-out-text);
+  box-shadow: 0 15px 38px rgba(15, 23, 42, 0.22);
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.sign-out__toast-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background:
+    color-mix(in srgb, var(--sign-out-danger) 13%, transparent);
+  color: var(--sign-out-danger);
+}
+
+.sign-out__toast strong {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.sign-out__toast p {
+  margin-top: 3px;
+  color: var(--sign-out-muted);
+  font-size: 0.71rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 680px) {
+  .sign-out {
+    padding: 18px 12px 34px;
+  }
+
+  .sign-out__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .sign-out__fact {
     align-items: center;
-    justify-content: center;
+  }
 }
 
-#sign_out .confirmation-card {
-    text-align: center;
-    padding: var(--dynamic-card-padding, 30px) !important;
-    width: 100%;
-    background-color: var(--card-bg) !important;
-    border-radius: 15px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+@media (max-width: 460px) {
+  .sign-out__header {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .sign-out__back {
+    width: 38px;
+    height: 38px;
+  }
+
+  .sign-out__card {
+    padding: 18px 14px;
+    border-radius: 17px;
+  }
+
+  .sign-out__actions {
+    grid-template-columns: 1fr;
+  }
+
+  .sign-out__toast {
+    right: 16px;
+    bottom: 16px;
+  }
 }
 
-#sign_out .icon-circle-large {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    background-color: color-mix(in srgb, var(--nav-icon-active) 15%, transparent) !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 20px;
-}
-
-#sign_out .icon-circle-large i {
-    font-size: 35px;
-    color: var(--nav-icon-active) !important;
-}
-
-#sign_out .confirmation-title {
-    font-size: 20px;
-    margin-bottom: 10px;
-    color: var(--text-main) !important;
-}
-
-#sign_out .confirmation-desc {
-    font-size: 14px;
-    color: var(--text-main) !important;
-    opacity: 0.8;
-    margin-bottom: 30px;
-    line-height: 1.5;
-}
-
-#sign_out .action-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    width: 100%;
-}
-
-#sign_out .logout-btn {
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: 30px;
-    background-color: var(--nav-icon-active) !important;
-    color: #ffffff !important;
-    font-weight: 700;
-    font-size: 16px;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-#sign_out .logout-btn:hover {
-    transform: scale(1.02);
-    box-shadow: 0 5px 15px color-mix(in srgb, var(--nav-icon-active) 40%, transparent);
-}
-
-#sign_out .cancel-btn {
-    width: 100%;
-    padding: 14px;
-    border: 2px solid var(--nav-icon-active) !important;
-    border-radius: 30px;
-    background-color: transparent !important;
-    color: var(--text-main) !important;
-    font-weight: 600;
-    font-size: 16px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-#sign_out .cancel-btn:hover {
-    background-color: color-mix(in srgb, var(--nav-icon-active) 15%, transparent) !important;
-}
-
-#sign_out .logout-btn:disabled,
-#sign_out .cancel-btn:disabled {
-    cursor: wait;
-    opacity: 0.65;
+@media (prefers-reduced-motion: reduce) {
+  .sign-out *,
+  .sign-out *::before,
+  .sign-out *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

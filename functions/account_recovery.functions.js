@@ -32,6 +32,10 @@ const {
 const nodemailer = require("nodemailer");
 
 const {
+  requireActiveAuthenticatedRequest,
+} = require("./account_state_guard");
+
+const {
   SECURITY_ALERT_TYPES,
   createSecurityAlert,
   normalizeLanguage,
@@ -1428,7 +1432,7 @@ const completeAccountRecoveryFollowup = onCall(
 const getRecoveryMethodsOverview = onCall(
   authenticatedCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const [userRecord, settingsSnapshot, securityStateSnapshot] = await Promise.all([
       getAuth().getUser(uid),
       recoverySettingsRef(uid).get(),
@@ -1477,7 +1481,7 @@ const getRecoveryMethodsOverview = onCall(
 const regenerateRecoveryCodes = onCall(
   authenticatedCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     requireRecentAuthentication(request);
     const secret = requireHmacSecret();
     const codes = createRecoveryCodes(10);
@@ -1535,7 +1539,7 @@ const regenerateRecoveryCodes = onCall(
 const disableRecoveryCodes = onCall(
   authenticatedCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     requireRecentAuthentication(request);
 
     const db = getFirestore();

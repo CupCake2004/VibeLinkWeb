@@ -25,6 +25,10 @@ const {
 const nodemailer = require("nodemailer");
 
 const {
+  assertAccountActive,
+} = require("./account_state_guard");
+
+const {
   SECURITY_ALERT_TYPES,
   createSecurityAlert,
   normalizeInstallationId,
@@ -107,7 +111,7 @@ const emailCallableOptions = {
   secrets: [BREVO_SMTP_KEY],
 };
 
-function requireAuthenticatedUser(request) {
+async function requireAuthenticatedUser(request) {
   const uid = String(request.auth?.uid || "").trim();
 
   if (!uid) {
@@ -117,6 +121,7 @@ function requireAuthenticatedUser(request) {
     );
   }
 
+  await assertAccountActive(uid);
   return uid;
 }
 
@@ -512,7 +517,7 @@ async function recordEventsSafely({
 const requestTwoStepEmailVerification = onCall(
   emailCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUser(request);
+    const uid = await requireAuthenticatedUser(request);
     const userRecord = await getAuth().getUser(uid);
     const email = requireEligibleEmail(userRecord);
     const language = normalizeLanguage(request.data?.language);
@@ -727,7 +732,7 @@ const requestTwoStepEmailVerification = onCall(
 const verifyTwoStepEmailCode = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUser(request);
+    const uid = await requireAuthenticatedUser(request);
     const installationId = requireAccessInstallationId(request);
     const installationIdHash = createTokenDigest(installationId);
     const challengeId = String(request.data?.challengeId || "")
@@ -840,7 +845,7 @@ const verifyTwoStepEmailCode = onCall(
 const completeTwoStepAccessVerification = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUser(request);
+    const uid = await requireAuthenticatedUser(request);
     const installationId = requireAccessInstallationId(request);
     const installationIdHash = createTokenDigest(installationId);
     const grantKey = createInstallationGrantKey(installationId);
@@ -934,7 +939,7 @@ const completeTwoStepAccessVerification = onCall(
 const getTwoStepVerificationOverview = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUser(request);
+    const uid = await requireAuthenticatedUser(request);
     const installationId = requireAccessInstallationId(request);
     const [userRecord, accessSnapshot] = await Promise.all([
       getAuth().getUser(uid),
@@ -960,7 +965,7 @@ const getTwoStepVerificationOverview = onCall(
 const reconcileTwoStepVerificationState = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUser(request);
+    const uid = await requireAuthenticatedUser(request);
     const installationId = requireAccessInstallationId(request);
     const userRecord = await getAuth().getUser(uid);
     const factors = normalizeAdminFactors(userRecord);

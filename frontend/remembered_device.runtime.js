@@ -186,7 +186,7 @@ async function requestGateway(
   return result;
 }
 
-function getCurrentSecurityContext(user) {
+async function getCurrentSecurityContext(user) {
   if (!user?.uid) {
     throw new Error(
       "REMEMBERED_BROWSER_AUTH_REQUIRED",
@@ -195,6 +195,10 @@ function getCurrentSecurityContext(user) {
 
   const storedContext =
     getStoredSecuritySessionContext(user);
+  const tokenResult = await user.getIdTokenResult(false);
+  const claimedSessionId = String(
+    tokenResult?.claims?.vibelinkSessionId || "",
+  ).trim();
   const installationId = getSecurityInstallationId();
 
   if (!installationId) {
@@ -205,7 +209,7 @@ function getCurrentSecurityContext(user) {
 
   return {
     sessionId: String(
-      storedContext?.sessionId || "",
+      claimedSessionId || storedContext?.sessionId || "",
     ),
     installationId,
   };
@@ -225,7 +229,7 @@ export async function prepareRememberedDeviceRuntime() {
 export async function registerRememberedDevice(
   user = auth.currentUser,
 ) {
-  const context = getCurrentSecurityContext(user);
+  const context = await getCurrentSecurityContext(user);
 
   return requestGateway(
     "register",
@@ -241,7 +245,7 @@ export async function registerRememberedDevice(
 export async function refreshRememberedDeviceAfterMfa(
   user = auth.currentUser,
 ) {
-  const context = getCurrentSecurityContext(user);
+  const context = await getCurrentSecurityContext(user);
 
   return requestGateway(
     "refresh",

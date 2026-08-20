@@ -6,6 +6,12 @@ const {
   getFirestore,
 } = require("firebase-admin/firestore");
 
+const {
+  accountLifecycleRef,
+  lifecycleDataIsDeactivated,
+  securityAlertAllowedWhileDeactivated,
+} = require("./account_state_guard");
+
 const SECURITY_ALERT_ROOT_COLLECTION = "user_security_alerts";
 const SECURITY_ALERT_ENTRIES_COLLECTION = "alert_entries";
 const SECURITY_ALERT_INSTALLATIONS_COLLECTION = "recognized_installations";
@@ -603,6 +609,7 @@ async function createSecurityAlert({
   const deliveryRef = db
     .collection(SECURITY_ALERT_DELIVERY_COLLECTION)
     .doc(alertId);
+  const lifecycleRef = accountLifecycleRef(normalizedUid, db);
   const occurredDate = occurredAt instanceof Date
     ? occurredAt
     : new Date(occurredAt);
@@ -611,9 +618,10 @@ async function createSecurityAlert({
     : occurredDate;
 
   return db.runTransaction(async (transaction) => {
-    const [dedupeSnapshot, userSnapshot] = await Promise.all([
+    const [dedupeSnapshot, userSnapshot, lifecycleSnapshot] = await Promise.all([
       transaction.get(dedupeRef),
       transaction.get(userRef),
+      transaction.get(lifecycleRef),
     ]);
 
     if (dedupeSnapshot.exists) {
@@ -624,12 +632,33 @@ async function createSecurityAlert({
       };
     }
 
+    const accountDeactivated =
+      lifecycleSnapshot.exists &&
+      lifecycleDataIsDeactivated(lifecycleSnapshot.data());
+
+    if (
+      accountDeactivated &&
+      !securityAlertAllowedWhileDeactivated(type)
+    ) {
+      return {
+        alertId: "",
+        created: false,
+        deduplicated: false,
+        suppressed: true,
+        reason: "account_deactivated",
+      };
+    }
+
     const preferences = mergePreferences(userSnapshot.data()?.preferences);
     const requestedChannels = resolveRequestedChannels(
       configuration,
       preferences,
       isAnonymous,
     );
+
+    if (accountDeactivated) {
+      requestedChannels.push = false;
+    }
     const retentionMs = risk.severity === "critical"
       ? CRITICAL_ALERT_RETENTION_MS
       : ALERT_RETENTION_MS;

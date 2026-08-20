@@ -402,7 +402,43 @@ async function loadVisitorProfile(
     }
 
     if (snapshot.exists()) {
-      updateUI(snapshot.data());
+      const profile = snapshot.data();
+
+      if (
+        profile.accountStatus === "deactivated" ||
+        profile.isDeactivated === true
+      ) {
+        if (settingsButton) {
+          settingsButton.style.display = "none";
+        }
+
+        [
+          "btn-action-primary",
+          "btn-action-secondary",
+        ].forEach((id) => {
+          const button = document.getElementById(id);
+
+          if (button) {
+            button.style.display = "none";
+          }
+        });
+
+        updateUI({
+          name:
+            window.LanguageProvider?.getText?.(
+              "profile_deactivated_title",
+            ) || "Account unavailable",
+          username: "deactivated",
+          bio:
+            window.LanguageProvider?.getText?.(
+              "profile_deactivated_description",
+            ) || "This account is temporarily deactivated.",
+        });
+
+        return;
+      }
+
+      updateUI(profile);
     } else {
       updateUI({
         name:
@@ -631,6 +667,9 @@ function setupVisitorButtons() {
     );
 
   if (primaryButton) {
+    primaryButton.style.display =
+      "block";
+
     primaryButton.textContent =
       "Adaugă Prieten";
 

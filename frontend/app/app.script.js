@@ -1,4 +1,4 @@
-import { auth } from '../login/firebase-config.js';
+import { auth, db } from '../login/firebase-config.js';
 import '../time_management/time_tracker.script.js';
 import {
     closeCurrentSecuritySession,
@@ -9,6 +9,10 @@ import {
     onAuthStateChanged,
     signOut
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import {
+    doc,
+    onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 console.log("App Logic Loaded & Ready");
 
 startSecurityAlertsBootstrap();
@@ -24,6 +28,79 @@ const EMAIL_CHANGE_PENDING_MAX_AGE_MS =
     24 * 60 * 60 * 1000;
 
 let isClosingUnsupportedSession = false;
+let accountLifecycleUnsubscribe = null;
+let isClosingDeactivatedSession = false;
+
+function stopAccountLifecycleWatch() {
+    accountLifecycleUnsubscribe?.();
+    accountLifecycleUnsubscribe = null;
+}
+
+async function closeDeactivatedAccountSession(userId) {
+    if (
+        isClosingDeactivatedSession ||
+        auth.currentUser?.uid !== userId
+    ) {
+        return;
+    }
+
+    isClosingDeactivatedSession = true;
+    isClosingUnsupportedSession = true;
+    stopAccountLifecycleWatch();
+
+    try {
+        const clearPresence =
+            window.VibeLinkPresence
+                ?.clearCurrentConnection;
+
+        if (typeof clearPresence === 'function') {
+            await clearPresence();
+        }
+
+        await signOut(auth);
+    } catch (error) {
+        console.warn(
+            'The deactivated account session could not be closed cleanly.',
+            error
+        );
+    } finally {
+        window.location.replace(
+            `${BASE_PATH}/login/index.html`
+        );
+    }
+}
+
+function startAccountLifecycleWatch(user) {
+    stopAccountLifecycleWatch();
+
+    if (!user || user.isAnonymous) {
+        return;
+    }
+
+    accountLifecycleUnsubscribe = onSnapshot(
+        doc(
+            db,
+            'user_account_lifecycle',
+            user.uid
+        ),
+        (snapshot) => {
+            if (
+                snapshot.data()?.status ===
+                'deactivated'
+            ) {
+                void closeDeactivatedAccountSession(
+                    user.uid
+                );
+            }
+        },
+        (error) => {
+            console.warn(
+                'Account lifecycle monitoring stopped.',
+                error
+            );
+        }
+    );
+}
 
 function getPendingEmailChange() {
     try {
@@ -134,6 +211,8 @@ onAuthStateChanged(
             return;
         }
 
+        stopAccountLifecycleWatch();
+
         const pendingEmailChange =
             getPendingEmailChange();
 
@@ -179,6 +258,7 @@ onAuthStateChanged(
         if (
             isSupportedAuthSession(user)
         ) {
+            startAccountLifecycleWatch(user);
             return;
         }
 

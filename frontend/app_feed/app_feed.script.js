@@ -249,6 +249,11 @@ window.init_feed = function initFeed() {
             snapshot.docs.forEach((postSnap) => {
                 const postId = postSnap.id;
                 const data = postSnap.data();
+
+                if (data.authorAccountDeactivated === true) {
+                    return;
+                }
+
                 visiblePostIds.add(postId);
 
                 let postEl = document.getElementById(postElementId(postId));
@@ -610,10 +615,29 @@ window.init_feed = function initFeed() {
         }
 
         const wasNearBottom = list.scrollHeight - list.clientHeight <= list.scrollTop + 24;
-        const comments = snapshot.docs.map((commentSnap) => ({
-            id: commentSnap.id,
-            ...commentSnap.data()
-        }));
+        const comments = snapshot.docs
+            .map((commentSnap) => ({
+                id: commentSnap.id,
+                ...commentSnap.data()
+            }))
+            .filter(
+                (comment) =>
+                    comment.authorAccountDeactivated !== true
+            );
+
+        if (!comments.length) {
+            list.replaceChildren(
+                createInlineState(
+                    "fa-regular fa-comment",
+                    t(
+                        "feed_no_comments",
+                        "No comments yet. Be the first to reply!"
+                    )
+                )
+            );
+            return;
+        }
+
         const commentIds = new Set(comments.map((comment) => comment.id));
         const parents = [];
         const repliesMap = new Map();

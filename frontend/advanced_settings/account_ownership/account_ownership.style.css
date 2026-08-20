@@ -526,14 +526,14 @@
     font-size: 18px;
 }
 
-.account-ownership__icon--status {
+.account-ownership__icon--deactivation {
     background:
-        rgba(16, 185, 129, 0.14);
+        rgba(245, 158, 11, 0.14);
     color:
-        #10b981;
+        #d97706;
 }
 
-.account-ownership__icon--deactivation {
+.account-ownership__icon--deletion {
     background:
         rgba(239, 68, 68, 0.14);
     color:

@@ -46,6 +46,12 @@ const {
   isEligiblePushEndpoint,
 } = require("./security_alert_delivery_logic");
 
+const {
+  accountLifecycleRef,
+  lifecycleDataIsDeactivated,
+  securityAlertAllowedWhileDeactivated,
+} = require("./account_state_guard");
+
 const SECURITY_ALERT_REGION = "us-central1";
 const SECURITY_ALERT_DEAD_LETTER_COLLECTION = "security_alert_dead_letters";
 const SECURITY_ALERT_MAX_DELIVERY_ATTEMPTS = 5;
@@ -708,9 +714,10 @@ async function processSecurityDeliveryJob(jobRef) {
   }
 
   try {
-    const [alertSnapshot, user] = await Promise.all([
+    const [alertSnapshot, user, lifecycleSnapshot] = await Promise.all([
       getFirestore().doc(job.alertPath).get(),
       getAuth().getUser(job.uid),
+      accountLifecycleRef(job.uid).get(),
     ]);
 
     if (!alertSnapshot.exists) {
@@ -719,6 +726,43 @@ async function processSecurityDeliveryJob(jobRef) {
     }
 
     const alert = alertSnapshot.data();
+
+    if (
+      lifecycleSnapshot.exists &&
+      lifecycleDataIsDeactivated(lifecycleSnapshot.data()) &&
+      !securityAlertAllowedWhileDeactivated(alert.type)
+    ) {
+      await Promise.all([
+        jobRef.set(
+          {
+            status: "completed",
+            channelState: {
+              email: "suppressed",
+              push: "suppressed",
+            },
+            suppressionReason: "account_deactivated",
+            completedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        ),
+        alertSnapshot.ref.set(
+          {
+            deliveryState: {
+              inApp: "available",
+              email: "suppressed",
+              push: "suppressed",
+            },
+            deliveryUpdatedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        ),
+      ]);
+
+      return;
+    }
+
     const language = normalizeLanguage(job.language);
     const emailTask = job.requestedChannels?.email
       ? async () => {

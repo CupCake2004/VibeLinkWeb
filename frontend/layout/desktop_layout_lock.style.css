@@ -1,0 +1,34 @@
+:root {
+    --desktop-layout-min-width: 1366px;
+}
+
+html[data-desktop-layout-lock="true"],
+html[data-desktop-layout-lock="true"] body {
+    min-width: var(--desktop-layout-min-width);
+    overflow-x: auto !important;
+}
+
+html[data-desktop-layout-lock="true"] .layout-container,
+html[data-desktop-layout-lock="true"] .app-header {
+    width: max(100%, var(--desktop-layout-min-width));
+    min-width: var(--desktop-layout-min-width);
+}
+
+html[data-desktop-layout-lock="true"] .full-page-wrapper {
+    right: auto !important;
+    width: calc(
+        max(100%, var(--desktop-layout-min-width))
+        - var(--sidebar-width)
+    ) !important;
+    min-width: calc(
+        var(--desktop-layout-min-width)
+        - var(--sidebar-width)
+    ) !important;
+}
+
+html[data-desktop-layout-lock="true"]
+.settings-primary-content,
+html[data-desktop-layout-lock="true"]
+.settings-subpage-drawer {
+    padding: 25px 10px 100px 60px;
+}

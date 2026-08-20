@@ -1663,6 +1663,86 @@ html[data-strong-focus="true"]
     );
 }
 
+.reactivate-account-view {
+    gap: 20px;
+}
+
+.reactivate-account-header {
+    margin-bottom: 0;
+    text-align: center;
+}
+
+.reactivate-account-icon {
+    margin-inline: auto;
+    color: var(--primary-color);
+    background: color-mix(
+        in srgb,
+        var(--primary-color) 15%,
+        transparent
+    );
+}
+
+.reactivate-account-surface {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 13px;
+    padding: 17px;
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    background: color-mix(
+        in srgb,
+        var(--card-bg) 93%,
+        var(--primary-color) 7%
+    );
+}
+
+.reactivate-account-surface > span {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    color: var(--primary-color);
+    background: color-mix(
+        in srgb,
+        var(--primary-color) 14%,
+        transparent
+    );
+}
+
+.reactivate-account-surface strong,
+.reactivate-account-surface p,
+.reactivate-account-surface small {
+    display: block;
+}
+
+.reactivate-account-surface strong {
+    color: var(--text-main);
+    font-size: 14px;
+}
+
+.reactivate-account-surface p {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.reactivate-account-surface small {
+    margin-top: 9px;
+    color: var(--primary-color);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#reactivate-account-confirm-btn {
+    width: min(100%, 270px);
+    min-height: 42px;
+    color: #fff;
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+}
+
 @media (max-width: 1100px) {
     .split-layout {
         grid-template-columns: minmax(0, 1fr) minmax(410px, 0.9fr);

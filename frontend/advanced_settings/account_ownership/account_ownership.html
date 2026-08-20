@@ -30,7 +30,7 @@
                 class="account-ownership__description"
                 data-i18n="account_ownership_desc"
             >
-                Manage your account status and decide what happens to your account.
+                Choose whether to pause your account temporarily or remove it permanently.
             </p>
         </div>
 
@@ -69,32 +69,6 @@
         <button
             class="account-ownership__item"
             type="button"
-            data-account-ownership-target="account_status"
-        >
-            <span class="account-ownership__left">
-                <span
-                    class="account-ownership__icon account-ownership__icon--status"
-                    aria-hidden="true"
-                >
-                    <i class="fa-solid fa-user-check"></i>
-                </span>
-
-                <span class="account-ownership__text">
-                    <span class="account-ownership__item-title">
-                        Account Status
-                    </span>
-                    <span class="account-ownership__item-description">
-                        Review the current status and availability of your account.
-                    </span>
-                </span>
-            </span>
-
-            <i class="fa-solid fa-chevron-right account-ownership__arrow" aria-hidden="true"></i>
-        </button>
-
-        <button
-            class="account-ownership__item"
-            type="button"
             data-account-ownership-target="deactivation"
         >
             <span class="account-ownership__left">
@@ -110,14 +84,50 @@
                         class="account-ownership__item-title"
                         data-i18n="account_ownership_deactivation_title"
                     >
-                        Deactivation or Deletion
+                        Deactivate account
                     </span>
 
                     <span
                         class="account-ownership__item-description"
                         data-i18n="account_ownership_deactivation_desc"
                     >
-                        Temporarily deactivate your account or permanently delete it.
+                        Temporarily hide your account until you return.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right account-ownership__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="account-ownership__item"
+            type="button"
+            data-account-ownership-target="deletion"
+        >
+            <span class="account-ownership__left">
+                <span
+                    class="account-ownership__icon account-ownership__icon--deletion"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-trash-can"></i>
+                </span>
+
+                <span class="account-ownership__text">
+                    <span
+                        class="account-ownership__item-title"
+                        data-i18n="account_ownership_deletion_title"
+                    >
+                        Delete account
+                    </span>
+
+                    <span
+                        class="account-ownership__item-description"
+                        data-i18n="account_ownership_deletion_desc"
+                    >
+                        Permanently remove your account and associated data.
                     </span>
                 </span>
             </span>

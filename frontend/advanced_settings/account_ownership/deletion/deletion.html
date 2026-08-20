@@ -7,9 +7,9 @@
       id="delete-account-back-button"
       class="account-deletion__back"
       type="button"
-      aria-label="Back"
-      data-i18n-aria-label="settings_back"
-      onclick="window.goBackToSettingsMenu()"
+      aria-label="Back to Account Ownership"
+      data-i18n-aria-label="account_deletion_back_button"
+      data-settings-back
     >
       <i
         class="fa-solid fa-arrow-left"
@@ -22,7 +22,7 @@
         class="account-deletion__eyebrow"
         data-i18n="delete_account_eyebrow"
       >
-        ACCOUNT MANAGEMENT
+        ACCOUNT OWNERSHIP
       </span>
 
       <h2
@@ -35,6 +35,27 @@
       <p data-i18n="delete_account_description">
         Review the process, keep anything you need, then submit a protected deletion request.
       </p>
+    </div>
+
+    <div class="account-deletion__info advanced-settings-tooltip">
+      <button
+        class="account-deletion__info-button advanced-settings-tooltip__button"
+        type="button"
+        aria-describedby="account-deletion-tooltip"
+        data-i18n-aria-label="account_deletion_info_aria"
+        aria-label="About account deletion"
+      >
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+
+      <span
+        id="account-deletion-tooltip"
+        class="advanced-settings-tooltip__bubble"
+        role="tooltip"
+        data-i18n="account_deletion_info_tooltip"
+      >
+        Account deletion is permanent after the cancellation period. Export anything you want to keep before submitting the request.
+      </span>
     </div>
   </header>
 
@@ -288,7 +309,7 @@
         </h3>
 
         <p data-i18n="delete_account_confirmation_description">
-          These two checks prevent an accidental deletion request.
+          These checks confirm your identity and prevent an accidental deletion request.
         </p>
       </div>
     </div>
@@ -316,29 +337,49 @@
         </span>
       </label>
 
-      <div class="account-deletion__field">
-        <label for="delete-account-typed-confirmation">
-          <span data-i18n="delete_account_type_prefix">
-            Type
-          </span>
+      <div class="account-deletion__credential-fields">
+        <div class="account-deletion__field">
+          <label
+            for="delete-account-current-password"
+            data-i18n="delete_account_password_label"
+          >
+            Current password
+          </label>
 
-          <strong>DELETE</strong>
+          <input
+            id="delete-account-current-password"
+            name="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            data-i18n-placeholder="delete_account_password_placeholder"
+            placeholder="Enter your current password"
+          >
+        </div>
 
-          <span data-i18n="delete_account_type_suffix">
-            to enable the request
-          </span>
-        </label>
+        <div class="account-deletion__field">
+          <label for="delete-account-typed-confirmation">
+            <span data-i18n="delete_account_type_prefix">
+              Type
+            </span>
 
-        <input
-          id="delete-account-typed-confirmation"
-          name="typedConfirmation"
-          type="text"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-          maxlength="6"
-          placeholder="DELETE"
-        >
+            <strong>DELETE</strong>
+
+            <span data-i18n="delete_account_type_suffix">
+              to enable the request
+            </span>
+          </label>
+
+          <input
+            id="delete-account-typed-confirmation"
+            name="typedConfirmation"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="6"
+            placeholder="DELETE"
+          >
+        </div>
       </div>
     </div>
 

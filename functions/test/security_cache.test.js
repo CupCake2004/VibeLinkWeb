@@ -26,6 +26,14 @@ test("security preloads reuse a five-minute per-user cache", () => {
     source,
     /preloadSecurityAlertOverview\([\s\S]*?!options\.force[\s\S]*?readPreloadedSecurityAlertOverview\(user\.uid\)[\s\S]*?return cached/,
   );
+  assert.match(
+    source,
+    /preloadRecoveryMethods\([\s\S]*?!options\.force[\s\S]*?readPreloadedRecoveryMethods\(user\.uid\)[\s\S]*?return cached/,
+  );
+  assert.match(
+    source,
+    /startSecurityAlertsBootstrap[\s\S]*?preloadRecoveryMethods\(user\)/,
+  );
   assert.doesNotMatch(
     source,
     /preloadTwoStepVerification\(user, \{\s*force:\s*true/,
@@ -64,10 +72,13 @@ test("read-only security screens do not force refresh when reopened", () => {
   );
 
   assert.doesNotMatch(twoStep, /getTwoStepVerificationOverviewRuntime/);
-  assert.match(twoStep, /const loadedOverview = await preloadTwoStepVerification/);
   assert.match(
     twoStep,
-    /moduleName === "two_step_verification"[\s\S]*?loadOverview\(\{ preserveContent: true \}\)/,
+    /const loadedOverview\s*=\s*await preloadTwoStepVerification/,
+  );
+  assert.match(
+    twoStep,
+    /moduleName\s*===\s*"two_step_verification"[\s\S]*?loadOverview\(\{[\s\S]*?preserveContent:\s*true[\s\S]*?\}\)/,
   );
   assert.match(
     twoStep,
@@ -83,8 +94,14 @@ test("recovery and alert views deduplicate their background requests", () => {
     "frontend/advanced_settings/password_security/security_alerts/security_alerts.script.js",
   );
 
-  assert.match(recovery, /const CACHE_TTL_MS = 5 \* 60 \* 1000/);
+  assert.match(recovery, /preloadRecoveryMethods/);
+  assert.match(recovery, /readPreloadedRecoveryMethods/);
+  assert.match(recovery, /updatePreloadedRecoveryMethods/);
   assert.match(recovery, /if \(this\.loadPromise\)/);
+  assert.match(
+    recovery,
+    /allowStale:\s*true[\s\S]*?preserve:\s*Boolean\(immediateOverview\)/,
+  );
   assert.match(
     recovery,
     /this\.stateUnsubscribe &&\s*this\.stateUid === uid/,

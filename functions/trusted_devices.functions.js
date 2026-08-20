@@ -21,6 +21,10 @@ const {
 } = require("firebase-functions");
 
 const {
+  assertAccountActive,
+} = require("./account_state_guard");
+
+const {
   SECURITY_ALERT_TYPES,
   createSecurityAlert,
   normalizeInstallationId,
@@ -58,7 +62,7 @@ const callableOptions = {
   memory: "256MiB",
 };
 
-function requireAuthenticatedRequest(request) {
+async function requireAuthenticatedRequest(request) {
   const uid = String(request.auth?.uid || "").trim();
 
   if (!uid) {
@@ -68,6 +72,7 @@ function requireAuthenticatedRequest(request) {
     );
   }
 
+  await assertAccountActive(uid);
   return uid;
 }
 
@@ -379,7 +384,7 @@ const getTrustedDevices = onCall(
 
   async (request) => {
     const uid =
-      requireAuthenticatedRequest(
+      await requireAuthenticatedRequest(
         request,
       );
 
@@ -534,7 +539,7 @@ const trustCurrentDevice = onCall(
 
   async (request) => {
     const uid =
-      requireAuthenticatedRequest(
+      await requireAuthenticatedRequest(
         request,
       );
 
@@ -730,7 +735,7 @@ const removeTrustedDevice = onCall(
 
   async (request) => {
     const uid =
-      requireAuthenticatedRequest(
+      await requireAuthenticatedRequest(
         request,
       );
 
@@ -936,7 +941,7 @@ const removeAllTrustedDevices =
 
     async (request) => {
       const uid =
-        requireAuthenticatedRequest(
+        await requireAuthenticatedRequest(
           request,
         );
 

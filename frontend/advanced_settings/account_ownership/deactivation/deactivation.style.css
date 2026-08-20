@@ -1,1 +1,557 @@
-@import url("../../advanced_settings_placeholder.style.css");
+.account-deactivation {
+  --deactivation-surface: var(--card-bg);
+  --deactivation-soft: color-mix(
+    in srgb,
+    var(--card-bg) 92%,
+    var(--text-main)
+  );
+  --deactivation-text: var(--text-main);
+  --deactivation-muted: var(--text-color-subtitle);
+  --deactivation-border: var(--border-color);
+  --deactivation-accent: var(--nav-icon-active);
+  --deactivation-danger: var(--status-danger);
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: 2px 0 30px;
+  color: var(--deactivation-text);
+}
+
+.account-deactivation *,
+.account-deactivation *::before,
+.account-deactivation *::after { box-sizing: border-box; }
+.account-deactivation [hidden] { display: none !important; }
+
+.account-deactivation__header {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 40px;
+  align-items: start;
+  gap: 13px;
+  margin-bottom: 21px;
+  padding: 7px 2px 0;
+}
+
+.account-deactivation__heading {
+  min-width: 0;
+  max-width: 670px;
+}
+
+.account-deactivation__info {
+  position: relative;
+  justify-self: end;
+}
+
+.account-deactivation__info-button {
+  width: 40px;
+  height: 40px;
+}
+
+.account-deactivation__back {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--deactivation-border);
+  border-radius: 50%;
+  color: var(--deactivation-accent);
+  background: var(--deactivation-surface);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.account-deactivation__back:hover,
+.account-deactivation__back:focus-visible {
+  border-color: var(--deactivation-accent);
+  background: color-mix(in srgb, var(--deactivation-accent) 9%, var(--deactivation-surface));
+  outline: none;
+  transform: translateX(-2px);
+}
+
+.account-deactivation__back i {
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  line-height: 1;
+}
+
+.account-deactivation__header h2,
+.account-deactivation h3,
+.account-deactivation p { margin: 0; }
+
+.account-deactivation__header h2 {
+  margin: 5px 0 6px;
+  color: var(--deactivation-text);
+  font-size: clamp(25px, 4vw, 33px);
+  line-height: 1.15;
+}
+
+.account-deactivation__header p {
+  max-width: 630px;
+  color: var(--deactivation-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  opacity: 0.68;
+}
+
+.account-deactivation__eyebrow,
+.account-deactivation__section-label {
+  display: block;
+  color: var(--deactivation-accent);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.account-deactivation__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.account-deactivation__summary,
+.account-deactivation__return-card,
+.account-deactivation__form {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--deactivation-border);
+  border-radius: 20px;
+  background: var(--deactivation-surface);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.account-deactivation__summary:hover,
+.account-deactivation__return-card:hover,
+.account-deactivation__form:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--deactivation-accent) 30%,
+    var(--deactivation-border)
+  );
+  box-shadow: 0 14px 30px color-mix(
+    in srgb,
+    var(--deactivation-accent) 11%,
+    transparent
+  );
+  transform: translateY(-2px);
+}
+
+.account-deactivation__summary::before,
+.account-deactivation__return-card::before,
+.account-deactivation__form::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(
+    180deg,
+    var(--deactivation-accent),
+    color-mix(
+      in srgb,
+      var(--deactivation-accent) 45%,
+      transparent
+    )
+  );
+  content: "";
+}
+
+.account-deactivation__summary { padding: 18px; }
+
+.account-deactivation__summary-heading,
+.account-deactivation__form-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.account-deactivation__hero-icon,
+.account-deactivation__form-heading > span {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid color-mix(in srgb, var(--deactivation-accent) 28%, var(--deactivation-border));
+  border-radius: 14px;
+  color: var(--deactivation-accent);
+  background: color-mix(in srgb, var(--deactivation-accent) 12%, transparent);
+}
+
+.account-deactivation__summary h3,
+.account-deactivation__return-card h3,
+.account-deactivation__form h3 {
+  margin-top: 4px;
+  color: var(--deactivation-text);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.account-deactivation__summary > p {
+  margin-top: 10px;
+  color: var(--deactivation-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  opacity: 0.68;
+}
+
+.account-deactivation__effects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.account-deactivation__effects article {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid var(--deactivation-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--deactivation-soft) 93%, transparent);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.account-deactivation__effects article:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--deactivation-accent) 35%,
+    var(--deactivation-border)
+  );
+  background: color-mix(
+    in srgb,
+    var(--deactivation-accent) 8%,
+    var(--deactivation-surface)
+  );
+  box-shadow: 0 8px 18px color-mix(
+    in srgb,
+    var(--deactivation-accent) 9%,
+    transparent
+  );
+  transform: translateY(-1px);
+}
+
+.account-deactivation__effects article > i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--deactivation-accent);
+  background: color-mix(in srgb, var(--deactivation-accent) 12%, transparent);
+}
+
+.account-deactivation__effects strong,
+.account-deactivation__effects span { display: block; }
+.account-deactivation__effects strong {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.account-deactivation__effects span {
+  margin-top: 4px;
+  color: var(--deactivation-muted);
+  font-size: 0.7rem;
+  line-height: 1.43;
+  opacity: 0.68;
+  overflow-wrap: anywhere;
+}
+
+.account-deactivation__return-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+}
+
+.account-deactivation__return-card > p:not(.account-deactivation__return-note) {
+  margin-top: 7px;
+  color: var(--deactivation-muted);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  opacity: 0.68;
+}
+
+.account-deactivation__return-path {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: auto;
+  margin: 14px 0 12px;
+  gap: 11px;
+  color: var(--deactivation-accent);
+}
+
+.account-deactivation__return-path span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--deactivation-border);
+  border-radius: 12px;
+  background: var(--deactivation-soft);
+}
+
+.account-deactivation__return-path > i { color: var(--deactivation-muted); font-size: 10px; }
+
+.account-deactivation__return-note {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 0 !important;
+  color: var(--deactivation-muted);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  opacity: 0.68;
+}
+.account-deactivation__return-note i { margin-top: 2px; color: var(--deactivation-accent); }
+
+.account-deactivation__form { margin-top: 14px; padding: 18px; }
+.account-deactivation__form-heading p {
+  max-width: 720px;
+  margin-top: 5px;
+  color: var(--deactivation-muted);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  opacity: 0.68;
+}
+
+.account-deactivation__form-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(250px, 360px)
+    minmax(250px, 360px);
+  gap: 12px;
+  max-width: 732px;
+  margin-top: 14px;
+}
+
+.account-deactivation__field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.account-deactivation__field > label {
+  color: var(--deactivation-text);
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.account-deactivation__select-shell,
+.account-deactivation__input-shell {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 34px;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 42px;
+  padding-left: 13px;
+  border: 1px solid var(--deactivation-border);
+  border-radius: 13px;
+  background: var(--input-bg);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.account-deactivation__select-shell:focus-within,
+.account-deactivation__input-shell:focus-within {
+  border-color: var(--deactivation-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--deactivation-accent) 14%, transparent);
+}
+
+.account-deactivation__select-shell > i:first-child,
+.account-deactivation__input-shell > i { color: var(--deactivation-muted); font-size: 12px; }
+
+.account-deactivation__select-shell select,
+.account-deactivation__input-shell input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  outline: 0;
+  color: var(--deactivation-text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.account-deactivation__select-shell select {
+  height: 40px;
+  padding: 0 4px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.account-deactivation__input-shell input {
+  height: 40px;
+}
+
+.account-deactivation__select-shell select option,
+.account-deactivation__select-shell select optgroup {
+  padding-inline: 10px;
+  color: var(--deactivation-text);
+  background-color: var(--deactivation-surface);
+}
+
+.account-deactivation__input-shell input::placeholder {
+  color: var(--deactivation-muted);
+  opacity: 0.45;
+}
+
+[data-theme="dark"]
+.account-deactivation__select-shell select {
+  color-scheme: dark;
+}
+
+:root:not([data-theme="dark"])
+.account-deactivation__select-shell select {
+  color-scheme: light;
+}
+.account-deactivation__select-shell > i:last-child {
+  color: var(--deactivation-accent);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.account-deactivation__input-shell button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--deactivation-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.account-deactivation__input-shell button:hover,
+.account-deactivation__input-shell button:focus-visible {
+  color: var(--deactivation-accent);
+  background: color-mix(in srgb, var(--deactivation-accent) 10%, transparent);
+  outline: none;
+}
+
+.account-deactivation__acknowledgement {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-top: 13px;
+  color: var(--deactivation-muted);
+  font-size: 12px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.account-deactivation__acknowledgement input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.account-deactivation__checkmark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--deactivation-border);
+  border-radius: 7px;
+  color: transparent;
+  background: var(--deactivation-soft);
+}
+
+.account-deactivation__acknowledgement input:checked + .account-deactivation__checkmark {
+  border-color: var(--deactivation-accent);
+  color: var(--deactivation-text);
+  background: var(--deactivation-accent);
+}
+
+.account-deactivation__acknowledgement input:focus-visible + .account-deactivation__checkmark {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--deactivation-accent) 18%, transparent);
+}
+
+.account-deactivation__error {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--deactivation-danger) 48%, var(--deactivation-border));
+  border-radius: 11px;
+  color: var(--deactivation-danger);
+  background: color-mix(in srgb, var(--deactivation-danger) 8%, var(--deactivation-surface));
+  font-size: 12px;
+}
+
+.account-deactivation__actions {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 13px;
+}
+
+.account-deactivation__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--deactivation-accent);
+  border-radius: 12px;
+  color: var(--deactivation-text);
+  background: var(--deactivation-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+}
+
+.account-deactivation__submit:hover:not(:disabled),
+.account-deactivation__submit:focus-visible:not(:disabled) {
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--deactivation-accent) 25%, transparent);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.account-deactivation__submit:disabled { cursor: not-allowed; opacity: 0.5; }
+.account-deactivation__actions > span {
+  color: var(--deactivation-muted);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  opacity: 0.68;
+}
+
+@media (max-width: 860px) {
+  .account-deactivation__layout,
+  .account-deactivation__form-grid,
+  .account-deactivation__effects { grid-template-columns: 1fr; }
+
+  .account-deactivation__form-grid {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-deactivation__header { gap: 10px; }
+  .account-deactivation__summary,
+  .account-deactivation__return-card,
+  .account-deactivation__form { padding: 17px; border-radius: 16px; }
+  .account-deactivation__actions { align-items: stretch; flex-direction: column; }
+  .account-deactivation__submit { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-deactivation *,
+  .account-deactivation *::before,
+  .account-deactivation *::after { transition-duration: 0.01ms !important; }
+}

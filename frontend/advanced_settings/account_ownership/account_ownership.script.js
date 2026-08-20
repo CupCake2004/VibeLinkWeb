@@ -7,8 +7,8 @@ const ACCOUNT_OWNERSHIP_PARENT =
 
 const ACCOUNT_OWNERSHIP_TARGETS =
     new Set([
-        "account_status",
-        "deactivation"
+        "deactivation",
+        "deletion"
     ]);
 
 const AccountOwnershipPage = {

@@ -31,15 +31,15 @@ import {
 } from "../two_step_verification/two_step_verification.firebase.js";
 
 import {
+  preloadRecoveryMethods,
+  readPreloadedRecoveryMethods,
   setSecuritySessionReplacementInProgress,
   syncSecuritySession,
+  updatePreloadedRecoveryMethods,
 } from "../../../security_alerts.bootstrap.js";
 
 const REGION = "us-central1";
-const CACHE_KEY = "vibelink_recovery_methods_overview";
-const CACHE_TTL_MS = 5 * 60 * 1000;
 const functions = getFunctions(app, REGION);
-const getOverview = httpsCallable(functions, "getRecoveryMethodsOverview");
 const regenerateCodes = httpsCallable(functions, "regenerateRecoveryCodes");
 const disableCodes = httpsCallable(functions, "disableRecoveryCodes");
 
@@ -138,23 +138,18 @@ const RecoveryMethodsPage = {
     this.root.setAttribute("aria-busy", String(name === "loading"));
   },
 
-  readCache(uid) {
-    try {
-      const value = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      return value?.uid === uid && Date.now() - Number(value.cachedAt || 0) < CACHE_TTL_MS
-        ? value.overview
-        : null;
-    } catch (error) {
-      return null;
-    }
+  readCache(uid, options = {}) {
+    return readPreloadedRecoveryMethods(
+      uid,
+      options,
+    );
   },
 
   writeCache(uid, overview) {
-    try {
-      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ uid, overview, cachedAt: Date.now() }));
-    } catch (error) {
-      console.warn("Recovery settings cache could not be written.", error);
-    }
+    updatePreloadedRecoveryMethods(
+      uid,
+      overview,
+    );
   },
 
   render() {
@@ -243,13 +238,16 @@ const RecoveryMethodsPage = {
       }, 320);
     }
 
-    const request = getOverview()
-      .then((response) => {
+    const request = preloadRecoveryMethods(
+      this.user,
+      { force },
+    )
+      .then((overview) => {
         if (this.user?.uid !== requestUid || !this.root) {
           return null;
         }
 
-        this.overview = response.data || {};
+        this.overview = overview || {};
         this.writeCache(requestUid, this.overview);
         this.render();
         return this.overview;
@@ -713,12 +711,20 @@ const RecoveryMethodsPage = {
         return;
       }
       const cached = this.readCache(user.uid);
-      if (cached) {
-        this.overview = cached;
+      const immediateOverview = cached || this.readCache(
+        user.uid,
+        { allowStale: true },
+      );
+
+      if (immediateOverview) {
+        this.overview = immediateOverview;
         this.render();
       }
       this.startRealtimeState(user.uid);
-      void this.load({ preserve: Boolean(cached) });
+      void this.load({
+        preserve: Boolean(immediateOverview),
+        force: Boolean(immediateOverview && !cached),
+      });
     });
   },
 

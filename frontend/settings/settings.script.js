@@ -69,8 +69,8 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
     "advertiser_activity",
   ]),
   account_ownership: Object.freeze([
-    "account_status",
     "deactivation",
+    "deletion",
   ]),
   payments_subscriptions: Object.freeze([
     "current_subscription",
@@ -136,6 +136,14 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
   recovery_methods: Object.freeze({
     init: "initRecoveryMethods",
     destroy: "destroyRecoveryMethods",
+  }),
+  deactivation: Object.freeze({
+    init: "initAccountDeactivation",
+    destroy: "destroyAccountDeactivation",
+  }),
+  deletion: Object.freeze({
+    init: "initDeleteAccount",
+    destroy: "destroyDeleteAccount",
   }),
 });
 
@@ -650,17 +658,6 @@ const settingsPaths = {
     isModule: true,
   },
 
-  delete_account: {
-    html: `${BASE_PATH}/delete_account/delete_account.html`,
-
-    script: `${BASE_PATH}/delete_account/delete_account.script.js`,
-
-    style: `${BASE_PATH}/delete_account/delete_account.style.css`,
-
-    init: "initDeleteAccount",
-
-    isModule: true,
-  },
 };
 
 window.settingsPaths = settingsPaths;

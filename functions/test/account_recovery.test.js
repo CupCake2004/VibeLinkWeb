@@ -220,7 +220,7 @@ test("preventive Recovery and Access settings are routed and synchronized", () =
   assert.match(backend, /recoveryMethodsRevision:\s*FieldValue\.increment\(1\)/);
 });
 
-test("Recovery and Access uses one compact themed surface and the shared tooltip", () => {
+test("Recovery and Access uses the responsive themed grid and shared tooltip", () => {
   const html = readProjectFile(
     "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.html",
   );
@@ -232,10 +232,19 @@ test("Recovery and Access uses one compact themed surface and the shared tooltip
   assert.match(html, /advanced-settings-tooltip__bubble/);
   assert.match(html, /class="fa-solid fa-info"/);
   assert.doesNotMatch(html, /fa-circle-info/);
-  assert.match(style, /\.recovery-methods__content\s*\{[\s\S]*overflow:\s*hidden/);
-  assert.match(style, /grid-template-areas:[\s\S]*"email codes"/);
-  assert.match(style, /\.recovery-methods__card\s*\{[\s\S]*background:\s*transparent/);
-  assert.match(style, /:root\[data-theme="dark"\] \.recovery-methods/);
+  assert.match(
+    style,
+    /\.recovery-methods__content\s*\{[\s\S]*?display:\s*grid[\s\S]*?gap:\s*15px/,
+  );
+  assert.match(
+    style,
+    /\.recovery-methods__grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/,
+  );
+  assert.match(
+    style,
+    /\.recovery-methods__card\s*\{[\s\S]*?background:\s*var\(--recovery-surface\)/,
+  );
+  assert.match(style, /@media \(max-width:\s*760px\)/);
   assert.doesNotMatch(style, /--recovery-soft:\s*color-mix\([^;]*--input-bg/);
 });
 

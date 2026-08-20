@@ -7,8 +7,22 @@ service cloud.firestore {
     // GENERAL FUNCTIONS
     // =========================================================
 
-    function isAuthenticated() {
+    function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isAccountActive(userId) {
+      return !exists(
+          /databases/$(database)/documents/user_account_lifecycle/$(userId)
+        )
+        || get(
+          /databases/$(database)/documents/user_account_lifecycle/$(userId)
+        ).data.status != 'deactivated';
+    }
+
+    function isAuthenticated() {
+      return isSignedIn()
+        && isAccountActive(request.auth.uid);
     }
 
     function isOwner(userId) {
@@ -721,7 +735,7 @@ service cloud.firestore {
         if resource.data.status
           == 'published'
         || (
-          request.auth != null
+          isAuthenticated()
           && resource.data.authorId
             == request.auth.uid
         );
@@ -731,11 +745,11 @@ service cloud.firestore {
 
       match /likes/{userId} {
         allow read:
-          if request.auth != null
+          if isAuthenticated()
           && request.auth.uid == userId;
 
         allow create:
-          if request.auth != null
+          if isAuthenticated()
           && request.auth.uid == userId
           && get(
             /databases/$(database)/documents/faq_questions/$(questionId)
@@ -753,7 +767,7 @@ service cloud.firestore {
           if false;
 
         allow delete:
-          if request.auth != null
+          if isAuthenticated()
           && request.auth.uid == userId
           && resource.data.userId
             == request.auth.uid;
@@ -834,7 +848,7 @@ service cloud.firestore {
 
     match /saved_items/{itemId} {
       allow create:
-        if request.auth != null
+        if isAuthenticated()
         && request.resource.data.uid
           == request.auth.uid
         && request.resource.data.type in [
@@ -844,12 +858,12 @@ service cloud.firestore {
         ];
 
       allow read, delete:
-        if request.auth != null
+        if isAuthenticated()
         && resource.data.uid
           == request.auth.uid;
 
       allow update:
-        if request.auth != null
+        if isAuthenticated()
         && resource.data.uid
           == request.auth.uid
         && request.resource.data.uid
@@ -880,7 +894,10 @@ service cloud.firestore {
       allow create:
         if isAuthenticated()
         && request.resource.data.userId
-          is string;
+          is string
+        && isAccountActive(
+          request.resource.data.userId
+        );
 
       allow read, delete:
         if isAuthenticated()
@@ -905,7 +922,24 @@ service cloud.firestore {
 
 
     // =========================================================
-    // 9. DELETE ACCOUNT
+    // 9. ACCOUNT LIFECYCLE
+    // =========================================================
+
+    match /user_account_lifecycle/{userId} {
+      allow read:
+        if isSignedIn()
+        && request.auth.uid == userId;
+
+      // Account lifecycle changes are accepted only through the
+      // protected callable functions. Clients cannot forge an active
+      // or deactivated state directly.
+      allow create, update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 10. DELETE ACCOUNT
     // =========================================================
 
     match /account_deletion_requests/{userId} {
@@ -1052,7 +1086,7 @@ service cloud.firestore {
 
     match /support_reports/{reportId} {
       allow create:
-        if request.auth != null
+        if isAuthenticated()
         && request.resource.data.uid
           == request.auth.uid
         && request.resource.data.reportId
@@ -1063,7 +1097,7 @@ service cloud.firestore {
           == request.time;
 
       allow read:
-        if request.auth != null
+        if isAuthenticated()
         && resource.data.uid
           == request.auth.uid;
 
@@ -1078,7 +1112,7 @@ service cloud.firestore {
 
     match /share_events/{eventId} {
       allow create:
-        if request.auth != null
+        if isAuthenticated()
         && request.resource.data.keys().hasOnly([
           'uid',
           'channel',
@@ -1104,7 +1138,7 @@ service cloud.firestore {
 
     match /users/{userId}/activity_logs/{logId} {
       allow create:
-        if request.auth != null
+        if isAuthenticated()
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
           'category',
@@ -1152,7 +1186,7 @@ service cloud.firestore {
           == request.time;
 
       allow read:
-        if request.auth != null
+        if isAuthenticated()
         && request.auth.uid == userId;
 
       allow update, delete:
@@ -1166,11 +1200,11 @@ service cloud.firestore {
 
     match /users/{userId}/linked_accounts/{linkedUserId} {
       allow read:
-        if request.auth != null
+        if isAuthenticated()
         && request.auth.uid == userId;
 
       allow create, update:
-        if request.auth != null
+        if isAuthenticated()
         && request.auth.uid == userId
         && userId != linkedUserId
         && request.resource.data.keys().hasOnly([
@@ -1224,7 +1258,7 @@ service cloud.firestore {
           == request.time;
 
       allow delete:
-        if request.auth != null
+        if isAuthenticated()
         && request.auth.uid == userId;
     }
 

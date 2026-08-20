@@ -255,6 +255,24 @@
     var(--recovery-shadow) 44%,
     transparent
   );
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.recovery-methods__summary:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--recovery-accent) 34%,
+    var(--recovery-border)
+  );
+  box-shadow: 0 17px 34px color-mix(
+    in srgb,
+    var(--recovery-shadow) 55%,
+    transparent
+  );
+  transform: translateY(-2px);
 }
 
 .recovery-methods__summary > div {

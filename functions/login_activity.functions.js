@@ -36,6 +36,11 @@ const {
   isExactInstallationSession,
 } = require("./login_activity_logic");
 
+const {
+  isAccountDeactivated,
+  requireActiveAuthenticatedRequest,
+} = require("./account_state_guard");
+
 const callableOptions = {
   region: LOGIN_ACTIVITY_REGION,
   timeoutSeconds: 20,
@@ -393,6 +398,10 @@ async function recordLoginActivityBeforeSignIn(event) {
     return undefined;
   }
 
+  if (await isAccountDeactivated(uid)) {
+    return {};
+  }
+
   const restoredSessionId = event.data?.customClaims?.[LOGIN_SESSION_CLAIM];
   const sessionId = isValidSessionId(restoredSessionId)
     ? restoredSessionId
@@ -544,7 +553,7 @@ const ensureLoginActivitySession = onCall(
 const getLoginActivity = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const retentionStart = Timestamp.fromMillis(
       Date.now() - LOGIN_ACTIVITY_RETENTION_MS,
     );
@@ -596,7 +605,7 @@ const getLoginActivity = onCall(
 const closeLoginActivitySession = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const sessionId = String(request.data?.sessionId || "");
     const installationId = normalizeInstallationId(
       request.data?.installationId,
@@ -658,7 +667,7 @@ const closeLoginActivitySession = onCall(
 const revokeOtherLoginSessions = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const currentSessionId = request.data?.currentSessionId;
     const installationId = normalizeInstallationId(
       request.data?.installationId,
@@ -820,7 +829,7 @@ const revokeOtherLoginSessions = onCall(
 const revokeLoginSession = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const currentSessionId = String(request.data?.currentSessionId || "");
     const targetSessionId = String(request.data?.targetSessionId || "");
     const installationId = normalizeInstallationId(

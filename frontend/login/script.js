@@ -1,4 +1,4 @@
-import { auth, db } from "./firebase-config.js";
+import { app, auth, db } from "./firebase-config.js";
 
 import {
     createMfaChallengeController,
@@ -9,10 +9,14 @@ import {
 } from "./account_recovery.script.js";
 
 import {
+    ensureVisibilityPolicy,
+} from "../visibility/visibility.service.js";
+
+import {
     refreshRememberedDeviceAfterMfa,
     registerRememberedDevice,
     signInWithRememberedDevice,
-} from "../remembered_device.runtime.js?v=20260814-5";
+} from "../remembered_device.runtime.js?v=20260820-1";
 
 import {
     signInWithEmailAndPassword,
@@ -34,6 +38,11 @@ import {
     addDoc,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
+import {
+    getFunctions,
+    httpsCallable,
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
+
 const DEFAULT_ANDROID_AVATAR =
     "https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media";
 
@@ -48,6 +57,15 @@ const EMAIL_CHANGE_PENDING_MAX_AGE_MS =
 const PENDING_APP_TOAST_KEY =
     "vibelink_pending_app_toast";
 
+const accountLifecycleFunctions =
+    getFunctions(app, "us-central1");
+
+const reactivateAccountRuntime =
+    httpsCallable(
+        accountLifecycleFunctions,
+        "reactivateAccount",
+    );
+
 const GENERATED_ANONYMOUS_NAME_PATTERN =
     /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
 
@@ -61,6 +79,8 @@ let isRedirecting = false;
 let isVerificationCheckRunning = false;
 let rememberedDeviceCandidate = null;
 let isRememberingDevice = false;
+let accountLifecycleViewHandler = null;
+let accountLifecycleErrorHandler = null;
 
 function getPendingEmailChange() {
     try {
@@ -218,16 +238,62 @@ function getActiveAuthMethod(user) {
         : "password";
 }
 
-function redirectToApp() {
+async function redirectToApp() {
     if (isRedirecting) {
         return;
     }
 
     isRedirecting = true;
 
-    window.location.replace(
-        "../app/app.html",
+    try {
+        const user = auth.currentUser;
+
+        if (await openAccountReactivationIfNeeded(user)) {
+            isRedirecting = false;
+            return;
+        }
+
+        window.location.replace(
+            "../app/app.html",
+        );
+    } catch (error) {
+        isRedirecting = false;
+
+        console.error(
+            "Account lifecycle could not be checked:",
+            error,
+        );
+
+        accountLifecycleErrorHandler?.();
+    }
+}
+
+async function openAccountReactivationIfNeeded(user) {
+    if (!user || user.isAnonymous) {
+        return false;
+    }
+
+    const lifecycleSnapshot = await getDoc(
+        doc(
+            db,
+            "user_account_lifecycle",
+            user.uid,
+        ),
     );
+
+    if (
+        !lifecycleSnapshot.exists() ||
+        lifecycleSnapshot.data()?.status !== "deactivated"
+    ) {
+        return false;
+    }
+
+    accountLifecycleViewHandler?.(
+        user,
+        lifecycleSnapshot.data(),
+    );
+
+    return true;
 }
 
 function queueAppToast(
@@ -447,12 +513,6 @@ async function createOrUpdateUserProfile(
     const securityRef = doc(
         db,
         "user_security",
-        user.uid,
-    );
-
-    const visibilityRef = doc(
-        db,
-        "user_visibility",
         user.uid,
     );
 
@@ -766,15 +826,7 @@ async function createOrUpdateUserProfile(
             });
         }
 
-        const visibilitySnapshot =
-            await getDoc(visibilityRef);
-
-        if (!visibilitySnapshot.exists()) {
-            await setDoc(visibilityRef, {
-                isPrivate: false,
-                updatedAt: serverTimestamp(),
-            });
-        }
+        await ensureVisibilityPolicy(user.uid);
 
         if (!homeSnapshot.exists()) {
             await setDoc(homeRef, {
@@ -875,6 +927,11 @@ document.addEventListener(
             rememberDevice:
                 document.getElementById(
                     "remember-device-view",
+                ),
+
+            reactivateAccount:
+                document.getElementById(
+                    "reactivate-account-view",
                 ),
         };
 
@@ -1184,6 +1241,124 @@ document.addEventListener(
                     },
                 );
             }, 4500);
+        }
+
+        function maskAccountEmail(value) {
+            const [name = "", domain = ""] =
+                String(value || "").split("@");
+
+            if (!domain) {
+                return "";
+            }
+
+            return `${name.slice(0, 1)}${"*".repeat(
+                Math.max(4, name.length - 1),
+            )}@${domain}`;
+        }
+
+        accountLifecycleViewHandler = (user) => {
+            rememberedDeviceCandidate = null;
+            isAuthenticating = false;
+            showLoader(false);
+
+            const email = document.getElementById(
+                "reactivate-account-email",
+            );
+
+            if (email) {
+                email.textContent = maskAccountEmail(
+                    user?.email,
+                );
+            }
+
+            showView("reactivateAccount");
+        };
+
+        accountLifecycleErrorHandler = () => {
+            showLoader(false);
+
+            void signOut(auth).finally(() => {
+                showView("login");
+                showToast(
+                    "reactivate_account_state_error",
+                    "error",
+                );
+            });
+        };
+
+        async function handleAccountReactivation() {
+            const button = document.getElementById(
+                "reactivate-account-confirm-btn",
+            );
+            const label = button?.querySelector("span");
+            const icon = button?.querySelector("i");
+
+            if (!auth.currentUser || button?.disabled) {
+                return;
+            }
+
+            if (button) {
+                button.disabled = true;
+                button.setAttribute("aria-busy", "true");
+            }
+
+            if (label) {
+                label.textContent = getText(
+                    "reactivate_account_working",
+                );
+            }
+
+            if (icon) {
+                icon.className =
+                    "fa-solid fa-spinner fa-spin";
+            }
+
+            try {
+                await reactivateAccountRuntime({
+                    language:
+                        document.documentElement.lang ||
+                        "en",
+                });
+
+                queueAppToast(
+                    "reactivate_account_toast_title",
+                    "reactivate_account_toast_body",
+                );
+
+                isRedirecting = true;
+                window.location.replace(
+                    "../app/app.html",
+                );
+            } catch (error) {
+                console.error(
+                    "Account reactivation failed:",
+                    error,
+                );
+
+                if (button) {
+                    button.disabled = false;
+                    button.setAttribute(
+                        "aria-busy",
+                        "false",
+                    );
+                }
+
+                if (label) {
+                    label.textContent = getText(
+                        "reactivate_account_confirm",
+                    );
+                }
+
+                if (icon) {
+                    icon.className =
+                        "fa-solid fa-arrow-right";
+                }
+
+                showToast(
+                    "reactivate_account_error",
+                    "error",
+                );
+            }
         }
 
         const mfaChallengeController =
@@ -1760,6 +1935,14 @@ document.addEventListener(
                     "info",
                 );
 
+                return;
+            }
+
+            if (
+                await openAccountReactivationIfNeeded(
+                    result.user,
+                )
+            ) {
                 return;
             }
 
@@ -3433,6 +3616,29 @@ document.addEventListener(
 
         document
             .getElementById(
+                "reactivate-account-confirm-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    void handleAccountReactivation();
+                },
+            );
+
+        document
+            .getElementById(
+                "reactivate-account-signout-btn",
+            )
+            ?.addEventListener(
+                "click",
+                async () => {
+                    await signOut(auth);
+                    showView("login");
+                },
+            );
+
+        document
+            .getElementById(
                 "account-access-btn",
             )
             ?.addEventListener(
@@ -3750,11 +3956,19 @@ document.addEventListener(
                         );
 
                         return;
-                    }
+                        }
 
-                    showLoader(true);
+                        showLoader(true);
 
-                    await createOrUpdateUserProfile(
+                        if (
+                            await openAccountReactivationIfNeeded(
+                                user,
+                            )
+                        ) {
+                            return;
+                        }
+
+                        await createOrUpdateUserProfile(
                         user,
                     );
 

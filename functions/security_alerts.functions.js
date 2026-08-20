@@ -57,6 +57,10 @@ const {
   buildSecurityLoginDecision,
 } = require("./security_alert_logic");
 
+const {
+  requireActiveAuthenticatedRequest,
+} = require("./account_state_guard");
+
 const SECURITY_ALERT_REGION = "us-central1";
 const SECURITY_ALERT_RECENT_AUTH_SECONDS = 5 * 60;
 const SECURITY_ALERT_SESSION_BURST_WINDOW_MS = 10 * 60 * 1000;
@@ -500,7 +504,7 @@ const recordSecurityLoginSession = onCall(
 const getSecurityAlertOverview = onCall(
   standardCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const currentInstallationId = normalizeInstallationId(
       request.data?.installationId,
     );
@@ -601,7 +605,7 @@ const getSecurityAlertOverview = onCall(
 const updateSecurityAlertSettings = onCall(
   standardCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const requested = request.data?.preferences;
 
     if (!requested || typeof requested !== "object" || Array.isArray(requested)) {
@@ -623,7 +627,7 @@ const updateSecurityAlertSettings = onCall(
 const acknowledgeSecurityAlertEntry = onCall(
   standardCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const alertId = normalizeAlertId(request.data?.alertId);
 
     if (!alertId) {
@@ -650,7 +654,7 @@ const acknowledgeSecurityAlertEntry = onCall(
 const markAllSecurityAlertsReviewed = onCall(
   standardCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const snapshot = await securityAlertEntriesRef(uid)
       .where("status", "==", "new")
       .limit(SECURITY_ALERT_MARK_ALL_LIMIT)
@@ -695,7 +699,7 @@ const markAllSecurityAlertsReviewed = onCall(
 const registerSecurityPushEndpoint = onCall(
   standardCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const registrationToken = String(
       request.data?.registrationToken || "",
     ).trim();
@@ -816,7 +820,7 @@ const registerSecurityPushEndpoint = onCall(
 const unregisterSecurityPushEndpoint = onCall(
   standardCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const suppliedEndpointId = normalizeAlertId(request.data?.endpointId);
     const suppliedRegistrationToken = String(
       request.data?.registrationToken || "",
@@ -903,7 +907,7 @@ const unregisterSecurityPushEndpoint = onCall(
 const getSecurityPushConfiguration = onCall(
   standardCallableOptions,
   async (request) => {
-    requireAuthenticatedRequest(request);
+    await requireActiveAuthenticatedRequest(request);
     const vapidKey = String(SECURITY_PUSH_VAPID_PUBLIC_KEY.value() || "");
 
     return {
@@ -917,7 +921,7 @@ const getSecurityPushConfiguration = onCall(
 const recordSecurityAction = onCall(
   standardCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     const type = String(request.data?.type || "");
     const sourceEventId = normalizeSourceEventId(request.data?.sourceEventId);
 
@@ -958,7 +962,7 @@ const recordSecurityAction = onCall(
 const reportSecurityAlertEntry = onCall(
   criticalCallableOptions,
   async (request) => {
-    const uid = requireAuthenticatedRequest(request);
+    const uid = await requireActiveAuthenticatedRequest(request);
     requireRecentAuthentication(request);
     const alertId = normalizeAlertId(request.data?.alertId);
     const currentSessionId = normalizeSessionId(

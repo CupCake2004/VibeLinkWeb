@@ -107,6 +107,18 @@ const {
 } = require("./remembered_browser.functions");
 
 const {
+    deactivateAccount,
+    getAccountLifecycleState,
+    reactivateAccount
+} = require("./account_lifecycle.functions");
+
+const {
+    assertAccountActive,
+    isAccountDeactivated,
+    requireActiveAuthenticatedRequest
+} = require("./account_state_guard");
+
+const {
     SECURITY_ALERT_TYPES,
     createSecurityAlert
 } = require("./security_alert_engine");
@@ -227,12 +239,7 @@ function emailChangeSecretMatches(
 
 exports.prepareEmailChangeResume = onCall(
     async (request) => {
-        if (!request.auth) {
-            throw new HttpsError(
-                "unauthenticated",
-                "Este necesară autentificarea."
-            );
-        }
+        await requireActiveAuthenticatedRequest(request);
 
         const authTime =
             Number(
@@ -377,6 +384,8 @@ exports.resumeEmailChangeSession = onCall(
             parseEmailChangeResumeToken(
                 request.data?.resumeToken
             );
+
+        await assertAccountActive(uid);
 
         if (
             request.auth &&
@@ -557,12 +566,7 @@ exports.resumeEmailChangeSession = onCall(
 
 exports.getEmailChangeStatus = onCall(
     async (request) => {
-        if (!request.auth) {
-            throw new HttpsError(
-                "unauthenticated",
-                "Este necesară autentificarea."
-            );
-        }
+        await requireActiveAuthenticatedRequest(request);
 
         const expectedEmail =
             normalizeAccountEmail(
@@ -791,6 +795,15 @@ exports.rememberedDeviceGateway =
 
 exports.cleanupExpiredRememberedBrowsers =
     cleanupExpiredRememberedBrowsers;
+
+exports.getAccountLifecycleState =
+    getAccountLifecycleState;
+
+exports.deactivateAccount =
+    deactivateAccount;
+
+exports.reactivateAccount =
+    reactivateAccount;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [
@@ -1072,7 +1085,9 @@ async function callGemini(
 
 
 exports.getDailyPrompt = onCall(
-    async () => {
+    async (request) => {
+        await requireActiveAuthenticatedRequest(request);
+
         try {
             const promptText =
                 "Generate a single, deep, cinematic, and introspective journaling " +
@@ -1195,6 +1210,8 @@ async function generateImages(
 
 exports.analyzeVibe = onCall(
     async (request) => {
+        await requireActiveAuthenticatedRequest(request);
+
         const userText = String(
             request.data?.text || ""
         ).trim();
@@ -1302,12 +1319,7 @@ The JSON must contain exactly these three keys:
 
 exports.addFAQQuestion = onCall(
     async (request) => {
-        if (!request.auth) {
-            throw new HttpsError(
-                "unauthenticated",
-                "Trebuie să fii autentificat."
-            );
-        }
+        const uid = await requireActiveAuthenticatedRequest(request);
 
         const question = String(
             request.data?.question || ""
@@ -1353,7 +1365,7 @@ exports.addFAQQuestion = onCall(
                 q_base: question,
                 category: "community",
                 status: "pending",
-                userId: request.auth.uid,
+                userId: uid,
 
                 sourceLanguage:
                     sourceLanguage || null,
@@ -1368,7 +1380,7 @@ exports.addFAQQuestion = onCall(
         batch.set(
             notificationRef,
             {
-                userId: request.auth.uid,
+                userId: uid,
                 type: "faq_status",
                 status: "pending",
                 faqId: faqRef.id,
@@ -1473,6 +1485,9 @@ exports.publishFAQAnswerNotification =
                     `faq_answered_${event.params.faqId}`
                 );
 
+            const accountDeactivated =
+                await isAccountDeactivated(after.userId);
+
             const timestamp =
                 FieldValue
                     .serverTimestamp();
@@ -1489,9 +1504,10 @@ exports.publishFAQAnswerNotification =
                 }
             );
 
-            batch.set(
-                notificationRef,
-                {
+            if (!accountDeactivated) {
+                batch.set(
+                    notificationRef,
+                    {
                     userId: after.userId,
                     type: "faq_status",
                     status: "published",
@@ -1505,10 +1521,11 @@ exports.publishFAQAnswerNotification =
                     messageKey:
                         "notification_faq_published_message",
 
-                    read: false,
-                    createdAt: timestamp
-                }
-            );
+                        read: false,
+                        createdAt: timestamp
+                    }
+                );
+            }
 
             await batch.commit();
 
@@ -3152,16 +3169,7 @@ async function createDataExportArchive(
 
 exports.requestDataExport = onCall(
     async (request) => {
-        if (!request.auth) {
-            throw new HttpsError(
-                "unauthenticated",
-
-                "Trebuie să fii autentificat pentru a solicita arhiva."
-            );
-        }
-
-        const uid =
-            request.auth.uid;
+        const uid = await requireActiveAuthenticatedRequest(request);
 
         const requestRef = db
             .collection(
@@ -3395,14 +3403,15 @@ exports.processDataExport =
                     }
                 );
 
-                await db
-                    .collection(
-                        "notifications"
-                    )
-                    .doc(
-                        `data_export_ready_${requestId}`
-                    )
-                    .set({
+                if (!(await isAccountDeactivated(uid))) {
+                    await db
+                        .collection(
+                            "notifications"
+                        )
+                        .doc(
+                            `data_export_ready_${requestId}`
+                        )
+                        .set({
                         userId: uid,
                         type:
                             "data_export",
@@ -3417,9 +3426,10 @@ exports.processDataExport =
 
                         read: false,
 
-                        createdAt:
-                            dataExportTimestamp()
-                    });
+                            createdAt:
+                                dataExportTimestamp()
+                        });
+                }
             } catch (error) {
                 logger.error(
                     "Data export generation failed",
@@ -3452,14 +3462,15 @@ exports.processDataExport =
                     }
                 );
 
-                await db
-                    .collection(
-                        "notifications"
-                    )
-                    .doc(
-                        `data_export_failed_${requestId}`
-                    )
-                    .set({
+                if (!(await isAccountDeactivated(uid))) {
+                    await db
+                        .collection(
+                            "notifications"
+                        )
+                        .doc(
+                            `data_export_failed_${requestId}`
+                        )
+                        .set({
                         userId: uid,
                         type:
                             "data_export",
@@ -3474,9 +3485,10 @@ exports.processDataExport =
 
                         read: false,
 
-                        createdAt:
-                            dataExportTimestamp()
-                    });
+                            createdAt:
+                                dataExportTimestamp()
+                        });
+                }
             }
 
             return null;
@@ -3487,21 +3499,7 @@ exports.processDataExport =
 exports.getDataExportDownloadUrl =
     onCall(
         async (request) => {
-            if (!request.auth) {
-                throw new HttpsError(
-                    "unauthenticated",
-
-                    "Trebuie să fii autentificat pentru a descărca arhiva.",
-
-                    {
-                        reason:
-                            "authentication-required"
-                    }
-                );
-            }
-
-            const uid =
-                request.auth.uid;
+            const uid = await requireActiveAuthenticatedRequest(request);
 
             const requestRef = db
                 .collection(

@@ -467,6 +467,60 @@
                     </div>
                 </div>
 
+                <div id="reactivate-account-view" class="auth-view hidden reactivate-account-view">
+                    <header class="auth-header compact reactivate-account-header">
+                        <span class="view-icon reactivate-account-icon">
+                            <i class="fa-solid fa-user-clock" aria-hidden="true"></i>
+                        </span>
+
+                        <span class="remember-device-kicker" data-i18n="reactivate_account_kicker">
+                            Account paused
+                        </span>
+
+                        <h1 data-i18n="reactivate_account_title">
+                            Welcome back
+                        </h1>
+
+                        <p class="subtitle" data-i18n="reactivate_account_description">
+                            This account is deactivated. Reactivate it to make your profile available and continue to VibeLink.
+                        </p>
+                    </header>
+
+                    <div class="reactivate-account-surface">
+                        <span aria-hidden="true">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </span>
+
+                        <div>
+                            <strong data-i18n="reactivate_account_effect_title">
+                                Restore access now
+                            </strong>
+
+                            <p data-i18n="reactivate_account_effect_body">
+                                Your profile and retained account data will become available again. Nothing is recreated or reset.
+                            </p>
+
+                            <small id="reactivate-account-email"></small>
+                        </div>
+                    </div>
+
+                    <div class="remember-device-actions">
+                        <button id="reactivate-account-confirm-btn" class="submit-btn" type="button">
+                            <span data-i18n="reactivate_account_confirm">Reactivate account</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </button>
+
+                        <button
+                            id="reactivate-account-signout-btn"
+                            class="remember-device-skip"
+                            type="button"
+                            data-i18n="reactivate_account_signout"
+                        >
+                            Stay signed out
+                        </button>
+                    </div>
+                </div>
+
                 <div id="register-view" class="auth-view hidden">
                     <button
                         class="view-back-btn"
@@ -1109,7 +1163,7 @@
     <script src="login_visual.script.js"></script>
     <script type="module" src="../themes/theme_manager.script.js"></script>
     <script type="module" src="../themes/language_manager.script.js"></script>
-    <script type="module" src="script.js?v=20260814-6"></script>
+    <script type="module" src="script.js?v=20260820-1"></script>
     <script type="module" src="../time_management/time_tracker.script.js"></script>
     <script type="module" src="../themes/achievement_engine.script.js"></script>
 </body>

@@ -205,6 +205,12 @@ test("remembered-browser registration preserves MFA token context and validates 
   );
 
   assert.match(runtime, /options\.user\.getIdToken\(false\)/);
+  assert.match(runtime, /user\.getIdTokenResult\(false\)/);
+  assert.match(runtime, /claims\?\.vibelinkSessionId/);
+  assert.match(
+    runtime,
+    /claimedSessionId \|\| storedContext\?\.sessionId/,
+  );
   assert.doesNotMatch(runtime, /syncSecuritySession/);
   assert.match(runtime, /AUTH_TOKEN_REQUEST_TIMEOUT_MS/);
   assert.match(backend, /decoded\.vibelinkSessionId/);

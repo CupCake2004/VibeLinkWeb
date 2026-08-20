@@ -1,7 +1,7 @@
 import { auth, db } from '../login/firebase-config.js'; 
 import { doc, onSnapshot, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js"; 
-import { beforeAuthStateChanged, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { getDatabase, ref, onValue, onDisconnect, set, remove, push, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+import { beforeAuthStateChanged, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getDatabase, ref, get, onValue, onDisconnect, set, remove, push, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 import { ChatController } from './chat.script.js';
 
@@ -672,9 +672,33 @@ const UserHomeLogic = {
         );
         const connectedRef = ref(dbRealtime, ".info/connected");
         const allUsersRef = ref(dbRealtime, "status");
+        const accountDeactivatedRef = ref(
+            dbRealtime,
+            `status/${presenceUid}/accountDeactivated`,
+        );
 
         this.presenceUid = presenceUid;
         this.presenceLastOnlineRef = lastOnlineRef;
+
+        try {
+            const lifecycleSnapshot = await get(accountDeactivatedRef);
+
+            if (lifecycleSnapshot.val() === true) {
+                await this.clearRealPresence();
+                await signOut(auth);
+                window.location.replace(
+                    "../login/index.html",
+                );
+                return;
+            }
+        } catch (error) {
+            console.warn(
+                "Account lifecycle could not be checked before presence registration.",
+                error,
+            );
+            await this.clearRealPresence();
+            return;
+        }
 
         this.presenceConnectedUnsubscribe = onValue(
             connectedRef,
@@ -725,7 +749,13 @@ const UserHomeLogic = {
             let activeUsersCount = 0;
 
             for (const uid in allData) {
-                const connections = allData[uid]?.connections;
+                const presence = allData[uid];
+
+                if (presence?.accountDeactivated === true) {
+                    continue;
+                }
+
+                const connections = presence?.connections;
 
                 if (connections && Object.keys(connections).length > 0) {
                     activeUsersCount += 1;
@@ -780,6 +810,11 @@ const UserHomeLogic = {
         const el = document.getElementById('online-count');
         if(el) el.innerText = count;
     }
+};
+
+window.VibeLinkPresence = {
+    clearCurrentConnection: () =>
+        UserHomeLogic.clearRealPresence(),
 };
 
 const waitForDOM = () => {

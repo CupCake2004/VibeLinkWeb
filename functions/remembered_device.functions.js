@@ -31,6 +31,10 @@ const {
 } = require("firebase-functions");
 
 const {
+  assertAccountActive,
+} = require("./account_state_guard");
+
+const {
   SECURITY_ALERT_TYPES,
   createSecurityAlert,
   hashNetworkAddress,
@@ -101,7 +105,7 @@ function loadSimpleWebAuthn() {
   return simpleWebAuthnPromise;
 }
 
-function requireAuthenticatedUid(request) {
+async function requireAuthenticatedUid(request) {
   const uid = String(request.auth?.uid || "").trim();
 
   if (!uid) {
@@ -111,6 +115,7 @@ function requireAuthenticatedUid(request) {
     );
   }
 
+  await assertAccountActive(uid);
   return uid;
 }
 
@@ -468,7 +473,7 @@ async function revokeAllRememberedDeviceCredentialsForUser(
 const beginRememberedDeviceRegistration = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireAuthenticatedUid(request);
     const configuration = requireWebAuthnConfiguration(request);
     requireRecentAuthentication(request);
 
@@ -548,7 +553,7 @@ const beginRememberedDeviceRegistration = onCall(
 const completeRememberedDeviceRegistration = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireAuthenticatedUid(request);
     const configuration = requireWebAuthnConfiguration(request);
     requireRecentAuthentication(request);
     const userRecord = await getAuth().getUser(uid);
@@ -758,7 +763,7 @@ const completeRememberedDeviceRegistration = onCall(
 const refreshRememberedDeviceSecurityContext = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireAuthenticatedUid(request);
     requireWebAuthnConfiguration(request);
     requireRecentAuthentication(request);
     const userRecord = await getAuth().getUser(uid);
@@ -1046,7 +1051,7 @@ const completeRememberedDeviceSignIn = onCall(
 const revokeRememberedDeviceCredential = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireAuthenticatedUid(request);
     const sessionId = normalizeSessionId(request.data?.currentSessionId);
     const installationId = normalizeInstallationId(request.data?.installationId);
     const context = await loadCurrentSessionContext({ uid, sessionId, installationId });
@@ -1082,7 +1087,7 @@ const revokeRememberedDeviceCredential = onCall(
 const revokeAllRememberedDeviceCredentials = onCall(
   callableOptions,
   async (request) => {
-    const uid = requireAuthenticatedUid(request);
+    const uid = await requireAuthenticatedUid(request);
     requireRecentAuthentication(request);
     const revokedCount = await revokeAllRememberedDeviceCredentialsForUser(
       uid,

@@ -1,4 +1,4 @@
-import { auth, db } from '../login/firebase-config.js';
+import { auth, db } from '../../../login/firebase-config.js';
 
 import {
   deleteField,
@@ -10,7 +10,10 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
 import {
-  onAuthStateChanged
+  EmailAuthProvider,
+  getIdToken,
+  onAuthStateChanged,
+  reauthenticateWithCredential
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 
 
@@ -639,7 +642,19 @@ function getFirebaseErrorMessage(
       'delete_account_error_not_active',
 
     'delete/window-closed':
-      'delete_account_error_window_closed'
+      'delete_account_error_window_closed',
+
+    'auth/wrong-password':
+      'delete_account_error_password_invalid',
+
+    'auth/invalid-credential':
+      'delete_account_error_password_invalid',
+
+    'auth/invalid-login-credentials':
+      'delete_account_error_password_invalid',
+
+    'auth/too-many-requests':
+      'delete_account_error_too_many_attempts'
   };
 
   return translate(
@@ -664,11 +679,26 @@ function getValidationError() {
       'delete-account-typed-confirmation'
     );
 
+  const currentPassword =
+    getElement(
+      'delete-account-current-password'
+    );
+
   if (
     !acknowledgement?.checked
   ) {
     return translate(
       'delete_account_error_acknowledgement'
+    );
+  }
+
+  if (
+    !currentPassword
+      ?.value
+      .trim()
+  ) {
+    return translate(
+      'delete_account_error_password_required'
     );
   }
 
@@ -725,6 +755,11 @@ function setFormDisabled(disabled) {
       'delete-account-typed-confirmation'
     );
 
+  const currentPassword =
+    getElement(
+      'delete-account-current-password'
+    );
+
   if (acknowledgement) {
     acknowledgement.disabled =
       disabled;
@@ -732,6 +767,11 @@ function setFormDisabled(disabled) {
 
   if (typedConfirmation) {
     typedConfirmation.disabled =
+      disabled;
+  }
+
+  if (currentPassword) {
+    currentPassword.disabled =
       disabled;
   }
 
@@ -1306,6 +1346,39 @@ async function submitDeletionRequest(
   updateSubmitState();
 
   try {
+    const currentPassword =
+      getElement(
+        'delete-account-current-password'
+      )
+        ?.value || '';
+
+    if (!userAtStart.email) {
+      const error = new Error(
+        'A password-based account is required.'
+      );
+
+      error.code =
+        'auth/invalid-credential';
+
+      throw error;
+    }
+
+    const credential =
+      EmailAuthProvider.credential(
+        userAtStart.email,
+        currentPassword
+      );
+
+    await reauthenticateWithCredential(
+      userAtStart,
+      credential
+    );
+
+    await getIdToken(
+      userAtStart,
+      true
+    );
+
     await runTransaction(
       db,
       async (transaction) => {
@@ -1638,10 +1711,14 @@ async function cancelDeletionRequest() {
 function openDataExport() {
   if (
     typeof window.switchTab ===
-    'function'
+      'function'
   ) {
     window.switchTab(
       null,
+      'download_data'
+    );
+
+    void window.loadContent?.(
       'download_data'
     );
 
@@ -1699,6 +1776,19 @@ function bindEvents() {
     'delete-account-acknowledgement'
   )?.addEventListener(
     'change',
+    () => {
+      clearFormError();
+      updateSubmitState();
+    },
+    {
+      signal
+    }
+  );
+
+  getElement(
+    'delete-account-current-password'
+  )?.addEventListener(
+    'input',
     () => {
       clearFormError();
       updateSubmitState();

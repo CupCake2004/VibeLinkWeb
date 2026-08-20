@@ -91,8 +91,8 @@
         "body": "A device was removed from your trusted devices."
       },
       "account_deactivation_requested": {
-        "title": "Account deactivation requested",
-        "body": "A request to deactivate your VibeLink account was created."
+        "title": "Account deactivated",
+        "body": "Your VibeLink account was deactivated and all active sessions were signed out. Sign in again whenever you want to reactivate it."
       },
       "account_deactivation_cancelled": {
         "title": "Account deactivation cancelled",
@@ -216,8 +216,8 @@
         "body": "Un dispozitiv a fost eliminat din lista dispozitivelor de încredere."
       },
       "account_deactivation_requested": {
-        "title": "Dezactivarea contului a fost solicitată",
-        "body": "A fost creată o solicitare pentru dezactivarea contului tău VibeLink."
+        "title": "Cont dezactivat",
+        "body": "Contul tău VibeLink a fost dezactivat și toate sesiunile active au fost închise. Conectează-te din nou oricând vrei să îl reactivezi."
       },
       "account_deactivation_cancelled": {
         "title": "Dezactivarea contului a fost anulată",

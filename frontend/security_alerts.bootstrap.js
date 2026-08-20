@@ -47,6 +47,8 @@ const TRUSTED_DEVICES_PRELOAD_STORAGE_KEY =
   "vibelink_trusted_devices_preload";
 const TWO_STEP_VERIFICATION_PRELOAD_STORAGE_KEY =
   "vibelink_two_step_verification_preload";
+const RECOVERY_METHODS_PRELOAD_STORAGE_KEY =
+  "vibelink_recovery_methods_preload";
 const PENDING_SECURITY_ACTIONS_KEY = "vibelink_pending_security_actions";
 const SECURITY_PUSH_STORAGE_KEY = "vibelink_security_push_endpoint";
 const SECURITY_SESSION_SYNC_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -97,6 +99,11 @@ const getTwoStepVerificationOverviewRuntime = httpsCallable(
   "getTwoStepVerificationOverview",
 );
 
+const getRecoveryMethodsOverviewRuntime = httpsCallable(
+  functions,
+  "getRecoveryMethodsOverview",
+);
+
 const getSecurityPushConfigurationRuntime = httpsCallable(
   functions,
   "getSecurityPushConfiguration",
@@ -128,6 +135,8 @@ let trustedDevicesPreloadPromise = null;
 let trustedDevicesPreloadUid = "";
 let twoStepVerificationPreloadPromise = null;
 let twoStepVerificationPreloadUid = "";
+let recoveryMethodsPreloadPromise = null;
+let recoveryMethodsPreloadUid = "";
 let pushPermissionListenerBound = false;
 let activePushRefreshPromise = null;
 let cachedPushConfiguration = null;
@@ -1002,6 +1011,71 @@ export async function preloadTwoStepVerification(
   return twoStepVerificationPreloadPromise;
 }
 
+export function readPreloadedRecoveryMethods(uid, options = {}) {
+  return readSecurityPreload(
+    RECOVERY_METHODS_PRELOAD_STORAGE_KEY,
+    uid,
+    options,
+  );
+}
+
+export function updatePreloadedRecoveryMethods(uid, data) {
+  if (uid && data) {
+    storeSecurityPreload(
+      RECOVERY_METHODS_PRELOAD_STORAGE_KEY,
+      uid,
+      data,
+    );
+  }
+}
+
+export async function preloadRecoveryMethods(
+  user = auth.currentUser,
+  options = {},
+) {
+  if (!user?.uid || user.isAnonymous) {
+    return null;
+  }
+
+  if (!options.force) {
+    const cached = readPreloadedRecoveryMethods(user.uid);
+
+    if (cached) {
+      return cached;
+    }
+  }
+
+  if (
+    recoveryMethodsPreloadPromise &&
+    recoveryMethodsPreloadUid === user.uid
+  ) {
+    return recoveryMethodsPreloadPromise;
+  }
+
+  const requestUid = user.uid;
+  const requestPromise = getRecoveryMethodsOverviewRuntime()
+    .then((response) => {
+      const data = response.data || {};
+
+      if (auth.currentUser?.uid === requestUid) {
+        updatePreloadedRecoveryMethods(requestUid, data);
+      }
+
+      return data;
+    })
+    .finally(() => {
+      if (recoveryMethodsPreloadPromise === requestPromise) {
+        recoveryMethodsPreloadPromise = null;
+        recoveryMethodsPreloadUid = "";
+      }
+    });
+
+  recoveryMethodsPreloadUid = requestUid;
+  recoveryMethodsPreloadPromise = requestPromise;
+
+  return requestPromise;
+}
+
 function clearSecurityPreloadCaches() {
   try {
     window.sessionStorage.removeItem(LOGIN_ACTIVITY_PRELOAD_STORAGE_KEY);
@@ -1016,6 +1090,9 @@ function clearSecurityPreloadCaches() {
     );
     window.sessionStorage.removeItem(
       TWO_STEP_VERIFICATION_PRELOAD_STORAGE_KEY,
+    );
+    window.sessionStorage.removeItem(
+      RECOVERY_METHODS_PRELOAD_STORAGE_KEY,
     );
   } catch (error) {
     console.warn("Security preload caches could not be cleared.", error);
@@ -1368,6 +1445,10 @@ export function startSecurityAlertsBootstrap() {
     startSecuritySessionHeartbeat(user);
     void preloadSecurityAlertOverview(user).catch((error) => {
       console.warn("Security alert overview could not be preloaded.", error);
+    });
+
+    void preloadRecoveryMethods(user).catch((error) => {
+      console.warn("Recovery methods could not be preloaded.", error);
     });
 
     void ensureSecurityPushEndpoint(user).catch((error) => {

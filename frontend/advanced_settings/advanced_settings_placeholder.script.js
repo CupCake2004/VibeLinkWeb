@@ -1,5 +1,20 @@
 let activePlaceholderRoot = null;
 
+function translatePlaceholder(root) {
+  window.LanguageProvider?.translatePage?.();
+
+  root
+    ?.querySelectorAll("[data-i18n-aria-label]")
+    .forEach((element) => {
+      const key = element.dataset.i18nAriaLabel;
+      const label = window.LanguageProvider?.getText?.(key);
+
+      if (label) {
+        element.setAttribute("aria-label", label);
+      }
+    });
+}
+
 function findPlaceholderRoot(containerId) {
   const container = document.getElementById(containerId);
 
@@ -28,7 +43,7 @@ export function initAdvancedSettingsPlaceholder(containerId) {
   activePlaceholderRoot = root;
   activePlaceholderRoot.dataset.ready = "true";
 
-  window.LanguageProvider?.translatePage?.();
+  translatePlaceholder(activePlaceholderRoot);
 }
 
 export function destroyAdvancedSettingsPlaceholder() {

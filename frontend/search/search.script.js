@@ -101,6 +101,11 @@ async function initUserSearchEngine() {
         usersCache = [];
         snapshot.forEach(doc => {
             const d = doc.data();
+
+            if (d.accountStatus === "deactivated" || d.isDeactivated === true) {
+                return;
+            }
+
             const correctPhoto = d.photoUrl || d.photoURL || null;
             usersCache.push({ id: doc.id, name: d.name || "Anonim", username: d.username || "user", photoUrl: correctPhoto });
         });

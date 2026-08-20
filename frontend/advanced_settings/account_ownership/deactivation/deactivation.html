@@ -1,10 +1,209 @@
-<section id="deactivation" class="advanced-settings-placeholder" aria-labelledby="deactivation-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Account Ownership"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Account Ownership</span><h2 id="deactivation-title">Deactivation</h2></div>
+<section
+  class="account-deactivation"
+  aria-labelledby="account-deactivation-title"
+>
+  <header class="account-deactivation__header">
+    <button
+      class="account-deactivation__back"
+      type="button"
+      data-settings-back
+      data-i18n-aria-label="account_deactivation_back_button"
+      aria-label="Back to Account Ownership"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+
+    <div class="account-deactivation__heading">
+      <span class="account-deactivation__eyebrow" data-i18n="account_deactivation_eyebrow">
+        ACCOUNT OWNERSHIP
+      </span>
+      <h2 id="account-deactivation-title" data-i18n="account_deactivation_title">
+        Deactivate account
+      </h2>
+      <p data-i18n="account_deactivation_description">
+        Take a temporary break without deleting your profile or account data.
+      </p>
+    </div>
+
+    <div class="account-deactivation__info advanced-settings-tooltip">
+      <button
+        class="account-deactivation__info-button advanced-settings-tooltip__button"
+        type="button"
+        aria-describedby="account-deactivation-tooltip"
+        data-i18n-aria-label="account_deactivation_info_aria"
+        aria-label="About account deactivation"
+      >
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+
+      <span
+        id="account-deactivation-tooltip"
+        class="advanced-settings-tooltip__bubble"
+        role="tooltip"
+        data-i18n="account_deactivation_info_tooltip"
+      >
+        Deactivation hides your profile and closes current sessions without deleting your account data.
+      </span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <div class="account-deactivation__layout">
+    <section class="account-deactivation__summary">
+      <div class="account-deactivation__summary-heading">
+        <span class="account-deactivation__hero-icon" aria-hidden="true">
+          <i class="fa-solid fa-user-clock"></i>
+        </span>
+        <div>
+          <span class="account-deactivation__section-label" data-i18n="account_deactivation_summary_label">
+            A TEMPORARY PAUSE
+          </span>
+          <h3 data-i18n="account_deactivation_summary_title">Your account waits for you</h3>
+        </div>
+      </div>
+
+      <p data-i18n="account_deactivation_summary_description">
+        Your profile becomes unavailable to other people, while your data stays protected for your return.
+      </p>
+
+      <div class="account-deactivation__effects">
+        <article>
+          <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+          <div>
+            <strong data-i18n="account_deactivation_hidden_title">Profile hidden</strong>
+            <span data-i18n="account_deactivation_hidden_description">
+              Other people will not be able to open or discover your profile.
+            </span>
+          </div>
+        </article>
+
+        <article>
+          <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
+          <div>
+            <strong data-i18n="account_deactivation_retained_title">Data retained</strong>
+            <span data-i18n="account_deactivation_retained_description">
+              Your content, settings, and recovery methods are not deleted.
+            </span>
+          </div>
+        </article>
+
+        <article>
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          <div>
+            <strong data-i18n="account_deactivation_sessions_title">Sessions closed</strong>
+            <span data-i18n="account_deactivation_sessions_description">
+              VibeLink signs this account out on every connected device.
+            </span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <aside class="account-deactivation__return-card">
+      <span class="account-deactivation__section-label" data-i18n="account_deactivation_return_label">
+        COME BACK ANYTIME
+      </span>
+      <h3 data-i18n="account_deactivation_return_title">Reactivation is simple</h3>
+      <p data-i18n="account_deactivation_return_description">
+        Sign in again with the same account. VibeLink will ask whether you want to reactivate it before opening the app.
+      </p>
+
+      <div class="account-deactivation__return-path" aria-hidden="true">
+        <span><i class="fa-solid fa-key"></i></span>
+        <i class="fa-solid fa-arrow-right"></i>
+        <span><i class="fa-solid fa-user-check"></i></span>
+        <i class="fa-solid fa-arrow-right"></i>
+        <span><i class="fa-solid fa-house"></i></span>
+      </div>
+
+      <p class="account-deactivation__return-note">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span data-i18n="account_deactivation_return_note">
+          Deactivation does not start the permanent account deletion process.
+        </span>
+      </p>
+    </aside>
+  </div>
+
+  <form id="account-deactivation-form" class="account-deactivation__form" novalidate>
+    <div class="account-deactivation__form-heading">
+      <span aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+      <div>
+        <span class="account-deactivation__section-label" data-i18n="account_deactivation_confirm_label">
+          SECURITY CONFIRMATION
+        </span>
+        <h3 data-i18n="account_deactivation_confirm_title">Confirm your temporary break</h3>
+        <p data-i18n="account_deactivation_confirm_description">
+          Choose a reason and enter your current password. The reason is used only to improve VibeLink.
+        </p>
+      </div>
+    </div>
+
+    <div class="account-deactivation__form-grid">
+      <div class="account-deactivation__field">
+        <label for="account-deactivation-reason" data-i18n="account_deactivation_reason_label">
+          Why are you taking a break?
+        </label>
+        <div class="account-deactivation__select-shell">
+          <i class="fa-solid fa-message" aria-hidden="true"></i>
+          <select id="account-deactivation-reason" required>
+            <option value="" data-i18n="account_deactivation_reason_placeholder">Choose a reason</option>
+            <option value="temporary_break" data-i18n="account_deactivation_reason_break">I need a temporary break</option>
+            <option value="privacy_concern" data-i18n="account_deactivation_reason_privacy">I have a privacy concern</option>
+            <option value="too_busy" data-i18n="account_deactivation_reason_busy">I do not have enough time</option>
+            <option value="created_another_account" data-i18n="account_deactivation_reason_other_account">I created another account</option>
+            <option value="not_useful" data-i18n="account_deactivation_reason_not_useful">VibeLink is not useful to me right now</option>
+            <option value="other" data-i18n="account_deactivation_reason_other">Another reason</option>
+          </select>
+          <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+        </div>
+      </div>
+
+      <div class="account-deactivation__field">
+        <label for="account-deactivation-password" data-i18n="account_deactivation_password_label">
+          Current password
+        </label>
+        <div class="account-deactivation__input-shell">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <input
+            id="account-deactivation-password"
+            type="password"
+            autocomplete="current-password"
+            data-i18n-placeholder="account_deactivation_password_placeholder"
+            placeholder="Enter your current password"
+            required
+          >
+          <button
+            id="account-deactivation-password-toggle"
+            type="button"
+            data-i18n-aria-label="account_deactivation_show_password"
+            aria-label="Show password"
+          >
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <label class="account-deactivation__acknowledgement" for="account-deactivation-acknowledgement">
+      <input id="account-deactivation-acknowledgement" type="checkbox">
+      <span class="account-deactivation__checkmark" aria-hidden="true">
+        <i class="fa-solid fa-check"></i>
+      </span>
+      <span data-i18n="account_deactivation_acknowledgement">
+        I understand that my profile will be hidden and all current sessions will be signed out.
+      </span>
+    </label>
+
+    <div id="account-deactivation-error" class="account-deactivation__error" role="alert" hidden></div>
+
+    <div class="account-deactivation__actions">
+      <button id="account-deactivation-submit" class="account-deactivation__submit" type="submit" disabled>
+        <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+        <span data-i18n="account_deactivation_submit">Deactivate account</span>
+      </button>
+      <span data-i18n="account_deactivation_submit_note">
+        This action is reversible. It does not delete your data.
+      </span>
+    </div>
+  </form>
 </section>

@@ -20,6 +20,10 @@ const {
 } = require("firebase-functions");
 
 const {
+  assertAccountActive,
+} = require("./account_state_guard");
+
+const {
   mergePreferences,
   normalizeInstallationId,
   securityAlertEntriesRef,
@@ -72,7 +76,7 @@ const callableOptions = {
 };
 
 
-function requireAuthenticatedUser(
+async function requireAuthenticatedUser(
   request,
 ) {
   const uid =
@@ -87,6 +91,7 @@ function requireAuthenticatedUser(
     );
   }
 
+  await assertAccountActive(uid);
   return uid;
 }
 
@@ -671,7 +676,7 @@ const getSecurityCheckup =
 
     async (request) => {
       const uid =
-        requireAuthenticatedUser(
+        await requireAuthenticatedUser(
           request,
         );
 
