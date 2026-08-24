@@ -19,8 +19,15 @@ const {
   normalizeRecoveryReason,
   requiresIdentityVerificationForReason,
   serializeRecoveryMethods,
+  serializeIdentityRecoveryMethods,
   validateNewPassword,
 } = require("../account_recovery.logic");
+
+const {
+  getRecoveryProviderAvailability,
+  normalizeE164,
+  verifyPersonaWebhookSignature,
+} = require("../account_recovery.providers");
 
 const projectRoot = path.resolve(__dirname, "..", "..");
 
@@ -119,6 +126,69 @@ test("only verified, implemented recovery methods are exposed", () => {
   );
 });
 
+test("configured phone and identity adapters are exposed without leaking contact data", () => {
+  const adapters = getRecoveryProviderAvailability({
+    hasPhone: true,
+    hasTrustedSession: true,
+    config: {
+      twilioEnabled: true,
+      twilioAccountSid: `AC${"a".repeat(32)}`,
+      twilioServiceSid: `VA${"b".repeat(32)}`,
+      twilioAuthToken: "a-secure-test-token",
+      whatsappEnabled: true,
+      personaEnabled: true,
+      personaApiKey: "persona-test-key-value",
+      personaEnvironmentId: "env_test123",
+      personaSelfieTemplateId: "itmpl_selfie123",
+      personaDocumentTemplateId: "itmpl_document123",
+      manualReviewEnabled: true,
+    },
+  });
+  const methods = serializeRecoveryMethods({
+    userRecord: {
+      email: "mihail@example.com",
+      emailVerified: true,
+      phoneNumber: "+40722123456",
+    },
+    adapters,
+  });
+  const identityMethods = serializeIdentityRecoveryMethods(adapters);
+
+  assert.deepEqual(methods.map((method) => method.id), ["email", "sms", "whatsapp"]);
+  assert.equal(methods[1].destination.endsWith("456"), true);
+  assert.doesNotMatch(JSON.stringify(methods), /40722123/);
+  assert.deepEqual(
+    identityMethods.filter((method) => method.available).map((method) => method.id),
+    ["trusted_session", "video_selfie", "identity_document", "manual_review"],
+  );
+  assert.equal(normalizeE164("+40 722 123 456"), "+40722123456");
+});
+
+test("Persona webhook signatures are timestamped and checked against the raw body", () => {
+  const crypto = require("node:crypto");
+  const secret = "persona-webhook-secret";
+  const timestamp = 1_787_500_000;
+  const rawBody = Buffer.from('{"data":{"id":"evt_test"}}');
+  const signature = crypto
+    .createHmac("sha256", secret)
+    .update(`${timestamp}.`)
+    .update(rawBody)
+    .digest("hex");
+
+  assert.equal(verifyPersonaWebhookSignature({
+    rawBody,
+    signatureHeader: `t=${timestamp},v1=${signature}`,
+    secret,
+    nowSeconds: timestamp + 30,
+  }), true);
+  assert.equal(verifyPersonaWebhookSignature({
+    rawBody: Buffer.from("changed"),
+    signatureHeader: `t=${timestamp},v1=${signature}`,
+    secret,
+    nowSeconds: timestamp + 30,
+  }), false);
+});
+
 test("the adaptive state model contains identity and mandatory secure-account branches", () => {
   assert.equal(new Set(Object.values(ACCOUNT_RECOVERY_STATES)).size, 22);
   assert.equal(ACCOUNT_RECOVERY_STATES.ACCOUNT_LOOKUP, "account_lookup");
@@ -162,11 +232,28 @@ test("all recovery callables and cleanup are exported", () => {
     "regenerateRecoveryCodes",
     "disableRecoveryCodes",
     "cleanupAccountRecoveryCases",
+    "selectAccountRecoveryIdentityMethod",
+    "getAccountRecoveryCaseStatus",
+    "getTrustedSessionRecoveryRequests",
+    "decideTrustedSessionRecovery",
+    "listAccountRecoveryReviewQueue",
+    "reviewAccountRecoveryCase",
   ];
 
   names.forEach((name) => {
     assert.match(source, new RegExp(`exports\\.${name}\\s*=\\s*${name}`));
   });
+});
+
+test("manual recovery review is role-gated and reports the result by email", () => {
+  const source = readProjectFile("functions/account_recovery.functions.js");
+
+  assert.match(source, /claims\.accountRecoveryReviewer !== true/);
+  assert.match(source, /listAccountRecoveryReviewQueue = onCall/);
+  assert.match(source, /\.where\("status", "==", "pending"\)/);
+  assert.match(source, /reviewAccountRecoveryCase = onCall\(\s*reviewerCallableOptions/);
+  assert.match(source, /sendRecoveryReviewEmail/);
+  assert.match(source, /account-recovery-review/);
 });
 
 test("login uses five adaptive containers and no Firebase reset-email shortcut", () => {
@@ -214,10 +301,14 @@ test("preventive Recovery and Access settings are routed and synchronized", () =
   assert.match(page, /recoveryMethodsRevision/);
   assert.match(page, /onSnapshot/);
   assert.match(page, /container\?\.querySelector\?\.\("#recovery-methods"\)/);
-  assert.match(page, /configuredCount = \[emailReady, codesReady\]/);
+  assert.match(
+    page,
+    /configuredCount = \[emailReady, codesReady, phoneReady, contactsReady\]/,
+  );
   assert.match(page, /setSecuritySessionReplacementInProgress/);
   assert.match(page, /syncSecuritySession/);
   assert.match(backend, /recoveryMethodsRevision:\s*FieldValue\.increment\(1\)/);
+  assert.match(page, /user\?\.isAnonymous \? "guest" : "error"/);
 });
 
 test("Recovery and Access uses the responsive themed grid and shared tooltip", () => {
@@ -231,6 +322,8 @@ test("Recovery and Access uses the responsive themed grid and shared tooltip", (
   assert.match(html, /advanced-settings-tooltip__button/);
   assert.match(html, /advanced-settings-tooltip__bubble/);
   assert.match(html, /class="fa-solid fa-info"/);
+  assert.match(html, /data-recovery-settings-state="guest"/);
+  assert.match(html, /data-recovery-settings-action="open-email"/);
   assert.doesNotMatch(html, /fa-circle-info/);
   assert.match(
     style,
@@ -285,6 +378,7 @@ test("recovery case internals are inaccessible through Firestore clients", () =>
     "account_recovery_cases",
     "account_recovery_settings",
     "account_recovery_rate_limits",
+    "account_recovery_review_queue",
     "account_identity_index",
   ]) {
     assert.match(
@@ -310,6 +404,8 @@ test("all recovery UI strings are available in English and Romanian", () => {
 
   keys.delete("recovery_methods_overview");
   keys.delete("recovery_followup");
+  keys.delete("recovery_code");
+  keys.delete("recovery_contacts");
 
   keys.forEach((key) => {
     const occurrences = language.match(new RegExp(`"${key}"`, "g")) || [];

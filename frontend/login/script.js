@@ -13,6 +13,11 @@ import {
 } from "../visibility/visibility.service.js";
 
 import {
+    cancelAccountDeletion,
+    isAccountDeletionPending,
+} from "../account_deletion.runtime.js";
+
+import {
     refreshRememberedDeviceAfterMfa,
     registerRememberedDevice,
     signInWithRememberedDevice,
@@ -80,6 +85,7 @@ let isVerificationCheckRunning = false;
 let rememberedDeviceCandidate = null;
 let isRememberingDevice = false;
 let accountLifecycleViewHandler = null;
+let accountDeletionViewHandler = null;
 let accountLifecycleErrorHandler = null;
 
 function getPendingEmailChange() {
@@ -273,24 +279,76 @@ async function openAccountReactivationIfNeeded(user) {
         return false;
     }
 
-    const lifecycleSnapshot = await getDoc(
-        doc(
-            db,
-            "user_account_lifecycle",
-            user.uid,
+    const [
+        lifecycleSnapshot,
+        deletionRequestSnapshot,
+    ] = await Promise.all([
+        getDoc(
+            doc(
+                db,
+                "user_account_lifecycle",
+                user.uid,
+            ),
         ),
-    );
+        getDoc(
+            doc(
+                db,
+                "account_deletion_requests",
+                user.uid,
+            ),
+        ),
+    ]);
 
     if (
-        !lifecycleSnapshot.exists() ||
-        lifecycleSnapshot.data()?.status !== "deactivated"
+        !lifecycleSnapshot.exists() &&
+        !deletionRequestSnapshot.exists()
     ) {
+        return false;
+    }
+
+    const lifecycleData =
+        lifecycleSnapshot.data() || {};
+    const deletionRequestData =
+        deletionRequestSnapshot.data() || {};
+
+    const hasActiveDeletionRequest =
+        deletionRequestData.status ===
+            "pending_deletion" &&
+        deletionRequestData.schemaVersion === 3;
+
+    if (hasActiveDeletionRequest) {
+        accountDeletionViewHandler?.(
+            user,
+            {
+                ...lifecycleData,
+                ...deletionRequestData,
+                status: "pending_deletion",
+            },
+        );
+
+        return true;
+    }
+
+    if (
+        isAccountDeletionPending(
+            lifecycleData?.status,
+        )
+    ) {
+        accountDeletionViewHandler?.(
+            user,
+            lifecycleData,
+        );
+
+        return true;
+    }
+
+    if (lifecycleData?.status !== "deactivated") {
         return false;
     }
 
     accountLifecycleViewHandler?.(
         user,
-        lifecycleSnapshot.data(),
+        lifecycleData,
     );
 
     return true;
@@ -933,6 +991,11 @@ document.addEventListener(
                 document.getElementById(
                     "reactivate-account-view",
                 ),
+
+            pendingDeletion:
+                document.getElementById(
+                    "pending-deletion-view",
+                ),
         };
 
         const authPanel =
@@ -1256,6 +1319,34 @@ document.addEventListener(
             )}@${domain}`;
         }
 
+        function formatAccountLifecycleDate(value) {
+            const date =
+                typeof value?.toDate === "function"
+                    ? value.toDate()
+                    : value
+                      ? new Date(value)
+                      : null;
+
+            if (
+                !date ||
+                Number.isNaN(date.getTime())
+            ) {
+                return "";
+            }
+
+            const locale =
+                document.documentElement.lang
+                    ?.toLowerCase()
+                    .startsWith("ro")
+                    ? "ro-RO"
+                    : "en-US";
+
+            return date.toLocaleString(locale, {
+                dateStyle: "medium",
+                timeStyle: "short",
+            });
+        }
+
         accountLifecycleViewHandler = (user) => {
             rememberedDeviceCandidate = null;
             isAuthenticating = false;
@@ -1274,6 +1365,46 @@ document.addEventListener(
             showView("reactivateAccount");
         };
 
+        accountDeletionViewHandler = (
+            user,
+            lifecycleData,
+        ) => {
+            rememberedDeviceCandidate = null;
+            isAuthenticating = false;
+            showLoader(false);
+
+            const email = document.getElementById(
+                "pending-deletion-email",
+            );
+            const deadline = document.getElementById(
+                "pending-deletion-deadline",
+            );
+
+            if (email) {
+                email.textContent = maskAccountEmail(
+                    user?.email,
+                );
+            }
+
+            if (deadline) {
+                const formatted =
+                    formatAccountLifecycleDate(
+                        lifecycleData
+                            ?.deletionEligibleAt,
+                    );
+
+                deadline.textContent = formatted
+                    ? getText(
+                          "pending_deletion_deadline_label",
+                      ).replace("{date}", formatted)
+                    : getText(
+                          "pending_deletion_deadline_fallback",
+                      );
+            }
+
+            showView("pendingDeletion");
+        };
+
         accountLifecycleErrorHandler = () => {
             showLoader(false);
 
@@ -1285,6 +1416,21 @@ document.addEventListener(
                 );
             });
         };
+
+        async function refreshRememberedBrowserAfterLifecycleResume(
+            user,
+        ) {
+            try {
+                await refreshRememberedDeviceAfterMfa(
+                    user,
+                );
+            } catch (error) {
+                console.warn(
+                    "Remembered-browser context could not be refreshed after restoring account access.",
+                    error,
+                );
+            }
+        }
 
         async function handleAccountReactivation() {
             const button = document.getElementById(
@@ -1319,6 +1465,10 @@ document.addEventListener(
                         document.documentElement.lang ||
                         "en",
                 });
+
+                await refreshRememberedBrowserAfterLifecycleResume(
+                    auth.currentUser,
+                );
 
                 queueAppToast(
                     "reactivate_account_toast_title",
@@ -1356,6 +1506,86 @@ document.addEventListener(
 
                 showToast(
                     "reactivate_account_error",
+                    "error",
+                );
+            }
+        }
+
+        async function handleAccountDeletionCancellation() {
+            const button = document.getElementById(
+                "pending-deletion-cancel-btn",
+            );
+            const label = button?.querySelector("span");
+            const icon = button?.querySelector("i");
+
+            if (!auth.currentUser || button?.disabled) {
+                return;
+            }
+
+            if (button) {
+                button.disabled = true;
+                button.setAttribute("aria-busy", "true");
+            }
+
+            if (label) {
+                label.textContent = getText(
+                    "pending_deletion_cancelling",
+                );
+            }
+
+            if (icon) {
+                icon.className =
+                    "fa-solid fa-spinner fa-spin";
+            }
+
+            try {
+                await cancelAccountDeletion({
+                    language:
+                        document.documentElement.lang ||
+                        "en",
+                    source: "login_interruption",
+                });
+
+                await refreshRememberedBrowserAfterLifecycleResume(
+                    auth.currentUser,
+                );
+
+                queueAppToast(
+                    "pending_deletion_toast_title",
+                    "pending_deletion_toast_body",
+                );
+
+                isRedirecting = true;
+                window.location.replace(
+                    "../app/app.html",
+                );
+            } catch (error) {
+                console.error(
+                    "Account deletion cancellation failed:",
+                    error,
+                );
+
+                if (button) {
+                    button.disabled = false;
+                    button.setAttribute(
+                        "aria-busy",
+                        "false",
+                    );
+                }
+
+                if (label) {
+                    label.textContent = getText(
+                        "pending_deletion_cancel",
+                    );
+                }
+
+                if (icon) {
+                    icon.className =
+                        "fa-solid fa-arrow-right";
+                }
+
+                showToast(
+                    "pending_deletion_error",
                     "error",
                 );
             }
@@ -2161,6 +2391,18 @@ document.addEventListener(
                         );
                         return;
                     }
+
+                    console.info(
+                        "Remembered browser requires standard verification.",
+                        {
+                            reason:
+                                rememberedSignIn.reason ||
+                                "not_remembered",
+                            requiresMfa: Boolean(
+                                rememberedSignIn.requiresMfa,
+                            ),
+                        },
+                    );
                 } catch (rememberedError) {
                     const rememberedCode = String(
                         rememberedError?.code || "",
@@ -2387,19 +2629,23 @@ document.addEventListener(
                     );
                 }
 
-                await createOrUpdateUserProfile(
-                    result.user,
-                    registrationData,
-                );
-
                 openVerificationView(
                     result.user,
                 );
 
-                try {
-                    await sendEmailVerification(
+                const verificationRequest =
+                    sendEmailVerification(
                         result.user,
                     );
+
+                const profileInitialization =
+                    createOrUpdateUserProfile(
+                        result.user,
+                        registrationData,
+                    );
+
+                try {
+                    await verificationRequest;
 
                     startResendCooldown();
 
@@ -2418,6 +2664,8 @@ document.addEventListener(
                         "error",
                     );
                 }
+
+                void profileInitialization;
 
                 registerForm?.reset();
                 updatePasswordStrength("");
@@ -3628,6 +3876,29 @@ document.addEventListener(
         document
             .getElementById(
                 "reactivate-account-signout-btn",
+            )
+            ?.addEventListener(
+                "click",
+                async () => {
+                    await signOut(auth);
+                    showView("login");
+                },
+            );
+
+        document
+            .getElementById(
+                "pending-deletion-cancel-btn",
+            )
+            ?.addEventListener(
+                "click",
+                () => {
+                    void handleAccountDeletionCancellation();
+                },
+            );
+
+        document
+            .getElementById(
+                "pending-deletion-signout-btn",
             )
             ?.addEventListener(
                 "click",

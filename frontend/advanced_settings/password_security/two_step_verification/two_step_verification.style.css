@@ -75,10 +75,6 @@
   font: inherit;
 }
 
-.two-step button {
-  color: inherit;
-}
-
 .two-step__header {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) 40px;

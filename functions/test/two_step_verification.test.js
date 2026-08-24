@@ -288,14 +288,15 @@ test("two-step setup uses themed compact choices and an in-page sliding flow", (
   );
 
   assert.match(htmlSource, /data-two-step-panels/);
-  assert.match(htmlSource, /data-two-step-panel-track/);
+  assert.match(htmlSource, /data-two-step-state="dashboard"/);
+  assert.match(htmlSource, /data-two-step-state="flow"/);
   assert.match(pageSource, /root\.dataset\.twoStepPanel = name/);
   assert.match(pageSource, /element\.inert = !isActivePanel/);
   assert.match(pageSource, /is-entering-\$\{transitionDirection\}/);
-  assert.match(styleSource, /\.two-step__panel-track\s*\{/);
-  assert.match(styleSource, /translateX\(-50%\)/);
+  assert.match(styleSource, /\.two-step__panel-viewport\s*\{/);
+  assert.match(styleSource, /\.two-step__screen\.is-entering-forward/);
   assert.doesNotMatch(styleSource, /settings-subpage-drawer:has\(\.two-step\)/);
-  assert.match(styleSource, /width: min\(100%, 620px\)/);
+  assert.match(styleSource, /width: min\(100%, 960px\)/);
   assert.match(styleSource, /background: var\(--two-step-accent\)/);
   assert.doesNotMatch(styleSource, /--two-step-accent-secondary/);
 });
@@ -323,7 +324,7 @@ test("two-step access verifies email before password and exposes only real metho
   assert.match(pageSource, /requestTwoStepEmailVerificationRuntime/);
   assert.match(pageSource, /verifyTwoStepEmailCodeRuntime/);
   assert.match(pageSource, /completeTwoStepAccessVerificationRuntime/);
-  assert.match(pageSource, /this\.showScreen\("reauth", 2\)/);
+  assert.match(pageSource, /this\.showScreen\(\s*"reauth",\s*2\s*,?\s*\)/);
   assert.match(htmlSource, /fa-shield-halved/);
   assert.doesNotMatch(htmlSource, /fa-shield-circle-check/);
   assert.doesNotMatch(languageSource, /"two_step_sms_title": "(?:Text message|Mesaj text|SMS sau WhatsApp)"/);
@@ -340,18 +341,18 @@ test("two-step access avoids duplicate automatic emails and preserves drawer wid
   assert.match(pageSource, /accessAutoRequestAttempted/);
   assert.match(pageSource, /initialOverview\?\.eligible/);
   assert.doesNotMatch(styleSource, /settings-subpage-drawer:has\(\.two-step\)/);
-  assert.match(styleSource, /--two-step-stage-min-height:\s*490px/);
+  assert.match(styleSource, /\.two-step__flow\s*\{[\s\S]{0,120}min-height:\s*510px/);
   assert.match(
     styleSource,
-    /\.two-step__state\s*\{[\s\S]*?min-height:\s*var\(--two-step-stage-min-height\)/,
+    /\.two-step__state\s*\{[\s\S]*?min-height:\s*260px/,
   );
   assert.match(
     styleSource,
-    /\.two-step__panel-viewport\s*\{[\s\S]*?min-height:\s*var\(--two-step-stage-min-height\)/,
+    /\.two-step__panel-viewport\s*\{[\s\S]*?overflow:\s*visible/,
   );
   assert.match(
     styleSource,
-    /data-two-step-flow-context="access"[^\{]*\.two-step__panel-track\s*\{[\s\S]*?transition:\s*none/,
+    /data-two-step-flow-context="access"[\s\S]{0,120}\.two-step__flow-header\s*\{[\s\S]{0,120}text-align:\s*center/,
   );
 });
 
@@ -383,7 +384,7 @@ test("two-step access confirmation keeps only the centered explanation", () => {
     "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.style.css",
   );
 
-  assert.match(pageSource, /twoStepFlowContext = "access"/);
+  assert.match(pageSource, /twoStepFlowContext\s*=\s*\n?\s*"access"/);
   assert.doesNotMatch(
     pageSource,
     /currentScreen === "access-email"[\s\S]{0,120}\[data-settings-back\]/,
@@ -437,11 +438,11 @@ test("removing two-step verification reauthenticates before confirmation", () =>
 
   assert.match(
     pageSource,
-    /intent === "remove"[\s\S]{0,420}showScreen\("reauth", 1\)/,
+    /intent === "remove"[\s\S]{0,900}showScreen\(\s*"reauth",\s*1\s*,?\s*\)/,
   );
   assert.match(
     pageSource,
-    /flowIntent === "remove"[\s\S]{0,220}showScreen\("remove", 2\)/,
+    /flowIntent === "remove"[\s\S]{0,360}showScreen\(\s*"remove",\s*2\s*,?\s*\)/,
   );
   assert.doesNotMatch(htmlSource, /fa-shield-circle-xmark/);
   assert.match(htmlSource, /two-step__screen-icon--danger[\s\S]{0,120}fa-shield-halved/);

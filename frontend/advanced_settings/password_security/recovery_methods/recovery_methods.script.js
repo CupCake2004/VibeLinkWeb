@@ -33,6 +33,7 @@ import {
 import {
   preloadRecoveryMethods,
   readPreloadedRecoveryMethods,
+  getStoredSecuritySessionContext,
   setSecuritySessionReplacementInProgress,
   syncSecuritySession,
   updatePreloadedRecoveryMethods,
@@ -42,6 +43,10 @@ const REGION = "us-central1";
 const functions = getFunctions(app, REGION);
 const regenerateCodes = httpsCallable(functions, "regenerateRecoveryCodes");
 const disableCodes = httpsCallable(functions, "disableRecoveryCodes");
+const decideTrustedRecovery = httpsCallable(
+  functions,
+  "decideTrustedSessionRecovery",
+);
 
 const RecoveryMethodsPage = {
   root: null,
@@ -110,6 +115,10 @@ const RecoveryMethodsPage = {
       disableButton: query("[data-recovery-settings-action='disable-codes']"),
       mfaStatus: query("[data-recovery-mfa-status]"),
       mfaBody: query("[data-recovery-mfa-body]"),
+      trustedStatus: query("[data-recovery-trusted-status]"),
+      trustedList: query("[data-recovery-trusted-list]"),
+      providerStatus: query("[data-recovery-provider-status]"),
+      contactsStatus: query("[data-recovery-contacts-status]"),
       dialog: query("[data-recovery-dialog]"),
       dialogTitle: query("[data-recovery-dialog-title]"),
       dialogBody: query("[data-recovery-dialog-body]"),
@@ -156,8 +165,10 @@ const RecoveryMethodsPage = {
     if (!this.overview) return;
     const emailReady = Boolean(this.overview.email?.configured);
     const codesReady = Boolean(this.overview.recoveryCodes?.configured);
+    const phoneReady = Boolean(this.overview.phone?.availableForRecovery);
     const mfaReady = Boolean(this.overview.authenticator?.configured);
-    const configuredCount = [emailReady, codesReady].filter(Boolean).length;
+    const contactsReady = Boolean(this.overview.adapters?.recoveryContacts);
+    const configuredCount = [emailReady, codesReady, phoneReady, contactsReady].filter(Boolean).length;
     const statusOn = this.text("recovery_methods_status_on", "Ready");
     const statusOff = this.text("recovery_methods_status_off", "Not configured");
 
@@ -205,7 +216,127 @@ const RecoveryMethodsPage = {
         ? "A second verification factor protects account sign-in."
         : "Enable a second verification factor after preparing recovery codes.",
     );
+    this.renderTrustedRequests();
+
+    this.elements.contactsStatus.textContent = contactsReady ? statusOn : statusOff;
+    this.elements.contactsStatus.classList.toggle("is-off", !contactsReady);
+
+    const identityProviderReady = Boolean(
+      this.overview.adapters?.videoSelfie ||
+      this.overview.adapters?.identityDocument,
+    );
+    this.elements.providerStatus.textContent = this.text(
+      identityProviderReady
+        ? "recovery_methods_status_on"
+        : "recovery_methods_provider_setup_required",
+      identityProviderReady ? "Ready" : "Setup required",
+    );
+    this.elements.providerStatus.classList.toggle(
+      "is-off",
+      !identityProviderReady,
+    );
     this.showState("content");
+  },
+
+  renderTrustedRequests() {
+    const requests = Array.isArray(this.overview?.trustedSessionRequests)
+      ? this.overview.trustedSessionRequests
+      : [];
+    this.elements.trustedStatus.textContent = requests.length
+      ? String(requests.length)
+      : this.text("recovery_methods_trusted_clear", "Clear");
+    this.elements.trustedStatus.classList.toggle("is-off", !requests.length);
+    this.elements.trustedList.replaceChildren();
+
+    if (!requests.length) {
+      const empty = document.createElement("p");
+      empty.className = "recovery-methods__trusted-empty";
+      empty.textContent = this.text(
+        "recovery_methods_trusted_empty",
+        "There are no recovery requests waiting for this account.",
+      );
+      this.elements.trustedList.appendChild(empty);
+      return;
+    }
+
+    requests.forEach((request) => {
+      const card = document.createElement("article");
+      card.className = "recovery-methods__trusted-request";
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      const body = document.createElement("small");
+      const actions = document.createElement("div");
+      const reject = document.createElement("button");
+      const approve = document.createElement("button");
+
+      title.textContent = this.text(
+        "recovery_methods_trusted_request_title",
+        "Account recovery requested",
+      );
+      body.textContent = this.text(
+        "recovery_methods_trusted_request_body",
+        "Approve only if you started the recovery flow on another device.",
+      );
+      reject.type = "button";
+      reject.className = "recovery-methods__button";
+      reject.dataset.recoveryTrustedDecision = "reject";
+      reject.dataset.recoveryCaseId = String(request.caseId || "");
+      reject.textContent = this.text("recovery_methods_trusted_reject", "Reject");
+      approve.type = "button";
+      approve.className = "recovery-methods__button recovery-methods__button--primary";
+      approve.dataset.recoveryTrustedDecision = "approve";
+      approve.dataset.recoveryCaseId = String(request.caseId || "");
+      approve.textContent = this.text("recovery_methods_trusted_approve", "Approve");
+      copy.append(title, body);
+      actions.className = "recovery-methods__trusted-actions";
+      actions.append(reject, approve);
+      card.append(copy, actions);
+      this.elements.trustedList.appendChild(card);
+    });
+  },
+
+  async decideTrustedRequest(button) {
+    if (this.busy || !this.user?.uid) return;
+    const caseId = String(button.dataset.recoveryCaseId || "");
+    const decision = String(button.dataset.recoveryTrustedDecision || "");
+    const session = getStoredSecuritySessionContext(this.user);
+
+    if (!caseId || !["approve", "reject"].includes(decision)) return;
+
+    this.busy = true;
+    button.disabled = true;
+
+    try {
+      await decideTrustedRecovery({
+        caseId,
+        decision,
+        currentSessionId: session.sessionId,
+        installationId: session.installationId,
+      });
+      this.showToast(
+        decision === "approve"
+          ? "recovery_methods_trusted_approved"
+          : "recovery_methods_trusted_rejected",
+        decision === "approve"
+          ? "Recovery approved from this trusted device."
+          : "Recovery request rejected.",
+      );
+      this.overview.trustedSessionRequests = (
+        this.overview.trustedSessionRequests || []
+      ).filter((request) => request.caseId !== caseId);
+      this.writeCache(this.user.uid, this.overview);
+      this.renderTrustedRequests();
+    } catch (error) {
+      console.error("Trusted recovery decision failed.", error);
+      this.showToast(
+        "recovery_methods_trusted_error",
+        "This recovery request could not be updated.",
+        true,
+      );
+    } finally {
+      this.busy = false;
+      button.disabled = false;
+    }
   },
 
   async load({ preserve = false, force = false } = {}) {
@@ -645,6 +776,15 @@ const RecoveryMethodsPage = {
     const { signal } = this.events;
 
     this.root.addEventListener("click", (event) => {
+      const trustedDecision = event.target.closest(
+        "[data-recovery-trusted-decision]",
+      );
+
+      if (trustedDecision) {
+        void this.decideTrustedRequest(trustedDecision);
+        return;
+      }
+
       const actionButton = event.target.closest("[data-recovery-settings-action]");
       const action = actionButton?.dataset.recoverySettingsAction;
 
@@ -653,6 +793,7 @@ const RecoveryMethodsPage = {
       if (action === "disable-codes") this.openDialog("disable");
       if (action === "open-email") this.navigate("email_address", "contact_information", actionButton);
       if (action === "open-mfa") this.navigate("two_step_verification", "password_security", actionButton);
+      if (action === "open-contacts") this.navigate("recovery_contacts", "password_security", actionButton);
       if (action === "copy-codes") void this.copyCodes();
       if (action === "download-codes") this.downloadCodes();
       if (action === "toggle-password") {
@@ -707,7 +848,7 @@ const RecoveryMethodsPage = {
     this.authUnsubscribe = onAuthStateChanged(auth, (user) => {
       this.user = user;
       if (!user || user.isAnonymous) {
-        this.showState("error");
+        this.showState(user?.isAnonymous ? "guest" : "error");
         return;
       }
       const cached = this.readCache(user.uid);

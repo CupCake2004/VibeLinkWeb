@@ -524,10 +524,22 @@ function getCategoryIcon(category) {
             'fa-solid fa-hourglass-half',
 
         productUpdates:
-            'fa-solid fa-sparkles',
+            'fa-solid fa-bullhorn',
 
         critical:
-            'fa-solid fa-shield-halved'
+            'fa-solid fa-shield-halved',
+
+        success:
+            'fa-solid fa-circle-check',
+
+        error:
+            'fa-solid fa-circle-exclamation',
+
+        warning:
+            'fa-solid fa-triangle-exclamation',
+
+        info:
+            'fa-solid fa-circle-info'
     };
 
     return (

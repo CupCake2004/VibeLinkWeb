@@ -1,19 +1,17 @@
 import { auth, db } from '../../../login/firebase-config.js';
 
 import {
-  deleteField,
+  cancelAccountDeletion,
+  requestAccountDeletion
+} from '../../../account_deletion.runtime.js';
+
+import {
   doc,
-  onSnapshot,
-  runTransaction,
-  serverTimestamp,
-  Timestamp
+  onSnapshot
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
 import {
-  EmailAuthProvider,
-  getIdToken,
-  onAuthStateChanged,
-  reauthenticateWithCredential
+  onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 
 
@@ -24,13 +22,16 @@ const AUTH_FALLBACK_DELAY = 5000;
 const TOAST_DURATION = 4500;
 
 const CANCELLABLE_STATUSES = new Set([
+  'pending_deletion',
   'pending_confirmation',
   'scheduled'
 ]);
 
 const VISIBLE_REQUEST_STATUSES = new Set([
+  'pending_deletion',
   'pending_confirmation',
   'scheduled',
+  'processing_deletion',
   'processing',
   'completed'
 ]);
@@ -48,6 +49,7 @@ let deleteAccountRequestUnsubscribe = null;
 
 let deleteAccountAuthFallbackTimer = null;
 let deleteAccountToastTimer = null;
+let isAnonymousSession = false;
 
 
 function getRoot() {
@@ -114,6 +116,27 @@ function applyTranslations() {
         translate(key)
       );
     });
+
+  updateAvailabilityTooltip();
+}
+
+
+function updateAvailabilityTooltip() {
+  const tooltip = getElement(
+    'account-deletion-tooltip'
+  );
+
+  if (!tooltip) {
+    return;
+  }
+
+  const key = isAnonymousSession
+    ? 'delete_account_guest_tooltip'
+    : 'delete_account_info_tooltip';
+
+  tooltip.dataset.i18n = key;
+  tooltip.textContent =
+    translate(key);
 }
 
 
@@ -215,23 +238,6 @@ function getCancellationWindowDays(
 }
 
 
-function createCancellationDeadline(
-  days
-) {
-  const milliseconds =
-    days *
-    24 *
-    60 *
-    60 *
-    1000;
-
-  return new Date(
-    Date.now() +
-    milliseconds
-  );
-}
-
-
 function getCancellationDeadline(
   request
 ) {
@@ -302,82 +308,9 @@ function isRequestVisible(request) {
 }
 
 
-function generateRequestId() {
-  if (
-    typeof crypto !==
-      'undefined' &&
-    typeof crypto.randomUUID ===
-      'function'
-  ) {
-    return crypto.randomUUID();
-  }
-
-  return [
-    'delete',
-    Date.now(),
-    Math.random()
-      .toString(36)
-      .slice(2, 10)
-  ].join('-');
-}
-
-
 /* =========================================================
    PAGE FEEDBACK
    ========================================================= */
-
-function createFeedbackContent(
-  iconClass,
-  message
-) {
-  const fragment =
-    document
-      .createDocumentFragment();
-
-  const icon =
-    document.createElement('i');
-
-  icon.className = iconClass;
-
-  icon.setAttribute(
-    'aria-hidden',
-    'true'
-  );
-
-  const text =
-    document.createElement('span');
-
-  text.textContent = message;
-
-  fragment.append(
-    icon,
-    text
-  );
-
-  return fragment;
-}
-
-
-function showPageError(message) {
-  const element =
-    getElement(
-      'delete-account-error'
-    );
-
-  if (!element) {
-    return;
-  }
-
-  element.replaceChildren(
-    createFeedbackContent(
-      'fa-solid fa-triangle-exclamation',
-      message
-    )
-  );
-
-  element.hidden = false;
-}
-
 
 function clearPageError() {
   const element =
@@ -618,22 +551,90 @@ function showToast(
    ERROR MESSAGES
    ========================================================= */
 
-function getFirebaseErrorMessage(
+function getFirebaseErrorKey(
   error,
   fallbackKey
 ) {
+  const reason = String(
+    error?.details?.reason ||
+    error?.details?.code ||
+    ''
+  );
+
+  const reasonKeys = {
+    invalid_password:
+      'delete_account_error_password_invalid',
+
+    password_required:
+      'delete_account_error_password_required',
+
+    password_account_required:
+      'delete_account_error_password_account',
+
+    acknowledgement_required:
+      'delete_account_error_acknowledgement',
+
+    confirmation_invalid:
+      'delete_account_error_confirmation',
+
+    active_request_exists:
+      'delete_account_error_already_active',
+
+    deletion_request_not_cancellable:
+      'delete_account_error_not_active',
+
+    deletion_window_closed:
+      'delete_account_error_window_closed',
+
+    account_deactivated:
+      'delete_account_error_account_deactivated',
+
+    recent_authentication_required:
+      'delete_account_error_session'
+  };
+
   const translationKeys = {
     'permission-denied':
+      'delete_account_error_permission',
+
+    'functions/permission-denied':
       'delete_account_error_permission',
 
     unauthenticated:
       'delete_account_error_session',
 
+    'functions/unauthenticated':
+      'delete_account_error_session',
+
     'failed-precondition':
-      'delete_account_error_firestore',
+      'delete_account_error_save',
+
+    'functions/failed-precondition':
+      'delete_account_error_save',
+
+    'invalid-argument':
+      'delete_account_error_save',
+
+    'functions/invalid-argument':
+      'delete_account_error_save',
 
     unavailable:
       'delete_account_error_unavailable',
+
+    'functions/unavailable':
+      'delete_account_error_unavailable',
+
+    'resource-exhausted':
+      'delete_account_error_too_many_attempts',
+
+    'functions/resource-exhausted':
+      'delete_account_error_too_many_attempts',
+
+    'already-exists':
+      'delete_account_error_already_active',
+
+    'functions/already-exists':
+      'delete_account_error_already_active',
 
     'delete/active-request':
       'delete_account_error_already_active',
@@ -657,7 +658,8 @@ function getFirebaseErrorMessage(
       'delete_account_error_too_many_attempts'
   };
 
-  return translate(
+  return (
+    reasonKeys[reason] ||
     translationKeys[error?.code] ||
     fallbackKey
   );
@@ -1259,6 +1261,14 @@ function listenForRequest(
 
         clearPageError();
 
+        if (
+          isSaving &&
+          isRequestVisible(requestData)
+        ) {
+          updateSubmitState();
+          return;
+        }
+
         renderActiveRequest();
         updateSubmitState();
       },
@@ -1276,8 +1286,12 @@ function listenForRequest(
           error
         );
 
-        showPageError(
-          getFirebaseErrorMessage(
+        clearPageError();
+
+        showToast(
+          'error',
+          'delete_account_toast_error_title',
+          getFirebaseErrorKey(
             error,
             'delete_account_error_load'
           )
@@ -1319,27 +1333,6 @@ async function submitDeletionRequest(
     return;
   }
 
-  const userAtStart =
-    currentUser;
-
-  const cancellationWindowDays =
-    DEFAULT_CANCELLATION_WINDOW_DAYS;
-
-  const requestedAtClient =
-    new Date();
-
-  const cancellationDeadline =
-    createCancellationDeadline(
-      cancellationWindowDays
-    );
-
-  const requestReference =
-    doc(
-      db,
-      'account_deletion_requests',
-      userAtStart.uid
-    );
-
   isSaving = true;
 
   setSubmitLoading(true);
@@ -1352,132 +1345,17 @@ async function submitDeletionRequest(
       )
         ?.value || '';
 
-    if (!userAtStart.email) {
-      const error = new Error(
-        'A password-based account is required.'
-      );
-
-      error.code =
-        'auth/invalid-credential';
-
-      throw error;
-    }
-
-    const credential =
-      EmailAuthProvider.credential(
-        userAtStart.email,
-        currentPassword
-      );
-
-    await reauthenticateWithCredential(
-      userAtStart,
-      credential
-    );
-
-    await getIdToken(
-      userAtStart,
-      true
-    );
-
-    await runTransaction(
-      db,
-      async (transaction) => {
-        const snapshot =
-          await transaction.get(
-            requestReference
-          );
-
-        const existingRequest =
-          snapshot.exists()
-            ? snapshot.data()
-            : null;
-
-        if (
-          isRequestVisible(
-            existingRequest
-          )
-        ) {
-          const error =
-            new Error(
-              'An active deletion request already exists.'
-            );
-
-          error.code =
-            'delete/active-request';
-
-          throw error;
-        }
-
-        transaction.set(
-          requestReference,
-          {
-            requestId:
-              generateRequestId(),
-
-            uid:
-              userAtStart.uid,
-
-            email:
-              userAtStart.email ||
-              null,
-
-            status:
-              'pending_confirmation',
-
-            source:
-              'web',
-
-            requestedAt:
-              serverTimestamp(),
-
-            requestedAtClient:
-              requestedAtClient
-                .toISOString(),
-
-            cancellationDeadlineAt:
-              Timestamp.fromDate(
-                cancellationDeadline
-              ),
-
-            cancellationWindowDays,
-
-            requiresReauthentication:
-              true,
-
-            schemaVersion:
-              2,
-
-            updatedAt:
-              serverTimestamp(),
-
-            updatedAtClient:
-              requestedAtClient
-                .toISOString(),
-
-            cancelledAt:
-              deleteField(),
-
-            cancelledAtClient:
-              deleteField(),
-
-            scheduledAt:
-              deleteField(),
-
-            processingAt:
-              deleteField(),
-
-            completedAt:
-              deleteField(),
-
-            failureReason:
-              deleteField()
-          },
-          {
-            merge: true
-          }
-        );
-      }
-    );
+    await requestAccountDeletion({
+      acknowledged: true,
+      confirmation:
+        DELETE_CONFIRMATION,
+      password:
+        currentPassword,
+      language:
+        getCurrentLanguage(),
+      source:
+        'web_settings'
+    });
 
     resetForm();
 
@@ -1492,18 +1370,15 @@ async function submitDeletionRequest(
       error
     );
 
-    const message =
-      getFirebaseErrorMessage(
-        error,
-        'delete_account_error_save'
-      );
-
-    showFormError(message);
+    clearFormError();
 
     showToast(
       'error',
       'delete_account_toast_error_title',
-      'delete_account_error_save'
+      getFirebaseErrorKey(
+        error,
+        'delete_account_error_save'
+      )
     );
   } finally {
     isSaving = false;
@@ -1550,9 +1425,6 @@ async function cancelDeletionRequest() {
       'delete-account-cancel-request'
     );
 
-  const userAtStart =
-    currentUser;
-
   isSaving = true;
 
   if (cancelButton) {
@@ -1586,84 +1458,12 @@ async function cancelDeletionRequest() {
   }
 
   try {
-    const requestReference =
-      doc(
-        db,
-        'account_deletion_requests',
-        userAtStart.uid
-      );
-
-    await runTransaction(
-      db,
-      async (transaction) => {
-        const snapshot =
-          await transaction.get(
-            requestReference
-          );
-
-        const existingRequest =
-          snapshot.exists()
-            ? snapshot.data()
-            : null;
-
-        if (
-          !CANCELLABLE_STATUSES.has(
-            existingRequest?.status
-          )
-        ) {
-          const error =
-            new Error(
-              'No active cancellable request exists.'
-            );
-
-          error.code =
-            'delete/no-active-request';
-
-          throw error;
-        }
-
-        if (
-          !isCancellationWindowOpen(
-            existingRequest
-          )
-        ) {
-          const error =
-            new Error(
-              'The cancellation window is closed.'
-            );
-
-          error.code =
-            'delete/window-closed';
-
-          throw error;
-        }
-
-        const cancelledAtClient =
-          new Date().toISOString();
-
-        transaction.set(
-          requestReference,
-          {
-            status:
-              'cancelled',
-
-            cancelledAt:
-              serverTimestamp(),
-
-            cancelledAtClient,
-
-            updatedAt:
-              serverTimestamp(),
-
-            updatedAtClient:
-              cancelledAtClient
-          },
-          {
-            merge: true
-          }
-        );
-      }
-    );
+    await cancelAccountDeletion({
+      language:
+        getCurrentLanguage(),
+      source:
+        'web_settings'
+    });
 
     resetForm();
 
@@ -1678,21 +1478,15 @@ async function cancelDeletionRequest() {
       error
     );
 
-    const message =
-      getFirebaseErrorMessage(
-        error,
-        'delete_account_error_cancel'
-      );
-
-    showPageError(message);
+    clearPageError();
 
     showToast(
       'error',
       'delete_account_toast_error_title',
-      error?.code ===
-        'delete/window-closed'
-        ? 'delete_account_error_window_closed'
-        : 'delete_account_error_cancel'
+      getFirebaseErrorKey(
+        error,
+        'delete_account_error_cancel'
+      )
     );
 
     renderActiveRequest();
@@ -1878,11 +1672,10 @@ function showSignedOutState() {
   setFormDisabled(true);
   renderActiveRequest();
 
-  showPageError(
-    translate(
-      'delete_account_error_signin'
-    )
-  );
+  clearPageError();
+  clearFormError();
+
+  updateAvailabilityTooltip();
 }
 
 
@@ -1911,6 +1704,9 @@ function handleAuthenticatedUser(
     !user ||
     user.isAnonymous
   ) {
+    isAnonymousSession =
+      Boolean(user?.isAnonymous);
+
     showSignedOutState();
     return;
   }
@@ -1920,6 +1716,8 @@ function handleAuthenticatedUser(
     user.uid;
 
   currentUser = user;
+  isAnonymousSession = false;
+  updateAvailabilityTooltip();
 
   setFormDisabled(false);
 
@@ -1982,6 +1780,7 @@ function cleanupDeleteAccount() {
   currentUser = null;
   requestData = null;
   isSaving = false;
+  isAnonymousSession = false;
 }
 
 
@@ -2058,10 +1857,12 @@ export function initDeleteAccount() {
             return;
           }
 
-          showPageError(
-            translate(
-              'delete_account_error_session'
-            )
+          clearPageError();
+
+          showToast(
+            'error',
+            'delete_account_toast_error_title',
+            'delete_account_error_session'
           );
 
           handleAuthenticatedUser(
@@ -2076,10 +1877,12 @@ export function initDeleteAccount() {
       error
     );
 
-    showPageError(
-      translate(
-        'delete_account_error_load'
-      )
+    clearPageError();
+
+    showToast(
+      'error',
+      'delete_account_toast_error_title',
+      'delete_account_error_load'
     );
 
     handleAuthenticatedUser(

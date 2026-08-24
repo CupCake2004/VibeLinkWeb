@@ -64,6 +64,7 @@ const {
   isAllowedRememberedBrowserOrigin,
   isRememberedBrowserAccountUsable,
   normalizeEmail,
+  normalizeRememberedBrowserNetworkAddress,
   readRememberedBrowserToken,
   timestampToMillis,
 } = require("./remembered_browser.logic");
@@ -227,8 +228,12 @@ function getSecuritySecret() {
 }
 
 function getNetworkHash(request) {
+  const normalizedAddress =
+    normalizeRememberedBrowserNetworkAddress(
+      getRequestIpAddress(request),
+    );
   const networkHash = hashNetworkAddress(
-    getRequestIpAddress(request),
+    normalizedAddress,
     getSecuritySecret(),
   );
 
@@ -241,6 +246,37 @@ function getNetworkHash(request) {
   }
 
   return networkHash;
+}
+
+function getLegacyNetworkHash(request) {
+  return hashNetworkAddress(
+    getRequestIpAddress(request),
+    getSecuritySecret(),
+  );
+}
+
+function sendRememberedSignInFallback(
+  response,
+  reason,
+  options = {},
+) {
+  const requiresMfa = Boolean(options.requiresMfa);
+
+  logger.info(
+    "Remembered-browser sign-in requires standard verification.",
+    {
+      action: "sign_in",
+      remembered: false,
+      reason: String(reason || "unknown").slice(0, 80),
+      requiresMfa,
+    },
+  );
+
+  sendJson(response, 200, {
+    remembered: false,
+    reason,
+    ...(requiresMfa ? { requiresMfa: true } : {}),
+  });
 }
 
 function loginSessionRef(uid, sessionId) {
@@ -782,9 +818,12 @@ async function handleRegisterOrRefresh({
 
       accounts[uid] = {
         ...activeAccount,
+        revokedAt: FieldValue.delete(),
+        revokedReason: FieldValue.delete(),
         installationId,
         status: "active",
         networkHash,
+        networkHashVersion: 2,
         registeredAt:
           existing.registeredAt ||
           FieldValue.serverTimestamp(),
@@ -917,10 +956,10 @@ async function handleRememberedBrowserSignIn({
   const tokenContext = getTokenContext(request);
 
   if (!tokenContext.tokenHash) {
-    sendJson(response, 200, {
-      remembered: false,
-      reason: "not_remembered",
-    });
+    sendRememberedSignInFallback(
+      response,
+      "not_remembered",
+    );
     return;
   }
 
@@ -930,10 +969,10 @@ async function handleRememberedBrowserSignIn({
   const initialSnapshot = await ref.get();
 
   if (!initialSnapshot.exists) {
-    sendJson(response, 200, {
-      remembered: false,
-      reason: "not_remembered",
-    });
+    sendRememberedSignInFallback(
+      response,
+      "not_remembered",
+    );
     return;
   }
 
@@ -954,25 +993,53 @@ async function handleRememberedBrowserSignIn({
     !passwordResult.requiresMfa ||
     !passwordResult.localId
   ) {
-    sendJson(response, 200, {
-      remembered: false,
-      reason: "mfa_not_enrolled",
-    });
+    sendRememberedSignInFallback(
+      response,
+      "mfa_not_enrolled",
+    );
     return;
   }
 
   const uid = passwordResult.localId;
   const browser = initialSnapshot.data() || {};
   const account = browser.accounts?.[uid] || {};
+  const accountExpiresAt = timestampToMillis(
+    account.expiresAt,
+  );
+  const accountPresent = Object.prototype.hasOwnProperty.call(
+    browser.accounts || {},
+    uid,
+  );
+  const accountUsable =
+    isRememberedBrowserAccountUsable(account);
+  const installationMatches =
+    account.installationId === installationId;
 
   if (
-    !isRememberedBrowserAccountUsable(account) ||
-    account.installationId !== installationId
+    !accountUsable ||
+    !installationMatches
   ) {
-    sendJson(response, 200, {
-      remembered: false,
-      reason: "trust_unavailable",
-    });
+    logger.info(
+      "Remembered-browser trust lookup failed.",
+      {
+        action: "sign_in",
+        accountPresent,
+        accountStatus: String(
+          account.status || "missing",
+        ).slice(0, 40),
+        accountRevoked: Boolean(account.revokedAt),
+        accountExpired:
+          accountExpiresAt > 0 &&
+          accountExpiresAt <= Date.now(),
+        accountHasExpiry: accountExpiresAt > 0,
+        installationMatches,
+      },
+    );
+
+    sendRememberedSignInFallback(
+      response,
+      "trust_unavailable",
+    );
     return;
   }
 
@@ -987,10 +1054,10 @@ async function handleRememberedBrowserSignIn({
     !factors.length ||
     normalizeEmail(user.email) !== email
   ) {
-    sendJson(response, 200, {
-      remembered: false,
-      reason: "account_changed",
-    });
+    sendRememberedSignInFallback(
+      response,
+      "account_changed",
+    );
     return;
   }
 
@@ -1006,24 +1073,32 @@ async function handleRememberedBrowserSignIn({
     !installation.trusted ||
     !installation.rememberedSignInEnabled
   ) {
-    sendJson(response, 200, {
-      remembered: false,
-      reason: "security_check_required",
-    });
+    sendRememberedSignInFallback(
+      response,
+      "security_check_required",
+      { requiresMfa: true },
+    );
     return;
   }
 
-  const networkChanged = Boolean(
-    account.networkHash &&
-    account.networkHash !== networkHash,
+  const legacyNetworkHash = getLegacyNetworkHash(
+    request,
   );
+  const networkMatches =
+    !account.networkHash ||
+    account.networkHash === networkHash ||
+    (
+      Number(account.networkHashVersion || 0) < 2 &&
+      account.networkHash === legacyNetworkHash
+    );
+  const networkChanged = !networkMatches;
 
   if (networkChanged) {
-    sendJson(response, 200, {
-      remembered: false,
-      reason: "network_changed",
-      requiresMfa: true,
-    });
+    sendRememberedSignInFallback(
+      response,
+      "network_changed",
+      { requiresMfa: true },
+    );
     return;
   }
 
@@ -1062,6 +1137,7 @@ async function handleRememberedBrowserSignIn({
       accounts[uid] = {
         ...latestAccount,
         networkHash,
+        networkHashVersion: 2,
         previousNetworkChanged: networkChanged,
         lastUsedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
@@ -1088,6 +1164,15 @@ async function handleRememberedBrowserSignIn({
       remembered_device: true,
       remembered_browser: true,
       installation_id: installationId,
+    },
+  );
+
+  logger.info(
+    "Remembered-browser sign-in completed.",
+    {
+      action: "sign_in",
+      remembered: true,
+      networkChanged: false,
     },
   );
 

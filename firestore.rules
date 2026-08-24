@@ -15,9 +15,13 @@ service cloud.firestore {
       return !exists(
           /databases/$(database)/documents/user_account_lifecycle/$(userId)
         )
-        || get(
+        || !(get(
           /databases/$(database)/documents/user_account_lifecycle/$(userId)
-        ).data.status != 'deactivated';
+        ).data.status in [
+          'deactivated',
+          'pending_deletion',
+          'processing_deletion'
+        ]);
     }
 
     function isAuthenticated() {
@@ -943,126 +947,14 @@ service cloud.firestore {
     // =========================================================
 
     match /account_deletion_requests/{userId} {
-
-      function ownsDeletionRequest() {
-        return isOwner(userId);
-      }
-
-      function isValidNewDeletionRequest(data) {
-        return data.keys().hasAll([
-            "requestId",
-            "uid",
-            "email",
-            "status",
-            "source",
-            "requestedAt",
-            "requestedAtClient",
-            "cancellationDeadlineAt",
-            "cancellationWindowDays",
-            "requiresReauthentication",
-            "schemaVersion",
-            "updatedAt",
-            "updatedAtClient"
-          ])
-          && data.requestId is string
-          && data.uid == userId
-          && (
-            data.email == null
-            || data.email is string
-          )
-          && data.status
-            == "pending_confirmation"
-          && data.source
-            == "web"
-          && data.requestedAt
-            is timestamp
-          && data.requestedAt
-            == request.time
-          && data.requestedAtClient
-            is string
-          && data.cancellationDeadlineAt
-            is timestamp
-          && data.cancellationDeadlineAt
-            > request.time
-          && data.cancellationWindowDays
-            == 30
-          && data.requiresReauthentication
-            == true
-          && data.schemaVersion
-            == 2
-          && data.updatedAt
-            is timestamp
-          && data.updatedAt
-            == request.time
-          && data.updatedAtClient
-            is string;
-      }
-
-      function isValidDeletionCancellation() {
-        return resource.data.status in [
-            "pending_confirmation",
-            "scheduled"
-          ]
-          && resource.data.uid
-            == userId
-          && request.resource.data.uid
-            == userId
-          && request.resource.data.requestId
-            == resource.data.requestId
-          && request.resource.data.status
-            == "cancelled"
-          && resource.data.cancellationDeadlineAt
-            is timestamp
-          && request.time
-            <= resource.data.cancellationDeadlineAt
-          && request.resource.data.cancelledAt
-            is timestamp
-          && request.resource.data.cancelledAt
-            == request.time
-          && request.resource.data.cancelledAtClient
-            is string
-          && request.resource.data.updatedAt
-            is timestamp
-          && request.resource.data.updatedAt
-            == request.time
-          && request.resource.data.updatedAtClient
-            is string
-          && request.resource.data
-            .diff(resource.data)
-            .affectedKeys()
-            .hasOnly([
-              "status",
-              "cancelledAt",
-              "cancelledAtClient",
-              "updatedAt",
-              "updatedAtClient"
-            ]);
-      }
-
       allow read:
-        if ownsDeletionRequest();
+        if isSignedIn()
+        && request.auth.uid == userId;
 
-      allow create:
-        if ownsDeletionRequest()
-        && isValidNewDeletionRequest(
-          request.resource.data
-        );
-
-      allow update:
-        if ownsDeletionRequest()
-        && (
-          isValidDeletionCancellation()
-          ||
-          (
-            resource.data.status
-              == "cancelled"
-            && isValidNewDeletionRequest(
-              request.resource.data
-            )
-          )
-        );
-
-      allow delete:
+      // Creation, cancellation and processing are backend-only. This
+      // prevents a client from extending its own deadline or forging a
+      // completed deletion.
+      allow create, update, delete:
         if false;
     }
 
@@ -1361,6 +1253,31 @@ service cloud.firestore {
     }
 
     match /account_recovery_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_review_queue/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * Recovery-contact relationships, invitations, approval requests and
+     * abuse counters are backend-only. The UI receives only sanitized data
+     * through authenticated callable functions.
+     */
+    match /account_recovery_contacts/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_contact_approvals/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_contact_rate_limits/{document=**} {
       allow read, write:
         if false;
     }

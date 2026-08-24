@@ -27,7 +27,7 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20260821-1">
     <link rel="stylesheet" href="login_visual.style.css">
     <link rel="stylesheet" href="account_recovery.style.css">
 
@@ -517,6 +517,61 @@
                             data-i18n="reactivate_account_signout"
                         >
                             Stay signed out
+                        </button>
+                    </div>
+                </div>
+
+                <div id="pending-deletion-view" class="auth-view hidden reactivate-account-view pending-deletion-view">
+                    <header class="auth-header compact reactivate-account-header">
+                        <span class="view-icon reactivate-account-icon">
+                            <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                        </span>
+
+                        <span class="remember-device-kicker" data-i18n="pending_deletion_kicker">
+                            Deletion scheduled
+                        </span>
+
+                        <h1 data-i18n="pending_deletion_title">
+                            Keep your account?
+                        </h1>
+
+                        <p class="subtitle" data-i18n="pending_deletion_description">
+                            This account is hidden and scheduled for permanent deletion. Cancel the request to return to VibeLink.
+                        </p>
+                    </header>
+
+                    <div class="reactivate-account-surface pending-deletion-surface">
+                        <span aria-hidden="true">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                        </span>
+
+                        <div>
+                            <strong data-i18n="pending_deletion_effect_title">
+                                Your data is still recoverable
+                            </strong>
+
+                            <p data-i18n="pending_deletion_effect_body">
+                                Your profile remains unavailable. After the deadline, deletion begins automatically and can no longer be cancelled.
+                            </p>
+
+                            <small id="pending-deletion-deadline"></small>
+                            <small id="pending-deletion-email"></small>
+                        </div>
+                    </div>
+
+                    <div class="remember-device-actions">
+                        <button id="pending-deletion-cancel-btn" class="submit-btn" type="button">
+                            <span data-i18n="pending_deletion_cancel">Cancel deletion and continue</span>
+                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </button>
+
+                        <button
+                            id="pending-deletion-signout-btn"
+                            class="remember-device-skip"
+                            type="button"
+                            data-i18n="pending_deletion_keep"
+                        >
+                            Keep deletion scheduled
                         </button>
                     </div>
                 </div>
@@ -1162,8 +1217,8 @@
 
     <script src="login_visual.script.js"></script>
     <script type="module" src="../themes/theme_manager.script.js"></script>
-    <script type="module" src="../themes/language_manager.script.js"></script>
-    <script type="module" src="script.js?v=20260820-1"></script>
+    <script type="module" src="../themes/language_manager.script.js?v=20260821-deletion"></script>
+    <script type="module" src="script.js?v=20260824-registration-email"></script>
     <script type="module" src="../time_management/time_tracker.script.js"></script>
     <script type="module" src="../themes/achievement_engine.script.js"></script>
 </body>

@@ -53,6 +53,11 @@ const RESEND_DELAY_SECONDS = 30;
 const TWO_STEP_ACCESS_SESSION_PREFIX = "vibelink:two-step-access:v2";
 const TWO_STEP_ACCESS_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_FACTOR_COUNT = 1;
+const LOGIN_PATH = ["localhost", "127.0.0.1"].includes(
+  window.location.hostname,
+)
+  ? "/frontend/login/index.html"
+  : "/login/index.html";
 
 const functions = getFunctions(app, TWO_STEP_REGION);
 
@@ -2824,15 +2829,14 @@ const TwoStepVerificationPage = {
   },
 
   handleBlockedAction() {
-    if (
-      this.root.dataset.blockedReason ===
-      "guest"
-    ) {
-      window.location.href =
-        "/frontend/login/index.html";
+      if (
+        this.root.dataset.blockedReason ===
+        "guest"
+      ) {
+        window.location.href = LOGIN_PATH;
 
-      return;
-    }
+        return;
+      }
 
     if (
       typeof window.openSettingsSubpage ===

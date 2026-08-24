@@ -21,7 +21,7 @@
   --checkup-border: var(--border-color, rgba(15, 23, 42, 0.12));
   --checkup-input: var(--input-bg, #f5f6f8);
   --checkup-success: var(--status-safe, #168a67);
-  --checkup-warning: var(--status-warning, #b7791f);
+  --checkup-warning: var(--status-warn, #b7791f);
   --checkup-danger: var(--status-danger, #d9465f);
   --checkup-blue: #3b82f6;
   --checkup-purple: #8b5cf6;
@@ -466,8 +466,7 @@
   width: 48px;
   height: 48px;
   border-radius: 15px;
- -radius: 15px;
- color: var(--checkup-warning);
+  color: var(--checkup-warning);
   background: color-mix(
     in srgb,
     var(--checkup-warning) 11%,

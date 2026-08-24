@@ -156,7 +156,8 @@ test("Security Checkup uses the shared accent tooltip and a relative status time
   assert.match(styleSource, /right:\s*calc\(100% \+ 10px\)/);
   assert.match(styleSource, /color:\s*var\(--checkup-accent\)/);
   assert.match(htmlSource, /security-checkup__summary-updated/);
-  assert.match(htmlSource, /fa-solid fa-circle-info/);
+  assert.match(htmlSource, /fa-solid fa-info/);
+  assert.doesNotMatch(htmlSource, /fa-solid fa-circle-info/);
   assert.match(htmlSource, /data-i18n="security_checkup_info_tooltip"/);
   assert.doesNotMatch(htmlSource, /security-checkup__last-checked-icon/);
 });

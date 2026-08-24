@@ -19,6 +19,12 @@ const deactivateAccountRuntime = httpsCallable(
   "deactivateAccount",
 );
 
+const LOGIN_PATH = ["localhost", "127.0.0.1"].includes(
+  window.location.hostname,
+)
+  ? "/frontend/login/index.html"
+  : "/login/index.html";
+
 let currentUser = null;
 let isSubmitting = false;
 let eventController = null;
@@ -50,6 +56,22 @@ function applyTranslations() {
       }
     });
 
+  updateAvailabilityTooltip();
+}
+
+function updateAvailabilityTooltip() {
+  const tooltip = getElement("account-deactivation-tooltip");
+
+  if (!tooltip) {
+    return;
+  }
+
+  const key = auth.currentUser?.isAnonymous
+    ? "account_deactivation_guest_tooltip"
+    : "account_deactivation_info_tooltip";
+
+  tooltip.dataset.i18n = key;
+  tooltip.textContent = translate(key);
 }
 
 function showError(message) {
@@ -177,13 +199,6 @@ async function handleSubmit(event) {
       password,
       language: getLanguage(),
     });
-
-    await clearCurrentPresence();
-    await signOut(auth);
-
-    window.location.replace(
-      "../../../login/index.html",
-    );
   } catch (error) {
     console.error("Account deactivation failed:", {
       code: error?.code || "unknown",
@@ -193,7 +208,34 @@ async function handleSubmit(event) {
     showError(getErrorMessage(error));
     isSubmitting = false;
     updateSubmitState();
+    return;
   }
+
+  authUnsubscribe?.();
+  authUnsubscribe = null;
+  clearError();
+
+  try {
+    await clearCurrentPresence();
+  } catch (error) {
+    console.warn(
+      "Local presence cleanup was deferred after deactivation.",
+      error,
+    );
+  }
+
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.warn(
+      "Firebase Auth sign-out was deferred after deactivation.",
+      error,
+    );
+  }
+
+  window.location.replace(
+    LOGIN_PATH,
+  );
 }
 
 function togglePasswordVisibility() {
@@ -267,10 +309,11 @@ function bindEvents() {
 function handleAuthState(user) {
   currentUser = user && !user.isAnonymous ? user : null;
 
-  if (!currentUser) {
-    showError(translate("account_deactivation_error_signed_out"));
+  if (!currentUser && !isSubmitting) {
+    clearError();
   }
 
+  updateAvailabilityTooltip();
   updateSubmitState();
 }
 

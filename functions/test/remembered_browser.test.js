@@ -28,6 +28,7 @@ const {
   isAllowedRememberedBrowserOrigin,
   isRememberedBrowserAccountUsable,
   normalizeEmail,
+  normalizeRememberedBrowserNetworkAddress,
   readRememberedBrowserToken,
 } = require("../remembered_browser.logic");
 
@@ -82,6 +83,15 @@ test("remembered browser trust is active only before expiry", () => {
       expiresAt: new Date(now + 60_000),
     }, now),
     true,
+  );
+  assert.equal(
+    isRememberedBrowserAccountUsable({
+      status: "active",
+      revokedAt: new Date(now - 60_000),
+      expiresAt: new Date(now + 60_000),
+    }, now),
+    false,
+    "revoked trust remains blocked until MFA re-registration clears it",
   );
   assert.equal(
     isRememberedBrowserAccountUsable({
@@ -143,6 +153,50 @@ test("remembered browser rate limits expose neither email nor network", () => {
   assert.equal(id.includes("network"), false);
 });
 
+test("remembered browser treats rotating IPv6 privacy addresses as one network", () => {
+  assert.equal(
+    normalizeRememberedBrowserNetworkAddress(
+      "2a02:2f0e:cb0e:b700:1111:2222:3333:4444",
+    ),
+    "2a02:2f0e:cb0e:b700::/64",
+  );
+  assert.equal(
+    normalizeRememberedBrowserNetworkAddress(
+      "2a02:2f0e:cb0e:b700:aaaa:bbbb:cccc:dddd",
+    ),
+    "2a02:2f0e:cb0e:b700::/64",
+  );
+  assert.notEqual(
+    normalizeRememberedBrowserNetworkAddress(
+      "2a02:2f0e:cb0e:b701:aaaa:bbbb:cccc:dddd",
+    ),
+    "2a02:2f0e:cb0e:b700::/64",
+  );
+  assert.equal(
+    normalizeRememberedBrowserNetworkAddress("203.0.113.42"),
+    "203.0.113.42",
+  );
+});
+
+test("remembered browser records safe fallback reasons without sensitive values", () => {
+  const backend = readProjectFile(
+    "functions/remembered_browser.functions.js",
+  );
+
+  assert.match(backend, /sendRememberedSignInFallback/);
+  assert.match(backend, /networkHashVersion:\s*2/);
+  assert.match(backend, /revokedAt:\s*FieldValue\.delete\(\)/);
+  assert.match(backend, /revokedReason:\s*FieldValue\.delete\(\)/);
+  assert.match(
+    backend,
+    /Remembered-browser sign-in requires standard verification/,
+  );
+  assert.doesNotMatch(
+    backend,
+    /logger\.[a-z]+\([^)]*email/is,
+  );
+});
+
 test("login keeps email and password visible while browser trust stays invisible", () => {
   const html = readProjectFile(
     "frontend/login/index.html",
@@ -194,6 +248,25 @@ test("MFA completion always offers browser trust when its status refresh is unav
   assert.match(offerSource, /refreshRememberedDeviceAfterMfa/);
   assert.match(offerSource, /catch[\s\S]*showView\("rememberDevice"\)/);
   assert.doesNotMatch(offerSource, /catch[\s\S]*redirectToApp\(\)/);
+});
+
+test("lifecycle recovery refreshes remembered-browser context before redirect", () => {
+  const login = readProjectFile(
+    "frontend/login/script.js",
+  );
+
+  assert.match(
+    login,
+    /refreshRememberedBrowserAfterLifecycleResume/,
+  );
+  assert.match(
+    login,
+    /await reactivateAccountRuntime[\s\S]*await refreshRememberedBrowserAfterLifecycleResume[\s\S]*queueAppToast/,
+  );
+  assert.match(
+    login,
+    /await cancelAccountDeletion[\s\S]*await refreshRememberedBrowserAfterLifecycleResume[\s\S]*queueAppToast/,
+  );
 });
 
 test("remembered-browser registration preserves MFA token context and validates the active installation session", () => {

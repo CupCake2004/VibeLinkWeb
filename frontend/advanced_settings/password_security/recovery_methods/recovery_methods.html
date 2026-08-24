@@ -108,16 +108,45 @@
         </button>
       </article>
 
+      <article class="recovery-methods__card recovery-methods__card--trusted">
+        <div class="recovery-methods__card-heading">
+          <span class="recovery-methods__card-icon" aria-hidden="true"><i class="fa-solid fa-laptop-shield"></i></span>
+          <div>
+            <span class="recovery-methods__section-label" data-i18n="recovery_methods_trusted_label">Trusted approval</span>
+            <h3 data-i18n="recovery_methods_trusted_title">Recovery requests</h3>
+          </div>
+          <span class="recovery-methods__status" data-recovery-trusted-status></span>
+        </div>
+        <p data-i18n="recovery_methods_trusted_body">Approve a recovery request only when you started it yourself on another device.</p>
+        <div class="recovery-methods__trusted-list" data-recovery-trusted-list></div>
+      </article>
+
+      <article class="recovery-methods__card recovery-methods__card--contacts">
+        <div class="recovery-methods__card-heading">
+          <span class="recovery-methods__card-icon" aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
+          <div>
+            <span class="recovery-methods__section-label" data-i18n="recovery_methods_contacts_label">Social recovery</span>
+            <h3 data-i18n="recovery_methods_contacts_title">Recovery contacts</h3>
+          </div>
+          <span class="recovery-methods__status" data-recovery-contacts-status></span>
+        </div>
+        <p data-i18n="recovery_methods_contacts_body">Two trusted people can approve recovery when your own methods are unavailable.</p>
+        <button class="recovery-methods__link" type="button" data-recovery-settings-action="open-contacts">
+          <span data-i18n="recovery_methods_contacts_action">Manage recovery contacts</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </article>
+
       <article class="recovery-methods__card recovery-methods__card--future">
         <div class="recovery-methods__card-heading">
           <span class="recovery-methods__card-icon" aria-hidden="true"><i class="fa-solid fa-fingerprint"></i></span>
           <div>
             <span class="recovery-methods__section-label" data-i18n="recovery_methods_identity_label">Identity recovery</span>
-            <h3 data-i18n="recovery_methods_identity_title">Verified provider required</h3>
+            <h3 data-i18n="recovery_methods_identity_title">Identity recovery providers</h3>
           </div>
-          <span class="recovery-methods__status is-planned" data-i18n="recovery_methods_planned">Planned</span>
+          <span class="recovery-methods__status is-planned" data-recovery-provider-status data-i18n="recovery_methods_planned">Setup required</span>
         </div>
-        <p data-i18n="recovery_methods_identity_body">Video selfie, identity document, WhatsApp, and manual review stay unavailable until their providers and retention policies are configured.</p>
+        <p data-i18n="recovery_methods_identity_body">Video selfie and identity document are enabled only after a verified provider and retention policy are configured.</p>
         <ul>
           <li><i class="fa-solid fa-lock" aria-hidden="true"></i><span data-i18n="recovery_methods_no_fake_methods">Unavailable methods are never presented as working recovery choices.</span></li>
           <li><i class="fa-solid fa-database" aria-hidden="true"></i><span data-i18n="recovery_methods_provider_adapter">Each future provider connects through the same adaptive recovery case.</span></li>
@@ -133,6 +162,20 @@
     <button class="recovery-methods__button" type="button" data-recovery-settings-action="retry">
       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
       <span data-i18n="recovery_methods_retry">Try again</span>
+    </button>
+  </section>
+
+  <section class="recovery-methods__unavailable" data-recovery-settings-state="guest" hidden>
+    <span class="recovery-methods__unavailable-icon" aria-hidden="true">
+      <i class="fa-solid fa-user-shield"></i>
+    </span>
+    <h3 data-i18n="recovery_methods_guest_title">Save your account first</h3>
+    <p data-i18n="recovery_methods_guest_body">
+      Recovery methods require a verified email and password. Your guest session remains available while you save the account.
+    </p>
+    <button class="recovery-methods__button" type="button" data-recovery-settings-action="open-email">
+      <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+      <span data-i18n="recovery_methods_guest_action">Add email and password</span>
     </button>
   </section>
 

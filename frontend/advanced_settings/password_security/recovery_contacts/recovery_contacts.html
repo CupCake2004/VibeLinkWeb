@@ -1,0 +1,145 @@
+<section id="recovery-contacts" class="recovery-contacts" aria-labelledby="recovery-contacts-title">
+  <header class="recovery-contacts__header">
+    <button class="recovery-contacts__back" type="button" data-settings-back data-i18n-aria-label="recovery_contacts_back_aria" aria-label="Back to Password and Security">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <div class="recovery-contacts__heading">
+      <span class="recovery-contacts__eyebrow" data-i18n="recovery_contacts_eyebrow">Account protection</span>
+      <h2 id="recovery-contacts-title" data-i18n="recovery_contacts_page_title">Recovery Contacts</h2>
+      <p data-i18n="recovery_contacts_page_description">Choose people you trust to help you regain access without seeing your password or private data.</p>
+    </div>
+    <div class="recovery-contacts__tooltip-wrapper advanced-settings-tooltip">
+      <button class="recovery-contacts__info advanced-settings-tooltip__button" type="button" aria-describedby="recovery-contacts-tooltip" aria-expanded="false" data-i18n-aria-label="recovery_contacts_info_aria" aria-label="About recovery contacts">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+      <span id="recovery-contacts-tooltip" class="recovery-contacts__tooltip advanced-settings-tooltip__bubble" role="tooltip" data-i18n="recovery_contacts_info_tooltip">Two independent contacts must approve. A contact never receives your password, codes, email address, or account data.</span>
+    </div>
+  </header>
+
+  <div class="recovery-contacts__state recovery-contacts__state--loading" data-recovery-contacts-state="loading">
+    <span class="recovery-contacts__spinner" aria-hidden="true"></span>
+    <strong data-i18n="recovery_contacts_loading">Checking your recovery contacts…</strong>
+  </div>
+
+  <div class="recovery-contacts__state" data-recovery-contacts-state="error" hidden>
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <strong data-i18n="recovery_contacts_error_title">Recovery contacts could not be loaded</strong>
+    <p data-i18n="recovery_contacts_error_body">Check your connection and try again.</p>
+    <button type="button" data-recovery-contacts-action="retry" data-i18n="recovery_contacts_retry">Try again</button>
+  </div>
+
+  <div class="recovery-contacts__state" data-recovery-contacts-state="guest" hidden>
+    <i class="fa-solid fa-user-lock" aria-hidden="true"></i>
+    <strong data-i18n="recovery_contacts_guest_title">Save your account first</strong>
+    <p data-i18n="recovery_contacts_guest_body">Recovery contacts require a verified VibeLink account.</p>
+  </div>
+
+  <div class="recovery-contacts__content" data-recovery-contacts-state="content" hidden>
+    <article class="recovery-contacts__summary" data-ready="false">
+      <span class="recovery-contacts__summary-icon"><i class="fa-solid fa-people-group" aria-hidden="true"></i></span>
+      <div>
+        <span class="recovery-contacts__section-label" data-i18n="recovery_contacts_readiness_label">Recovery readiness</span>
+        <h3 data-recovery-contacts-summary-title>Choose your recovery contacts</h3>
+        <p data-recovery-contacts-summary-body data-i18n="recovery_contacts_setup_body">At least two accepted contacts must finish the safety waiting period.</p>
+      </div>
+      <span class="recovery-contacts__score"><strong data-recovery-contacts-active-count>0</strong><small data-i18n="recovery_contacts_score_label">of 3 ready</small></span>
+    </article>
+
+    <div class="recovery-contacts__grid">
+      <article class="recovery-contacts__card recovery-contacts__card--contacts">
+        <div class="recovery-contacts__card-header">
+          <div>
+            <span class="recovery-contacts__section-label" data-i18n="recovery_contacts_yours_label">Your safety circle</span>
+            <h3 data-i18n="recovery_contacts_yours_title">Your recovery contacts</h3>
+            <p data-i18n="recovery_contacts_yours_body">Invited people must accept before they can help.</p>
+          </div>
+          <span class="recovery-contacts__count" data-recovery-contacts-total-count>0/3</span>
+        </div>
+
+        <form class="recovery-contacts__invite-form" data-recovery-contacts-invite-form novalidate>
+          <label for="recovery-contact-identifier" data-i18n="recovery_contacts_identifier_label">Email or VibeLink username</label>
+          <div class="recovery-contacts__input-row">
+            <div class="recovery-contacts__input-shell">
+              <i class="fa-solid fa-at" aria-hidden="true"></i>
+              <input id="recovery-contact-identifier" name="identifier" type="text" maxlength="254" autocomplete="off" data-i18n-placeholder="recovery_contacts_identifier_placeholder" placeholder="Enter a verified email or exact username">
+            </div>
+            <button class="recovery-contacts__primary" type="submit">
+              <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+              <span data-i18n="recovery_contacts_invite">Invite</span>
+            </button>
+          </div>
+          <small data-i18n="recovery_contacts_invite_note">The person must have an active VibeLink account with a verified email.</small>
+        </form>
+
+        <div class="recovery-contacts__list" data-recovery-contacts-list></div>
+      </article>
+
+      <div class="recovery-contacts__side">
+        <article class="recovery-contacts__card">
+          <div class="recovery-contacts__card-header">
+            <div>
+              <span class="recovery-contacts__section-label" data-i18n="recovery_contacts_requests_label">Action center</span>
+              <h3 data-i18n="recovery_contacts_requests_title">Requests for you</h3>
+              <p data-i18n="recovery_contacts_requests_body">Accept invitations and approve recovery only when you know the request is genuine.</p>
+            </div>
+            <span class="recovery-contacts__count" data-recovery-contacts-request-count>0</span>
+          </div>
+          <div class="recovery-contacts__request-list" data-recovery-contacts-request-list></div>
+        </article>
+
+        <article class="recovery-contacts__card recovery-contacts__card--rules">
+          <span class="recovery-contacts__section-label" data-i18n="recovery_contacts_rules_label">Built-in protection</span>
+          <h3 data-i18n="recovery_contacts_rules_title">No contact can recover the account alone</h3>
+          <ul>
+            <li><i class="fa-solid fa-user-check" aria-hidden="true"></i><span data-i18n="recovery_contacts_rule_one">Two different contacts must approve.</span></li>
+            <li><i class="fa-solid fa-clock" aria-hidden="true"></i><span data-i18n="recovery_contacts_rule_two">New contacts wait seven days before becoming usable.</span></li>
+            <li><i class="fa-solid fa-eye-slash" aria-hidden="true"></i><span data-i18n="recovery_contacts_rule_three">Contacts never see passwords, recovery codes, or private content.</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="recovery-contacts__dialog" data-recovery-contacts-dialog hidden>
+    <div class="recovery-contacts__dialog-card" role="dialog" aria-modal="true" aria-labelledby="recovery-contacts-dialog-title" tabindex="-1">
+      <button class="recovery-contacts__dialog-close" type="button" data-recovery-contacts-dialog-close data-i18n-aria-label="recovery_contacts_close" aria-label="Close">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+      <span class="recovery-contacts__dialog-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+      <span class="recovery-contacts__section-label" data-i18n="recovery_contacts_confirmation_label">Security confirmation</span>
+      <h3 id="recovery-contacts-dialog-title" data-i18n="recovery_contacts_confirmation_title">Confirm it is you</h3>
+      <p data-i18n="recovery_contacts_confirmation_body">Enter your current password to continue with this protected action.</p>
+      <form data-recovery-contacts-password-form>
+        <label for="recovery-contacts-password" data-i18n="recovery_contacts_password_label">Current password</label>
+        <div class="recovery-contacts__input-shell">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <input id="recovery-contacts-password" name="password" type="password" autocomplete="current-password" data-i18n-placeholder="recovery_contacts_password_placeholder" placeholder="Enter your current password">
+        </div>
+        <p class="recovery-contacts__dialog-error" data-recovery-contacts-dialog-error hidden></p>
+        <div class="recovery-contacts__dialog-actions">
+          <button type="button" data-recovery-contacts-dialog-close data-i18n="recovery_contacts_cancel">Cancel</button>
+          <button class="recovery-contacts__primary" type="submit" data-i18n="recovery_contacts_confirm">Confirm</button>
+        </div>
+      </form>
+      <form data-recovery-contacts-mfa-form hidden>
+        <p class="recovery-contacts__mfa-description" data-recovery-contacts-mfa-description></p>
+        <label for="recovery-contacts-mfa-code" data-i18n="recovery_contacts_mfa_code_label">Verification code</label>
+        <div class="recovery-contacts__input-shell">
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <input id="recovery-contacts-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" data-i18n-placeholder="recovery_contacts_mfa_code_placeholder" placeholder="Enter the verification code">
+        </div>
+        <p class="recovery-contacts__dialog-error" data-recovery-contacts-mfa-error hidden></p>
+        <div id="recovery-contacts-recaptcha"></div>
+        <div class="recovery-contacts__dialog-actions">
+          <button type="button" data-recovery-contacts-dialog-close data-i18n="recovery_contacts_cancel">Cancel</button>
+          <button class="recovery-contacts__primary" type="submit" data-i18n="recovery_contacts_mfa_confirm">Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <aside class="recovery-contacts__toast" data-recovery-contacts-toast hidden role="status" aria-live="polite">
+    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+    <span data-recovery-contacts-toast-message></span>
+  </aside>
+</section>

@@ -1053,7 +1053,9 @@ export async function preloadRecoveryMethods(
   }
 
   const requestUid = user.uid;
-  const requestPromise = getRecoveryMethodsOverviewRuntime()
+  const requestPromise = getRecoveryMethodsOverviewRuntime(
+    getStoredSecuritySessionContext(user),
+  )
     .then((response) => {
       const data = response.data || {};
 

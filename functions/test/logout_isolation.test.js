@@ -27,8 +27,11 @@ test("logout handlers do not mutate account-wide presence", () => {
   const settingsLogout = readProjectFile(
     "frontend/sign_out/sign_out.script.js",
   );
+  const profileLogout = readProjectFile(
+    "frontend/profil/profil.script.js",
+  );
 
-  for (const source of [appLogout, settingsLogout]) {
+  for (const source of [appLogout, settingsLogout, profileLogout]) {
     assert.doesNotMatch(source, /status\/\$\{[^}]+\.uid\}/);
     assert.doesNotMatch(source, /state\s*:\s*["']offline["']/);
   }
@@ -39,10 +42,14 @@ test("logout closes the current session before Firebase Auth signOut", () => {
   const settingsLogout = readProjectFile(
     "frontend/sign_out/sign_out.script.js",
   );
+  const profileLogout = readProjectFile(
+    "frontend/profil/profil.script.js",
+  );
   const requiredOrder = /await\s+closeCurrentSecuritySession\([\s\S]*?await\s+signOut\(auth\)/;
 
   assert.match(appLogout, requiredOrder);
   assert.match(settingsLogout, requiredOrder);
+  assert.match(profileLogout, requiredOrder);
 });
 
 test("backend session closure remains independent from presence and push", () => {

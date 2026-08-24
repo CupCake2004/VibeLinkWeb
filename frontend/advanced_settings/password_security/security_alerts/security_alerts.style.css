@@ -20,8 +20,18 @@
   );
   --security-border: var(--border-color, rgba(15, 23, 42, 0.12));
   --security-input: var(--input-bg, #f5f6f8);
+  --security-switch-off: color-mix(
+    in srgb,
+    var(--security-muted) 22%,
+    var(--security-surface)
+  );
+  --security-switch-knob: color-mix(
+    in srgb,
+    var(--security-muted) 65%,
+    var(--security-surface)
+  );
   --security-success: var(--status-safe, #168a67);
-  --security-warning: var(--status-warning, #b7791f);
+  --security-warning: var(--status-warn, #b7791f);
   --security-danger: var(--status-danger, #d9465f);
   --security-blue: #3b82f6;
   --security-purple: #8b5cf6;
@@ -787,7 +797,7 @@ label.security-alerts__preference-row {
   height: 100%;
   border: 1px solid var(--security-border);
   border-radius: 999px;
-  background: var(--security-input);
+  background: var(--security-switch-off);
   transition:
     border-color 160ms ease,
     background-color 160ms ease;
@@ -800,7 +810,7 @@ label.security-alerts__preference-row {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--security-muted);
+  background: var(--security-switch-knob);
   content: "";
   transition:
     background-color 160ms ease,

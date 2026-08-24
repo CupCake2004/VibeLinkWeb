@@ -47,6 +47,8 @@ const LOGIN_ACTIVITY_ENTRIES = "login_session_entries";
 const SESSION_BATCH_LIMIT = 400;
 const PUSH_ENDPOINTS_COLLECTION = "push_endpoints";
 const ACCOUNT_DEACTIVATED_PUSH_REASON = "account_deactivated";
+const ACCOUNT_DELETION_REQUESTS_COLLECTION =
+  "account_deletion_requests";
 const LIVE_FEED_COLLECTION = "live_feed";
 const LIVE_FEED_COMMENTS_COLLECTION = "comments";
 const CHAT_ROOMS_COLLECTION = "chat_rooms";
@@ -235,18 +237,30 @@ function createLifecycleResponse(snapshot) {
   const data = snapshot.exists
     ? snapshot.data() || {}
     : {};
-  const status = data.status === "deactivated"
-    ? "deactivated"
+  const supportedStatuses = new Set([
+    "active",
+    "deactivated",
+    "pending_deletion",
+    "processing_deletion",
+  ]);
+  const status = supportedStatuses.has(data.status)
+    ? data.status
     : "active";
 
   return {
     status,
     isDeactivated: status === "deactivated",
+    isPendingDeletion: [
+      "pending_deletion",
+      "processing_deletion",
+    ].includes(status),
     reason: status === "deactivated"
       ? String(data.reason || "other")
       : "",
     deactivatedAt: serializeTimestamp(data.deactivatedAt),
     reactivatedAt: serializeTimestamp(data.reactivatedAt),
+    deletionRequestedAt: serializeTimestamp(data.deletionRequestedAt),
+    deletionEligibleAt: serializeTimestamp(data.deletionEligibleAt),
   };
 }
 
@@ -266,7 +280,10 @@ async function recordLifecycleAlert(payload, context) {
   }
 }
 
-async function revokeActiveLoginSessions(uid) {
+async function revokeActiveLoginSessions(
+  uid,
+  revokedReason = ACCOUNT_DEACTIVATED_PUSH_REASON,
+) {
   const entries = getFirestore()
     .collection(LOGIN_ACTIVITY_COLLECTION)
     .doc(uid)
@@ -289,7 +306,7 @@ async function revokeActiveLoginSessions(uid) {
       batch.update(session.ref, {
         status: "revoked",
         revokedAt: FieldValue.serverTimestamp(),
-        revokedReason: "account_deactivated",
+        revokedReason,
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
@@ -305,11 +322,18 @@ async function revokeActiveLoginSessions(uid) {
   return revokedCount;
 }
 
-async function setRealtimeAccountDeactivation(uid, isDeactivated) {
+async function setRealtimeAccountDeactivation(
+  uid,
+  isDeactivated,
+  restrictionReason = ACCOUNT_DEACTIVATED_PUSH_REASON,
+) {
   const statusRef = getDatabase().ref(`status/${uid}`);
 
   await statusRef.update({
     accountDeactivated: Boolean(isDeactivated),
+    accountRestrictionReason: isDeactivated
+      ? restrictionReason
+      : null,
     lastOnline: ServerValue.TIMESTAMP,
   });
 
@@ -318,7 +342,10 @@ async function setRealtimeAccountDeactivation(uid, isDeactivated) {
   }
 }
 
-async function pauseSecurityPushEndpoints(uid) {
+async function pauseSecurityPushEndpoints(
+  uid,
+  pausedReason = ACCOUNT_DEACTIVATED_PUSH_REASON,
+) {
   const endpoints = securityAlertUserRef(uid)
     .collection(PUSH_ENDPOINTS_COLLECTION);
   let pausedCount = 0;
@@ -340,7 +367,7 @@ async function pauseSecurityPushEndpoints(uid) {
         endpoint.ref,
         {
           status: "paused",
-          pausedReason: ACCOUNT_DEACTIVATED_PUSH_REASON,
+          pausedReason,
           pausedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
         },
@@ -359,7 +386,10 @@ async function pauseSecurityPushEndpoints(uid) {
   return pausedCount;
 }
 
-async function restoreSecurityPushEndpoints(uid) {
+async function restoreSecurityPushEndpoints(
+  uid,
+  pausedReason = ACCOUNT_DEACTIVATED_PUSH_REASON,
+) {
   const endpoints = securityAlertUserRef(uid)
     .collection(PUSH_ENDPOINTS_COLLECTION);
   let restoredCount = 0;
@@ -369,7 +399,7 @@ async function restoreSecurityPushEndpoints(uid) {
       .where(
         "pausedReason",
         "==",
-        ACCOUNT_DEACTIVATED_PUSH_REASON,
+        pausedReason,
       )
       .limit(SESSION_BATCH_LIMIT)
       .get();
@@ -454,7 +484,10 @@ async function setPublicContentDeactivationState(uid, isDeactivated) {
   };
 }
 
-async function closeTransientAccountActivity(uid) {
+async function closeTransientAccountActivity(
+  uid,
+  endedReason = ACCOUNT_DEACTIVATED_PUSH_REASON,
+) {
   const database = getFirestore();
   const [ownedRooms, joinedRooms] = await Promise.all([
     database
@@ -478,7 +511,7 @@ async function closeTransientAccountActivity(uid) {
     Array.from(roomDocuments.values()),
     {
       status: "ended",
-      endedReason: ACCOUNT_DEACTIVATED_PUSH_REASON,
+      endedReason,
       endedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     },
@@ -525,6 +558,17 @@ const deactivateAccount = onCall(
 
     const reference = lifecycleReference(uid);
     const before = await reference.get();
+
+    if ([
+      "pending_deletion",
+      "processing_deletion",
+    ].includes(before.data()?.status)) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Cancel the pending account deletion before deactivating it.",
+        { reason: "account_deletion_pending" },
+      );
+    }
 
     if (before.data()?.status !== "deactivated") {
       const database = getFirestore();
@@ -620,9 +664,33 @@ const reactivateAccount = onCall(
 
     const reference = lifecycleReference(uid);
     const database = getFirestore();
+    const deletionReference = database
+      .collection(ACCOUNT_DELETION_REQUESTS_COLLECTION)
+      .doc(uid);
     const changed = await database.runTransaction(
       async (transaction) => {
-        const before = await transaction.get(reference);
+        const [before, deletionSnapshot] = await Promise.all([
+          transaction.get(reference),
+          transaction.get(deletionReference),
+        ]);
+        const deletionRequest = deletionSnapshot.data() || {};
+
+        if (
+          [
+            "pending_deletion",
+            "processing_deletion",
+          ].includes(before.data()?.status) ||
+          (
+            deletionRequest.status === "pending_deletion" &&
+            deletionRequest.schemaVersion === 3
+          )
+        ) {
+          throw new HttpsError(
+            "failed-precondition",
+            "This account is pending permanent deletion.",
+            { reason: "account_deletion_pending" },
+          );
+        }
 
         if (before.data()?.status !== "deactivated") {
           return false;
@@ -704,7 +772,14 @@ const reactivateAccount = onCall(
 );
 
 module.exports = {
+  closeTransientAccountActivity,
   deactivateAccount,
   getAccountLifecycleState,
+  pauseSecurityPushEndpoints,
   reactivateAccount,
+  restoreSecurityPushEndpoints,
+  revokeActiveLoginSessions,
+  setPublicContentDeactivationState,
+  setRealtimeAccountDeactivation,
+  verifyPasswordWithIdentityPlatform,
 };

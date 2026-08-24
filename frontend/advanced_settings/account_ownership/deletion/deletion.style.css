@@ -664,6 +664,7 @@
 }
 
 .account-deletion__danger-button {
+  min-inline-size: 220px;
   border-color:
     color-mix(
       in srgb,
@@ -1343,6 +1344,7 @@
   .account-deletion__secondary-button,
   .account-deletion__danger-button {
     width: 100%;
+    min-inline-size: 0;
   }
 
   .account-deletion__impact-list {

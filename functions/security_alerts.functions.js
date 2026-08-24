@@ -1005,7 +1005,11 @@ const recordAccountDeletionRequestSecurityAlert = onDocumentCreated(
     const uid = String(event.params.uid || "");
     const data = event.data?.data() || {};
 
-    if (!uid || data.uid !== uid || data.status !== "pending_confirmation") {
+    if (
+      !uid ||
+      data.uid !== uid ||
+      !["pending_confirmation", "pending_deletion"].includes(data.status)
+    ) {
       return null;
     }
 
@@ -1036,7 +1040,9 @@ const recordAccountDeletionStatusSecurityAlert = onDocumentUpdated(
       return null;
     }
 
-    const type = after.status === "pending_confirmation"
+    const type = ["pending_confirmation", "pending_deletion"].includes(
+      after.status,
+    )
       ? SECURITY_ALERT_TYPES.ACCOUNT_DELETION_REQUESTED
       : after.status === "scheduled"
         ? SECURITY_ALERT_TYPES.ACCOUNT_DELETION_SCHEDULED

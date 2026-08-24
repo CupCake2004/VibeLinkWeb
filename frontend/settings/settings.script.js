@@ -54,6 +54,7 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
     "trusted_devices",
     "security_alerts",
     "recovery_methods",
+    "recovery_contacts",
   ]),
   information_permissions: Object.freeze([
     "access_information",
@@ -136,6 +137,10 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
   recovery_methods: Object.freeze({
     init: "initRecoveryMethods",
     destroy: "destroyRecoveryMethods",
+  }),
+  recovery_contacts: Object.freeze({
+    init: "initRecoveryContacts",
+    destroy: "destroyRecoveryContacts",
   }),
   deactivation: Object.freeze({
     init: "initAccountDeactivation",

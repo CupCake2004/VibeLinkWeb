@@ -15,10 +15,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
 import {
-  getDatabase,
-  ref,
-  remove,
-} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+  closeCurrentSecuritySession,
+} from "../security_alerts.bootstrap.js";
 
 const DEFAULT_AVATAR =
   "../assets/default_avatar.png";
@@ -1026,41 +1024,51 @@ function openSettingsModal(type) {
             },
           );
 
-          try {
-            if (auth.currentUser) {
-              const realtimeDatabase =
-                getDatabase();
-
-              const statusReference =
-                ref(
-                  realtimeDatabase,
-                  `status/${auth.currentUser.uid}`,
-                );
-
-              await remove(
-                statusReference,
-              );
-            }
-          } catch (error) {
-            console.warn(
-              "Presence cleanup failed:",
-              error,
-            );
-          }
-
           window.setTimeout(
             async () => {
-              stopProfileListener();
-              stopAuthListener();
+              try {
+                const currentUser =
+                  auth.currentUser;
 
-              localStorage.clear();
-              sessionStorage.clear();
+                if (
+                  currentUser &&
+                  !currentUser.isAnonymous
+                ) {
+                  await closeCurrentSecuritySession(
+                    currentUser,
+                  );
+                }
 
-              await signOut(auth);
+                stopProfileListener();
+                stopAuthListener();
 
-              window.location.replace(
-                "../login/index.html",
-              );
+                await signOut(auth);
+
+                window.location.replace(
+                  "../login/index.html",
+                );
+              } catch (error) {
+                console.error(
+                  "Profile logout failed:",
+                  error,
+                );
+
+                const errorText =
+                  language === "en"
+                    ? "Logout could not be completed. Try again."
+                    : "Deconectarea nu a putut fi finalizată. Încearcă din nou.";
+
+                toast.classList.remove(
+                  "show",
+                );
+                toast.remove();
+
+                window.VibeLinkNotifications
+                  ?.showToast?.({
+                    type: "error",
+                    title: errorText,
+                  });
+              }
             },
             1500,
           );

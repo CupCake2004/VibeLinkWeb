@@ -82,6 +82,26 @@
         "title": "Recovery codes regenerated",
         "body": "New recovery codes were generated for your account."
       },
+      "recovery_contact_invited": {
+        "title": "Recovery contact invitation",
+        "body": "Someone invited you to help recover their VibeLink account."
+      },
+      "recovery_contact_accepted": {
+        "title": "Recovery contact accepted",
+        "body": "A recovery contact accepted your invitation."
+      },
+      "recovery_contact_removed": {
+        "title": "Recovery contact removed",
+        "body": "A recovery contact relationship was removed."
+      },
+      "recovery_contact_approval_requested": {
+        "title": "Recovery approval requested",
+        "body": "A recovery contact asked you to confirm an account recovery request."
+      },
+      "recovery_contacts_approved": {
+        "title": "Recovery contacts approved access",
+        "body": "Two recovery contacts approved the account recovery request."
+      },
       "trusted_device_added": {
         "title": "Trusted device added",
         "body": "A device was added to your trusted devices."
@@ -100,7 +120,7 @@
       },
       "account_deletion_requested": {
         "title": "Account deletion requested",
-        "body": "A request to delete your VibeLink account was created."
+        "body": "Your profile is hidden and your VibeLink account will be deleted automatically after 30 days. Sign in before the deadline to cancel."
       },
       "account_deletion_scheduled": {
         "title": "Account deletion scheduled",
@@ -108,7 +128,7 @@
       },
       "account_deletion_cancelled": {
         "title": "Account deletion cancelled",
-        "body": "The account deletion request was cancelled."
+        "body": "The account deletion request was cancelled and your account is active again."
       },
       "account_reactivated": {
         "title": "Account reactivated",
@@ -207,6 +227,26 @@
         "title": "Coduri de recuperare regenerate",
         "body": "Au fost generate coduri noi de recuperare pentru contul tău."
       },
+      "recovery_contact_invited": {
+        "title": "Invitație pentru contact de recuperare",
+        "body": "Cineva te-a invitat să ajuți la recuperarea contului său VibeLink."
+      },
+      "recovery_contact_accepted": {
+        "title": "Contact de recuperare acceptat",
+        "body": "Un contact de recuperare ți-a acceptat invitația."
+      },
+      "recovery_contact_removed": {
+        "title": "Contact de recuperare eliminat",
+        "body": "O relație de contact pentru recuperare a fost eliminată."
+      },
+      "recovery_contact_approval_requested": {
+        "title": "Aprobare pentru recuperare solicitată",
+        "body": "Un contact de recuperare ți-a cerut să confirmi o solicitare de recuperare a contului."
+      },
+      "recovery_contacts_approved": {
+        "title": "Recuperare aprobată de contacte",
+        "body": "Două contacte de recuperare au aprobat solicitarea de recuperare a contului."
+      },
       "trusted_device_added": {
         "title": "Dispozitiv de încredere adăugat",
         "body": "Un dispozitiv a fost adăugat în lista dispozitivelor de încredere."
@@ -225,7 +265,7 @@
       },
       "account_deletion_requested": {
         "title": "Ștergerea contului a fost solicitată",
-        "body": "A fost creată o solicitare pentru ștergerea contului tău VibeLink."
+        "body": "Profilul tău este ascuns, iar contul VibeLink va fi șters automat după 30 de zile. Conectează-te înainte de termen pentru a anula."
       },
       "account_deletion_scheduled": {
         "title": "Ștergerea contului a fost programată",
@@ -233,7 +273,7 @@
       },
       "account_deletion_cancelled": {
         "title": "Ștergerea contului a fost anulată",
-        "body": "Solicitarea de ștergere a contului a fost anulată."
+        "body": "Solicitarea de ștergere a fost anulată, iar contul tău este din nou activ."
       },
       "account_reactivated": {
         "title": "Cont reactivat",

@@ -36,7 +36,7 @@ function stopAccountLifecycleWatch() {
     accountLifecycleUnsubscribe = null;
 }
 
-async function closeDeactivatedAccountSession(userId) {
+async function closeRestrictedAccountSession(userId) {
     if (
         isClosingDeactivatedSession ||
         auth.currentUser?.uid !== userId
@@ -60,7 +60,7 @@ async function closeDeactivatedAccountSession(userId) {
         await signOut(auth);
     } catch (error) {
         console.warn(
-            'The deactivated account session could not be closed cleanly.',
+            'The restricted account session could not be closed cleanly.',
             error
         );
     } finally {
@@ -85,10 +85,15 @@ function startAccountLifecycleWatch(user) {
         ),
         (snapshot) => {
             if (
-                snapshot.data()?.status ===
-                'deactivated'
+                [
+                    'deactivated',
+                    'pending_deletion',
+                    'processing_deletion'
+                ].includes(
+                    snapshot.data()?.status
+                )
             ) {
-                void closeDeactivatedAccountSession(
+                void closeRestrictedAccountSession(
                     user.uid
                 );
             }

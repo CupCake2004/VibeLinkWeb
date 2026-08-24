@@ -23,6 +23,13 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "/app/app.html",
+        "type": 302
+      }
+    ],
     "rewrites": [
       {
         "source": "/api/remembered-device",

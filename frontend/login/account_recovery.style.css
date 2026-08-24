@@ -373,6 +373,27 @@
     background: var(--surface-soft);
     border: 1px solid var(--border-color);
     border-radius: 15px;
+    width: 100%;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.recovery__identity-method.is-available {
+    cursor: pointer;
+}
+
+.recovery__identity-method.is-available:hover,
+.recovery__identity-method.is-available:focus-visible {
+    background: color-mix(in srgb, var(--recovery-accent) 9%, var(--surface-soft));
+    border-color: color-mix(in srgb, var(--recovery-accent) 55%, var(--border-color));
+    outline: none;
+}
+
+.recovery__identity-method.is-available em {
+    color: var(--recovery-accent);
+    background: color-mix(in srgb, var(--recovery-accent) 10%, transparent);
+    border-color: color-mix(in srgb, var(--recovery-accent) 28%, var(--border-color));
 }
 
 .recovery__identity-method strong,
@@ -475,6 +496,16 @@
     background: var(--surface-soft);
     border: 1px solid var(--border-color);
     border-radius: 16px;
+}
+
+.recovery__result-card--pending > span {
+    color: var(--recovery-accent);
+    background: color-mix(in srgb, var(--recovery-accent) 12%, transparent);
+}
+
+.recovery__result-card--error > span {
+    color: var(--danger-color);
+    background: color-mix(in srgb, var(--danger-color) 12%, transparent);
 }
 
 .recovery__result-card {

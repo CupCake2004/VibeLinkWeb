@@ -498,7 +498,7 @@ const ChangePasswordPage = {
       console.error("Password update failed.", error);
 
       const errorKey = this.getErrorKey(error);
-      this.showError(errorKey);
+      this.clearError();
 
       this.showToast(
         "error",

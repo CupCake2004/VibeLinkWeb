@@ -179,4 +179,12 @@ test("security alerts keep dynamic translations and stale visual state stable", 
     style,
     /\.security-alerts__status-copy p \{\s*min-height: 2\.8em/,
   );
+  assert.match(
+    style,
+    /--security-switch-off:\s*color-mix\([\s\S]*?var\(--security-muted\)[\s\S]*?var\(--security-surface\)/,
+  );
+  assert.match(
+    style,
+    /\.security-alerts__switch > span \{[\s\S]*?background:\s*var\(--security-switch-off\)/,
+  );
 });

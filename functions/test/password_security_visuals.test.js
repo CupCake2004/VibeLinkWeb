@@ -137,6 +137,81 @@ test("Recovery Methods uses the canonical tooltip icon and stable Settings stage
   assert.match(settingsStyle, /\.settings-subpage-stage[\s\S]*min-width:\s*0/);
 });
 
+test("Recovery Contacts follows the canonical header and global theme contract", () => {
+  const recoveryContactsHtml = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_contacts/recovery_contacts.html",
+  );
+  const recoveryContactsStyle = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_contacts/recovery_contacts.style.css",
+  );
+
+  assert.match(recoveryContactsHtml, /advanced-settings-tooltip__button/);
+  assert.match(recoveryContactsHtml, /advanced-settings-tooltip__bubble/);
+  assert.match(recoveryContactsHtml, /class="fa-solid fa-info"/);
+  assert.doesNotMatch(recoveryContactsHtml, /fa-circle-info/);
+  assert.match(recoveryContactsHtml, /data-i18n="recovery_contacts_setup_body"/);
+  assert.match(
+    recoveryContactsStyle,
+    /\.recovery-contacts\s*\{[\s\S]{0,1800}width:\s*min\(100%, 960px\)/,
+  );
+  assert.match(
+    recoveryContactsStyle,
+    /\.recovery-contacts__header\s*\{[\s\S]{0,180}grid-template-columns:\s*42px minmax\(0, 1fr\) 40px/,
+  );
+  assert.match(recoveryContactsStyle, /--recovery-contacts-muted:/);
+  assert.doesNotMatch(recoveryContactsStyle, /var\(--text-secondary/);
+  assert.doesNotMatch(recoveryContactsStyle, /#[0-9a-f]{3,8}\b/i);
+  assert.doesNotMatch(
+    recoveryContactsStyle,
+    /\.recovery-contacts button\s*\{\s*color:\s*inherit/,
+  );
+});
+
+test("Advanced security headers use one tooltip icon treatment", () => {
+  const headerFiles = [
+    "frontend/advanced_settings/password_security/password_security.html",
+    "frontend/advanced_settings/password_security/security_alerts/security_alerts.html",
+    "frontend/advanced_settings/password_security/security_checkup/security_checkup.html",
+    "frontend/advanced_settings/password_security/recovery_contacts/recovery_contacts.html",
+    "frontend/advanced_settings/account_ownership/account_ownership.html",
+  ];
+
+  for (const relativePath of headerFiles) {
+    const source = readProjectFile(relativePath);
+    assert.match(source, /advanced-settings-tooltip__button/);
+    assert.match(source, /advanced-settings-tooltip__bubble/);
+    assert.match(source, /class="fa-solid fa-info"/);
+  }
+
+  const trustedDevicesHtml = readProjectFile(
+    "frontend/advanced_settings/password_security/trusted_devices/trusted_devices.html",
+  );
+  const trustedHeader = trustedDevicesHtml.slice(
+    0,
+    trustedDevicesHtml.indexOf("trusted-devices-current-help"),
+  );
+  assert.match(trustedHeader, /class="fa-solid fa-info"/);
+  assert.doesNotMatch(trustedHeader, /fa-circle-info/);
+
+  const checkupStyle = readProjectFile(
+    "frontend/advanced_settings/password_security/security_checkup/security_checkup.style.css",
+  );
+  assert.doesNotMatch(checkupStyle, /\n\s*-radius\s*:/);
+  assert.doesNotMatch(checkupStyle, /var\(--status-warning/);
+
+  const scopedButtonStyles = [
+    "frontend/advanced_settings/password_security/recovery_methods/recovery_methods.style.css",
+    "frontend/advanced_settings/password_security/trusted_devices/trusted_devices.style.css",
+    "frontend/advanced_settings/password_security/two_step_verification/two_step_verification.style.css",
+  ];
+  for (const relativePath of scopedButtonStyles) {
+    assert.doesNotMatch(
+      readProjectFile(relativePath),
+      /\.[\w-]+ button\s*\{\s*color:\s*inherit/,
+    );
+  }
+});
+
 test("Security Alerts and Two-Step keep stable geometry while runtime state hydrates", () => {
   const alertsSource = readProjectFile(
     "frontend/advanced_settings/password_security/security_alerts/security_alerts.script.js",
@@ -163,9 +238,12 @@ test("Security Alerts and Two-Step keep stable geometry while runtime state hydr
     alertsStyle,
     /\.security-alerts__preference-copy span[\s\S]{0,120}min-height:\s*2\.7em/,
   );
-  assert.match(twoStepSource, /renderOverviewWithoutPanelMotion/);
+  assert.match(
+    twoStepSource,
+    /initialCache[\s\S]{0,420}this\.renderOverview\(/,
+  );
   assert.match(
     twoStepStyle,
-    /data-two-step-panel-motion="instant"[\s\S]{0,100}transition:\s*none/,
+    /\.two-step__panel-viewport\s*\{[\s\S]{0,120}overflow:\s*visible/,
   );
 });

@@ -1743,6 +1743,25 @@ html[data-strong-focus="true"]
     background: var(--primary-color);
 }
 
+.pending-deletion-surface small + small {
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+#pending-deletion-cancel-btn {
+    width: min(100%, 300px);
+    min-height: 42px;
+    color: #fff;
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+}
+
+#pending-deletion-cancel-btn i,
+#reactivate-account-confirm-btn i {
+    color: currentColor;
+}
+
 @media (max-width: 1100px) {
     .split-layout {
         grid-template-columns: minmax(0, 1fr) minmax(410px, 0.9fr);

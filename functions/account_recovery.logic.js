@@ -48,6 +48,7 @@ const DIRECT_RECOVERY_METHODS = new Set([
 
 const IDENTITY_ADAPTER_METHODS = new Set([
   "trusted_session",
+  "recovery_contacts",
   "video_selfie",
   "identity_document",
   "manual_review",
@@ -55,6 +56,16 @@ const IDENTITY_ADAPTER_METHODS = new Set([
 
 const PASSWORD_MIN_LENGTH = 10;
 const PASSWORD_MAX_LENGTH = 128;
+
+const RECOVERY_ADAPTER_KEYS = Object.freeze([
+  "sms",
+  "whatsapp",
+  "trustedSession",
+  "recoveryContacts",
+  "videoSelfie",
+  "identityDocument",
+  "manualReview",
+]);
 
 function normalizeRecoveryIdentifier(value) {
   const identifier = String(value || "").trim();
@@ -205,8 +216,20 @@ function validateNewPassword(value) {
   };
 }
 
-function serializeRecoveryMethods({ userRecord, recoveryCodesRemaining = 0 }) {
+function normalizeRecoveryAdapterAvailability(value = {}) {
+  return RECOVERY_ADAPTER_KEYS.reduce((availability, key) => {
+    availability[key] = Boolean(value?.[key]);
+    return availability;
+  }, {});
+}
+
+function serializeRecoveryMethods({
+  userRecord,
+  recoveryCodesRemaining = 0,
+  adapters = {},
+}) {
   const methods = [];
+  const availability = normalizeRecoveryAdapterAvailability(adapters);
 
   if (userRecord?.email && userRecord.emailVerified) {
     methods.push({
@@ -224,7 +247,38 @@ function serializeRecoveryMethods({ userRecord, recoveryCodesRemaining = 0 }) {
     });
   }
 
+  if (userRecord?.phoneNumber && availability.sms) {
+    methods.push({
+      id: "sms",
+      channel: "sms",
+      destination: maskPhoneNumber(userRecord.phoneNumber),
+    });
+  }
+
+  if (userRecord?.phoneNumber && availability.whatsapp) {
+    methods.push({
+      id: "whatsapp",
+      channel: "whatsapp",
+      destination: maskPhoneNumber(userRecord.phoneNumber),
+    });
+  }
+
   return methods;
+}
+
+function serializeIdentityRecoveryMethods(adapters = {}) {
+  const availability = normalizeRecoveryAdapterAvailability(adapters);
+
+  return [
+    ["trusted_session", "trustedSession"],
+    ["recovery_contacts", "recoveryContacts"],
+    ["video_selfie", "videoSelfie"],
+    ["identity_document", "identityDocument"],
+    ["manual_review", "manualReview"],
+  ].map(([id, adapter]) => ({
+    id,
+    available: availability[adapter],
+  }));
 }
 
 function filterRecoveryMethodsForReason(methods, reason) {
@@ -277,11 +331,13 @@ module.exports = {
   isIdentityAdapterMethod,
   maskEmailAddress,
   maskPhoneNumber,
+  normalizeRecoveryAdapterAvailability,
   normalizeEmailCode,
   normalizeRecoveryCode,
   normalizeRecoveryIdentifier,
   normalizeRecoveryReason,
   requiresIdentityVerificationForReason,
+  serializeIdentityRecoveryMethods,
   serializeRecoveryMethods,
   validateNewPassword,
 };

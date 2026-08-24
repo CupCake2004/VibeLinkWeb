@@ -22,7 +22,10 @@ test("deactivation stays reversible and revokes every active session", () => {
   assert.match(source, /status:\s*"deactivated"/);
   assert.match(source, /revokeActiveLoginSessions\(uid\)/);
   assert.match(source, /revokeRefreshTokens\(uid\)/);
-  assert.match(source, /revokedReason:\s*"account_deactivated"/);
+  assert.match(
+    source,
+    /revokedReason = ACCOUNT_DEACTIVATED_PUSH_REASON/,
+  );
   assert.doesNotMatch(source, /updateUser\([^)]*disabled:\s*true/s);
 });
 
@@ -40,9 +43,15 @@ test("deactivation silences presence, push, public content and transient chats",
   assert.match(lifecycle, /setPublicContentDeactivationState\(uid, true\)/);
   assert.match(lifecycle, /closeTransientAccountActivity\(uid\)/);
   assert.match(lifecycle, /status:\s*"paused"/);
-  assert.match(lifecycle, /pausedReason:\s*ACCOUNT_DEACTIVATED_PUSH_REASON/);
+  assert.match(
+    lifecycle,
+    /pausedReason = ACCOUNT_DEACTIVATED_PUSH_REASON[\s\S]*pausedReason,/,
+  );
   assert.match(lifecycle, /status:\s*"ended"/);
-  assert.match(lifecycle, /endedReason:\s*ACCOUNT_DEACTIVATED_PUSH_REASON/);
+  assert.match(
+    lifecycle,
+    /endedReason = ACCOUNT_DEACTIVATED_PUSH_REASON[\s\S]*endedReason,/,
+  );
   assert.match(home, /status\/\$\{presenceUid\}\/accountDeactivated/);
   assert.match(home, /await this\.clearRealPresence\(\)[\s\S]*await signOut\(auth\)/);
   assert.match(
@@ -54,7 +63,7 @@ test("deactivation silences presence, push, public content and transient chats",
   assert.match(app, /startAccountLifecycleWatch\(user\)/);
   assert.match(
     app,
-    /status ===[\s\S]*'deactivated'[\s\S]*closeDeactivatedAccountSession/,
+    /'deactivated'[\s\S]*'pending_deletion'[\s\S]*closeRestrictedAccountSession/,
   );
   assert.match(feed, /data\.authorAccountDeactivated === true/);
   assert.match(feed, /comment\.authorAccountDeactivated !== true/);
@@ -228,11 +237,29 @@ test("deactivation UI sends the password only to the protected backend call", ()
   assert.ok(presenceAt > callableAt);
   assert.ok(signOutAt > presenceAt);
   assert.match(source, /deactivateAccountRuntime\(\{[\s\S]*password,/);
+  assert.match(
+    source,
+    /authUnsubscribe\?\.\(\);[\s\S]*await clearCurrentPresence\(\)[\s\S]*await signOut\(auth\)/,
+  );
+  assert.match(source, /!currentUser && !isSubmitting/);
   assert.doesNotMatch(source, /multi-factor-auth-required/);
   assert.doesNotMatch(source, /reauthenticateWithCredential/);
 });
 
-test("deletion request reauthenticates before its Firestore transaction", () => {
+test("lifecycle toasts use icons available in Font Awesome Free", () => {
+  const source = readProjectFile(
+    "frontend/notifications/notification_runtime.script.js",
+  );
+
+  assert.match(source, /success:\s*'fa-solid fa-circle-check'/);
+  assert.match(source, /error:\s*'fa-solid fa-circle-exclamation'/);
+  assert.match(source, /warning:\s*'fa-solid fa-triangle-exclamation'/);
+  assert.match(source, /info:\s*'fa-solid fa-circle-info'/);
+  assert.match(source, /productUpdates:\s*'fa-solid fa-bullhorn'/);
+  assert.doesNotMatch(source, /fa-solid fa-sparkles/);
+});
+
+test("deletion requests use protected backend calls instead of client writes", () => {
   const source = readProjectFile(
     "frontend/advanced_settings/account_ownership/deletion/deletion.script.js",
   );
@@ -244,11 +271,94 @@ test("deletion request reauthenticates before its Firestore transaction", () => 
   );
   const submitSource = source.slice(submitStart, cancelStart);
 
-  assert.match(submitSource, /EmailAuthProvider\.credential/);
-  assert.ok(
-    submitSource.indexOf("await reauthenticateWithCredential") <
-      submitSource.indexOf("await runTransaction"),
+  assert.match(
+    submitSource,
+    /await requestAccountDeletion\(\{[\s\S]*password:/,
   );
+  assert.doesNotMatch(source, /runTransaction/);
+  assert.doesNotMatch(source, /reauthenticateWithCredential/);
+  assert.match(source, /await cancelAccountDeletion\(\{/);
+});
+
+test("advanced account actions do not duplicate operational errors inline", () => {
+  const deletion = readProjectFile(
+    "frontend/advanced_settings/account_ownership/deletion/deletion.script.js",
+  );
+  const changePassword = readProjectFile(
+    "frontend/advanced_settings/password_security/change_password/change_password.script.js",
+  );
+
+  const deletionSubmitStart = deletion.indexOf(
+    "async function submitDeletionRequest",
+  );
+  const deletionCancelStart = deletion.indexOf(
+    "async function cancelDeletionRequest",
+  );
+  const deletionSubmit = deletion.slice(
+    deletionSubmitStart,
+    deletionCancelStart,
+  );
+
+  const passwordCatchStart = changePassword.indexOf(
+    'console.error("Password update failed."',
+  );
+  const passwordCatchEnd = changePassword.indexOf(
+    "} finally {",
+    passwordCatchStart,
+  );
+  const passwordCatch = changePassword.slice(
+    passwordCatchStart,
+    passwordCatchEnd,
+  );
+
+  assert.match(deletionSubmit, /clearFormError\(\);[\s\S]*showToast\(/);
+  assert.doesNotMatch(deletionSubmit, /showFormError\(message\)/);
+  assert.doesNotMatch(deletion, /showPageError\(/);
+  assert.match(
+    deletion,
+    /function showSignedOutState\(\)[\s\S]*clearFormError\(\)[\s\S]*updateAvailabilityTooltip\(\)/,
+  );
+  assert.doesNotMatch(
+    deletion.slice(
+      deletion.indexOf("function showSignedOutState"),
+      deletion.indexOf("function handleAuthenticatedUser"),
+    ),
+    /showToast\(|window\.location\.replace/,
+  );
+  assert.match(passwordCatch, /clearError\(\);[\s\S]*showToast\(/);
+  assert.doesNotMatch(passwordCatch, /showError\(/);
+});
+
+test("anonymous ownership screens stay blocked without inline errors or broken redirects", () => {
+  const deactivation = readProjectFile(
+    "frontend/advanced_settings/account_ownership/deactivation/deactivation.script.js",
+  );
+  const deletion = readProjectFile(
+    "frontend/advanced_settings/account_ownership/deletion/deletion.script.js",
+  );
+  const language = readProjectFile(
+    "frontend/themes/language_manager.script.js",
+  );
+
+  assert.match(deactivation, /currentUser = user && !user\.isAnonymous \? user : null/);
+  assert.match(
+    deactivation,
+    /if \(!currentUser && !isSubmitting\) \{\s*clearError\(\)/,
+  );
+  assert.match(deactivation, /"\/frontend\/login\/index\.html"[\s\S]*"\/login\/index\.html"/);
+  assert.doesNotMatch(deactivation, /\.\.\/\.\.\/\.\.\/login\/index\.html/);
+  assert.match(deletion, /isAnonymousSession =\s*Boolean\(user\?\.isAnonymous\)/);
+  assert.doesNotMatch(deletion, /AUTH_REDIRECT_DELAY|\.\.\/\.\.\/\.\.\/login\/index\.html/);
+
+  for (const key of [
+    "account_deactivation_guest_tooltip",
+    "delete_account_guest_tooltip",
+  ]) {
+    assert.equal(
+      (language.match(new RegExp(`"${key}"`, "g")) || []).length,
+      2,
+    );
+  }
 });
 
 test("a deactivated account requires explicit reactivation after login", () => {
@@ -256,7 +366,8 @@ test("a deactivated account requires explicit reactivation after login", () => {
   const html = readProjectFile("frontend/login/index.html");
 
   assert.match(source, /"user_account_lifecycle"/);
-  assert.match(source, /status !== "deactivated"/);
+  assert.match(source, /lifecycleData\?\.status !== "deactivated"/);
+  assert.match(source, /isAccountDeletionPending/);
   assert.match(source, /reactivateAccountRuntime/);
   assert.match(
     source,
@@ -268,6 +379,8 @@ test("a deactivated account requires explicit reactivation after login", () => {
   );
   assert.match(html, /id="reactivate-account-view"/);
   assert.match(html, /id="reactivate-account-confirm-btn"/);
+  assert.match(html, /id="pending-deletion-view"/);
+  assert.match(html, /id="pending-deletion-cancel-btn"/);
   assert.doesNotMatch(source, /account=deactivated/);
 });
 

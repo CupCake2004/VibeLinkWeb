@@ -80,11 +80,17 @@ const {
     cleanupAccountRecoveryCases,
     completeAccountRecoveryFollowup,
     completeAccountRecoveryPassword,
+    decideTrustedSessionRecovery,
     disableRecoveryCodes,
+    getAccountRecoveryCaseStatus,
     getAccountRecoveryFollowup,
     getRecoveryMethodsOverview,
+    getTrustedSessionRecoveryRequests,
+    listAccountRecoveryReviewQueue,
     regenerateRecoveryCodes,
+    reviewAccountRecoveryCase,
     selectAccountRecoveryMethod,
+    selectAccountRecoveryIdentityMethod,
     startAccountRecovery,
     updateAccountRecoveryReason,
     verifyAccountRecoveryMethod
@@ -107,10 +113,24 @@ const {
 } = require("./remembered_browser.functions");
 
 const {
+    decideRecoveryContactApproval,
+    getRecoveryContactsOverview,
+    inviteRecoveryContact,
+    removeRecoveryContact,
+    respondToRecoveryContactInvite
+} = require("./recovery_contacts.functions");
+
+const {
     deactivateAccount,
     getAccountLifecycleState,
     reactivateAccount
 } = require("./account_lifecycle.functions");
+
+const {
+    cancelAccountDeletion,
+    processExpiredAccountDeletions,
+    requestAccountDeletion
+} = require("./account_deletion.functions");
 
 const {
     assertAccountActive,
@@ -748,6 +768,24 @@ exports.verifyAccountRecoveryMethod =
 exports.completeAccountRecoveryPassword =
     completeAccountRecoveryPassword;
 
+exports.selectAccountRecoveryIdentityMethod =
+    selectAccountRecoveryIdentityMethod;
+
+exports.getAccountRecoveryCaseStatus =
+    getAccountRecoveryCaseStatus;
+
+exports.getTrustedSessionRecoveryRequests =
+    getTrustedSessionRecoveryRequests;
+
+exports.decideTrustedSessionRecovery =
+    decideTrustedSessionRecovery;
+
+exports.listAccountRecoveryReviewQueue =
+    listAccountRecoveryReviewQueue;
+
+exports.reviewAccountRecoveryCase =
+    reviewAccountRecoveryCase;
+
 exports.getAccountRecoveryFollowup =
     getAccountRecoveryFollowup;
 
@@ -765,6 +803,21 @@ exports.disableRecoveryCodes =
 
 exports.cleanupAccountRecoveryCases =
     cleanupAccountRecoveryCases;
+
+exports.getRecoveryContactsOverview =
+    getRecoveryContactsOverview;
+
+exports.inviteRecoveryContact =
+    inviteRecoveryContact;
+
+exports.respondToRecoveryContactInvite =
+    respondToRecoveryContactInvite;
+
+exports.removeRecoveryContact =
+    removeRecoveryContact;
+
+exports.decideRecoveryContactApproval =
+    decideRecoveryContactApproval;
 
 exports.beginRememberedDeviceRegistration =
     beginRememberedDeviceRegistration;
@@ -804,6 +857,15 @@ exports.deactivateAccount =
 
 exports.reactivateAccount =
     reactivateAccount;
+
+exports.requestAccountDeletion =
+    requestAccountDeletion;
+
+exports.cancelAccountDeletion =
+    cancelAccountDeletion;
+
+exports.processExpiredAccountDeletions =
+    processExpiredAccountDeletions;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [

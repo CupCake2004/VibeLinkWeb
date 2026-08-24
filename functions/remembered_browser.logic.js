@@ -2,6 +2,10 @@
 
 const crypto = require("node:crypto");
 
+const {
+  isIP,
+} = require("node:net");
+
 const REMEMBERED_BROWSER_COOKIE_NAME = "__session";
 const REMEMBERED_BROWSER_COOKIE_PREFIX = "vlrb1.";
 const REMEMBERED_BROWSER_TTL_MS =
@@ -47,6 +51,86 @@ function normalizeEmail(value) {
   }
 
   return email;
+}
+
+function expandIpv4Tail(parts) {
+  if (!parts.length || !parts.at(-1)?.includes(".")) {
+    return parts;
+  }
+
+  const octets = parts.at(-1).split(".").map(Number);
+
+  if (
+    octets.length !== 4 ||
+    octets.some((octet) =>
+      !Number.isInteger(octet) || octet < 0 || octet > 255,
+    )
+  ) {
+    return parts;
+  }
+
+  return [
+    ...parts.slice(0, -1),
+    ((octets[0] << 8) | octets[1]).toString(16),
+    ((octets[2] << 8) | octets[3]).toString(16),
+  ];
+}
+
+function normalizeRememberedBrowserNetworkAddress(value) {
+  const address = String(value || "")
+    .trim()
+    .replace(/^\[|\]$/g, "")
+    .split("%")[0]
+    .toLowerCase();
+
+  if (isIP(address) === 4) {
+    return address;
+  }
+
+  if (isIP(address) !== 6) {
+    return address;
+  }
+
+  const halves = address.split("::");
+
+  if (halves.length > 2) {
+    return address;
+  }
+
+  const left = expandIpv4Tail(
+    halves[0] ? halves[0].split(":") : [],
+  );
+  const right = expandIpv4Tail(
+    halves[1] ? halves[1].split(":") : [],
+  );
+  const omittedCount = 8 - left.length - right.length;
+
+  if (
+    omittedCount < 0 ||
+    (halves.length === 1 && omittedCount !== 0)
+  ) {
+    return address;
+  }
+
+  const expanded = [
+    ...left,
+    ...Array.from({ length: omittedCount }, () => "0"),
+    ...right,
+  ].map((part) => Number.parseInt(part || "0", 16));
+
+  if (
+    expanded.length !== 8 ||
+    expanded.some((part) =>
+      !Number.isInteger(part) || part < 0 || part > 0xffff,
+    )
+  ) {
+    return address;
+  }
+
+  return `${expanded
+    .slice(0, 4)
+    .map((part) => part.toString(16))
+    .join(":")}::/64`;
 }
 
 function createRememberedBrowserToken() {
@@ -197,6 +281,7 @@ module.exports = {
   isAllowedRememberedBrowserOrigin,
   isRememberedBrowserAccountUsable,
   normalizeEmail,
+  normalizeRememberedBrowserNetworkAddress,
   normalizeOrigin,
   normalizeRememberedBrowserToken,
   parseCookies,

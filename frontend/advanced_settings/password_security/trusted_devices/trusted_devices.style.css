@@ -74,10 +74,6 @@
   font: inherit;
 }
 
-.trusted-devices button {
-  color: inherit;
-}
-
 .trusted-devices__header {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) 40px;

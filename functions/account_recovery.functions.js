@@ -38,7 +38,9 @@ const {
 const {
   SECURITY_ALERT_TYPES,
   createSecurityAlert,
+  normalizeInstallationId,
   normalizeLanguage,
+  securityAlertInstallationsRef,
 } = require("./security_alert_engine");
 
 const {
@@ -52,11 +54,13 @@ const {
   filterRecoveryMethodsForReason,
   maskEmailAddress,
   maskPhoneNumber,
+  normalizeRecoveryAdapterAvailability,
   normalizeEmailCode,
   normalizeRecoveryCode,
   normalizeRecoveryIdentifier,
   normalizeRecoveryReason,
   requiresIdentityVerificationForReason,
+  serializeIdentityRecoveryMethods,
   serializeRecoveryMethods,
   validateNewPassword,
 } = require("./account_recovery.logic");
@@ -69,10 +73,18 @@ const {
   revokeAllRememberedBrowsersForUser,
 } = require("./remembered_browser.functions");
 
+const {
+  getRecoveryContactAvailability,
+  notifyRecoveryContactCaseStarted,
+  prepareRecoveryContactCase,
+  writeRecoveryContactApprovals,
+} = require("./recovery_contacts.functions");
+
 const ACCOUNT_RECOVERY_REGION = "us-central1";
 const ACCOUNT_RECOVERY_CASES = "account_recovery_cases";
 const ACCOUNT_RECOVERY_SETTINGS = "account_recovery_settings";
 const ACCOUNT_RECOVERY_RATE_LIMITS = "account_recovery_rate_limits";
+const ACCOUNT_RECOVERY_REVIEW_QUEUE = "account_recovery_review_queue";
 const ACCOUNT_IDENTITY_INDEX = "account_identity_index";
 const LOGIN_ACTIVITY_COLLECTION = "user_login_activity";
 const LOGIN_ACTIVITY_ENTRIES = "login_session_entries";
@@ -82,6 +94,9 @@ const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
 const EMAIL_RESEND_MS = 30 * 1000;
 const RECOVERY_ACCESS_TTL_MS = 10 * 60 * 1000;
 const FOLLOWUP_TTL_MS = 24 * 60 * 60 * 1000;
+const TRUSTED_APPROVAL_TTL_MS = 15 * 60 * 1000;
+const IDENTITY_REVIEW_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+const IDENTITY_REVIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const COMPLETED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_STARTS = 5;
@@ -129,6 +144,11 @@ const ACCOUNT_RECOVERY_ENFORCE_APP_CHECK = defineBoolean(
   { default: false },
 );
 
+const ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED = defineBoolean(
+  "ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED",
+  { default: true },
+);
+
 const publicCallableOptions = {
   region: ACCOUNT_RECOVERY_REGION,
   timeoutSeconds: 30,
@@ -145,6 +165,11 @@ const authenticatedCallableOptions = {
   secrets: [SECURITY_ALERT_HMAC_SECRET],
 };
 
+const reviewerCallableOptions = {
+  ...authenticatedCallableOptions,
+  secrets: [SECURITY_ALERT_HMAC_SECRET, BREVO_SMTP_KEY],
+};
+
 let smtpTransporter = null;
 
 function recoveryCaseRef(caseId) {
@@ -155,8 +180,133 @@ function recoverySettingsRef(uid) {
   return getFirestore().collection(ACCOUNT_RECOVERY_SETTINGS).doc(uid);
 }
 
+function recoveryReviewRef(caseId) {
+  return getFirestore().collection(ACCOUNT_RECOVERY_REVIEW_QUEUE).doc(caseId);
+}
+
 function timestampMillis(value) {
   return typeof value?.toMillis === "function" ? value.toMillis() : 0;
+}
+
+function normalizeSessionId(value) {
+  const sessionId = String(value || "").trim();
+  return /^[A-Za-z0-9_-]{20,100}$/.test(sessionId) ? sessionId : "";
+}
+
+function isEffectivelyTrustedInstallation(data = {}) {
+  if (!data.trusted || data.reported) {
+    return false;
+  }
+
+  const trustedAt = timestampMillis(data.trustedAt);
+  const reportedAt = timestampMillis(data.reportedAt);
+
+  return Boolean(trustedAt && (!reportedAt || trustedAt > reportedAt));
+}
+
+async function getTrustedActiveInstallationIds(uid) {
+  const [trustedSnapshot, activeSessionsSnapshot] = await Promise.all([
+    securityAlertInstallationsRef(uid)
+      .where("trusted", "==", true)
+      .limit(50)
+      .get(),
+    getFirestore()
+      .collection(LOGIN_ACTIVITY_COLLECTION)
+      .doc(uid)
+      .collection(LOGIN_ACTIVITY_ENTRIES)
+      .where("status", "==", "active")
+      .limit(100)
+      .get(),
+  ]);
+  const activeInstallations = new Set(
+    activeSessionsSnapshot.docs
+      .map((entry) => normalizeInstallationId(entry.data()?.installationId))
+      .filter(Boolean),
+  );
+
+  return trustedSnapshot.docs
+    .filter((entry) => isEffectivelyTrustedInstallation(entry.data() || {}))
+    .map((entry) => normalizeInstallationId(entry.id))
+    .filter((installationId) => activeInstallations.has(installationId));
+}
+
+async function getRecoveryAdaptersForUser(uid, userRecord) {
+  const [trustedInstallationIds, recoveryContacts] = await Promise.all([
+    getTrustedActiveInstallationIds(uid),
+    getRecoveryContactAvailability(uid),
+  ]);
+
+  return normalizeRecoveryAdapterAvailability({
+    sms: false,
+    whatsapp: false,
+    trustedSession: trustedInstallationIds.length > 0,
+    recoveryContacts: recoveryContacts.available,
+    videoSelfie: false,
+    identityDocument: false,
+    manualReview: ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED.value(),
+  });
+}
+
+async function requireTrustedSessionContext({
+  uid,
+  sessionId,
+  installationId,
+}) {
+  const normalizedSessionId = normalizeSessionId(sessionId);
+  const normalizedInstallationId = normalizeInstallationId(installationId);
+
+  if (!normalizedSessionId || !normalizedInstallationId) {
+    throw new HttpsError(
+      "invalid-argument",
+      "A valid trusted session is required.",
+    );
+  }
+
+  const [sessionSnapshot, installationSnapshot] = await Promise.all([
+    getFirestore()
+      .collection(LOGIN_ACTIVITY_COLLECTION)
+      .doc(uid)
+      .collection(LOGIN_ACTIVITY_ENTRIES)
+      .doc(normalizedSessionId)
+      .get(),
+    securityAlertInstallationsRef(uid)
+      .doc(normalizedInstallationId)
+      .get(),
+  ]);
+  const session = sessionSnapshot.data() || {};
+  const installation = installationSnapshot.data() || {};
+
+  if (
+    !sessionSnapshot.exists ||
+    session.status !== "active" ||
+    normalizeInstallationId(session.installationId) !== normalizedInstallationId ||
+    !installationSnapshot.exists ||
+    !isEffectivelyTrustedInstallation(installation)
+  ) {
+    throw new HttpsError(
+      "failed-precondition",
+      "This session is not an active trusted device.",
+    );
+  }
+
+  return {
+    sessionId: normalizedSessionId,
+    installationId: normalizedInstallationId,
+  };
+}
+
+function requireRecoveryReviewer(request) {
+  const uid = requireAuthenticatedUid(request);
+  const claims = request.auth?.token || {};
+
+  if (claims.admin !== true && claims.accountRecoveryReviewer !== true) {
+    throw new HttpsError(
+      "permission-denied",
+      "Account recovery reviewer access is required.",
+    );
+  }
+
+  return uid;
 }
 
 function requireHmacSecret() {
@@ -383,6 +533,102 @@ async function sendRecoveryEmail({ email, code, language }) {
   }
 }
 
+function buildRecoveryReviewEmail({ approved, language }) {
+  const romanian = normalizeLanguage(language) === "ro";
+
+  if (romanian) {
+    return approved
+      ? {
+          subject: "Cererea ta de recuperare VibeLink a fost aprobată",
+          text: [
+            "Cererea ta de recuperare a fost aprobată.",
+            "Revino la ecranul de recuperare deschis și apasă Verifică starea pentru a continua.",
+            "Aprobarea expiră odată cu cererea de recuperare.",
+          ].join("\n\n"),
+          html: `
+            <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937">
+              <h2 style="margin:0 0 12px">Recuperarea contului a fost aprobată</h2>
+              <p>Revino la ecranul de recuperare deschis și apasă <strong>Verifică starea</strong> pentru a continua.</p>
+              <p style="color:#6b7280">Aprobarea expiră odată cu cererea de recuperare.</p>
+            </div>
+          `,
+        }
+      : {
+          subject: "Cererea ta de recuperare VibeLink nu a fost aprobată",
+          text: [
+            "Nu am putut aproba cererea ta de recuperare.",
+            "Revino la VibeLink și încearcă o altă metodă disponibilă.",
+          ].join("\n\n"),
+          html: `
+            <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937">
+              <h2 style="margin:0 0 12px">Cererea de recuperare nu a fost aprobată</h2>
+              <p>Revino la VibeLink și încearcă o altă metodă disponibilă.</p>
+            </div>
+          `,
+        };
+  }
+
+  return approved
+    ? {
+        subject: "Your VibeLink recovery request was approved",
+        text: [
+          "Your account recovery request was approved.",
+          "Return to the open recovery screen and select Check status to continue.",
+          "The approval expires with the recovery case.",
+        ].join("\n\n"),
+        html: `
+          <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937">
+            <h2 style="margin:0 0 12px">Account recovery was approved</h2>
+            <p>Return to the open recovery screen and select <strong>Check status</strong> to continue.</p>
+            <p style="color:#6b7280">The approval expires with the recovery case.</p>
+          </div>
+        `,
+      }
+    : {
+        subject: "Your VibeLink recovery request was not approved",
+        text: [
+          "We could not approve your account recovery request.",
+          "Return to VibeLink and try another available recovery method.",
+        ].join("\n\n"),
+        html: `
+          <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937">
+            <h2 style="margin:0 0 12px">Account recovery was not approved</h2>
+            <p>Return to VibeLink and try another available recovery method.</p>
+          </div>
+        `,
+      };
+}
+
+async function sendRecoveryReviewEmail({
+  email,
+  approved,
+  language,
+}) {
+  const configuration = getSmtpConfiguration();
+  const transporter = getSmtpTransporter(configuration);
+  const message = buildRecoveryReviewEmail({ approved, language });
+  const result = await transporter.sendMail({
+    from: {
+      name: configuration.fromName,
+      address: configuration.fromEmail,
+    },
+    to: [email],
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+    headers: {
+      "X-VibeLink-Security-Verification": "account-recovery-review",
+    },
+  });
+
+  if (!Array.isArray(result.accepted) || result.accepted.length === 0) {
+    throw new HttpsError(
+      "unavailable",
+      "The recovery review result email could not be delivered.",
+    );
+  }
+}
+
 async function claimStartRateLimit({ secret, request, identifier }) {
   const now = Date.now();
   const address = getRequestAddress(request);
@@ -535,6 +781,8 @@ async function getCaseWithToken({ caseId, caseToken, secret }) {
 }
 
 function serializeCase(data) {
+  const adapters = normalizeRecoveryAdapterAvailability(data.adapters);
+
   return {
     state: String(data.state || ACCOUNT_RECOVERY_STATES.ACCOUNT_LOOKUP),
     status: String(data.status || "active"),
@@ -552,19 +800,15 @@ function serializeCase(data) {
       0,
       Math.ceil((timestampMillis(data.expiresAt) - Date.now()) / 1000),
     ),
-    adapters: {
-      sms: false,
-      whatsapp: false,
-      trustedSession: false,
-      videoSelfie: false,
-      identityDocument: false,
-      manualReview: false,
-    },
+    adapters,
+    identityMethods: Array.isArray(data.identityMethods)
+      ? data.identityMethods
+      : serializeIdentityRecoveryMethods(adapters),
     requiresIdentityVerification:
       requiresIdentityVerificationForReason(
         data.reason,
       ),
-    identityRecoveryAvailable: false,
+    identityRecoveryAvailable: Object.values(adapters).some(Boolean),
   };
 }
 
@@ -801,9 +1045,10 @@ const startAccountRecovery = onCall(
       );
     }
 
-    const [profileSnapshot, settingsSnapshot] = await Promise.all([
+    const [profileSnapshot, settingsSnapshot, adapters] = await Promise.all([
       getFirestore().collection("users_profile").doc(userRecord.uid).get(),
       recoverySettingsRef(userRecord.uid).get(),
+      getRecoveryAdaptersForUser(userRecord.uid, userRecord),
     ]);
     const profile = profileSnapshot.data() || {};
     const recoverySettings = settingsSnapshot.data() || {};
@@ -811,7 +1056,9 @@ const startAccountRecovery = onCall(
     const availableMethods = serializeRecoveryMethods({
       userRecord,
       recoveryCodesRemaining: countUsableRecoveryCodes(recoverySettings),
+      adapters,
     });
+    const identityMethods = serializeIdentityRecoveryMethods(adapters);
     const caseId = createRecoveryCaseId();
     const caseToken = createRecoverySecret();
     const now = Date.now();
@@ -846,6 +1093,8 @@ const startAccountRecovery = onCall(
       account,
       eligibleMethods: availableMethods,
       availableMethods,
+      adapters,
+      identityMethods,
       selectedMethod: null,
       attempts: 0,
       deliveryCount: 0,
@@ -865,6 +1114,8 @@ const startAccountRecovery = onCall(
         reason,
         account,
         availableMethods,
+        adapters,
+        identityMethods,
         expiresAt: Timestamp.fromMillis(now + CASE_TTL_MS),
       }),
     };
@@ -922,6 +1173,458 @@ const updateAccountRecoveryReason = onCall(
         state: nextState,
       }),
     };
+  },
+);
+
+const selectAccountRecoveryIdentityMethod = onCall(
+  publicCallableOptions,
+  async (request) => {
+    const secret = requireHmacSecret();
+    const caseId = normalizeCaseId(request.data?.caseId);
+    const caseToken = normalizeCaseToken(request.data?.caseToken);
+    const method = String(request.data?.method || "")
+      .trim()
+      .toLowerCase()
+      .replaceAll("-", "_");
+    const { ref, data } = await getCaseWithToken({
+      caseId,
+      caseToken,
+      secret,
+    });
+    const allowedMethod = (data.identityMethods || []).find(
+      (entry) => entry?.id === method && entry?.available === true,
+    );
+
+    if (!allowedMethod) {
+      throw new HttpsError(
+        "failed-precondition",
+        "That identity recovery method is not available.",
+      );
+    }
+
+    if (method === "trusted_session") {
+      const trustedInstallations = await getTrustedActiveInstallationIds(
+        data.uid,
+      );
+
+      if (!trustedInstallations.length) {
+        throw new HttpsError(
+          "failed-precondition",
+          "No active trusted session is available.",
+        );
+      }
+    }
+
+    let recoveryContactRequest = null;
+
+    if (method === "recovery_contacts") {
+      recoveryContactRequest = await prepareRecoveryContactCase({
+        caseId,
+        ownerUid: data.uid,
+        reason: data.reason,
+        account: data.account || null,
+      });
+    }
+
+    const contact = normalizeRecoveryIdentifier(request.data?.contactEmail);
+    const language = normalizeLanguage(request.data?.language);
+
+    if (method === "manual_review" && contact.type !== "email") {
+      throw new HttpsError(
+        "invalid-argument",
+        "Enter a secure email address for the review result.",
+      );
+    }
+
+    const now = Date.now();
+    const reviewTtl = method === "trusted_session"
+      ? TRUSTED_APPROVAL_TTL_MS
+      : method === "recovery_contacts"
+        ? Math.max(
+            1,
+            recoveryContactRequest.expiresAt.toMillis() - now,
+          )
+        : IDENTITY_REVIEW_TTL_MS;
+    const caseUpdate = {
+      selectedMethod: method,
+      state: ACCOUNT_RECOVERY_STATES.REVIEW_PENDING,
+      status: "pending_review",
+      reviewStartedAt: FieldValue.serverTimestamp(),
+      reviewExpiresAt: Timestamp.fromMillis(now + reviewTtl),
+      expiresAt: Timestamp.fromMillis(now + reviewTtl),
+      deleteAfter: Timestamp.fromMillis(
+        now + Math.max(reviewTtl, IDENTITY_REVIEW_RETENTION_MS),
+      ),
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    if (recoveryContactRequest) {
+      caseUpdate.recoveryContactCount = recoveryContactRequest.contactCount;
+      caseUpdate.recoveryContactDecisions = recoveryContactRequest.decisions;
+      caseUpdate.recoveryContactApprovalSummary = {
+        approved: 0,
+        rejected: 0,
+        pending: recoveryContactRequest.contactCount,
+        total: recoveryContactRequest.contactCount,
+        required: 2,
+        completed: false,
+        impossible: false,
+      };
+    }
+
+    if (contact.type === "email") {
+      caseUpdate.secureContactEmail = contact.value;
+      caseUpdate.secureContactEmailMasked = maskEmailAddress(contact.value);
+      caseUpdate.reviewLanguage = language;
+    }
+
+    const batch = getFirestore().batch();
+    batch.set(ref, caseUpdate, { merge: true });
+    batch.set(getFirestore().collection(SECURITY_ALERT_USERS).doc(data.uid), {
+      recoveryMethodsRevision: FieldValue.increment(1),
+      recoveryMethodsUpdatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    if (method === "manual_review") {
+      batch.set(recoveryReviewRef(caseId), {
+        caseId,
+        uid: data.uid,
+        method,
+        reason: data.reason,
+        status: "pending",
+        account: data.account || null,
+        secureContactEmail: contact.value,
+        language,
+        submittedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+        deleteAfter: Timestamp.fromMillis(now + IDENTITY_REVIEW_RETENTION_MS),
+        schemaVersion: 1,
+      }, { merge: true });
+    }
+
+    if (recoveryContactRequest) {
+      writeRecoveryContactApprovals(batch, recoveryContactRequest);
+    }
+
+    await batch.commit();
+    if (recoveryContactRequest) {
+      await notifyRecoveryContactCaseStarted(recoveryContactRequest);
+    }
+    await recordRecoveryAlert({
+      uid: data.uid,
+      type: SECURITY_ALERT_TYPES.PASSWORD_RESET_REQUESTED,
+      caseId,
+      reason: data.reason,
+    });
+
+    return {
+      method,
+      state: ACCOUNT_RECOVERY_STATES.REVIEW_PENDING,
+      status: "pending_review",
+      secureContactEmail: caseUpdate.secureContactEmailMasked || "",
+      expiresInSeconds: Math.floor(reviewTtl / 1000),
+      pollAfterSeconds: 5,
+    };
+  },
+);
+
+const listAccountRecoveryReviewQueue = onCall(
+  authenticatedCallableOptions,
+  async (request) => {
+    requireRecoveryReviewer(request);
+    const requestedLimit = Number.parseInt(request.data?.limit, 10);
+    const limit = Number.isInteger(requestedLimit)
+      ? Math.min(50, Math.max(1, requestedLimit))
+      : 25;
+    const snapshot = await getFirestore()
+      .collection(ACCOUNT_RECOVERY_REVIEW_QUEUE)
+      .where("status", "==", "pending")
+      .limit(50)
+      .get();
+    const now = Date.now();
+    const requests = snapshot.docs
+      .map((entry) => ({ id: entry.id, ...(entry.data() || {}) }))
+      .filter((entry) => timestampMillis(entry.deleteAfter) > now)
+      .sort((left, right) => (
+        timestampMillis(left.submittedAt) - timestampMillis(right.submittedAt)
+      ))
+      .slice(0, limit)
+      .map((entry) => ({
+        caseId: entry.id,
+        method: String(entry.method || "manual_review"),
+        reason: String(entry.reason || "forgot_password"),
+        account: entry.account || null,
+        secureContactEmail: String(entry.secureContactEmail || ""),
+        submittedAt: entry.submittedAt?.toDate?.()?.toISOString?.() || null,
+        expiresAt: entry.deleteAfter?.toDate?.()?.toISOString?.() || null,
+      }));
+
+    return {
+      requests,
+      count: requests.length,
+      generatedAt: new Date().toISOString(),
+    };
+  },
+);
+
+const getAccountRecoveryCaseStatus = onCall(
+  publicCallableOptions,
+  async (request) => {
+    const secret = requireHmacSecret();
+    const caseId = normalizeCaseId(request.data?.caseId);
+    const caseToken = normalizeCaseToken(request.data?.caseToken);
+    const { ref, data } = await getCaseWithToken({
+      caseId,
+      caseToken,
+      secret,
+    });
+
+    if (
+      data.status === "approved" ||
+      data.state === ACCOUNT_RECOVERY_STATES.RECOVERY_APPROVED ||
+      (
+        data.status === "verified" &&
+        data.state === ACCOUNT_RECOVERY_STATES.NEW_PASSWORD
+      )
+    ) {
+      const recoveryAccessToken = createSecureDigest(
+        secret,
+        "approved-recovery-access",
+        caseId,
+        caseToken,
+      );
+      const now = Date.now();
+
+      await ref.set({
+        state: ACCOUNT_RECOVERY_STATES.NEW_PASSWORD,
+        status: "verified",
+        recoveryAccessHash: createRecoveryAccessHash(
+          secret,
+          data.uid,
+          caseId,
+          recoveryAccessToken,
+        ),
+        recoveryAccessExpiresAt: Timestamp.fromMillis(
+          now + RECOVERY_ACCESS_TTL_MS,
+        ),
+        verifiedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+
+      return {
+        approved: true,
+        state: ACCOUNT_RECOVERY_STATES.NEW_PASSWORD,
+        status: "verified",
+        recoveryAccessToken,
+        expiresInSeconds: RECOVERY_ACCESS_TTL_MS / 1000,
+      };
+    }
+
+    return {
+      approved: false,
+      state: String(data.state || ACCOUNT_RECOVERY_STATES.REVIEW_PENDING),
+      status: String(data.status || "pending_review"),
+      method: String(data.selectedMethod || ""),
+      secureContactEmail: String(data.secureContactEmailMasked || ""),
+      pollAfterSeconds: 5,
+      expiresInSeconds: Math.max(
+        0,
+        Math.ceil((timestampMillis(data.expiresAt) - Date.now()) / 1000),
+      ),
+    };
+  },
+);
+
+const getTrustedSessionRecoveryRequests = onCall(
+  authenticatedCallableOptions,
+  async (request) => {
+    const uid = await requireActiveAuthenticatedRequest(request);
+    const context = await requireTrustedSessionContext({
+      uid,
+      sessionId: request.data?.currentSessionId,
+      installationId: request.data?.installationId,
+    });
+    const snapshot = await getFirestore()
+      .collection(ACCOUNT_RECOVERY_CASES)
+      .where("uid", "==", uid)
+      .limit(25)
+      .get();
+    const now = Date.now();
+    const requests = snapshot.docs
+      .map((entry) => ({ id: entry.id, ...(entry.data() || {}) }))
+      .filter((entry) => (
+        entry.selectedMethod === "trusted_session" &&
+        entry.status === "pending_review" &&
+        timestampMillis(entry.reviewExpiresAt) > now
+      ))
+      .map((entry) => ({
+        caseId: entry.id,
+        reason: String(entry.reason || "forgot_password"),
+        requestedAt: entry.reviewStartedAt?.toDate?.()?.toISOString?.() || null,
+        expiresAt: entry.reviewExpiresAt?.toDate?.()?.toISOString?.() || null,
+        account: entry.account || null,
+      }));
+
+    return {
+      requests,
+      count: requests.length,
+      installationId: context.installationId,
+      generatedAt: new Date().toISOString(),
+    };
+  },
+);
+
+const decideTrustedSessionRecovery = onCall(
+  authenticatedCallableOptions,
+  async (request) => {
+    const uid = await requireActiveAuthenticatedRequest(request);
+    const context = await requireTrustedSessionContext({
+      uid,
+      sessionId: request.data?.currentSessionId,
+      installationId: request.data?.installationId,
+    });
+    const caseId = normalizeCaseId(request.data?.caseId);
+    const decision = request.data?.decision === "approve"
+      ? "approve"
+      : request.data?.decision === "reject"
+        ? "reject"
+        : "";
+
+    if (!caseId || !decision) {
+      throw new HttpsError("invalid-argument", "A valid decision is required.");
+    }
+
+    const ref = recoveryCaseRef(caseId);
+    const result = await getFirestore().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      const data = snapshot.data() || {};
+
+      if (
+        !snapshot.exists ||
+        data.uid !== uid ||
+        data.selectedMethod !== "trusted_session" ||
+        data.status !== "pending_review" ||
+        timestampMillis(data.reviewExpiresAt) <= Date.now()
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "This trusted-session recovery request is no longer active.",
+        );
+      }
+
+      const approved = decision === "approve";
+      transaction.set(ref, {
+        state: approved
+          ? ACCOUNT_RECOVERY_STATES.RECOVERY_APPROVED
+          : ACCOUNT_RECOVERY_STATES.RECOVERY_REJECTED_OR_ESCALATED,
+        status: approved ? "approved" : "rejected",
+        reviewedAt: FieldValue.serverTimestamp(),
+        reviewedBySessionId: context.sessionId,
+        reviewedByInstallationId: context.installationId,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      transaction.set(
+        getFirestore().collection(SECURITY_ALERT_USERS).doc(uid),
+        {
+          recoveryMethodsRevision: FieldValue.increment(1),
+          recoveryMethodsUpdatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+
+      return { approved, reason: data.reason };
+    });
+
+    return {
+      approved: result.approved,
+      caseId,
+    };
+  },
+);
+
+const reviewAccountRecoveryCase = onCall(
+  reviewerCallableOptions,
+  async (request) => {
+    const reviewerUid = requireRecoveryReviewer(request);
+    const caseId = normalizeCaseId(request.data?.caseId);
+    const decision = request.data?.decision === "approve"
+      ? "approve"
+      : request.data?.decision === "reject"
+        ? "reject"
+        : "";
+
+    if (!caseId || !decision) {
+      throw new HttpsError("invalid-argument", "A valid review decision is required.");
+    }
+
+    const caseRef = recoveryCaseRef(caseId);
+    const reviewRef = recoveryReviewRef(caseId);
+    const reviewResult = await getFirestore().runTransaction(async (transaction) => {
+      const [caseSnapshot, reviewSnapshot] = await Promise.all([
+        transaction.get(caseRef),
+        transaction.get(reviewRef),
+      ]);
+      const recoveryCase = caseSnapshot.data() || {};
+      const review = reviewSnapshot.data() || {};
+
+      if (
+        !caseSnapshot.exists ||
+        !reviewSnapshot.exists ||
+        recoveryCase.selectedMethod !== "manual_review" ||
+        recoveryCase.status !== "pending_review" ||
+        review.status !== "pending"
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "This manual recovery review is no longer pending.",
+        );
+      }
+
+      const approved = decision === "approve";
+      transaction.set(caseRef, {
+        state: approved
+          ? ACCOUNT_RECOVERY_STATES.RECOVERY_APPROVED
+          : ACCOUNT_RECOVERY_STATES.RECOVERY_REJECTED_OR_ESCALATED,
+        status: approved ? "approved" : "rejected",
+        reviewedAt: FieldValue.serverTimestamp(),
+        reviewerUid,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      transaction.set(reviewRef, {
+        status: approved ? "approved" : "rejected",
+        reviewedAt: FieldValue.serverTimestamp(),
+        reviewerUid,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+
+      return {
+        approved,
+        secureContactEmail: String(
+          recoveryCase.secureContactEmail || review.secureContactEmail || "",
+        ),
+        language: normalizeLanguage(
+          recoveryCase.reviewLanguage || review.language,
+        ),
+      };
+    });
+
+    if (reviewResult.secureContactEmail) {
+      try {
+        await sendRecoveryReviewEmail({
+          email: reviewResult.secureContactEmail,
+          approved: reviewResult.approved,
+          language: reviewResult.language,
+        });
+      } catch (error) {
+        logger.warn("Account recovery review email delivery failed.", {
+          caseId,
+          approved: reviewResult.approved,
+          errorCode: String(error?.code || "smtp-failed").slice(0, 100),
+        });
+      }
+    }
+
+    return { reviewed: true, approved: reviewResult.approved };
   },
 );
 
@@ -1433,12 +2136,37 @@ const getRecoveryMethodsOverview = onCall(
   authenticatedCallableOptions,
   async (request) => {
     const uid = await requireActiveAuthenticatedRequest(request);
-    const [userRecord, settingsSnapshot, securityStateSnapshot] = await Promise.all([
-      getAuth().getUser(uid),
+    const userRecord = await getAuth().getUser(uid);
+    const [
+      settingsSnapshot,
+      securityStateSnapshot,
+      adapters,
+      recoveryCasesSnapshot,
+    ] = await Promise.all([
       recoverySettingsRef(uid).get(),
       getFirestore().collection(SECURITY_ALERT_USERS).doc(uid).get(),
+      getRecoveryAdaptersForUser(uid, userRecord),
+      getFirestore()
+        .collection(ACCOUNT_RECOVERY_CASES)
+        .where("uid", "==", uid)
+        .limit(25)
+        .get(),
     ]);
     const settings = settingsSnapshot.data() || {};
+    const now = Date.now();
+    const trustedSessionRequests = recoveryCasesSnapshot.docs
+      .map((entry) => ({ id: entry.id, ...(entry.data() || {}) }))
+      .filter((entry) => (
+        entry.selectedMethod === "trusted_session" &&
+        entry.status === "pending_review" &&
+        timestampMillis(entry.reviewExpiresAt) > now
+      ))
+      .map((entry) => ({
+        caseId: entry.id,
+        reason: String(entry.reason || "forgot_password"),
+        requestedAt: entry.reviewStartedAt?.toDate?.()?.toISOString?.() || null,
+        expiresAt: entry.reviewExpiresAt?.toDate?.()?.toISOString?.() || null,
+      }));
 
     return {
       email: {
@@ -1449,7 +2177,7 @@ const getRecoveryMethodsOverview = onCall(
       phone: {
         configured: Boolean(userRecord.phoneNumber),
         destination: maskPhoneNumber(userRecord.phoneNumber),
-        availableForRecovery: false,
+        availableForRecovery: Boolean(adapters.sms || adapters.whatsapp),
       },
       authenticator: {
         configured: Boolean(userRecord.multiFactor?.enrolledFactors?.length),
@@ -1461,14 +2189,9 @@ const getRecoveryMethodsOverview = onCall(
         remaining: countUsableRecoveryCodes(settings),
         generatedAt: settings.generatedAt?.toDate?.()?.toISOString?.() || null,
       },
-      adapters: {
-        sms: false,
-        whatsapp: false,
-        trustedSession: false,
-        videoSelfie: false,
-        identityDocument: false,
-        manualReview: false,
-      },
+      adapters,
+      identityMethods: serializeIdentityRecoveryMethods(adapters),
+      trustedSessionRequests,
       revision: Math.max(
         0,
         Number(securityStateSnapshot.data()?.recoveryMethodsRevision || 0),
@@ -1589,6 +2312,7 @@ const cleanupAccountRecoveryCases = onSchedule(
     const collections = [
       ACCOUNT_RECOVERY_CASES,
       ACCOUNT_RECOVERY_RATE_LIMITS,
+      ACCOUNT_RECOVERY_REVIEW_QUEUE,
     ];
     let deleted = 0;
 
@@ -1623,11 +2347,17 @@ module.exports = {
   cleanupAccountRecoveryCases,
   completeAccountRecoveryFollowup,
   completeAccountRecoveryPassword,
+  decideTrustedSessionRecovery,
   disableRecoveryCodes,
+  getAccountRecoveryCaseStatus,
   getAccountRecoveryFollowup,
   getRecoveryMethodsOverview,
+  getTrustedSessionRecoveryRequests,
+  listAccountRecoveryReviewQueue,
   regenerateRecoveryCodes,
+  reviewAccountRecoveryCase,
   selectAccountRecoveryMethod,
+  selectAccountRecoveryIdentityMethod,
   startAccountRecovery,
   updateAccountRecoveryReason,
   verifyAccountRecoveryMethod,

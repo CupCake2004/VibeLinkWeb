@@ -10,9 +10,17 @@ const {
 
 const ACCOUNT_LIFECYCLE_COLLECTION = "user_account_lifecycle";
 const ACCOUNT_DEACTIVATED_STATUS = "deactivated";
+const ACCOUNT_RESTRICTED_STATUSES = new Set([
+  ACCOUNT_DEACTIVATED_STATUS,
+  "pending_deletion",
+  "processing_deletion",
+]);
 
 const SECURITY_ALERT_TYPES_ALLOWED_WHILE_DEACTIVATED = new Set([
   "account_deactivation_requested",
+  "account_deletion_requested",
+  "account_deletion_scheduled",
+  "account_deletion_cancelled",
 ]);
 
 function normalizeUid(value) {
@@ -26,7 +34,9 @@ function accountLifecycleRef(uid, database = getFirestore()) {
 }
 
 function lifecycleDataIsDeactivated(data) {
-  return data?.status === ACCOUNT_DEACTIVATED_STATUS;
+  return ACCOUNT_RESTRICTED_STATUSES.has(
+    String(data?.status || ""),
+  );
 }
 
 async function isAccountDeactivated(uid, database = getFirestore()) {
@@ -80,6 +90,7 @@ function securityAlertAllowedWhileDeactivated(type) {
 module.exports = {
   ACCOUNT_DEACTIVATED_STATUS,
   ACCOUNT_LIFECYCLE_COLLECTION,
+  ACCOUNT_RESTRICTED_STATUSES,
   accountLifecycleRef,
   assertAccountActive,
   isAccountDeactivated,

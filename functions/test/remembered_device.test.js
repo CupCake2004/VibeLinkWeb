@@ -146,14 +146,24 @@ test("logout offers only normal sign-out and never revokes device trust", () => 
   const settingsHtml = readProjectFile("frontend/sign_out/sign_out.html");
   const appLogout = readProjectFile("frontend/app/app.script.js");
   const settingsLogout = readProjectFile("frontend/sign_out/sign_out.script.js");
+  const profileLogout = readProjectFile("frontend/profil/profil.script.js");
 
-  for (const source of [appHtml, settingsHtml, appLogout, settingsLogout]) {
+  for (const source of [
+    appHtml,
+    settingsHtml,
+    appLogout,
+    settingsLogout,
+    profileLogout,
+  ]) {
     assert.doesNotMatch(source, /forget-device-logout-btn/);
     assert.doesNotMatch(source, /logout_and_forget/);
   }
 
   assert.match(appLogout, /await closeCurrentSecuritySession/);
   assert.match(settingsLogout, /await closeCurrentSecuritySession/);
+  assert.match(profileLogout, /await closeCurrentSecuritySession/);
+  assert.doesNotMatch(profileLogout, /localStorage\.clear\(\)/);
+  assert.doesNotMatch(profileLogout, /sessionStorage\.clear\(\)/);
 });
 
 test("remembered-device records are never directly accessible to clients", () => {
