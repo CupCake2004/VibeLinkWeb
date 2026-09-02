@@ -137,6 +137,22 @@ test("Recovery Methods uses the canonical tooltip icon and stable Settings stage
   assert.match(settingsStyle, /\.settings-subpage-stage[\s\S]*min-width:\s*0/);
 });
 
+test("Password and Security gives activity and recovery entries distinct icon colors", () => {
+  const overviewHtml = readProjectFile(
+    "frontend/advanced_settings/password_security/password_security.html",
+  );
+  const overviewStyle = readProjectFile(
+    "frontend/advanced_settings/password_security/password_security.style.css",
+  );
+
+  assert.match(overviewHtml, /password-security__icon--activity/);
+  assert.match(overviewHtml, /password-security__icon--recovery-methods/);
+  assert.match(overviewHtml, /password-security__icon--recovery-contacts/);
+  assert.match(overviewStyle, /\.password-security__icon--activity\s*\{[\s\S]*?#10b981/);
+  assert.match(overviewStyle, /\.password-security__icon--recovery-methods\s*\{[\s\S]*?#0ea5e9/);
+  assert.match(overviewStyle, /\.password-security__icon--recovery-contacts\s*\{[\s\S]*?#f43f5e/);
+});
+
 test("Recovery Contacts follows the canonical header and global theme contract", () => {
   const recoveryContactsHtml = readProjectFile(
     "frontend/advanced_settings/password_security/recovery_contacts/recovery_contacts.html",

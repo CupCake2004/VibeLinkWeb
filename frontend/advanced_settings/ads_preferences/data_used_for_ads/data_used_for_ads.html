@@ -1,10 +1,80 @@
-<section id="data-used-for-ads" class="advanced-settings-placeholder" aria-labelledby="data-used-for-ads-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Ads Preferences"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Ads Preferences</span><h2 id="data-used-for-ads-title">Data Used for Ads</h2></div>
+<section id="data-used-for-ads" class="ads-data" aria-labelledby="ads-data-title">
+  <header class="advanced-navigation-header ads-data__header">
+    <button type="button" data-settings-back data-i18n-aria-label="ads_data_back" aria-label="Back to Ads Preferences"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+    <div class="ads-data__heading">
+      <span class="ads-data__eyebrow" data-i18n="ads_data_eyebrow">ADS PREFERENCES</span>
+      <h2 id="ads-data-title" data-i18n="ads_data_title">Data Used for Ads</h2>
+      <p data-i18n="ads_data_description">See what the ad integration uses and how to control your choices.</p>
+    </div>
+    <div class="ads-data__info advanced-settings-tooltip">
+      <button class="advanced-settings-tooltip__button" type="button" aria-describedby="ads-data-tooltip" data-i18n-aria-label="ads_data_info" aria-label="About advertising data"><i class="fa-solid fa-info" aria-hidden="true"></i></button>
+      <span id="ads-data-tooltip" class="advanced-settings-tooltip__bubble" role="tooltip" data-i18n="ads_data_tooltip">This describes the current integration. It is not a history of data collected by Google.</span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+  <section class="ads-data__hero" aria-labelledby="ads-data-summary-title">
+    <span class="ads-data__hero-icon" aria-hidden="true"><i class="fa-solid fa-database"></i></span>
+    <div class="ads-data__hero-copy">
+      <span class="ads-data__eyebrow" data-i18n="ads_data_summary_label">THE CURRENT INTEGRATION</span>
+      <h3 id="ads-data-summary-title" data-ads-data-release-title>Checking availability</h3>
+      <p data-ads-data-release-description>Opening this page does not request an ad.</p>
+    </div>
+  </section>
+  <div class="ads-data__layout">
+    <article class="ads-data__card ads-data__explanation" aria-labelledby="ads-data-sources-title">
+      <span class="ads-data__eyebrow" data-i18n="ads_data_sources_label">WHEN ADS ARE SHOWN</span>
+      <h3 id="ads-data-sources-title" data-i18n="ads_data_sources_title">What may be used</h3>
+      <ul class="ads-data__rows">
+        <li class="ads-data__row">
+          <span class="ads-data__row-icon" aria-hidden="true"><i class="fa-solid fa-file-lines"></i></span>
+          <div><strong data-i18n="ads_data_context_title">Page context</strong><p data-i18n="ads_data_context_description">The page URL, its content and approximate location can influence ad selection, even without personalization.</p></div>
+        </li>
+        <li class="ads-data__row">
+          <span class="ads-data__row-icon" aria-hidden="true"><i class="fa-solid fa-globe"></i></span>
+          <div><strong data-i18n="ads_data_technical_title">Technical information</strong><p data-i18n="ads_data_technical_description">Google may receive your IP address and browser information, and use cookies for delivery, measurement and fraud prevention, subject to applicable consent.</p></div>
+        </li>
+        <li class="ads-data__row">
+          <span class="ads-data__row-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+          <div><strong data-i18n="ads_data_signals_title">Google advertising signals</strong><p data-i18n="ads_data_signals_description">When permitted by your choices, Google may use its own personalization signals. VibeLink does not upload an activity profile.</p></div>
+        </li>
+      </ul>
+      <details class="ads-data__protected">
+        <summary><span class="ads-data__summary-copy"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span data-i18n="ads_data_protected_title">What VibeLink does not send</span></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+        <div class="ads-data__protected-content">
+          <p data-i18n="ads_data_protected_description">Our ad adapter does not add these to Google's ad request:</p>
+          <ul>
+            <li data-i18n="ads_data_protected_security">Passwords, two-step codes or recovery codes.</li>
+            <li data-i18n="ads_data_protected_identity">Your email, VibeLink account ID or date of birth.</li>
+            <li data-i18n="ads_data_protected_activity">Private messages or a profile of your posts, reactions and cross-device activity.</li>
+          </ul>
+          <p data-i18n="ads_data_context_caveat">This does not hide the page displaying the ad: Google may still process its URL and visible content.</p>
+          <a class="ads-data__text-button ads-data__help" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="ads_data_help_aria" aria-label="Read Google's data explanation (opens in a new tab)"><span data-i18n="ads_data_help">Read Google's explanation</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        </div>
+      </details>
+    </article>
+    <aside class="ads-data__controls">
+      <section class="ads-data__card ads-data__control-section" aria-labelledby="ads-data-controls-title">
+        <span class="ads-data__eyebrow" data-i18n="ads_data_controls_label">YOUR CHOICES</span>
+        <h3 id="ads-data-controls-title" data-i18n="ads_data_preference_title">VibeLink account preference</h3>
+        <div class="ads-data__state" aria-live="polite" aria-atomic="true">
+          <span class="ads-data__badge" data-ads-data-preference>Checking choice</span>
+          <p data-ads-data-preference-description>Your account choice is being checked.</p>
+        </div>
+        <div class="ads-data__actions">
+          <button class="ads-data__button" type="button" data-settings-target="personalized_ads" data-ads-data-personalization disabled><span data-i18n="ads_data_manage_personalization">Manage personalization</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          <button class="ads-data__text-button" type="button" data-ads-data-retry hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span data-i18n="ads_data_retry">Try again</span></button>
+        </div>
+      </section>
+      <section class="ads-data__card ads-data__control-section" aria-labelledby="ads-data-consent-title">
+        <h3 id="ads-data-consent-title" data-i18n="ads_data_consent_title">Consent in this browser</h3>
+        <div class="ads-data__state" aria-live="polite" aria-atomic="true">
+          <span class="ads-data__badge" data-ads-data-consent>Not checked</span>
+          <p data-ads-data-consent-description>Your account preference does not replace browser consent.</p>
+        </div>
+        <div class="ads-data__actions">
+          <button class="ads-data__button" type="button" data-ads-data-manage-consent disabled aria-busy="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span data-i18n="ads_data_manage_consent">Manage consent</span></button>
+        </div>
+        <p class="ads-data__control-note" data-i18n="ads_data_consent_note">Consent belongs to this browser. Review it separately on other browsers or devices.</p>
+      </section>
+    </aside>
+  </div>
 </section>

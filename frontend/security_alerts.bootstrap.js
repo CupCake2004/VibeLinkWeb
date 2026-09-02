@@ -49,6 +49,8 @@ const TWO_STEP_VERIFICATION_PRELOAD_STORAGE_KEY =
   "vibelink_two_step_verification_preload";
 const RECOVERY_METHODS_PRELOAD_STORAGE_KEY =
   "vibelink_recovery_methods_preload";
+const RECOVERY_CONTACTS_PRELOAD_STORAGE_KEY =
+  "vibelink_recovery_contacts_preload";
 const PENDING_SECURITY_ACTIONS_KEY = "vibelink_pending_security_actions";
 const SECURITY_PUSH_STORAGE_KEY = "vibelink_security_push_endpoint";
 const SECURITY_SESSION_SYNC_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -104,6 +106,11 @@ const getRecoveryMethodsOverviewRuntime = httpsCallable(
   "getRecoveryMethodsOverview",
 );
 
+const getRecoveryContactsOverviewRuntime = httpsCallable(
+  functions,
+  "getRecoveryContactsOverview",
+);
+
 const getSecurityPushConfigurationRuntime = httpsCallable(
   functions,
   "getSecurityPushConfiguration",
@@ -137,6 +144,8 @@ let twoStepVerificationPreloadPromise = null;
 let twoStepVerificationPreloadUid = "";
 let recoveryMethodsPreloadPromise = null;
 let recoveryMethodsPreloadUid = "";
+let recoveryContactsPreloadPromise = null;
+let recoveryContactsPreloadUid = "";
 let pushPermissionListenerBound = false;
 let activePushRefreshPromise = null;
 let cachedPushConfiguration = null;
@@ -1078,6 +1087,71 @@ export async function preloadRecoveryMethods(
   return requestPromise;
 }
 
+export function readPreloadedRecoveryContacts(uid, options = {}) {
+  return readSecurityPreload(
+    RECOVERY_CONTACTS_PRELOAD_STORAGE_KEY,
+    uid,
+    options,
+  );
+}
+
+export function updatePreloadedRecoveryContacts(uid, data) {
+  if (uid && data) {
+    storeSecurityPreload(
+      RECOVERY_CONTACTS_PRELOAD_STORAGE_KEY,
+      uid,
+      data,
+    );
+  }
+}
+
+export async function preloadRecoveryContacts(
+  user = auth.currentUser,
+  options = {},
+) {
+  if (!user?.uid || user.isAnonymous) {
+    return null;
+  }
+
+  if (!options.force) {
+    const cached = readPreloadedRecoveryContacts(user.uid);
+
+    if (cached) {
+      return cached;
+    }
+  }
+
+  if (
+    recoveryContactsPreloadPromise &&
+    recoveryContactsPreloadUid === user.uid
+  ) {
+    return recoveryContactsPreloadPromise;
+  }
+
+  const requestUid = user.uid;
+  const requestPromise = getRecoveryContactsOverviewRuntime()
+    .then((response) => {
+      const data = response.data || {};
+
+      if (auth.currentUser?.uid === requestUid) {
+        updatePreloadedRecoveryContacts(requestUid, data);
+      }
+
+      return data;
+    })
+    .finally(() => {
+      if (recoveryContactsPreloadPromise === requestPromise) {
+        recoveryContactsPreloadPromise = null;
+        recoveryContactsPreloadUid = "";
+      }
+    });
+
+  recoveryContactsPreloadUid = requestUid;
+  recoveryContactsPreloadPromise = requestPromise;
+
+  return requestPromise;
+}
+
 function clearSecurityPreloadCaches() {
   try {
     window.sessionStorage.removeItem(LOGIN_ACTIVITY_PRELOAD_STORAGE_KEY);
@@ -1095,6 +1169,9 @@ function clearSecurityPreloadCaches() {
     );
     window.sessionStorage.removeItem(
       RECOVERY_METHODS_PRELOAD_STORAGE_KEY,
+    );
+    window.sessionStorage.removeItem(
+      RECOVERY_CONTACTS_PRELOAD_STORAGE_KEY,
     );
   } catch (error) {
     console.warn("Security preload caches could not be cleared.", error);
@@ -1451,6 +1528,10 @@ export function startSecurityAlertsBootstrap() {
 
     void preloadRecoveryMethods(user).catch((error) => {
       console.warn("Recovery methods could not be preloaded.", error);
+    });
+
+    void preloadRecoveryContacts(user).catch((error) => {
+      console.warn("Recovery contacts could not be preloaded.", error);
     });
 
     void ensureSecurityPushEndpoint(user).catch((error) => {

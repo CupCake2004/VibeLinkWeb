@@ -34,6 +34,61 @@ function normalizeUsername(value) {
   return /^[a-z0-9._]{3,30}$/.test(username) ? username : "";
 }
 
+function createUsernameBase(value) {
+  const username = String(value || "")
+    .trim()
+    .replace(/^@+/, "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/[^a-z0-9._]+/g, ".")
+    .replace(/[._]{2,}/g, ".")
+    .replace(/^[._]+|[._]+$/g, "")
+    .slice(0, 30)
+    .replace(/[._]+$/g, "");
+
+  return /^[a-z0-9._]{3,30}$/.test(username) ? username : "";
+}
+
+function createProfileUsernameCandidates({
+  displayName,
+  email,
+  preferredUsername,
+  uid,
+} = {}) {
+  const normalizedUid = normalizeUid(uid);
+
+  if (!normalizedUid) {
+    return [];
+  }
+
+  const preferred = normalizeUsername(preferredUsername);
+  const emailName = String(email || "").split("@")[0];
+  const base = createUsernameBase(displayName) ||
+    createUsernameBase(emailName) ||
+    "vibelink.user";
+  const digest = crypto
+    .createHash("sha256")
+    .update(`profile-username:${normalizedUid}`)
+    .digest("hex");
+  const suffixedBase = base
+    .slice(0, 21)
+    .replace(/[._]+$/g, "") || "user";
+  const candidates = [
+    preferred,
+    base,
+    `${suffixedBase}.${digest.slice(0, 8)}`,
+    `user.${digest.slice(0, 16)}`,
+  ];
+
+  return Array.from(new Set(
+    candidates
+      .map(normalizeUsername)
+      .filter(Boolean),
+  ));
+}
+
 function normalizeEmail(value) {
   const email = String(value || "").trim().toLowerCase();
 
@@ -145,7 +200,9 @@ module.exports = {
   RECOVERY_CONTACT_DECISIONS,
   RECOVERY_CONTACT_REQUEST_TTL_MS,
   RECOVERY_CONTACT_STATUSES,
+  createProfileUsernameCandidates,
   createRecoveryContactId,
+  createUsernameBase,
   isUsableRecoveryContact,
   normalizeEmail,
   normalizeRecoveryContactIdentifier,

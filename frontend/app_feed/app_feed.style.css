@@ -656,6 +656,21 @@
         );
 }
 
+.feed-panel .feed-expand-link {
+    flex-shrink: 0;
+    color: var(--nav-icon-active);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    text-decoration: none;
+    padding: 8px 0 8px 8px;
+}
+
+.feed-panel .feed-expand-link:focus-visible {
+    outline: 2px solid var(--nav-icon-active);
+    outline-offset: 3px;
+}
+
 /* =====================================
    DEEP LINK GLOW UP ANIMATION
    ===================================== */

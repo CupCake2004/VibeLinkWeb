@@ -1,10 +1,129 @@
-<section id="advertiser-activity" class="advanced-settings-placeholder" aria-labelledby="advertiser-activity-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Ads Preferences"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Ads Preferences</span><h2 id="advertiser-activity-title">Advertiser Activity</h2></div>
+<section id="advertiser-activity" class="advertiser-activity" aria-labelledby="advertiser-activity-title">
+  <header class="advanced-navigation-header advertiser-activity__header">
+    <button type="button" data-settings-back data-i18n-aria-label="advertiser_activity_back" aria-label="Back to Ads Preferences">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <div class="advertiser-activity__heading">
+      <span class="advertiser-activity__eyebrow" data-i18n="advertiser_activity_eyebrow">ADS PREFERENCES</span>
+      <h2 id="advertiser-activity-title" data-i18n="advertiser_activity_title">Advertisers &amp; Ad Activity</h2>
+      <p data-i18n="advertiser_activity_description">Review what VibeLink can show about advertisers and where provider controls live.</p>
+    </div>
+    <div class="advertiser-activity__info advanced-settings-tooltip">
+      <button class="advanced-settings-tooltip__button" type="button" aria-describedby="advertiser-activity-tooltip" data-i18n-aria-label="advertiser_activity_info" aria-label="About advertiser activity">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+      <span id="advertiser-activity-tooltip" class="advanced-settings-tooltip__bubble" role="tooltip" data-i18n="advertiser_activity_tooltip">VibeLink does not invent advertiser names or interaction history that Google has not provided.</span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
+
+  <article class="advertiser-activity__status-card" data-advertiser-activity-mode="paused">
+    <span class="advertiser-activity__status-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+    <div class="advertiser-activity__status-copy">
+      <span class="advertiser-activity__label" data-i18n="advertiser_activity_status_label">CURRENT AVAILABILITY</span>
+      <h3 data-advertiser-activity-status-title>Advertiser activity is not available</h3>
+      <p data-advertiser-activity-status-note>Advertising is not enabled, and VibeLink has no advertiser activity source to display.</p>
+    </div>
+    <span class="advertiser-activity__status-badge" data-advertiser-activity-status>No activity source</span>
   </article>
+
+  <div class="advertiser-activity__layout">
+    <div class="advertiser-activity__column">
+      <article class="advertiser-activity__card advertiser-activity__history-card">
+        <div class="advertiser-activity__card-heading">
+          <span class="advertiser-activity__card-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
+          <div>
+            <span class="advertiser-activity__label" data-i18n="advertiser_activity_account_label">ON YOUR VIBELINK ACCOUNT</span>
+            <h3 data-i18n="advertiser_activity_history_title">Recent advertiser activity</h3>
+            <p data-i18n="advertiser_activity_history_description">VibeLink does not currently keep a per-person list of advertisers shown inside Google ads.</p>
+          </div>
+        </div>
+
+        <div class="advertiser-activity__empty-state">
+          <span aria-hidden="true"><i class="fa-solid fa-rectangle-ad"></i></span>
+          <div>
+            <strong data-i18n="advertiser_activity_empty_title">No activity to review</strong>
+            <p data-advertiser-activity-empty>No advertising activity source is active for this account.</p>
+          </div>
+        </div>
+
+        <div class="advertiser-activity__rows">
+          <div class="advertiser-activity__row">
+            <span class="advertiser-activity__row-icon" aria-hidden="true"><i class="fa-solid fa-eye"></i></span>
+            <div><strong data-i18n="advertiser_activity_shown_title">Ads shown on VibeLink</strong><p data-i18n="advertiser_activity_shown_description">Advertiser names are not exposed to this page by the current AdSense integration.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="advertiser-activity__card advertiser-activity__account-card">
+        <div class="advertiser-activity__card-heading">
+          <span class="advertiser-activity__card-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+          <div>
+            <span class="advertiser-activity__label" data-i18n="advertiser_activity_controls_label">VIBELINK CONTROLS</span>
+            <h3 data-i18n="advertiser_activity_controls_title">Your account controls</h3>
+            <p data-i18n="advertiser_activity_controls_description">Manage your VibeLink choice while advertiser-level actions remain with the ad provider.</p>
+          </div>
+        </div>
+
+        <div class="advertiser-activity__rows advertiser-activity__rows--controls">
+          <div class="advertiser-activity__row">
+            <span class="advertiser-activity__row-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+            <div><strong data-i18n="advertiser_activity_feedback_title">Hidden or reported ads</strong><p data-i18n="advertiser_activity_feedback_description">These actions are handled from the Google information menu on the ad and are not saved as a VibeLink list.</p></div>
+          </div>
+          <div class="advertiser-activity__row">
+            <span class="advertiser-activity__row-icon" aria-hidden="true"><i class="fa-solid fa-handshake"></i></span>
+            <div><strong data-i18n="advertiser_activity_sponsors_title">Direct VibeLink sponsors</strong><p data-i18n="advertiser_activity_sponsors_description">No direct sponsor activity system is configured in this release.</p></div>
+          </div>
+        </div>
+
+        <button class="advertiser-activity__internal-link" type="button" data-settings-target="personalized_ads">
+          <span data-i18n="advertiser_activity_manage_personalization">Manage VibeLink personalization</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </article>
+    </div>
+
+    <div class="advertiser-activity__side-stack">
+      <article class="advertiser-activity__card advertiser-activity__provider-card">
+        <div class="advertiser-activity__card-heading">
+          <span class="advertiser-activity__card-icon" aria-hidden="true"><i class="fa-solid fa-circle-info"></i></span>
+          <div>
+            <span class="advertiser-activity__label" data-i18n="advertiser_activity_ad_label">ON THE AD ITSELF</span>
+            <h3 data-i18n="advertiser_activity_ad_title">Check or report an advertiser</h3>
+            <p data-i18n="advertiser_activity_ad_description">Google supplies advertiser details and reporting controls from the information menu on each eligible ad.</p>
+          </div>
+        </div>
+        <ol class="advertiser-activity__steps">
+          <li><span>1</span><p data-i18n="advertiser_activity_step_one">Open the More, Information or AdChoices icon on the ad.</p></li>
+          <li><span>2</span><p data-i18n="advertiser_activity_step_two">Choose “Why this ad?” to review the available advertiser disclosure.</p></li>
+          <li><span>3</span><p data-i18n="advertiser_activity_step_three">Use the report option there if the ad looks unsafe or misleading.</p></li>
+        </ol>
+        <a class="advertiser-activity__external-link" href="https://support.google.com/My-Ad-Center-Help/answer/12155361" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="advertiser_activity_ad_help_aria">
+          <span data-i18n="advertiser_activity_ad_help">Google's advertiser guide</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+      </article>
+
+      <article class="advertiser-activity__card advertiser-activity__google-card">
+        <div class="advertiser-activity__card-heading">
+          <span class="advertiser-activity__card-icon" aria-hidden="true"><i class="fa-brands fa-google"></i></span>
+          <div>
+            <span class="advertiser-activity__label" data-i18n="advertiser_activity_google_label">GOOGLE CONTROLS</span>
+            <h3 data-i18n="advertiser_activity_google_title">Manage the provider experience</h3>
+            <p data-i18n="advertiser_activity_external_note">These destinations use your Google account or browser, not your VibeLink account.</p>
+          </div>
+        </div>
+        <div class="advertiser-activity__destinations">
+          <a href="https://adssettings.google.com/partnerads" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="advertiser_activity_partner_aria">
+            <span class="advertiser-activity__destination-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+            <span><strong data-i18n="advertiser_activity_partner_title">Partner ad settings</strong><small data-i18n="advertiser_activity_partner_description">Control Google's personalization setting for partner sites and apps.</small></span>
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </a>
+          <a href="https://adstransparency.google.com/" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="advertiser_activity_transparency_aria">
+            <span class="advertiser-activity__destination-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+            <span><strong data-i18n="advertiser_activity_transparency_title">Ads Transparency Center</strong><small data-i18n="advertiser_activity_transparency_description">Search verified advertisers and ads by name or website.</small></span>
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </a>
+        </div>
+      </article>
+    </div>
+  </div>
 </section>

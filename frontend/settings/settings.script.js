@@ -94,6 +94,14 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
     init: "initInformationPermissions",
     destroy: "destroyInformationPermissions",
   }),
+  access_information: Object.freeze({
+    init: "initAccessInformation",
+    destroy: "destroyAccessInformation",
+  }),
+  synced_contacts: Object.freeze({
+    init: "initSyncedContacts",
+    destroy: "destroySyncedContacts",
+  }),
   ads_preferences: Object.freeze({
     init: "initAdsPreferences",
     destroy: "destroyAdsPreferences",
@@ -141,6 +149,22 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
   recovery_contacts: Object.freeze({
     init: "initRecoveryContacts",
     destroy: "destroyRecoveryContacts",
+  }),
+  personalized_ads: Object.freeze({
+    init: "initPersonalizedAds",
+    destroy: "destroyPersonalizedAds",
+  }),
+  ad_topics: Object.freeze({
+    init: "initAdTopics",
+    destroy: "destroyAdTopics",
+  }),
+  data_used_for_ads: Object.freeze({
+    init: "initDataUsedForAds",
+    destroy: "destroyDataUsedForAds",
+  }),
+  advertiser_activity: Object.freeze({
+    init: "initAdvertiserActivity",
+    destroy: "destroyAdvertiserActivity",
   }),
   deactivation: Object.freeze({
     init: "initAccountDeactivation",
@@ -776,6 +800,66 @@ function createSettingsSubpageLayer(moduleName) {
   return layer;
 }
 
+function prepareSettingsSubpageBackNavigation(layer) {
+  if (!(layer instanceof HTMLElement)) {
+    return;
+  }
+
+  let header = layer.querySelector("header");
+
+  if (!header) {
+    return;
+  }
+
+  const buttons = Array.from(header.querySelectorAll("button"));
+  const translatedBackLabel = window.LanguageProvider?.getText?.("settings_back");
+  let backButtons = buttons.filter((button) => (
+    button.hasAttribute("data-settings-back") ||
+    Boolean(button.querySelector(".fa-arrow-left, .fa-chevron-left"))
+  ));
+
+  if (backButtons.length === 0 && header) {
+    const backButton = document.createElement("button");
+    const icon = document.createElement("i");
+
+    backButton.type = "button";
+    backButton.className = "settings-context-back";
+    backButton.dataset.settingsBack = "";
+    backButton.dataset.i18nAriaLabel = "settings_back";
+    backButton.setAttribute(
+      "aria-label",
+      translatedBackLabel && translatedBackLabel !== "settings_back"
+        ? translatedBackLabel
+        : "Back",
+    );
+
+    icon.className = "fa-solid fa-arrow-left";
+    icon.setAttribute("aria-hidden", "true");
+    backButton.appendChild(icon);
+    header.prepend(backButton);
+    backButtons = [backButton];
+  }
+
+  if (backButtons.length === 0) {
+    return;
+  }
+
+  header.classList.add("advanced-navigation-header");
+
+  backButtons.forEach((button) => {
+    button.dataset.settingsBack = "";
+    button.dataset.i18nAriaLabel = "settings_back";
+    button.setAttribute(
+      "aria-label",
+      translatedBackLabel && translatedBackLabel !== "settings_back"
+        ? translatedBackLabel
+        : "Back",
+    );
+    button.removeAttribute("onclick");
+    button.onclick = null;
+  });
+}
+
 function setSettingsSubpageLayerPosition(layer, position) {
   if (!layer) {
     return;
@@ -1029,6 +1113,8 @@ window.openSettingsSubpage = async function (
     return false;
   }
 
+  prepareSettingsSubpageBackNavigation(layer);
+
   const entry = {
     moduleName,
 
@@ -1214,6 +1300,12 @@ window.closeSettingsSubpage = function (parentModuleName = null) {
       );
     }
 
+    const outgoingScrollTop = drawer.scrollTop;
+
+    const returnScrollTop = previousEntry.scrollTop || 0;
+
+    const outgoingYOffset = returnScrollTop - outgoingScrollTop;
+
     const currentHeight = currentEntry.layer.scrollHeight;
 
     const previousHeight = previousEntry.layer.scrollHeight;
@@ -1225,6 +1317,8 @@ window.closeSettingsSubpage = function (parentModuleName = null) {
     currentEntry.layer.style.display = "block";
 
     currentEntry.layer.style.visibility = "visible";
+
+    currentEntry.layer.style.top = `${outgoingYOffset}px`;
 
     currentEntry.layer.style.transform = "translateX(0)";
 
@@ -1249,6 +1343,11 @@ window.closeSettingsSubpage = function (parentModuleName = null) {
     previousEntry.layer.inert = false;
 
     previousEntry.layer.setAttribute("aria-hidden", "false");
+
+    // Restore the parent's saved position before it becomes visible. The
+    // vertical transform above keeps the outgoing screen visually stationary,
+    // so neither screen jumps during or after the horizontal transition.
+    drawer.scrollTop = returnScrollTop;
 
     void previousEntry.layer.offsetWidth;
 
@@ -1285,8 +1384,6 @@ window.closeSettingsSubpage = function (parentModuleName = null) {
         finishSettingsSubpageLayer(previousEntry.layer);
 
         mount.style.removeProperty("height");
-
-        drawer.scrollTop = previousEntry.scrollTop || 0;
 
         settingsSubpageState.isTransitioning = false;
 

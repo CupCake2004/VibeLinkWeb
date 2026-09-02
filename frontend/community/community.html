@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" class="community-document">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="google-adsense-account" content="ca-pub-6708708145167938">
+  <title>Live Vibe Feed — VibeLink</title>
+  <link rel="stylesheet" href="../app/app.style.css">
+  <link rel="stylesheet" href="community.style.css">
+  <link rel="stylesheet" href="../ads/adsense.style.css">
+  <script src="../themes/language_manager.script.js" defer></script>
+  <script type="module" src="community.script.js"></script>
+</head>
+<body class="community-page">
+  <div class="community-shell">
+    <header class="community-header">
+      <a class="community-back" href="../app/app.html#feed" aria-label="Back to VibeLink" data-i18n-aria="community_back">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div><span class="community-eyebrow">VIBELINK COMMUNITY</span><h1 data-i18n="community_title">Live Vibe Feed</h1>
+        <p data-i18n="community_description">A little more room for the community's stories.</p></div>
+    </header>
+    <nav class="community-toolbar" aria-label="Feed actions" data-i18n-aria="community_actions">
+      <a href="../app/app.html#feed" data-i18n="community_participate">Post or join a conversation</a>
+      <button id="community-consent" type="button" data-i18n="community_consent">Manage ad consent</button>
+    </nav>
+    <main aria-label="Community posts" data-i18n-aria="community_posts">
+      <div id="community-state" class="community-state" role="status" data-i18n="community_loading">Loading the community…</div>
+      <div id="community-before"></div>
+      <section id="community-ad" hidden aria-label="Advertisement" data-i18n-aria="community_ad"></section>
+      <div id="community-after"></div>
+    </main>
+    <footer class="community-footer"><span data-i18n="community_footer">You're viewing the latest community posts.</span>
+      <a href="../app/app.html#feed" data-i18n="community_back">Back to VibeLink</a></footer>
+  </div>
+  <div id="community-toast" class="community-toast" role="status" aria-live="polite" hidden></div>
+  <noscript>JavaScript is required to load the community. <a href="../app/app.html">Back to VibeLink</a></noscript>
+</body>
+</html>

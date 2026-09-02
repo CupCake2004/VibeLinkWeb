@@ -114,6 +114,7 @@ const {
 
 const {
     decideRecoveryContactApproval,
+    ensureProfileUsername,
     getRecoveryContactsOverview,
     inviteRecoveryContact,
     removeRecoveryContact,
@@ -133,6 +134,17 @@ const {
 } = require("./account_deletion.functions");
 
 const {
+    getAccessInformationOverview
+} = require("./access_information.functions");
+
+const {
+    getSyncedContactsState,
+    removeSyncedContacts,
+    setContactDiscoveryPreference,
+    syncSelectedContacts
+} = require("./synced_contacts.functions");
+
+const {
     assertAccountActive,
     isAccountDeactivated,
     requireActiveAuthenticatedRequest
@@ -148,7 +160,10 @@ initializeApp();
 
 const authAdmin = getAuth();
 const db = getFirestore();
-const storageBucket = getStorage().bucket();
+
+function getStorageBucket() {
+    return getStorage().bucket();
+}
 
 setGlobalOptions({
     region: "us-central1"
@@ -807,6 +822,9 @@ exports.cleanupAccountRecoveryCases =
 exports.getRecoveryContactsOverview =
     getRecoveryContactsOverview;
 
+exports.ensureProfileUsername =
+    ensureProfileUsername;
+
 exports.inviteRecoveryContact =
     inviteRecoveryContact;
 
@@ -866,6 +884,21 @@ exports.cancelAccountDeletion =
 
 exports.processExpiredAccountDeletions =
     processExpiredAccountDeletions;
+
+exports.getAccessInformationOverview =
+    getAccessInformationOverview;
+
+exports.getSyncedContactsState =
+    getSyncedContactsState;
+
+exports.syncSelectedContacts =
+    syncSelectedContacts;
+
+exports.setContactDiscoveryPreference =
+    setContactDiscoveryPreference;
+
+exports.removeSyncedContacts =
+    removeSyncedContacts;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [
@@ -1659,7 +1692,8 @@ const DATA_EXPORT_SOURCE_REGISTRY = [
             "notification_settings",
             "privacy_settings",
             "accessibility_settings",
-            "account_security"
+            "account_security",
+            "user_contact_sync"
         ]
     },
 
@@ -2691,7 +2725,7 @@ async function appendUserMedia(
 
         try {
             const [files] =
-                await storageBucket
+                await getStorageBucket()
                     .getFiles({
                         prefix
                     });
@@ -2822,7 +2856,7 @@ async function createDataExportArchive(
         `private_data_exports/${uid}/${requestId}/${archiveFileName}`;
 
     const destination =
-        storageBucket.file(
+        getStorageBucket().file(
             storagePath
         );
 
@@ -3674,7 +3708,7 @@ exports.getDataExportDownloadUrl =
             }
 
             const file =
-                storageBucket.file(
+                getStorageBucket().file(
                     data.storagePath
                 );
 
@@ -3794,7 +3828,7 @@ exports.getDataExportDownloadUrl =
 
                 url =
                     `https://firebasestorage.googleapis.com/v0/b/` +
-                    `${storageBucket.name}/o/${encodedStoragePath}` +
+                    `${getStorageBucket().name}/o/${encodedStoragePath}` +
                     `?alt=media&token=${encodedToken}`;
             } catch (error) {
                 logger.error(
@@ -3918,7 +3952,7 @@ exports.cleanupExpiredDataExports =
                             `private_data_exports/${documentSnapshot.id}/`
                         )
                 ) {
-                    await storageBucket
+                    await getStorageBucket()
                         .file(
                             data.storagePath
                         )

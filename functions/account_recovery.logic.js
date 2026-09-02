@@ -54,6 +54,17 @@ const IDENTITY_ADAPTER_METHODS = new Set([
   "manual_review",
 ]);
 
+const STRONG_MFA_RESET_METHODS = new Set([
+  "trusted_session",
+  "recovery_contacts",
+]);
+
+const MFA_RESET_RECOVERY_REASONS = new Set([
+  "lost_authenticator",
+  "account_hacked",
+  "account_information_changed",
+]);
+
 const PASSWORD_MIN_LENGTH = 10;
 const PASSWORD_MAX_LENGTH = 128;
 
@@ -312,6 +323,11 @@ function isIdentityAdapterMethod(value) {
   return IDENTITY_ADAPTER_METHODS.has(String(value || ""));
 }
 
+function shouldResetMfaAfterRecovery({ reason, selectedMethod } = {}) {
+  return MFA_RESET_RECOVERY_REASONS.has(normalizeRecoveryReason(reason)) &&
+    STRONG_MFA_RESET_METHODS.has(String(selectedMethod || "").trim());
+}
+
 module.exports = {
   ACCOUNT_RECOVERY_REASONS,
   ACCOUNT_RECOVERY_STATES,
@@ -339,5 +355,6 @@ module.exports = {
   requiresIdentityVerificationForReason,
   serializeIdentityRecoveryMethods,
   serializeRecoveryMethods,
+  shouldResetMfaAfterRecovery,
   validateNewPassword,
 };

@@ -1,0 +1,20 @@
+.vibelink-ad-slot {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 280px;
+  margin-block: 24px;
+  padding-block: 10px;
+  border-block: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-main);
+}
+.vibelink-ad-slot[hidden] { display: none !important; }
+.vibelink-ad-slot__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text-color-subtitle, var(--text-main));
+}

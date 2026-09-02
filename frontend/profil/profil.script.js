@@ -18,6 +18,11 @@ import {
   closeCurrentSecuritySession,
 } from "../security_alerts.bootstrap.js";
 
+import {
+  ensureCurrentProfileUsername,
+  normalizeProfileUsername,
+} from "../profile_identity.runtime.js";
+
 const DEFAULT_AVATAR =
   "../assets/default_avatar.png";
 
@@ -28,6 +33,7 @@ let profileUnsubscribe = null;
 let authUnsubscribe = null;
 let activeProfileUserId = null;
 let visitorRequestRevision = 0;
+const usernameRepairAttempts = new Set();
 
 function isAnonymousIdentityName(value) {
   if (
@@ -206,11 +212,7 @@ function getAuthFallbackProfile(user) {
   return {
     name: fallbackName,
 
-    username:
-      fallbackName
-        .replace(/\s/g, "")
-        .toLowerCase() ||
-      "user",
+    username: "",
 
     photoUrl:
       user.photoURL ||
@@ -293,19 +295,15 @@ function updateUI(data = {}) {
     );
 
   if (username) {
-    const fallbackUsername =
-      (data.name || "user")
-        .replace(/\s/g, "")
-        .toLowerCase();
-
     const resolvedUsername =
-      data.username ||
-      fallbackUsername;
+      normalizeProfileUsername(
+        data.username,
+      );
 
-    username.textContent =
-      resolvedUsername.startsWith("@")
-        ? resolvedUsername
-        : `@${resolvedUsername}`;
+    username.textContent = resolvedUsername
+      ? `@${resolvedUsername}`
+      : "";
+    username.hidden = !resolvedUsername;
   }
 
   const bio =
@@ -511,6 +509,38 @@ function startRealTimeListener(user) {
           : getAuthFallbackProfile(
               user,
             );
+      const storedUsername = String(
+        snapshot.data()?.username || "",
+      ).trim().replace(/^@/, "");
+      const normalizedUsername =
+        normalizeProfileUsername(
+          storedUsername,
+        );
+
+      if (
+        !user.isAnonymous &&
+        (
+          !normalizedUsername ||
+          normalizedUsername !== storedUsername
+        ) &&
+        !usernameRepairAttempts.has(
+          user.uid,
+        )
+      ) {
+        usernameRepairAttempts.add(
+          user.uid,
+        );
+
+        void ensureCurrentProfileUsername(
+          user,
+          snapshot.data()?.username,
+        ).catch((error) => {
+          console.warn(
+            "Profile username assignment was deferred:",
+            error,
+          );
+        });
+      }
 
       updateUI(profile);
 

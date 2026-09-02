@@ -11,7 +11,9 @@ const {
   RECOVERY_CONTACT_COOLDOWN_MS,
   RECOVERY_CONTACT_DECISIONS,
   RECOVERY_CONTACT_STATUSES,
+  createProfileUsernameCandidates,
   createRecoveryContactId,
+  createUsernameBase,
   isUsableRecoveryContact,
   normalizeEmail,
   normalizeRecoveryContactIdentifier,
@@ -54,6 +56,33 @@ test("recovery contacts use exact normalized VibeLink identities", () => {
     createRecoveryContactId("owner_uid_123", "contact_uid_456"),
   );
   assert.equal(createRecoveryContactId("owner_uid_123", "owner_uid_123"), "");
+});
+
+test("profile usernames are canonical, stable and collision-safe", () => {
+  assert.equal(createUsernameBase(" Mihail Rădu "), "mihailradu");
+  assert.equal(createUsernameBase("@@Tudor__Mihai"), "tudor.mihai");
+  assert.equal(createUsernameBase("ab"), "");
+
+  const candidates = createProfileUsernameCandidates({
+    displayName: "Mihail Rădu",
+    email: "mihail@example.com",
+    uid: "profile_uid_123456789",
+  });
+
+  assert.equal(candidates[0], "mihailradu");
+  assert.ok(candidates.length >= 3);
+  assert.equal(new Set(candidates).size, candidates.length);
+  candidates.forEach((username) => {
+    assert.match(username, /^[a-z0-9._]{3,30}$/);
+  });
+  assert.deepEqual(
+    candidates,
+    createProfileUsernameCandidates({
+      displayName: "Mihail Rădu",
+      email: "mihail@example.com",
+      uid: "profile_uid_123456789",
+    }),
+  );
 });
 
 test("a newly accepted contact cannot approve recovery during the safety wait", () => {
@@ -130,6 +159,7 @@ test("recovery-contact callables are exported and protected actions require rece
   const entrypoint = readProjectFile("functions/index.js");
 
   for (const callable of [
+    "ensureProfileUsername",
     "getRecoveryContactsOverview",
     "inviteRecoveryContact",
     "respondToRecoveryContactInvite",
@@ -141,10 +171,60 @@ test("recovery-contact callables are exported and protected actions require rece
 
   assert.match(backend, /requireRecentAuthentication\(request\)/);
   assert.match(backend, /getUserByEmail\(identifier\.value\)/);
+  assert.match(backend, /collection\(IDENTITY_INDEX_COLLECTION\)/);
+  assert.match(backend, /ensureCanonicalProfileUsername/);
   assert.match(backend, /claimDailyLimit\([\s\S]*?"invite_lookup"/);
   assert.match(backend, /claimDailyLimit\(ownerUid, "invite", INVITE_DAILY_LIMIT\)/);
   assert.match(backend, /claimDailyLimit\(contactUid, "decision", DECISION_DAILY_LIMIT\)/);
   assert.doesNotMatch(backend, /console\.log\([^)]*(password|token|email)/i);
+});
+
+test("the profile displays only the canonical username used by account lookup", () => {
+  const login = readProjectFile("frontend/login/script.js");
+  const profile = readProjectFile("frontend/profil/profil.script.js");
+  const runtime = readProjectFile("frontend/profile_identity.runtime.js");
+  const rules = readProjectFile("firestore.rules");
+
+  assert.match(login, /ensureCurrentProfileUsername/);
+  assert.match(profile, /normalizeProfileUsername/);
+  assert.doesNotMatch(
+    profile,
+    /const fallbackUsername\s*=/,
+  );
+  assert.match(runtime, /httpsCallable\(functions, "ensureProfileUsername"\)/);
+  assert.match(
+    rules,
+    /match \/users_profile\/\{userId\}[\s\S]*?request\.resource\.data\.get\('username', ''\)[\s\S]*?resource\.data\.get\('username', ''\)/,
+  );
+  assert.match(
+    rules,
+    /match \/account_identity_index\/\{document=\*\*\}[\s\S]*?allow read, write:\s*if false;/,
+  );
+});
+
+test("Recovery Contacts preserves the current installation during protected MFA reauthentication", () => {
+  const frontend = readProjectFile(
+    "frontend/advanced_settings/password_security/recovery_contacts/recovery_contacts.script.js",
+  );
+  const passwordStart = frontend.indexOf("async submitPassword(event)");
+  const passwordEnd = frontend.indexOf("async submitMfa(event)", passwordStart);
+  const passwordFlow = frontend.slice(passwordStart, passwordEnd);
+  const mfaStart = passwordEnd;
+  const mfaEnd = frontend.indexOf("handleAction(button)", mfaStart);
+  const mfaFlow = frontend.slice(mfaStart, mfaEnd);
+
+  assert.match(frontend, /setSecuritySessionReplacementInProgress/);
+  assert.match(frontend, /syncSecuritySession\(user, \{ force: true \}\)/);
+  assert.ok(
+    passwordFlow.indexOf("setSecuritySessionReplacementInProgress(true)") <
+      passwordFlow.indexOf("reauthenticateWithCredential"),
+  );
+  assert.match(passwordFlow, /refreshSecuritySessionAfterProtectedAction\(\)/);
+  assert.match(mfaFlow, /refreshSecuritySessionAfterProtectedAction\(\)/);
+  assert.match(
+    frontend,
+    /sessionRefreshPromise === refreshPromise[\s\S]*setSecuritySessionReplacementInProgress\(false\)/,
+  );
 });
 
 test("recovery approvals and the case transition are committed atomically", () => {

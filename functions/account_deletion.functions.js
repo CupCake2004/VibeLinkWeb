@@ -99,6 +99,7 @@ const DIRECT_USER_DOCUMENT_COLLECTIONS = Object.freeze([
   "user_time",
   "user_accessibility",
   "user_settings",
+  "user_ad_preferences",
   "userSettings",
   "user_visibility",
   "user_avatars",
@@ -108,6 +109,8 @@ const DIRECT_USER_DOCUMENT_COLLECTIONS = Object.freeze([
   "privacy_settings",
   "accessibility_settings",
   "account_security",
+  "user_contact_sync",
+  "contact_discovery_owners",
   "data_export_requests",
   "email_change_sessions",
   "user_login_activity",
@@ -134,10 +137,13 @@ const OWNED_DOCUMENT_QUERIES = Object.freeze([
   ["share_events", ["uid", "userId"]],
   ["dataExportRequests", ["userId", "uid"]],
   ["account_recovery_cases", ["uid"]],
+  ["account_recovery_review_queue", ["uid"]],
   ["account_recovery_contacts", ["ownerUid", "contactUid"]],
   ["account_recovery_contact_approvals", ["ownerUid", "contactUid"]],
   ["account_recovery_contact_rate_limits", ["uid"]],
   ["account_identity_index", ["uid"]],
+  ["contact_discovery_index", ["uid"]],
+  ["contact_sync_rate_limits", ["uid"]],
   ["security_alert_delivery_jobs", ["uid"]],
   ["security_alert_deduplication", ["uid"]],
   ["security_alert_dead_letters", ["uid"]],
@@ -726,6 +732,40 @@ async function scrubSharedAccountReferences(uid) {
   return entries.length;
 }
 
+async function scrubContactDiscoveryReferences(uid) {
+  const database = getFirestore();
+  const snapshot = await database
+    .collection("contact_discovery_index")
+    .where("uids", "array-contains", uid)
+    .get();
+
+  for (let offset = 0; offset < snapshot.docs.length; offset += 400) {
+    const batch = database.batch();
+
+    snapshot.docs.slice(offset, offset + 400).forEach((documentSnapshot) => {
+      const remainingUids = (Array.isArray(documentSnapshot.data()?.uids)
+        ? documentSnapshot.data().uids
+        : [])
+        .map((value) => String(value || "").trim())
+        .filter((value) => value && value !== uid);
+
+      if (!remainingUids.length) {
+        batch.delete(documentSnapshot.ref);
+        return;
+      }
+
+      batch.set(documentSnapshot.ref, {
+        uids: remainingUids,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+
+    await batch.commit();
+  }
+
+  return snapshot.size;
+}
+
 async function deleteDirectUserDocuments(uid) {
   const database = getFirestore();
   const references = DIRECT_USER_DOCUMENT_COLLECTIONS.map(
@@ -767,12 +807,14 @@ async function deleteAccountData(uid) {
     directDocumentCount,
     storagePrefixCount,
     scrubbedSharedDocumentCount,
+    scrubbedContactDiscoveryCount,
   ] =
     await Promise.all([
       recursiveDeleteReferences(ownedReferences),
       deleteDirectUserDocuments(uid),
       deleteStorageData(uid),
       scrubSharedAccountReferences(uid),
+      scrubContactDiscoveryReferences(uid),
       getDatabase().ref(`status/${uid}`).remove(),
     ]);
 
@@ -783,6 +825,7 @@ async function deleteAccountData(uid) {
     directDocumentCount,
     storagePrefixCount,
     scrubbedSharedDocumentCount,
+    scrubbedContactDiscoveryCount,
   };
 }
 

@@ -1,3 +1,5 @@
+@import url("../advanced_settings/advanced_navigation.style.css");
+
 :root {
     --app-contrast: 100%;
     --text-color: var(--text-main);

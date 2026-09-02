@@ -1,10 +1,84 @@
-<section id="ad-topics" class="advanced-settings-placeholder" aria-labelledby="ad-topics-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Ads Preferences"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Ads Preferences</span><h2 id="ad-topics-title">Ad Topics</h2></div>
+<section id="ad-topics" class="ad-topics" aria-labelledby="ad-topics-title">
+  <header class="advanced-navigation-header ad-topics__header">
+    <button class="ad-topics__back" type="button" data-settings-back data-i18n-aria-label="ad_topics_back" aria-label="Back to Ads Preferences">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <div class="ad-topics__heading">
+      <span class="ad-topics__eyebrow" data-i18n="ad_topics_eyebrow">ADS PREFERENCES</span>
+      <h2 id="ad-topics-title" data-i18n="ad_topics_title">Ad Topics</h2>
+      <p data-i18n="ad_topics_description">Understand ad subjects and find the controls available to you.</p>
+    </div>
+    <div class="ad-topics__info advanced-settings-tooltip">
+      <button class="advanced-settings-tooltip__button" type="button" aria-describedby="ad-topics-tooltip" data-i18n-aria-label="ad_topics_info_aria" aria-label="About ad topics">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+      <span id="ad-topics-tooltip" class="advanced-settings-tooltip__bubble" role="tooltip" data-i18n="ad_topics_tooltip">A topic describes an ad's subject. Topic controls do not change your feed or the number of ads.</span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <section class="ad-topics__hero" aria-labelledby="ad-topics-provider-title">
+    <span class="ad-topics__hero-icon" aria-hidden="true"><i class="fa-solid fa-tags"></i></span>
+    <div class="ad-topics__hero-copy">
+      <span class="ad-topics__eyebrow" data-i18n="ad_topics_provider_label">ON VIBELINK</span>
+      <h3 id="ad-topics-provider-title" data-i18n="ad_topics_provider_title">Topics are selected by Google</h3>
+      <p data-i18n="ad_topics_definition">Topics are subjects such as travel, technology or clothing. They describe an ad, not a list of interests VibeLink has assigned to you.</p>
+      <p class="ad-topics__limit" data-i18n="ad_topics_limit_description">Our current AdSense integration does not offer a per-person category filter.</p>
+    </div>
+  </section>
+
+  <div class="ad-topics__layout">
+    <article class="ad-topics__card ad-topics__preference" aria-labelledby="ad-topics-choice-title">
+      <section class="ad-topics__section">
+        <span class="ad-topics__eyebrow" data-i18n="ad_topics_choice_label">YOUR VIBELINK ACCOUNT</span>
+        <h3 id="ad-topics-choice-title" data-i18n="ad_topics_choice_title">Ad Personalization</h3>
+        <div class="ad-topics__choice" aria-live="polite" aria-atomic="true">
+          <span class="ad-topics__mode" data-ad-topics-mode data-mode="loading">Checking choice</span>
+          <p data-ad-topics-mode-description>Your settings stay available while we read your saved choice.</p>
+        </div>
+        <div class="ad-topics__actions">
+          <button class="ad-topics__button" type="button" data-settings-target="personalized_ads" data-ad-topics-personalization disabled>
+            <span data-i18n="ad_topics_manage_personalization">Manage personalization</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </button>
+          <button class="ad-topics__text-button" type="button" data-ad-topics-retry hidden><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span data-i18n="ad_topics_retry">Try again</span></button>
+        </div>
+      </section>
+
+      <section class="ad-topics__section" aria-labelledby="ad-topics-feedback-title">
+        <div class="ad-topics__card-heading">
+          <span class="ad-topics__icon" aria-hidden="true"><i class="fa-solid fa-eye-slash"></i></span>
+          <div><span class="ad-topics__eyebrow" data-i18n="ad_topics_feedback_label">ON THE AD ITSELF</span><h3 id="ad-topics-feedback-title" data-i18n="ad_topics_feedback_title">An ad you do not want to see?</h3></div>
+        </div>
+        <p data-i18n="ad_topics_feedback_description">Use the information menu on a Google ad to hide or report it, when those options are available.</p>
+        <details class="ad-topics__guide">
+          <summary><span data-i18n="ad_topics_guide_title">How to use the ad controls</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <ol>
+            <li data-i18n="ad_topics_guide_step_one">Open the information or AdChoices icon on the ad.</li>
+            <li data-i18n="ad_topics_guide_step_two">Choose the option to stop seeing that ad, if it is available.</li>
+            <li data-i18n="ad_topics_guide_step_three">For an unsafe or misleading ad, use the report option instead.</li>
+          </ol>
+          <p data-i18n="ad_topics_guide_note">Hiding one ad does not block an entire topic. Reporting an ad does not automatically hide it, and options can vary.</p>
+        </details>
+      </section>
+    </article>
+
+    <aside class="ad-topics__card ad-topics__google" aria-labelledby="ad-topics-google-title">
+      <span class="ad-topics__eyebrow" data-i18n="ad_topics_google_label">MANAGED BY GOOGLE</span>
+      <h3 id="ad-topics-google-title" data-i18n="ad_topics_google_title">Google ad controls</h3>
+      <p class="ad-topics__external-note" data-i18n="ad_topics_external_note">These links use your Google account or browser, not your VibeLink account.</p>
+      <div class="ad-topics__links">
+        <a class="ad-topics__provider-row" href="https://adssettings.google.com/partnerads" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="ad_topics_partner_aria" aria-label="Google partner ad settings (opens in a new tab)">
+          <span class="ad-topics__link-copy"><strong data-i18n="ad_topics_partner_title">Partner sites and apps</strong><span data-i18n="ad_topics_partner_description">Google personalization on partner sites. Your browser and cookie settings may affect this choice.</span></span>
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+        <a class="ad-topics__provider-row" href="https://myadcenter.google.com/customize" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="ad_topics_google_topics_aria" aria-label="Topics on Google Search and YouTube (opens in a new tab)">
+          <span class="ad-topics__link-copy"><strong data-i18n="ad_topics_google_topics_title">Search &amp; YouTube only</strong><span data-i18n="ad_topics_google_topics_description">Topic choices use the Google account you sign in with. They are not a category filter for VibeLink.</span></span>
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+      </div>
+      <div class="ad-topics__help">
+        <a class="ad-topics__text-button" href="https://support.google.com/My-Ad-Center-Help/answer/12155764" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="ad_topics_help_aria" aria-label="Google ad controls help (opens in a new tab)"><span data-i18n="ad_topics_help">Google's guide</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+        <p data-i18n="ad_topics_help_note">Help only. Opening the guide does not change any setting.</p>
+      </div>
+    </aside>
+  </div>
 </section>

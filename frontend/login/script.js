@@ -6,7 +6,7 @@ import {
 
 import {
     createAccountRecoveryController,
-} from "./account_recovery.script.js";
+} from "./account_recovery.script.js?v=20260830-mfa-recovery";
 
 import {
     ensureVisibilityPolicy,
@@ -22,6 +22,10 @@ import {
     registerRememberedDevice,
     signInWithRememberedDevice,
 } from "../remembered_device.runtime.js?v=20260820-1";
+
+import {
+    ensureCurrentProfileUsername,
+} from "../profile_identity.runtime.js";
 
 import {
     signInWithEmailAndPassword,
@@ -781,6 +785,23 @@ async function createOrUpdateUserProfile(
         }
 
         if (!user.isAnonymous) {
+            if (
+                user.emailVerified ||
+                user.phoneNumber
+            ) {
+                try {
+                    await ensureCurrentProfileUsername(
+                        user,
+                        profileSnapshot.data()?.username,
+                    );
+                } catch (error) {
+                    console.warn(
+                        "Canonical profile username assignment was deferred:",
+                        error,
+                    );
+                }
+            }
+
             const authProfileUpdate = {
                 displayName: name,
             };

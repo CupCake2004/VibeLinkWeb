@@ -20,6 +20,7 @@ const {
   requiresIdentityVerificationForReason,
   serializeRecoveryMethods,
   serializeIdentityRecoveryMethods,
+  shouldResetMfaAfterRecovery,
   validateNewPassword,
 } = require("../account_recovery.logic");
 
@@ -126,6 +127,29 @@ test("only verified, implemented recovery methods are exposed", () => {
   );
 });
 
+test("MFA is reset only after strong recovery for a compromised or lost factor", () => {
+  assert.equal(shouldResetMfaAfterRecovery({
+    reason: "lost_authenticator",
+    selectedMethod: "recovery_contacts",
+  }), true);
+  assert.equal(shouldResetMfaAfterRecovery({
+    reason: "account_information_changed",
+    selectedMethod: "trusted_session",
+  }), true);
+  assert.equal(shouldResetMfaAfterRecovery({
+    reason: "account_hacked",
+    selectedMethod: "recovery_contacts",
+  }), true);
+  assert.equal(shouldResetMfaAfterRecovery({
+    reason: "lost_authenticator",
+    selectedMethod: "email",
+  }), false);
+  assert.equal(shouldResetMfaAfterRecovery({
+    reason: "forgot_password",
+    selectedMethod: "recovery_contacts",
+  }), false);
+});
+
 test("configured phone and identity adapters are exposed without leaking contact data", () => {
   const adapters = getRecoveryProviderAvailability({
     hasPhone: true,
@@ -216,6 +240,22 @@ test("backend recovery cases hash secrets, rate-limit starts and revoke sessions
   assert.match(source, /ACCOUNT_RECOVERY_ENFORCE_APP_CHECK/);
   assert.match(source, /codes:\s*storedCodes/);
   assert.match(source, /mergeFields:[\s\S]*?"codes"/);
+  assert.match(source, /authUpdate\.multiFactor\s*=\s*\{\s*enrolledFactors:\s*\[\]\s*\}/);
+  assert.match(source, /synchronizeMfaResetState/);
+  assert.match(source, /TWO_STEP_DISABLED/);
+});
+
+test("unlaunched recovery providers stay unavailable in the MVP", () => {
+  const backend = readProjectFile("functions/account_recovery.functions.js");
+  const environment = readProjectFile("functions/.env.vibelink3-888ba");
+  const frontend = readProjectFile("frontend/login/account_recovery.script.js");
+
+  assert.match(backend, /sms:\s*false/);
+  assert.match(backend, /whatsapp:\s*false/);
+  assert.match(backend, /videoSelfie:\s*false/);
+  assert.match(backend, /identityDocument:\s*false/);
+  assert.match(environment, /ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED=false/);
+  assert.match(frontend, /availableDefinitions\s*=\s*definitions\.filter/);
 });
 
 test("all recovery callables and cleanup are exported", () => {

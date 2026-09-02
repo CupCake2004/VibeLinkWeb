@@ -41,6 +41,7 @@ const {
   normalizeInstallationId,
   normalizeLanguage,
   securityAlertInstallationsRef,
+  securityAlertUserRef,
 } = require("./security_alert_engine");
 
 const {
@@ -62,6 +63,7 @@ const {
   requiresIdentityVerificationForReason,
   serializeIdentityRecoveryMethods,
   serializeRecoveryMethods,
+  shouldResetMfaAfterRecovery,
   validateNewPassword,
 } = require("./account_recovery.logic");
 
@@ -89,6 +91,9 @@ const ACCOUNT_IDENTITY_INDEX = "account_identity_index";
 const LOGIN_ACTIVITY_COLLECTION = "user_login_activity";
 const LOGIN_ACTIVITY_ENTRIES = "login_session_entries";
 const SECURITY_ALERT_USERS = "user_security_alerts";
+const TWO_STEP_STATE_COLLECTION = "two_step_state";
+const TWO_STEP_STATE_DOCUMENT = "current";
+const TWO_STEP_ACCESS_COLLECTION = "two_step_email_challenges";
 const CASE_TTL_MS = 30 * 60 * 1000;
 const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
 const EMAIL_RESEND_MS = 30 * 1000;
@@ -146,7 +151,7 @@ const ACCOUNT_RECOVERY_ENFORCE_APP_CHECK = defineBoolean(
 
 const ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED = defineBoolean(
   "ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED",
-  { default: true },
+  { default: false },
 );
 
 const publicCallableOptions = {
@@ -244,6 +249,53 @@ async function getRecoveryAdaptersForUser(uid, userRecord) {
     videoSelfie: false,
     identityDocument: false,
     manualReview: ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED.value(),
+  });
+}
+
+async function synchronizeMfaResetState({ uid, factorCount, caseId, reason }) {
+  const rootRef = securityAlertUserRef(uid);
+  const stateRef = rootRef
+    .collection(TWO_STEP_STATE_COLLECTION)
+    .doc(TWO_STEP_STATE_DOCUMENT);
+  const accessRef = getFirestore()
+    .collection(TWO_STEP_ACCESS_COLLECTION)
+    .doc(uid);
+
+  await getFirestore().runTransaction(async (transaction) => {
+    const rootSnapshot = await transaction.get(rootRef);
+    const currentRevision = Math.max(
+      0,
+      Number(rootSnapshot.data()?.twoStepRevision || 0),
+    );
+
+    transaction.set(stateRef, {
+      enabled: false,
+      factorCount: 0,
+      factors: [],
+      resetByAccountRecoveryAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+      schemaVersion: 1,
+    }, { merge: true });
+    transaction.set(rootRef, {
+      twoStepEnabled: false,
+      twoStepFactorCount: 0,
+      twoStepRevision: currentRevision + 1,
+      twoStepUpdatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    transaction.delete(accessRef);
+  });
+
+  await recordRecoveryAlert({
+    uid,
+    type: SECURITY_ALERT_TYPES.TWO_STEP_DISABLED,
+    caseId,
+    reason,
+  });
+
+  logger.info("Two-step verification reset after strong account recovery.", {
+    uid,
+    caseId,
+    factorCount: Math.max(0, Number(factorCount || 0)),
   });
 }
 
@@ -1236,6 +1288,16 @@ const selectAccountRecoveryIdentityMethod = onCall(
       );
     }
 
+    if (
+      method === "manual_review" &&
+      !ACCOUNT_RECOVERY_MANUAL_REVIEW_ENABLED.value()
+    ) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Manual account recovery is not available.",
+      );
+    }
+
     const now = Date.now();
     const reviewTtl = method === "trusted_session"
       ? TRUSTED_APPROVAL_TTL_MS
@@ -1961,7 +2023,20 @@ const completeAccountRecoveryPassword = onCall(
     }
 
     try {
-      await getAuth().updateUser(data.uid, { password });
+      const userBeforeUpdate = await getAuth().getUser(data.uid);
+      const factorCountBefore =
+        userBeforeUpdate.multiFactor?.enrolledFactors?.length || 0;
+      const mfaReset = factorCountBefore > 0 && shouldResetMfaAfterRecovery({
+        reason: data.reason,
+        selectedMethod: data.selectedMethod,
+      });
+      const authUpdate = { password };
+
+      if (mfaReset) {
+        authUpdate.multiFactor = { enrolledFactors: [] };
+      }
+
+      await getAuth().updateUser(data.uid, authUpdate);
       await getAuth().revokeRefreshTokens(data.uid);
       const revokedSessionCount = await revokeLoginActivityForRecovery(data.uid);
       const revokedRememberedDeviceCount =
@@ -1976,6 +2051,23 @@ const completeAccountRecoveryPassword = onCall(
         );
       const userRecord = await getAuth().getUser(data.uid);
 
+      if (mfaReset) {
+        try {
+          await synchronizeMfaResetState({
+            uid: data.uid,
+            factorCount: factorCountBefore,
+            caseId,
+            reason: data.reason,
+          });
+        } catch (error) {
+          logger.error("Two-step recovery state synchronization failed.", {
+            uid: data.uid,
+            caseId,
+            errorCode: String(error?.code || "unknown").slice(0, 100),
+          });
+        }
+      }
+
       await ref.set({
         state: ACCOUNT_RECOVERY_STATES.CONTACT_INFORMATION_REVIEW,
         status: "awaiting_secure_review",
@@ -1986,6 +2078,11 @@ const completeAccountRecoveryPassword = onCall(
         revokedSessionCount,
         revokedRememberedDeviceCount,
         revokedRememberedBrowserCount,
+        mfaReset,
+        mfaResetFactorCount: mfaReset ? factorCountBefore : 0,
+        mfaResetAt: mfaReset
+          ? FieldValue.serverTimestamp()
+          : FieldValue.delete(),
         followupExpiresAt: Timestamp.fromMillis(now + FOLLOWUP_TTL_MS),
         expiresAt: Timestamp.fromMillis(now + FOLLOWUP_TTL_MS),
         deleteAfter: Timestamp.fromMillis(now + FOLLOWUP_TTL_MS),
@@ -2007,10 +2104,12 @@ const completeAccountRecoveryPassword = onCall(
         revokedSessionCount,
         revokedRememberedDeviceCount,
         revokedRememberedBrowserCount,
+        mfaReset,
         account: {
           email: maskEmailAddress(userRecord.email),
           phone: maskPhoneNumber(userRecord.phoneNumber),
           hasMfa: Boolean(userRecord.multiFactor?.enrolledFactors?.length),
+          mfaReset,
         },
       };
     } catch (error) {
@@ -2072,6 +2171,7 @@ const getAccountRecoveryFollowup = onCall(
         phone: maskPhoneNumber(userRecord.phoneNumber),
         hasMfa: Boolean(userRecord.multiFactor?.enrolledFactors?.length),
         factorCount: userRecord.multiFactor?.enrolledFactors?.length || 0,
+        mfaReset: data.mfaReset === true,
       },
       sessionsRevoked: Boolean(data.sessionsRevokedAt),
       revokedSessionCount: Math.max(0, Number(data.revokedSessionCount || 0)),

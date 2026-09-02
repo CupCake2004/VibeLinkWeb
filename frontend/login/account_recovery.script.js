@@ -125,6 +125,7 @@ const FALLBACK_TEXT = Object.freeze({
   recovery_mfa_title: "Two-step verification",
   recovery_mfa_on: "Two-step verification is active. Review the connected method after recovery.",
   recovery_mfa_off: "Two-step verification is not active. We recommend enabling it after recovery.",
+  recovery_mfa_reset: "The previous two-step method was removed after strong identity recovery. Set up a new method you control.",
   recovery_mfa_confirm: "I reviewed my two-step protection",
   recovery_sessions_title: "Previous sessions",
   recovery_sessions_body: "VibeLink revoked previous sessions so an attacker cannot remain connected.",
@@ -475,21 +476,22 @@ export function createAccountRecoveryController({
     const availability = new Map(
       identityMethods.map((method) => [method.id, Boolean(method.available)]),
     );
+    const availableDefinitions = definitions.filter(
+      ([id]) => availability.get(id) === true,
+    );
 
     setContent("identity", `
       <div class="recovery__identity-list" aria-label="${text("recovery_identity_title")}">
-        ${definitions.map(([id, icon, titleKey, bodyKey]) => {
-          const available = availability.get(id) === true;
-          const tag = available ? "button" : "article";
+        ${availableDefinitions.map(([id, icon, titleKey, bodyKey]) => {
           return `
-          <${tag} class="recovery__identity-method${available ? " is-available" : ""}" ${available ? `type="button" data-recovery-identity-method="${id}"` : "aria-disabled=\"true\""}>
+          <button class="recovery__identity-method is-available" type="button" data-recovery-identity-method="${id}">
             <span class="recovery__method-icon"><i class="${icon}" aria-hidden="true"></i></span>
             <span>
               <strong>${text(titleKey)}</strong>
               <small>${text(bodyKey)}</small>
             </span>
-            <em>${text(available ? "recovery_identity_available" : "recovery_identity_unavailable")}</em>
-          </${tag}>
+            <em>${text("recovery_identity_available")}</em>
+          </button>
         `;
         }).join("")}
       </div>
@@ -724,7 +726,13 @@ export function createAccountRecoveryController({
           <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
           <div>
             <strong>${text("recovery_mfa_title")}</strong>
-            <p>${text(account?.hasMfa ? "recovery_mfa_on" : "recovery_mfa_off")}</p>
+            <p>${text(
+              account?.mfaReset
+                ? "recovery_mfa_reset"
+                : account?.hasMfa
+                  ? "recovery_mfa_on"
+                  : "recovery_mfa_off",
+            )}</p>
             <label class="recovery__check recovery__check--inline">
               <input type="checkbox" name="mfaReviewed">
               <span aria-hidden="true"></span>

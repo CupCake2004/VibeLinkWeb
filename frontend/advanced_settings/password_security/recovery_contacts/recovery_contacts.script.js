@@ -30,11 +30,16 @@ import {
   resolveTotpChallenge,
 } from "../two_step_verification/two_step_verification.firebase.js";
 
+import {
+  preloadRecoveryContacts,
+  readPreloadedRecoveryContacts,
+  setSecuritySessionReplacementInProgress,
+  syncSecuritySession,
+  updatePreloadedRecoveryContacts,
+} from "../../../security_alerts.bootstrap.js";
+
 const REGION = "us-central1";
-const CACHE_PREFIX = "vibelink_recovery_contacts_";
-const CACHE_MAX_AGE_MS = 5 * 60 * 1000;
 const functions = getFunctions(app, REGION);
-const getOverview = httpsCallable(functions, "getRecoveryContactsOverview");
 const inviteContact = httpsCallable(functions, "inviteRecoveryContact");
 const respondInvite = httpsCallable(functions, "respondToRecoveryContactInvite");
 const removeContact = httpsCallable(functions, "removeRecoveryContact");
@@ -53,6 +58,7 @@ const RecoveryContactsPage = {
   pendingProtectedAction: null,
   toastTimer: null,
   loadPromise: null,
+  sessionRefreshPromise: null,
   resolver: null,
   resolverFactor: null,
   resolverVerificationId: "",
@@ -80,7 +86,6 @@ const RecoveryContactsPage = {
       summary: query(".recovery-contacts__summary"),
       summaryTitle: query("[data-recovery-contacts-summary-title]"),
       summaryBody: query("[data-recovery-contacts-summary-body]"),
-      activeCount: query("[data-recovery-contacts-active-count]"),
       totalCount: query("[data-recovery-contacts-total-count]"),
       requestCount: query("[data-recovery-contacts-request-count]"),
       contactsList: query("[data-recovery-contacts-list]"),
@@ -130,27 +135,12 @@ const RecoveryContactsPage = {
     if (this.overview) this.render();
   },
 
-  readCache(uid) {
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(`${CACHE_PREFIX}${uid}`) || "null");
-      if (!cached?.value || Date.now() - Number(cached.savedAt || 0) > CACHE_MAX_AGE_MS) {
-        return null;
-      }
-      return cached.value;
-    } catch (error) {
-      return null;
-    }
+  readCache(uid, options = {}) {
+    return readPreloadedRecoveryContacts(uid, options);
   },
 
   writeCache(uid, value) {
-    try {
-      sessionStorage.setItem(`${CACHE_PREFIX}${uid}`, JSON.stringify({
-        savedAt: Date.now(),
-        value,
-      }));
-    } catch (error) {
-      // Cache failure must never block the security screen.
-    }
+    updatePreloadedRecoveryContacts(uid, value);
   },
 
   createAvatar(profile = {}) {
@@ -338,7 +328,6 @@ const RecoveryContactsPage = {
 
   render() {
     const summary = this.overview?.summary || {};
-    const activeCount = Math.max(0, Number(summary.activeCount || 0));
     const totalCount = Math.max(0, Number(summary.totalCount || 0));
     const ready = Boolean(summary.ready);
     this.revision = Math.max(
@@ -346,7 +335,6 @@ const RecoveryContactsPage = {
       Number(this.overview?.revision || 0),
     );
     this.elements.summary.dataset.ready = String(ready);
-    this.elements.activeCount.textContent = String(activeCount);
     this.elements.totalCount.textContent = `${totalCount}/${Number(summary.maximum || 3)}`;
     this.elements.summaryTitle.textContent = this.text(
       ready ? "recovery_contacts_ready_title" : "recovery_contacts_setup_title",
@@ -366,15 +354,17 @@ const RecoveryContactsPage = {
     this.showState("content");
   },
 
-  async load({ preserve = false } = {}) {
+  async load({ preserve = false, force = false } = {}) {
     if (!this.user?.uid || this.loadPromise) return this.loadPromise;
     if (!preserve) this.showState("loading");
 
-    const loadPromise = getOverview()
-      .then((response) => {
+    const requestUid = this.user.uid;
+    const loadPromise = preloadRecoveryContacts(this.user, { force })
+      .then((overview) => {
         if (!this.user?.uid) return;
-        this.overview = response.data || {};
-        this.writeCache(this.user.uid, this.overview);
+        if (this.user.uid !== requestUid) return;
+        this.overview = overview || {};
+        this.writeCache(requestUid, this.overview);
         this.render();
       })
       .catch((error) => {
@@ -482,6 +472,35 @@ const RecoveryContactsPage = {
     this.resolverFactor = null;
     this.resolverVerificationId = "";
     this.pendingProtectedAction = null;
+
+    if (!this.sessionRefreshPromise) {
+      setSecuritySessionReplacementInProgress(false);
+    }
+  },
+
+  refreshSecuritySessionAfterProtectedAction() {
+    const user = this.user;
+
+    if (!user?.uid) {
+      setSecuritySessionReplacementInProgress(false);
+      return;
+    }
+
+    const refreshPromise = syncSecuritySession(user, { force: true })
+      .catch((error) => {
+        console.warn(
+          "Recovery contacts session refresh was deferred.",
+          error,
+        );
+      })
+      .finally(() => {
+        if (this.sessionRefreshPromise === refreshPromise) {
+          this.sessionRefreshPromise = null;
+          setSecuritySessionReplacementInProgress(false);
+        }
+      });
+
+    this.sessionRefreshPromise = refreshPromise;
   },
 
   async completeProtectedAction() {
@@ -496,7 +515,7 @@ const RecoveryContactsPage = {
     this.recaptcha = null;
     try {
       await action();
-      await this.load({ preserve: true });
+      await this.load({ preserve: true, force: true });
     } catch (error) {
       console.error("Recovery contact protected action failed.", error);
       const copy = this.getActionErrorCopy(error);
@@ -546,7 +565,7 @@ const RecoveryContactsPage = {
 
     try {
       await action();
-      await this.load({ preserve: true });
+      await this.load({ preserve: true, force: true });
     } catch (error) {
       if (protectedAction && this.isRecentAuthError(error)) {
         this.setBusy(false);
@@ -608,12 +627,14 @@ const RecoveryContactsPage = {
 
     this.setBusy(true);
     this.elements.dialogError.hidden = true;
+    setSecuritySessionReplacementInProgress(true);
 
     try {
       const credential = EmailAuthProvider.credential(this.user.email, password);
       await reauthenticateWithCredential(this.user, credential);
       this.user = auth.currentUser || this.user;
       await this.completeProtectedAction();
+      this.refreshSecuritySessionAfterProtectedAction();
     } catch (error) {
       console.error("Recovery contact confirmation failed.", error);
       if (isMultiFactorRequiredError(error)) {
@@ -621,6 +642,7 @@ const RecoveryContactsPage = {
           await this.prepareMfa(error);
           return;
         } catch (mfaError) {
+          this.resolver = null;
           console.error("Recovery contact second factor could not start.", mfaError);
         }
       }
@@ -633,6 +655,10 @@ const RecoveryContactsPage = {
       this.elements.dialogError.hidden = false;
     } finally {
       this.setBusy(false);
+
+      if (!this.resolver && !this.sessionRefreshPromise) {
+        setSecuritySessionReplacementInProgress(false);
+      }
     }
   },
 
@@ -653,6 +679,7 @@ const RecoveryContactsPage = {
 
     this.setBusy(true);
     this.elements.mfaError.hidden = true;
+    setSecuritySessionReplacementInProgress(true);
 
     try {
       if (this.resolverFactor.type === "phone") {
@@ -669,7 +696,9 @@ const RecoveryContactsPage = {
         );
       }
       this.user = auth.currentUser || this.user;
+      this.resolver = null;
       await this.completeProtectedAction();
+      this.refreshSecuritySessionAfterProtectedAction();
     } catch (error) {
       console.error("Recovery contact second factor failed.", error);
       this.elements.mfaError.textContent = this.text(
@@ -679,6 +708,10 @@ const RecoveryContactsPage = {
       this.elements.mfaError.hidden = false;
     } finally {
       this.setBusy(false);
+
+      if (!this.resolver && !this.sessionRefreshPromise) {
+        setSecuritySessionReplacementInProgress(false);
+      }
     }
   },
 
@@ -687,7 +720,7 @@ const RecoveryContactsPage = {
     const relationshipId = String(button.dataset.relationshipId || "");
     const caseId = String(button.dataset.caseId || "");
 
-    if (action === "retry") return void this.load();
+    if (action === "retry") return void this.load({ force: true });
     if (action === "accept-invite" || action === "decline-invite") {
       return void this.runAction(async () => {
         const accepted = action === "accept-invite";
@@ -730,7 +763,10 @@ const RecoveryContactsPage = {
         const revision = Number(snapshot.data()?.recoveryContactsRevision || 0);
         if (!revision || revision === this.revision || this.busy) return;
         this.revision = revision;
-        void this.load({ preserve: Boolean(this.overview) });
+        void this.load({
+          preserve: Boolean(this.overview),
+          force: true,
+        });
       },
       (error) => console.warn("Recovery contacts realtime refresh unavailable.", error),
     );
@@ -784,12 +820,19 @@ const RecoveryContactsPage = {
       }
 
       const cached = this.readCache(user.uid);
-      if (cached) {
-        this.overview = cached;
+      const immediateOverview = cached || this.readCache(
+        user.uid,
+        { allowStale: true },
+      );
+      if (immediateOverview) {
+        this.overview = immediateOverview;
         this.render();
       }
       this.startRealtime(user.uid);
-      void this.load({ preserve: Boolean(cached) });
+      void this.load({
+        preserve: Boolean(immediateOverview),
+        force: Boolean(immediateOverview && !cached),
+      });
     });
   },
 
@@ -806,6 +849,11 @@ const RecoveryContactsPage = {
     this.resolver = null;
     this.resolverFactor = null;
     this.resolverVerificationId = "";
+
+    if (!this.sessionRefreshPromise) {
+      setSecuritySessionReplacementInProgress(false);
+    }
+
     this.root = null;
     this.user = null;
     this.overview = null;

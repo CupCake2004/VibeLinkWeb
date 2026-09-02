@@ -1,10 +1,68 @@
-<section id="personalized-ads" class="advanced-settings-placeholder" aria-labelledby="personalized-ads-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Ads Preferences"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Ads Preferences</span><h2 id="personalized-ads-title">Personalized Ads</h2></div>
+<section class="personalized-ads" aria-labelledby="personalized-ads-title">
+  <header class="advanced-navigation-header personalized-ads__header">
+    <button class="personalized-ads__back" type="button" data-settings-back data-i18n-aria-label="personalized_ads_back_button" aria-label="Back to Ads Preferences">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <div class="personalized-ads__heading">
+      <span class="personalized-ads__eyebrow" data-i18n="personalized_ads_eyebrow">ADS PREFERENCES</span>
+      <h2 id="personalized-ads-title" data-i18n="personalized_ads_title">Ad Personalization</h2>
+      <p data-i18n="personalized_ads_description">Choose whether to allow personalized advertising, subject to your consent choices.</p>
+    </div>
+    <div class="personalized-ads__info advanced-settings-tooltip">
+      <button class="personalized-ads__info-button advanced-settings-tooltip__button" type="button" aria-describedby="personalized-ads-tooltip" data-i18n-aria-label="personalized_ads_info_aria" aria-label="About ad personalization">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+      <span id="personalized-ads-tooltip" class="advanced-settings-tooltip__bubble" role="tooltip" data-i18n="personalized_ads_info_tooltip">Turning personalization off changes how ads are selected. It does not remove ads.</span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <section class="personalized-ads__hero" aria-labelledby="personalized-ads-hero-title">
+    <span class="personalized-ads__hero-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+    <div class="personalized-ads__hero-copy">
+      <span class="personalized-ads__section-label" data-i18n="personalized_ads_control_label">YOUR AD EXPERIENCE</span>
+      <h3 id="personalized-ads-hero-title" data-i18n="personalized_ads_control_title">Choose how relevant ads are selected</h3>
+      <p data-i18n="personalized_ads_control_description">You stay in control. VibeLink never gives advertisers your password, private messages or direct contact details.</p>
+    </div>
+    <span id="personalized-ads-mode" class="personalized-ads__mode" data-mode="contextual" aria-live="polite">Non-personalized</span>
+  </section>
+
+  <div class="personalized-ads__layout">
+    <section class="personalized-ads__controls" data-i18n-aria-label="personalized_ads_controls_aria" aria-label="Ad personalization controls">
+      <article class="personalized-ads__control personalized-ads__control--primary">
+        <span class="personalized-ads__control-icon" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span>
+        <div class="personalized-ads__control-copy">
+          <strong data-i18n="personalized_ads_master_title">Personalized ads</strong>
+          <span data-i18n="personalized_ads_master_description">Use permitted signals to make the ads you see more relevant.</span>
+        </div>
+        <button class="personalized-ads__switch" type="button" role="switch" aria-checked="false" data-preference-key="personalizationEnabled" data-i18n-aria-label="personalized_ads_master_aria" aria-label="Personalized ads"><span aria-hidden="true"></span></button>
+      </article>
+
+      <div class="personalized-ads__consent-controls">
+        <strong data-i18n="ads_consent_title">Privacy and advertising consent</strong>
+        <p data-i18n="ads_consent_description">Your account preference does not replace your browser's consent choices. You can review or withdraw consent separately.</p>
+        <button class="personalized-ads__consent-button" type="button" data-google-consent>
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+          <span data-i18n="ads_consent_manage">Manage consent</span>
+        </button>
+        <p class="personalized-ads__data-note" data-i18n="ads_activity_not_shared">VibeLink does not send your posts, reactions or activity from other devices to Google as an advertising profile.</p>
+      </div>
+
+    </section>
+
+    <aside class="personalized-ads__explanation" aria-labelledby="personalized-ads-explanation-title">
+      <span class="personalized-ads__section-label" data-i18n="personalized_ads_explanation_label">WHAT CHANGES</span>
+      <h3 id="personalized-ads-explanation-title" data-i18n="personalized_ads_explanation_title">Your preference, your consent</h3>
+      <p data-i18n="personalized_ads_explanation_description">When advertising is available, turning this off requests non-personalized ads. Declining the required consent prevents ad requests in our initial integration.</p>
+      <div class="personalized-ads__comparison">
+        <article data-mode-card="personalized">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <div><strong data-i18n="personalized_ads_personalized_title">Personalized</strong><span data-i18n="personalized_ads_personalized_description">Ads can reflect your permitted activity and interests.</span></div>
+        </article>
+        <article data-mode-card="contextual">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          <div><strong data-i18n="personalized_ads_contextual_title">Non-personalized</strong><span data-i18n="personalized_ads_contextual_description">Ads can use the current content and approximate location, but not an interest profile. Consent may still be required.</span></div>
+        </article>
+      </div>
+    </aside>
+  </div>
 </section>

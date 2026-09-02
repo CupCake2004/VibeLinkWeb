@@ -1,10 +1,119 @@
-<section id="synced-contacts" class="advanced-settings-placeholder" aria-labelledby="synced-contacts-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Information and Permissions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Information and Permissions</span><h2 id="synced-contacts-title">Synced Contacts</h2></div>
+<section id="synced-contacts" class="synced-contacts" aria-labelledby="synced-contacts-title">
+  <header class="advanced-navigation-header synced-contacts__header">
+    <button class="synced-contacts__back" type="button" data-settings-back data-i18n-aria-label="synced_contacts_back_aria" aria-label="Back to Information and Permissions">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <div class="synced-contacts__heading">
+      <span class="synced-contacts__eyebrow" data-i18n="synced_contacts_eyebrow">INFORMATION &amp; PERMISSIONS</span>
+      <h2 id="synced-contacts-title" data-i18n="synced_contacts_title">Synced Contacts</h2>
+      <p data-i18n="synced_contacts_description">Find people you know without exposing your address book.</p>
+    </div>
+    <div class="advanced-settings-tooltip synced-contacts__tooltip-wrapper">
+      <button class="advanced-settings-tooltip__button synced-contacts__info" type="button" aria-describedby="synced-contacts-tooltip" aria-expanded="false" data-i18n-aria-label="synced_contacts_info_aria" aria-label="About synced contacts">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+      <span id="synced-contacts-tooltip" class="advanced-settings-tooltip__bubble synced-contacts__tooltip" role="tooltip" data-i18n="synced_contacts_info_tooltip">Nothing happens automatically. Only the contacts you select, or up to 200 entries from a file you choose, are checked. Raw email addresses and phone numbers are not stored.</span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
+
+  <div class="synced-contacts__toast" data-synced-contacts-toast hidden role="status" aria-live="polite">
+    <span data-synced-contacts-toast-icon aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+    <div><strong data-synced-contacts-toast-title></strong><p data-synced-contacts-toast-message></p></div>
+  </div>
+
+  <article class="synced-contacts__summary" data-synced-contacts-summary>
+    <span class="synced-contacts__summary-icon" aria-hidden="true"><i class="fa-solid fa-address-book"></i></span>
+    <div class="synced-contacts__summary-copy">
+      <span class="synced-contacts__section-label" data-i18n="synced_contacts_summary_label">CONTACT DISCOVERY</span>
+      <h3 data-i18n="synced_contacts_summary_title">Reconnect with people you already know</h3>
+      <p data-synced-contacts-summary-text data-i18n="synced_contacts_summary_empty">Choose contacts from this device or select a .vcf/.csv export to find VibeLink accounts.</p>
+    </div>
+    <div class="synced-contacts__metrics" data-i18n-aria-label="synced_contacts_summary_aria" aria-label="Contact synchronization summary">
+      <span><strong data-synced-contacts-selected>0</strong><small data-i18n="synced_contacts_metric_selected">selected</small></span>
+      <span><strong data-synced-contacts-matched>0</strong><small data-i18n="synced_contacts_metric_matched">found</small></span>
+    </div>
   </article>
+
+  <div class="synced-contacts__layout">
+    <article class="synced-contacts__card synced-contacts__source-card">
+      <div class="synced-contacts__card-heading">
+        <span class="synced-contacts__card-icon synced-contacts__card-icon--source" aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
+        <div><span class="synced-contacts__section-label" data-i18n="synced_contacts_source_label">CHOOSE A SOURCE</span><h3 data-i18n="synced_contacts_source_title">Select the contacts to match</h3><p data-i18n="synced_contacts_source_description">Nothing is read until you choose a source. On supported phones, the browser lets you select individual contacts.</p></div>
+      </div>
+
+      <div class="synced-contacts__source-list">
+        <button class="synced-contacts__source" type="button" data-synced-contacts-device>
+          <span class="synced-contacts__source-icon" aria-hidden="true"><i class="fa-solid fa-mobile-screen-button"></i></span>
+          <span><strong data-i18n="synced_contacts_device_title">Contacts on this device</strong><small data-synced-contacts-device-description data-i18n="synced_contacts_device_description">Select individual contacts through your browser or phone.</small></span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+
+        <label class="synced-contacts__source" for="synced-contacts-file" tabindex="0" role="button">
+          <span class="synced-contacts__source-icon synced-contacts__source-icon--file" aria-hidden="true"><i class="fa-solid fa-file-arrow-up"></i></span>
+          <span><strong data-i18n="synced_contacts_file_title">Choose a contacts file</strong><small data-i18n="synced_contacts_file_description">Select a .vcf or .csv exported from your contacts app. Up to 200 entries are checked.</small></span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          <input id="synced-contacts-file" data-synced-contacts-file type="file" accept=".vcf,.vcard,.csv,text/vcard,text/x-vcard,text/csv" hidden>
+        </label>
+      </div>
+
+      <div class="synced-contacts__source-note">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <p data-i18n="synced_contacts_source_note">The selected file is read in this browser and is not stored as a document. Raw email addresses and phone numbers are not saved by VibeLink.</p>
+      </div>
+    </article>
+
+    <article class="synced-contacts__card synced-contacts__discovery-card">
+      <div class="synced-contacts__card-heading synced-contacts__card-heading--compact">
+        <span class="synced-contacts__card-icon synced-contacts__card-icon--discovery" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span>
+        <div><span class="synced-contacts__section-label" data-i18n="synced_contacts_discovery_label">YOUR DISCOVERABILITY</span><h3 data-i18n="synced_contacts_discovery_title">Allow people with your contact details to find you</h3></div>
+      </div>
+      <p class="synced-contacts__card-description" data-i18n="synced_contacts_discovery_description">If another member selects your verified email or phone from their contacts, VibeLink may show them your profile.</p>
+      <label class="synced-contacts__switch-row" for="synced-contacts-discovery">
+        <span><strong data-i18n="synced_contacts_discovery_switch_title">Allow contact matching</strong><small data-i18n="synced_contacts_discovery_switch_description">Your email address or phone number is used only for the match and is never displayed in the suggestion.</small></span>
+        <span class="synced-contacts__switch"><input id="synced-contacts-discovery" data-synced-contacts-discovery type="checkbox" role="switch"><span aria-hidden="true"></span></span>
+      </label>
+      <div class="synced-contacts__identifiers">
+        <div><span aria-hidden="true"><i class="fa-solid fa-envelope"></i></span><p><strong data-i18n="synced_contacts_email_title">Verified email</strong><small data-synced-contacts-email-status data-i18n="synced_contacts_checking">Checking…</small></p><i data-synced-contacts-email-icon class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></div>
+        <div><span aria-hidden="true"><i class="fa-solid fa-phone"></i></span><p><strong data-i18n="synced_contacts_phone_title">Verified phone</strong><small data-synced-contacts-phone-status data-i18n="synced_contacts_checking">Checking…</small></p><i data-synced-contacts-phone-icon class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></div>
+      </div>
+      <p class="synced-contacts__two-step-note"><i class="fa-solid fa-lock" aria-hidden="true"></i><span data-i18n="synced_contacts_two_step_note">A phone used for two-step verification is considered only after you enable this setting. It is never displayed.</span></p>
+    </article>
+
+    <article class="synced-contacts__card synced-contacts__results-card">
+      <div class="synced-contacts__results-heading">
+        <div><span class="synced-contacts__section-label" data-i18n="synced_contacts_results_label">PEOPLE FOUND</span><h3 data-i18n="synced_contacts_results_title">Contacts already on VibeLink</h3></div>
+        <span class="synced-contacts__count" data-synced-contacts-result-count>0</span>
+      </div>
+      <div class="synced-contacts__results" data-synced-contacts-results>
+        <div class="synced-contacts__empty" data-synced-contacts-empty>
+          <span aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <strong data-i18n="synced_contacts_empty_title">No matched contacts yet</strong>
+          <p data-i18n="synced_contacts_empty_description">Select contacts above. Only members who allowed contact discovery can appear here.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="synced-contacts__card synced-contacts__privacy-card">
+      <div class="synced-contacts__card-heading synced-contacts__card-heading--compact">
+        <span class="synced-contacts__card-icon synced-contacts__card-icon--privacy" aria-hidden="true"><i class="fa-solid fa-fingerprint"></i></span>
+        <div><span class="synced-contacts__section-label" data-i18n="synced_contacts_privacy_label">PRIVACY CONTROLS</span><h3 data-i18n="synced_contacts_privacy_title">You remain in control</h3></div>
+      </div>
+      <ul class="synced-contacts__privacy-list">
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="synced_contacts_privacy_one">No automatic SMS or email invitations.</span></li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="synced_contacts_privacy_two">Blocked and deactivated accounts are excluded.</span></li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="synced_contacts_privacy_three">Removing data clears every saved match.</span></li>
+      </ul>
+      <div class="synced-contacts__last-sync"><span data-i18n="synced_contacts_last_sync">Last synchronization</span><strong data-synced-contacts-last-sync data-i18n="synced_contacts_never">Never</strong></div>
+      <button class="synced-contacts__remove" type="button" data-synced-contacts-remove disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span data-i18n="synced_contacts_remove">Remove synced contact data</span></button>
+    </article>
+  </div>
+
+  <div class="synced-contacts__dialog-backdrop" data-synced-contacts-dialog hidden>
+    <section class="synced-contacts__dialog" role="dialog" aria-modal="true" aria-labelledby="synced-contacts-dialog-title">
+      <span class="synced-contacts__dialog-icon" aria-hidden="true"><i class="fa-solid fa-trash-can"></i></span>
+      <h3 id="synced-contacts-dialog-title" data-i18n="synced_contacts_remove_dialog_title">Remove synced contact data?</h3>
+      <p data-i18n="synced_contacts_remove_dialog_description">The matched-account list and synchronization summary will be cleared. Your discoverability preference stays unchanged.</p>
+      <div><button type="button" data-synced-contacts-cancel data-i18n="synced_contacts_cancel">Cancel</button><button type="button" data-synced-contacts-confirm><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span data-i18n="synced_contacts_remove_confirm">Remove data</span></button></div>
+    </section>
+  </div>
 </section>

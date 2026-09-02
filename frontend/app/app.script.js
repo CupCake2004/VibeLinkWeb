@@ -817,7 +817,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (
-        window.location.hash.startsWith(
+        window.location.hash === '#feed' || window.location.hash.startsWith(
             '#feed-post-'
         )
     ) {

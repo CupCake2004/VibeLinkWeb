@@ -42,6 +42,7 @@ const {
   RECOVERY_CONTACT_DECISIONS,
   RECOVERY_CONTACT_REQUEST_TTL_MS,
   RECOVERY_CONTACT_STATUSES,
+  createProfileUsernameCandidates,
   createRecoveryContactId,
   isUsableRecoveryContact,
   normalizeRecoveryContactIdentifier,
@@ -57,6 +58,7 @@ const CASES_COLLECTION = "account_recovery_cases";
 const RATE_LIMITS_COLLECTION = "account_recovery_contact_rate_limits";
 const SECURITY_ALERT_USERS = "user_security_alerts";
 const PROFILE_COLLECTION = "users_profile";
+const IDENTITY_INDEX_COLLECTION = "account_identity_index";
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RECENT_AUTH_SECONDS = 5 * 60;
 const INVITE_LOOKUP_DAILY_LIMIT = 20;
@@ -258,20 +260,33 @@ async function findCandidateByIdentifier(value) {
         .get();
     }
   } else {
-    const snapshot = await getFirestore()
-      .collection(PROFILE_COLLECTION)
-      .where("username", "==", identifier.value)
-      .limit(2)
+    const indexSnapshot = await getFirestore()
+      .collection(IDENTITY_INDEX_COLLECTION)
+      .doc(identifier.value)
       .get();
+    const indexedUid = normalizeUid(indexSnapshot.data()?.uid);
 
-    if (snapshot.size !== 1) {
-      return null;
+    if (indexedUid) {
+      [userRecord, profileSnapshot] = await Promise.all([
+        getAuth().getUser(indexedUid).catch(() => null),
+        getFirestore().collection(PROFILE_COLLECTION).doc(indexedUid).get(),
+      ]);
+    } else {
+      const snapshot = await getFirestore()
+        .collection(PROFILE_COLLECTION)
+        .where("username", "==", identifier.value)
+        .limit(2)
+        .get();
+
+      if (snapshot.size !== 1) {
+        return null;
+      }
+
+      profileSnapshot = snapshot.docs[0];
+      userRecord = await getAuth()
+        .getUser(profileSnapshot.id)
+        .catch(() => null);
     }
-
-    profileSnapshot = snapshot.docs[0];
-    userRecord = await getAuth()
-      .getUser(profileSnapshot.id)
-      .catch(() => null);
   }
 
   if (
@@ -283,14 +298,109 @@ async function findCandidateByIdentifier(value) {
     return null;
   }
 
+  const canonicalIdentity = await ensureCanonicalProfileUsername(
+    userRecord.uid,
+    userRecord,
+  );
+
   return {
     uid: userRecord.uid,
     profile: sanitizeContactProfile(
       userRecord.uid,
-      profileSnapshot?.data() || {},
+      canonicalIdentity.profile || profileSnapshot?.data() || {},
     ),
   };
 }
+
+async function ensureCanonicalProfileUsername(uid, suppliedUserRecord = null) {
+  const normalizedUid = normalizeUid(uid);
+
+  if (!normalizedUid) {
+    throw new HttpsError("invalid-argument", "A valid account is required.");
+  }
+
+  const userRecord = suppliedUserRecord || await getAuth().getUser(normalizedUid);
+  const database = getFirestore();
+  const profileRef = database.collection(PROFILE_COLLECTION).doc(normalizedUid);
+
+  return database.runTransaction(async (transaction) => {
+    const profileSnapshot = await transaction.get(profileRef);
+    const profile = profileSnapshot.data() || {};
+    const candidates = createProfileUsernameCandidates({
+      displayName: profile.name || profile.displayName || userRecord.displayName,
+      email: userRecord.email,
+      preferredUsername: profile.username,
+      uid: normalizedUid,
+    });
+    const indexReferences = candidates.map((username) =>
+      database.collection(IDENTITY_INDEX_COLLECTION).doc(username));
+    const indexSnapshots = [];
+
+    for (const reference of indexReferences) {
+      indexSnapshots.push(await transaction.get(reference));
+    }
+
+    const availableIndex = indexSnapshots.findIndex((snapshot) => {
+      const ownerUid = normalizeUid(snapshot.data()?.uid);
+      return !snapshot.exists || ownerUid === normalizedUid;
+    });
+
+    if (availableIndex < 0) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "A unique VibeLink username could not be allocated.",
+      );
+    }
+
+    const username = candidates[availableIndex];
+    const indexRef = indexReferences[availableIndex];
+    const indexSnapshot = indexSnapshots[availableIndex];
+
+    transaction.set(indexRef, {
+      uid: normalizedUid,
+      username,
+      updatedAt: FieldValue.serverTimestamp(),
+      createdAt: indexSnapshot.data()?.createdAt || FieldValue.serverTimestamp(),
+      schemaVersion: 1,
+    }, { merge: true });
+    transaction.set(profileRef, {
+      username,
+      usernameUpdatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    return {
+      username,
+      profile: {
+        ...profile,
+        username,
+      },
+    };
+  });
+}
+
+const ensureProfileUsername = onCall(
+  callableOptions,
+  async (request) => {
+    const uid = await requireActiveAuthenticatedRequest(request);
+    const userRecord = await getAuth().getUser(uid);
+    const isRegisteredAccount = userRecord.providerData?.some(
+      (provider) => provider.providerId !== "anonymous",
+    );
+
+    if (!isRegisteredAccount || (!userRecord.emailVerified && !userRecord.phoneNumber)) {
+      throw new HttpsError(
+        "failed-precondition",
+        "A verified VibeLink account is required.",
+      );
+    }
+
+    const identity = await ensureCanonicalProfileUsername(uid, userRecord);
+
+    return {
+      username: identity.username,
+    };
+  },
+);
 
 async function loadOwnerRelationships(ownerUid) {
   const snapshot = await getFirestore()
@@ -849,6 +959,7 @@ module.exports = {
   APPROVALS_COLLECTION,
   CONTACTS_COLLECTION,
   decideRecoveryContactApproval,
+  ensureProfileUsername,
   getRecoveryContactAvailability,
   getRecoveryContactsOverview,
   inviteRecoveryContact,

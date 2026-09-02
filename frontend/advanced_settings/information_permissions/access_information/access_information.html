@@ -1,10 +1,120 @@
-<section id="access-information" class="advanced-settings-placeholder" aria-labelledby="access-information-title">
-  <header class="advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Information and Permissions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Information and Permissions</span><h2 id="access-information-title">Access Information</h2></div>
+<section id="access-information" class="access-information" aria-labelledby="access-information-title">
+  <header class="advanced-navigation-header access-information__header">
+    <button class="access-information__back" type="button" data-settings-back data-i18n-aria-label="access_information_back_aria" aria-label="Back to Information and Permissions">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+
+    <div class="access-information__heading">
+      <span class="access-information__eyebrow" data-i18n="access_information_eyebrow">INFORMATION &amp; PERMISSIONS</span>
+      <h2 id="access-information-title" data-i18n="access_information_title">Access Your Information</h2>
+      <p data-i18n="access_information_description">Review the information connected to your VibeLink account.</p>
+    </div>
+
+    <div class="access-information__tooltip-wrapper advanced-settings-tooltip">
+      <button id="access-information-info" class="access-information__info advanced-settings-tooltip__button" type="button" aria-expanded="false" aria-describedby="access-information-tooltip" data-i18n-aria-label="access_information_info_aria" aria-label="About access to your information">
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
+      </button>
+      <span id="access-information-tooltip" class="access-information__tooltip advanced-settings-tooltip__bubble" role="tooltip" data-i18n="access_information_info_tooltip">This private view summarizes your account data. Use Export Information when you need a downloadable copy.</span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <div class="access-information__notice" data-access-information-notice role="status" aria-live="polite" hidden>
+    <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+    <p data-access-information-notice-copy></p>
+    <button type="button" data-access-information-retry data-i18n="access_information_retry">Try again</button>
+  </div>
+
+  <div class="access-information__viewport" data-access-information-viewport>
+  <main class="access-information__overview" data-access-information-view="overview" aria-hidden="false">
+    <article class="access-information__summary">
+      <span class="access-information__summary-icon" aria-hidden="true"><i class="fa-solid fa-shield-heart"></i></span>
+      <div class="access-information__summary-copy">
+        <span class="access-information__section-label" data-i18n="access_information_summary_label">YOUR VIBELINK DATA</span>
+        <h3 data-i18n="access_information_summary_title">A clear view of your account</h3>
+        <p data-i18n="access_information_summary_description">Explore what is connected to your profile without exposing passwords, security codes or private tokens.</p>
+      </div>
+      <span class="access-information__privacy-badge"><i class="fa-solid fa-lock" aria-hidden="true"></i><span data-i18n="access_information_private_badge">Private to you</span></span>
+
+      <div class="access-information__metrics" data-i18n-aria-label="access_information_metrics_aria" aria-label="Account information summary">
+        <div class="access-information__metric"><strong data-access-information-metric="areas">6</strong><span data-i18n="access_information_metric_areas">data areas</span></div>
+        <div class="access-information__metric"><strong data-access-information-metric="created">—</strong><span data-i18n="access_information_metric_created">account since</span></div>
+        <div class="access-information__metric"><strong data-access-information-metric="content">—</strong><span data-i18n="access_information_metric_content">content items</span></div>
+        <div class="access-information__metric"><strong data-access-information-metric="sessions">—</strong><span data-i18n="access_information_metric_sessions">active sessions</span></div>
+      </div>
+
+      <button class="access-information__refresh" type="button" data-access-information-refresh>
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i><span data-i18n="access_information_refresh">Refresh</span>
+      </button>
+    </article>
+
+    <div class="access-information__toolbar">
+      <label class="access-information__search" for="access-information-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input id="access-information-search" type="search" autocomplete="off" data-access-information-search data-i18n-placeholder="access_information_search_placeholder" placeholder="Search your information...">
+        <button type="button" data-access-information-clear data-i18n-aria-label="access_information_clear_search_aria" aria-label="Clear search" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </label>
+      <span class="access-information__updated"><i class="fa-regular fa-clock" aria-hidden="true"></i><span data-access-information-updated data-i18n="access_information_checking">Checking your account…</span></span>
+    </div>
+
+    <div class="access-information__grid" data-access-information-grid>
+      <button class="access-information__category access-information__category--account" type="button" data-access-category="account" data-search-terms="identity profile name username email phone birthday account status">
+        <span class="access-information__category-icon" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span>
+        <span class="access-information__category-copy"><span class="access-information__section-label" data-i18n="access_information_account_label">IDENTITY</span><strong data-i18n="access_information_account_title">Account &amp; Profile</strong><small data-i18n="access_information_account_description">Identity, profile details and account status.</small></span>
+        <span class="access-information__category-footer"><span data-access-category-summary="account" data-i18n="access_information_loading_short">Checking…</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+      </button>
+
+      <button class="access-information__category access-information__category--activity" type="button" data-access-category="activity" data-search-terms="activity posts content saved journal notifications search history shares">
+        <span class="access-information__category-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+        <span class="access-information__category-copy"><span class="access-information__section-label" data-i18n="access_information_activity_label">YOUR ACTIVITY</span><strong data-i18n="access_information_activity_title">Activity &amp; Content</strong><small data-i18n="access_information_activity_description">Posts, saved items, journal and account activity.</small></span>
+        <span class="access-information__category-footer"><span data-access-category-summary="activity" data-i18n="access_information_loading_short">Checking…</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+      </button>
+
+      <button class="access-information__category access-information__category--connections" type="button" data-access-category="connections" data-search-terms="connections people recovery contacts blocked users requests network">
+        <span class="access-information__category-icon" aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
+        <span class="access-information__category-copy"><span class="access-information__section-label" data-i18n="access_information_connections_label">YOUR NETWORK</span><strong data-i18n="access_information_connections_title">Connections &amp; People</strong><small data-i18n="access_information_connections_description">Connections, blocked accounts and recovery contacts.</small></span>
+        <span class="access-information__category-footer"><span data-access-category-summary="connections" data-i18n="access_information_loading_short">Checking…</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+      </button>
+
+      <button class="access-information__category access-information__category--preferences" type="button" data-access-category="preferences" data-search-terms="preferences personalization language region theme accessibility notifications visibility ads">
+        <span class="access-information__category-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+        <span class="access-information__category-copy"><span class="access-information__section-label" data-i18n="access_information_preferences_label">YOUR CHOICES</span><strong data-i18n="access_information_preferences_title">Preferences &amp; Personalization</strong><small data-i18n="access_information_preferences_description">Language, visibility, accessibility and ad choices.</small></span>
+        <span class="access-information__category-footer"><span data-access-category-summary="preferences" data-i18n="access_information_loading_short">Checking…</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+      </button>
+
+      <button class="access-information__category access-information__category--security" type="button" data-access-category="security" data-search-terms="security devices sessions login two step 2fa trusted alerts recovery">
+        <span class="access-information__category-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+        <span class="access-information__category-copy"><span class="access-information__section-label" data-i18n="access_information_security_label">ACCOUNT PROTECTION</span><strong data-i18n="access_information_security_title">Security &amp; Devices</strong><small data-i18n="access_information_security_description">Sessions, two-step protection and trusted devices.</small></span>
+        <span class="access-information__category-footer"><span data-access-category-summary="security" data-i18n="access_information_loading_short">Checking…</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+      </button>
+
+      <button class="access-information__category access-information__category--support" type="button" data-access-category="support" data-search-terms="support reports requests export deletion deactivation account help">
+        <span class="access-information__category-icon" aria-hidden="true"><i class="fa-solid fa-life-ring"></i></span>
+        <span class="access-information__category-copy"><span class="access-information__section-label" data-i18n="access_information_support_label">REQUESTS &amp; SUPPORT</span><strong data-i18n="access_information_support_title">Support &amp; Account Requests</strong><small data-i18n="access_information_support_description">Support reports, exports and account lifecycle requests.</small></span>
+        <span class="access-information__category-footer"><span data-access-category-summary="support" data-i18n="access_information_loading_short">Checking…</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+      </button>
+    </div>
+
+    <div class="access-information__empty" data-access-information-empty hidden>
+      <span aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><strong data-i18n="access_information_empty_title">No matching information</strong><p data-i18n="access_information_empty_description">Try another word or clear the search.</p>
+    </div>
+  </main>
+
+  <section class="access-information__detail" data-access-information-view="detail" aria-live="polite" aria-hidden="true" hidden>
+    <button class="access-information__detail-back" type="button" data-access-information-detail-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span data-i18n="access_information_all_categories">All information</span></button>
+    <article class="access-information__detail-card">
+      <header class="access-information__detail-heading">
+        <span class="access-information__detail-icon" data-access-detail-icon aria-hidden="true"><i class="fa-solid fa-id-card"></i></span>
+        <div><span class="access-information__section-label" data-access-detail-label></span><h3 data-access-detail-title></h3><p data-access-detail-description></p></div>
+      </header>
+      <div class="access-information__rows" data-access-information-rows></div>
+    </article>
+    <article class="access-information__safe-note">
+      <span aria-hidden="true"><i class="fa-solid fa-lock"></i></span><div><strong data-i18n="access_information_safe_title">Sensitive credentials stay hidden</strong><p data-i18n="access_information_safe_description">Passwords, authentication tokens, recovery codes and internal security signals never appear on this screen.</p></div>
+    </article>
+  </section>
+  </div>
+
+  <aside class="access-information__toast" data-access-information-toast data-type="success" role="status" aria-live="polite" hidden>
+    <span class="access-information__toast-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span><div><strong data-access-information-toast-title></strong><p data-access-information-toast-message></p></div>
+  </aside>
 </section>

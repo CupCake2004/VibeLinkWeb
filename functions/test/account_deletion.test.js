@@ -84,6 +84,25 @@ test("the scheduled worker deletes account data before Firebase Auth", () => {
   assert.match(source, /TOMBSTONE_RETENTION_MS/);
 });
 
+test("permanent deletion removes retained identity-review records", () => {
+  const source = readProjectFile(
+    "functions/account_deletion.functions.js",
+  );
+
+  assert.match(
+    source,
+    /\["account_recovery_review_queue", \["uid"\]\]/,
+  );
+});
+
+test("permanent deletion removes advertising preferences", () => {
+  const source = readProjectFile(
+    "functions/account_deletion.functions.js",
+  );
+
+  assert.match(source, /"user_ad_preferences"/);
+});
+
 test("request immediately restricts the account and cancellation restores it", () => {
   const source = readProjectFile(
     "functions/account_deletion.functions.js",
