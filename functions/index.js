@@ -138,11 +138,10 @@ const {
 } = require("./access_information.functions");
 
 const {
-    getSyncedContactsState,
-    removeSyncedContacts,
-    setContactDiscoveryPreference,
-    syncSelectedContacts
-} = require("./synced_contacts.functions");
+    backfillPublicProfileSearchIndex,
+    searchPublicProfiles,
+    syncPublicProfileSearchIndex
+} = require("./people_search.functions");
 
 const {
     assertAccountActive,
@@ -888,17 +887,14 @@ exports.processExpiredAccountDeletions =
 exports.getAccessInformationOverview =
     getAccessInformationOverview;
 
-exports.getSyncedContactsState =
-    getSyncedContactsState;
+exports.searchPublicProfiles =
+    searchPublicProfiles;
 
-exports.syncSelectedContacts =
-    syncSelectedContacts;
+exports.syncPublicProfileSearchIndex =
+    syncPublicProfileSearchIndex;
 
-exports.setContactDiscoveryPreference =
-    setContactDiscoveryPreference;
-
-exports.removeSyncedContacts =
-    removeSyncedContacts;
+exports.backfillPublicProfileSearchIndex =
+    backfillPublicProfileSearchIndex;
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [
@@ -1082,7 +1078,7 @@ async function callGemini(
         "vibelink3-888ba";
 
     const modelId =
-        "gemini-3.5-flash";
+        "gemini-2.5-flash-lite";
 
     const endpoint =
         `https://aiplatform.googleapis.com/v1/projects/${projectId}` +
@@ -1179,7 +1175,17 @@ async function callGemini(
 }
 
 
+const JOURNAL_CALLABLE_OPTIONS = {
+    enforceAppCheck: true,
+    maxInstances: 5,
+    timeoutSeconds: 120
+};
+
+const JOURNAL_MAX_INPUT_CHARACTERS = 5000;
+
+
 exports.getDailyPrompt = onCall(
+    JOURNAL_CALLABLE_OPTIONS,
     async (request) => {
         await requireActiveAuthenticatedRequest(request);
 
@@ -1217,40 +1223,62 @@ exports.getDailyPrompt = onCall(
 );
 
 
-async function generateImages(
+async function generateImage(
     promptText
 ) {
     const projectId =
         "vibelink3-888ba";
 
     const location =
-        "us-central1";
+        "global";
 
     const modelId =
-        "imagen-4.0-generate-001";
+        "gemini-3.1-flash-lite-image";
 
     const endpoint =
-        `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}` +
-        `/locations/${location}/publishers/google/models/${modelId}:predict`;
+        `https://aiplatform.googleapis.com/v1/projects/${projectId}` +
+        `/locations/${location}/publishers/google/models/${modelId}:generateContent`;
 
     const accessToken = await applicationDefault()
         .getAccessToken();
 
     const requestBody = {
-        instances: [
+        contents: [
             {
-                prompt: promptText
+                role: "user",
+                parts: [
+                    {
+                        text: promptText
+                    }
+                ]
             }
         ],
 
-        parameters: {
-            sampleCount: 2,
-
-            outputOptions: {
-                mimeType: "image/jpeg"
+        generationConfig: {
+            responseModalities: [
+                "TEXT",
+                "IMAGE"
+            ],
+            candidateCount: 1,
+            imageConfig: {
+                aspectRatio: "16:9",
+                imageOutputOptions: {
+                    mimeType: "image/jpeg",
+                    compressionQuality: 82
+                }
             }
         }
     };
+
+    const startedAt = Date.now();
+
+    logger.info(
+        "Journal image generation started",
+        {
+            imageCount: 1,
+            modelId
+        }
+    );
 
     const response = await fetch(
         endpoint,
@@ -1277,7 +1305,7 @@ async function generateImages(
             await response.text();
 
         throw new Error(
-            `Imagen API error: ` +
+            `Image generation API error: ` +
             `${response.status} - ` +
             `${errorText}`
         );
@@ -1286,24 +1314,56 @@ async function generateImages(
     const data =
         await response.json();
 
-    if (
-        data.predictions &&
-        data.predictions.length >= 2
-    ) {
-        return [
-            `data:image/jpeg;base64,${data.predictions[0].bytesBase64Encoded}`,
+    const imagePart =
+        data
+            ?.candidates
+            ?.[0]
+            ?.content
+            ?.parts
+            ?.find((part) => (
+                typeof part?.inlineData?.data === "string" &&
+                /^image\/(?:jpeg|png|webp)$/i.test(
+                    String(part.inlineData.mimeType || "")
+                )
+            ));
 
-            `data:image/jpeg;base64,${data.predictions[1].bytesBase64Encoded}`
-        ];
+    const encodedImage =
+        imagePart?.inlineData?.data;
+
+    const imageMimeType =
+        String(
+            imagePart?.inlineData?.mimeType ||
+            "image/jpeg"
+        ).toLowerCase();
+
+    if (
+        typeof encodedImage === "string" &&
+        encodedImage.length > 0
+    ) {
+        logger.info(
+            "Journal image generation completed",
+            {
+                durationMs:
+                    Date.now() - startedAt,
+                imageCount: 1,
+                modelId
+            }
+        );
+
+        return `data:${imageMimeType};base64,${encodedImage}`;
     }
 
     throw new Error(
-        "Invalid predictions format"
+        "Image model returned no usable image"
     );
 }
 
 
 exports.analyzeVibe = onCall(
+    {
+        ...JOURNAL_CALLABLE_OPTIONS,
+        timeoutSeconds: 300
+    },
     async (request) => {
         await requireActiveAuthenticatedRequest(request);
 
@@ -1311,10 +1371,28 @@ exports.analyzeVibe = onCall(
             request.data?.text || ""
         ).trim();
 
-        if (!userText) {
+        const wordCount =
+            userText
+                .split(/\s+/)
+                .filter(Boolean)
+                .length;
+
+        if (userText.length > JOURNAL_MAX_INPUT_CHARACTERS) {
             return {
                 success: false,
-                error: "No text provided."
+                error:
+                    "Your reflection must contain 5,000 characters or fewer."
+            };
+        }
+
+        if (
+            wordCount < 3 ||
+            wordCount > 100
+        ) {
+            return {
+                success: false,
+                error:
+                    "Your reflection must contain between 3 and 100 words."
             };
         }
 
@@ -1354,29 +1432,21 @@ The JSON must contain exactly these three keys:
                     cleanedText
                 );
 
-            let img1 = "";
-            let img2 = "";
-
-            try {
-                const images =
-                    await generateImages(
-                        aiData.visualPrompt
-                    );
-
-                img1 = images[0];
-                img2 = images[1];
-            } catch (imageError) {
-                logger.error(
-                    "Image Generation Error:",
-                    imageError.message
+            if (
+                typeof aiData.palette !== "string" ||
+                typeof aiData.reflection !== "string" ||
+                typeof aiData.visualPrompt !== "string" ||
+                !aiData.visualPrompt.trim()
+            ) {
+                throw new Error(
+                    "Gemini returned an incomplete journal response"
                 );
-
-                img1 =
-                    "https://images.unsplash.com/photo-1541961017774-22349e4a1262?q=80&w=1000&auto=format&fit=crop";
-
-                img2 =
-                    "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=1000&auto=format&fit=crop";
             }
+
+            const image =
+                await generateImage(
+                    aiData.visualPrompt
+                );
 
             return {
                 success: true,
@@ -1385,21 +1455,13 @@ The JSON must contain exactly these three keys:
                     aiData.reflection,
                 visualPrompt:
                     aiData.visualPrompt,
-                img1,
-                img2
+                image
             };
         } catch (error) {
             logger.error(
                 "AI Generation Error:",
                 error.message
             );
-
-            if (rawOutput) {
-                logger.error(
-                    "Raw AI Output:",
-                    rawOutput
-                );
-            }
 
             return {
                 success: false,
@@ -1692,8 +1754,7 @@ const DATA_EXPORT_SOURCE_REGISTRY = [
             "notification_settings",
             "privacy_settings",
             "accessibility_settings",
-            "account_security",
-            "user_contact_sync"
+            "account_security"
         ]
     },
 
@@ -1762,6 +1823,16 @@ const DATA_EXPORT_SOURCE_REGISTRY = [
 
         ownerFields: [
             "userId",
+            "uid"
+        ]
+    },
+
+    {
+        key: "searchHistory",
+        file: "activity/search-history.json",
+        mode: "queryByOwner",
+        collection: "search_history_entries",
+        ownerFields: [
             "uid"
         ]
     },
@@ -3280,6 +3351,8 @@ exports.requestDataExport = onCall(
             .doc()
             .id;
 
+        let supersededStoragePath = null;
+
         await db.runTransaction(
             async (transaction) => {
                 const snapshot =
@@ -3305,6 +3378,16 @@ exports.requestDataExport = onCall(
                     );
                 }
 
+                if (
+                    typeof existing?.storagePath === "string" &&
+                    existing.storagePath.startsWith(
+                        `private_data_exports/${uid}/`
+                    )
+                ) {
+                    supersededStoragePath =
+                        existing.storagePath;
+                }
+
                 transaction.set(
                     requestRef,
 
@@ -3323,6 +3406,26 @@ exports.requestDataExport = onCall(
                 );
             }
         );
+
+        if (supersededStoragePath) {
+            await getStorageBucket()
+                .file(supersededStoragePath)
+                .delete({
+                    ignoreNotFound: true
+                })
+                .catch((error) => {
+                    logger.warn(
+                        "Superseded data export could not be removed",
+                        {
+                            uid,
+                            storagePath:
+                                supersededStoragePath,
+                            message:
+                                error?.message
+                        }
+                    );
+                });
+        }
 
         return {
             success: true,
@@ -3999,3 +4102,10 @@ exports.cleanupExpiredDataExports =
             }
         }
     );
+Object.assign(exports, {
+    getBillingConfiguration: require('./billing.functions').getBillingConfiguration,
+    createCheckoutSession: require('./billing.functions').createCheckoutSession,
+    createBillingPortalSession: require('./billing.functions').createBillingPortalSession,
+    billingWebhook: require('./billing.webhook').billingWebhook,
+    processBillingWebhookEvent: require('./billing.webhook').processBillingWebhookEvent,
+});

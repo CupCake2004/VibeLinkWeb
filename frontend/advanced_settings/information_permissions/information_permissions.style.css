@@ -537,20 +537,6 @@
         #8b5cf6;
 }
 
-.information-permissions__icon--contacts {
-    background:
-        rgba(37, 99, 235, 0.14);
-    color:
-        #2563eb;
-}
-
-.information-permissions__icon--apps {
-    background:
-        rgba(16, 185, 129, 0.14);
-    color:
-        #10b981;
-}
-
 .information-permissions__icon--export {
     background:
         rgba(245, 158, 11, 0.15);

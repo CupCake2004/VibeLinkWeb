@@ -136,8 +136,6 @@ const ThemeProvider = {
     ready: false,
     authUnsubscribe: null,
     syncPromise: null,
-
-
     LIGHT_SHIFT: 0.5,
 
 
@@ -249,7 +247,7 @@ const ThemeProvider = {
 
         style.textContent = `
             :root {
-                --app-zoom: 0.75;
+                --app-zoom: 1;
                 --dynamic-card-padding: 22px;
                 --status-safe: #15966d;
                 --status-danger: #d9465f;
@@ -971,20 +969,6 @@ const ThemeProvider = {
                 ACCESSIBILITY_DEFAULTS.fontSizeLevel
             );
 
-        /*
-         * Formula veche a aplicației:
-         *
-         * 0   = 75%
-         * 50  = 82.5%
-         * 100 = 90%
-         *
-         * Astfel structura revine la dimensiunea
-         * pe care o avea înainte.
-         */
-        const zoomFactor =
-            0.75 +
-            sliderValue * 0.0015;
-
         const dynamicPadding =
             Math.max(
                 10,
@@ -992,38 +976,46 @@ const ThemeProvider = {
                 sliderValue * 0.1
             );
 
-        const inverseFactor =
-            1 / zoomFactor;
-
         const root =
             document.documentElement;
 
         root.style.setProperty(
             '--app-zoom',
-            String(zoomFactor)
+            '1'
+        );
+
+        root.style.setProperty(
+            '--app-viewport-width',
+            '100vw'
+        );
+
+        root.style.setProperty(
+            '--app-viewport-height',
+            '100vh'
         );
 
         root.style.setProperty(
             '--dynamic-card-padding',
-            `${dynamicPadding}px`
+            `${
+                dynamicPadding * 0.75
+            }px`
         );
+
+        document.documentElement.dataset.fontSizeLevel =
+            String(sliderValue);
 
         root.style.transform = '';
         root.style.transformOrigin = '';
-        root.style.zoom = String(zoomFactor);
+        root.style.removeProperty('zoom');
 
-        root.style.width =
-            `${inverseFactor * 100}vw`;
-
-        root.style.height =
-            `${inverseFactor * 100}vh`;
-
-        root.style.minHeight =
-            `${inverseFactor * 100}vh`;
+        root.style.width = '100%';
+        root.style.height = '100%';
+        root.style.minHeight = '100%';
+        root.style.fontSize = `${12 + sliderValue * 0.024}px`;
 
         if (document.body) {
             document.body.style.transform = '';
-            document.body.style.zoom = '';
+            document.body.style.removeProperty('zoom');
             document.body.style.width = '100%';
             document.body.style.height = '100%';
             document.body.style.minHeight = '100%';
@@ -1041,8 +1033,6 @@ const ThemeProvider = {
             layoutContainer.style.minHeight = '100%';
         }
 
-        document.documentElement.dataset.fontSizeLevel =
-            String(sliderValue);
     },
 
 

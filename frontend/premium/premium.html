@@ -1,52 +1,57 @@
-<div class="settings-page-content premium-wrapper" id="premium-wrapper">
-    
-    <div class="premium-hero">
-        <div class="premium-icon-diamond">
-            <i class="fas fa-gem"></i>
+<section class="settings-page-content premium-wrapper billing-page" id="premium-wrapper" aria-labelledby="premium-title">
+  <header class="premium-hero">
+    <div class="premium-hero__icon" aria-hidden="true"><i class="fa-solid fa-gem"></i></div>
+    <div class="premium-hero__copy">
+      <span class="billing-eyebrow" data-i18n="premium_eyebrow">VIBELINK PREMIUM</span>
+      <h2 id="premium-title" data-i18n="premium_title">Your Vibe, without the ads.</h2>
+      <p data-i18n="premium_desc">One clear benefit, two billing options. Choose the cycle that works for you.</p>
+    </div>
+    <div class="premium-account-status">
+      <span class="billing-status" data-billing-status>Checking account</span>
+      <strong data-billing-plan-name>VibeLink Free</strong>
+      <button type="button" class="premium-status-link" data-billing-primary disabled data-i18n="premium_view_billing">View billing</button>
+    </div>
+  </header>
+
+  <main data-billing-body aria-live="polite" aria-busy="true">
+    <div class="premium-options" role="list" data-i18n-aria-label="premium_plans_aria" aria-label="Premium billing plans">
+      <article class="premium-plan" data-plan="monthly" role="listitem">
+        <div class="premium-plan__top">
+          <span class="premium-plan__icon" aria-hidden="true"><i class="fa-solid fa-calendar-day"></i></span>
+          <div><span class="premium-plan__cycle" data-i18n="premium_monthly">Monthly</span><h3>VibeLink Premium</h3></div>
         </div>
-        <h2 class="content-title">VibeLink Premium</h2>
-        <p class="subtitle">Elevate your experience. No limits, pure vibe.</p>
+        <div class="premium-price"><span class="premium-price__value">19,99</span><span class="premium-price__meta"><strong>RON</strong><span data-i18n="premium_per_month">per month</span></span></div>
+        <p class="premium-plan__description" data-i18n="premium_monthly_desc">Maximum flexibility. Renews every month until you cancel.</p>
+        <ul class="premium-plan__features">
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="premium_feature_ads">No ads in eligible VibeLink placements</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="premium_feature_account">Premium follows your VibeLink account</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="premium_feature_cancel">Manage or cancel through Stripe</span></li>
+        </ul>
+        <button type="button" class="subscribe-btn" data-billing-plan="monthly" disabled><span data-i18n="premium_unavailable">Coming soon</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+      </article>
+
+      <article class="premium-plan premium-plan--featured" data-plan="annual" role="listitem">
+        <div class="premium-plan__badge" data-i18n="premium_best_value">BEST VALUE · SAVE 17%</div>
+        <div class="premium-plan__top">
+          <span class="premium-plan__icon" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>
+          <div><span class="premium-plan__cycle" data-i18n="premium_annual">Annual</span><h3>VibeLink Premium</h3></div>
+        </div>
+        <div class="premium-price"><span class="premium-price__value">199,99</span><span class="premium-price__meta"><strong>RON</strong><span data-i18n="premium_per_year">per year</span></span></div>
+        <p class="premium-plan__description" data-i18n="premium_annual_desc">Pay once for twelve months and save compared with monthly billing.</p>
+        <ul class="premium-plan__features">
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="premium_feature_ads">No ads in eligible VibeLink placements</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="premium_feature_account">Premium follows your VibeLink account</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span data-i18n="premium_feature_cancel">Manage or cancel through Stripe</span></li>
+        </ul>
+        <button type="button" class="subscribe-btn" data-billing-plan="annual" disabled><span data-i18n="premium_unavailable">Coming soon</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+      </article>
     </div>
 
-    <div class="premium-options">
-        
-        <div class="plan-card" data-plan="Vibe Plus">
-            <div class="card-header">
-                <h3>Vibe Plus</h3>
-                <p class="plan-desc">Monthly Plan</p>
-            </div>
-            <div class="price-container">
-                <span class="currency">RON</span>
-                <span class="price-value">19.99</span>
-                <span class="period">/mo</span>
-            </div>
-            <ul class="features-list">
-                <li><i class="fas fa-check-circle check-plus"></i> Unlimited access</li>
-                <li><i class="fas fa-check-circle check-plus"></i> Ad-free experience</li>
-                <li><i class="fas fa-check-circle check-plus"></i> Standard support</li>
-            </ul>
-            <button class="subscribe-btn btn-plus">Get Plus</button>
-        </div>
-
-        <div class="plan-card pro-card" data-plan="Vibe Pro">
-            <div class="save-badge">Save 17%</div>
-            <div class="card-header">
-                <h3>Vibe Pro</h3>
-                <p class="plan-desc">Annual Plan</p>
-            </div>
-            <div class="price-container">
-                <span class="currency">RON</span>
-                <span class="price-value">199.99</span>
-                <span class="period">/yr</span>
-            </div>
-            <ul class="features-list">
-                <li><i class="fas fa-check-circle check-pro"></i> Everything in Plus</li>
-                <li><i class="fas fa-check-circle check-pro"></i> Exclusive Profile Badge</li>
-                <li><i class="fas fa-check-circle check-pro"></i> Priority Matchmaking</li>
-                <li><i class="fas fa-check-circle check-pro"></i> 24/7 VIP Support</li>
-            </ul>
-            <button class="subscribe-btn btn-pro">Get Pro</button>
-        </div>
-
-    </div>
-</div>
+    <section class="premium-trust" aria-label="Premium details">
+      <article><span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><div><strong data-i18n="premium_trust_stripe_title">Secure checkout</strong><p data-i18n="premium_trust_stripe_desc">Stripe processes payment details; VibeLink never stores the full card number.</p></div></article>
+      <article><span><i class="fa-solid fa-bolt" aria-hidden="true"></i></span><div><strong data-i18n="premium_trust_confirm_title">Confirmed access</strong><p data-i18n="premium_trust_confirm_desc">Premium activates only after server confirmation from Stripe.</p></div></article>
+      <article><span><i class="fa-solid fa-rotate" aria-hidden="true"></i></span><div><strong data-i18n="premium_trust_renew_title">Clear renewal</strong><p data-i18n="premium_trust_renew_desc">Your next billing event is always visible in Payments &amp; Subscriptions.</p></div></article>
+    </section>
+  </main>
+  <p class="billing-inline-message" data-billing-message role="status"></p>
+</section>

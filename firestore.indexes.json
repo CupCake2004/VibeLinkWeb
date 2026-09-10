@@ -249,6 +249,18 @@
       "indexes": []
     },
     {
+      "collectionGroup": "search_history_entries",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "people_search_rate_limits",
+      "fieldPath": "deleteAfter",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "messages",
       "fieldPath": "senderId",
       "indexes": [

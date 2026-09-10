@@ -233,6 +233,7 @@
 .sign-out__confirm {
   display: inline-flex;
   min-height: 44px;
+  min-width: 0;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -243,12 +244,17 @@
   font-size: 0.83rem;
   font-weight: 800;
   cursor: pointer;
+  white-space: nowrap;
   transition:
     background-color 180ms ease,
     border-color 180ms ease,
     box-shadow 180ms ease,
     opacity 180ms ease,
     transform 180ms ease;
+}
+
+.sign-out__confirm[aria-busy="true"] {
+  cursor: wait;
 }
 
 .sign-out__cancel {

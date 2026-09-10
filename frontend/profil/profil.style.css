@@ -93,6 +93,63 @@
 
 #profile-isolated-scope .profile-bio-section { font-size: 14px; line-height: 1.4; }
 
+#profile-isolated-scope .profile-signature {
+    margin: 0 0 6px;
+    color: var(--text-main) !important;
+    font-weight: 700;
+}
+
+#profile-isolated-scope .bio-text {
+    margin: 0;
+    opacity: 0.78;
+}
+
+#profile-isolated-scope .profile-interest-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+#profile-isolated-scope .profile-interest-list[hidden],
+#profile-isolated-scope .profile-first-impression[hidden] {
+    display: none !important;
+}
+
+#profile-isolated-scope .profile-interest-list > span {
+    padding: 5px 8px;
+    border: 1px solid color-mix(in srgb, var(--nav-icon-active) 45%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--nav-icon-active) 9%, transparent);
+    color: var(--nav-icon-active) !important;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+#profile-isolated-scope .profile-first-impression {
+    display: grid;
+    gap: 3px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--nav-icon-active) 34%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--nav-icon-active) 8%, var(--card-bg));
+}
+
+#profile-isolated-scope .profile-first-impression > span {
+    color: var(--nav-icon-active) !important;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.55px;
+    text-transform: uppercase;
+}
+
+#profile-isolated-scope .profile-first-impression > strong {
+    color: var(--text-main) !important;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
 /* BUTTONS */
 #profile-isolated-scope .action-buttons-wide {
     display: flex; gap: 10px; 

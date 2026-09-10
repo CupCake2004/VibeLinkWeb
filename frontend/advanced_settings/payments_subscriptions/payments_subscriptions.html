@@ -32,22 +32,23 @@
       </p>
     </div>
 
-    <div class="payments-subscriptions__tooltip-wrapper advanced-settings-tooltip">
+    <div class="payments-subscriptions__tooltip-wrapper billing-tooltip-wrap advanced-settings-tooltip">
       <button
         id="payments-subscriptions-info"
-        class="payments-subscriptions__info advanced-settings-tooltip__button"
+        class="payments-subscriptions__info billing-info advanced-settings-tooltip__button"
         type="button"
+        data-billing-info
         aria-expanded="false"
-        aria-controls="payments-subscriptions-tooltip"
+        aria-describedby="payments-subscriptions-tooltip"
         data-i18n-aria-label="payments_subscriptions_info_button"
         aria-label="More information about payments and subscriptions"
       >
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <i class="fa-solid fa-info" aria-hidden="true"></i>
       </button>
 
       <span
         id="payments-subscriptions-tooltip"
-        class="payments-subscriptions__tooltip advanced-settings-tooltip__bubble"
+        class="payments-subscriptions__tooltip billing-tooltip advanced-settings-tooltip__bubble"
         role="tooltip"
         data-i18n="payments_subscriptions_tooltip"
       >
@@ -87,7 +88,7 @@
             class="payments-subscriptions__item-description"
             data-i18n="payments_subscriptions_current_desc"
           >
-            Review your active plan, benefits and renewal details.
+            See your plan, status, benefits and next billing date.
           </span>
         </span>
       </span>
@@ -123,7 +124,7 @@
             class="payments-subscriptions__item-description"
             data-i18n="payments_subscriptions_methods_desc"
           >
-            Add or manage the payment methods used for purchases.
+            Review or securely update the payment method used for renewals.
           </span>
         </span>
       </span>
@@ -159,7 +160,7 @@
             class="payments-subscriptions__item-description"
             data-i18n="payments_subscriptions_history_desc"
           >
-            Review payments, invoices and previous transactions.
+            View payments, refunds, receipts and invoices.
           </span>
         </span>
       </span>
@@ -195,7 +196,7 @@
             class="payments-subscriptions__item-description"
             data-i18n="payments_subscriptions_manage_desc"
           >
-            Change, pause or cancel your VibeLink subscription.
+            Change your plan, renewal or cancellation settings.
           </span>
         </span>
       </span>

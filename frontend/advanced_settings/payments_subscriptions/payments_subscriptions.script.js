@@ -198,7 +198,7 @@ const PaymentsSubscriptionsPage = {
       );
     const tooltipWrapper =
       root.querySelector(
-        ".payments-subscriptions__tooltip-wrapper",
+        ".billing-tooltip-wrap",
       );
 
     if (

@@ -1,10 +1,54 @@
-<section id="current-subscription" class="advanced-settings-placeholder" aria-labelledby="current-subscription-title">
-  <header class="advanced-navigation-header advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Payments and Subscriptions</span><h2 id="current-subscription-title">Current Subscription</h2></div>
+<section id="current-subscription" class="billing-page billing-page--current" aria-labelledby="current_subscription-title">
+  <header class="advanced-navigation-header billing-header">
+    <button class="billing-back" type="button" data-settings-back data-i18n-aria-label="billing_back" aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+    <div class="billing-heading">
+      <span class="billing-eyebrow" data-i18n="payments_subscriptions_title">Payments &amp; Subscriptions</span>
+      <h2 id="current_subscription-title" data-i18n="billing_current_title">Current Subscription</h2>
+      <p data-i18n="billing_current_desc">Your plan, Premium access and next billing event in one place.</p>
+    </div>
+    <div class="billing-tooltip-wrap advanced-settings-tooltip">
+      <button class="billing-info advanced-settings-tooltip__button" type="button" data-billing-info aria-expanded="false" aria-describedby="billing-current-tooltip" data-i18n-aria-label="billing_info_aria" aria-label="About billing status"><i class="fa-solid fa-info" aria-hidden="true"></i></button>
+      <span class="billing-tooltip advanced-settings-tooltip__bubble" id="billing-current-tooltip" role="tooltip" data-i18n="billing_current_tooltip">Premium becomes active only after Stripe confirms the payment to VibeLink.</span>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <main class="billing-layout" data-billing-body aria-live="polite" aria-busy="true">
+    <article class="billing-panel billing-panel--hero">
+      <div class="billing-hero__main">
+        <div class="billing-hero__title-row">
+          <h3 class="billing-hero__plan billing-skeleton" data-billing-plan-name>VibeLink Premium</h3>
+          <span class="billing-status" data-billing-status data-tone="neutral">Checking account</span>
+        </div>
+        <p class="billing-hero__description" data-billing-plan-description>Checking the subscription linked to this VibeLink account.</p>
+        <div class="billing-actions">
+          <button class="billing-button" type="button" data-billing-primary disabled>Manage subscription</button>
+        </div>
+      </div>
+      <div class="billing-price-box">
+        <span class="billing-price-box__label" data-billing-cycle-label>Billing cycle</span>
+        <strong class="billing-price-box__value billing-skeleton" data-billing-price>19.99 RON</strong>
+        <span class="billing-price-box__detail" data-billing-period>Next event is being checked</span>
+      </div>
+    </article>
+
+    <div class="billing-grid billing-grid--two">
+      <article class="billing-panel">
+        <span class="billing-panel__eyebrow" data-i18n="billing_benefits_eyebrow">Plan benefits</span>
+        <h3 data-i18n="billing_benefits_title">What Premium changes</h3>
+        <ul class="billing-feature-list">
+          <li class="billing-feature"><span class="billing-feature__icon"><i class="fa-solid fa-rectangle-ad" aria-hidden="true"></i></span><span><strong data-i18n="billing_benefit_ads_title">Ad-free VibeLink</strong><span data-i18n="billing_benefit_ads_desc">Eligible VibeLink ad placements are hidden while Premium is active.</span></span></li>
+          <li class="billing-feature"><span class="billing-feature__icon"><i class="fa-solid fa-cloud" aria-hidden="true"></i></span><span><strong data-i18n="billing_benefit_account_title">Linked to your account</strong><span data-i18n="billing_benefit_account_desc">The benefit follows this signed-in account across supported devices.</span></span></li>
+        </ul>
+      </article>
+      <article class="billing-panel">
+        <span class="billing-panel__eyebrow" data-i18n="billing_timeline_eyebrow">Billing timeline</span>
+        <h3 data-i18n="billing_timeline_title">Your next event</h3>
+        <ul class="billing-detail-list">
+          <li class="billing-detail"><span class="billing-detail__icon"><i class="fa-solid fa-calendar" aria-hidden="true"></i></span><span><strong data-billing-event-label>Billing date</strong><span data-billing-event-date>Waiting for account data</span></span></li>
+          <li class="billing-detail"><span class="billing-detail__icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><span><strong data-i18n="billing_confirmation_title">Server-confirmed access</strong><span data-i18n="billing_confirmation_desc">A return from checkout never activates Premium by itself.</span></span></li>
+        </ul>
+      </article>
+    </div>
+  </main>
+  <p class="billing-inline-message" data-billing-message role="status"></p>
 </section>

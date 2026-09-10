@@ -1,4 +1,5 @@
 import { auth, db } from '../login/firebase-config.js';
+import { handleBillingReturn } from '../billing/billing.navigation.js';
 import '../time_management/time_tracker.script.js';
 import {
     closeCurrentSecuritySession,
@@ -707,9 +708,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                const originalText =
-                    triggerButton.textContent;
-
                 if (confirmLogoutBtn) {
                     confirmLogoutBtn.disabled = true;
                 }
@@ -718,13 +716,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     'aria-busy',
                     'true'
                 );
-                triggerButton.textContent =
-                    window.LanguageProvider
-                        ?.getText?.(
-                            'logout_progress'
-                        ) ||
-                    'Logging out...';
-
                 try {
                     if (user.isAnonymous) {
                         await deleteUser(user);
@@ -745,9 +736,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     triggerButton.removeAttribute(
                         'aria-busy'
                     );
-                    triggerButton.textContent =
-                        originalText;
-
                     console.error(
                         'Logout Error:',
                         error
@@ -1008,8 +996,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const pathBase =
             `${BASE_PATH}/${name}/${name}`;
+        const moduleVersion =
+            '20260910-profile-studio-v4';
+        const htmlPath =
+            `${pathBase}.html?v=${moduleVersion}`;
+        const stylePath =
+            `${pathBase}.style.css?v=${moduleVersion}`;
+        const scriptPath =
+            `${pathBase}.script.js?v=${moduleVersion}`;
 
-        fetch(`${pathBase}.html`)
+        fetch(htmlPath)
             .then((response) => {
                 if (!response.ok) {
                     throw new Error(
@@ -1044,7 +1040,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (
                     name !== 'home' &&
                     !document.querySelector(
-                        `link[href="${pathBase}.style.css"]`
+                        `link[href="${stylePath}"]`
                     )
                 ) {
                     const link =
@@ -1053,15 +1049,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         );
 
                     link.rel = 'stylesheet';
-                    link.href =
-                        `${pathBase}.style.css`;
+                    link.href = stylePath;
 
                     document.head.appendChild(link);
                 }
 
                 if (
                     !document.querySelector(
-                        `script[src="${pathBase}.script.js"]`
+                        `script[src="${scriptPath}"]`
                     )
                 ) {
                     const script =
@@ -1069,8 +1064,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             'script'
                         );
 
-                    script.src =
-                        `${pathBase}.script.js`;
+                    script.src = scriptPath;
 
                     script.async = true;
                     script.type = 'module';
@@ -1135,6 +1129,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function reInitializeModule(name) {
         const initializationFunctions = {
+            premium: 'initPremiumView',
             home: 'initHome',
             profil: 'initProfileView',
             analytics: 'initCharts',
@@ -1156,4 +1151,126 @@ document.addEventListener('DOMContentLoaded', () => {
             window[initFunctionName]();
         }
     }
+
+    function waitForNavigationCondition(
+        predicate,
+        timeoutMs = 6000
+    ) {
+        const startedAt = Date.now();
+
+        return new Promise((resolve, reject) => {
+            const check = () => {
+                if (predicate()) {
+                    resolve(true);
+                    return;
+                }
+
+                if (Date.now() - startedAt >= timeoutMs) {
+                    reject(new Error('Navigation target did not become ready in time.'));
+                    return;
+                }
+
+                window.setTimeout(check, 40);
+            };
+
+            check();
+        });
+    }
+
+    async function openAppPageFromSearch(
+        pageId,
+        options = {}
+    ) {
+        const target = document.getElementById(`${pageId}-view`);
+
+        if (!target) {
+            throw new Error(`Unknown VibeLink page: ${pageId}`);
+        }
+
+        closeSettingsOverlay();
+        switchPage(pageId);
+
+        const sidebarButton = document.querySelector(
+            `.sidebar-area .nav-item[data-page="${pageId}"]`
+        );
+
+        updateActiveSidebar(sidebarButton);
+
+        if (pageId === 'profil' && options.userId) {
+            await waitForNavigationCondition(
+                () =>
+                    target.getAttribute('data-loaded') === 'profil' &&
+                    typeof window.initProfileView === 'function'
+            );
+
+            window.initProfileView(options.userId);
+        }
+
+        return true;
+    }
+
+    async function openSettingsFromSearch({
+        tab = 'edit-profile',
+        subpages = []
+    } = {}) {
+        openSettingsOverlay('settings');
+
+        await waitForNavigationCondition(
+            () =>
+                typeof window.switchTab === 'function' &&
+                typeof window.openSettingsSubpage === 'function' &&
+                Boolean(document.getElementById('settings-primary-content'))
+        );
+
+        window.switchTab(null, tab);
+
+        if (!Array.isArray(subpages) || subpages.length === 0) {
+            return true;
+        }
+
+        let parentModuleName = tab;
+
+        for (const moduleName of subpages) {
+            const opened = await window.openSettingsSubpage(
+                moduleName,
+                parentModuleName,
+                null
+            );
+
+            if (!opened) {
+                throw new Error(`Settings route could not be opened: ${moduleName}`);
+            }
+
+            await waitForNavigationCondition(
+                () => {
+                    const layer = document.querySelector(
+                        `.settings-subpage-stage[data-settings-module="${moduleName}"]`
+                    );
+
+                    return Boolean(
+                        layer &&
+                        layer.style.visibility !== 'hidden' &&
+                        !layer.inert
+                    );
+                }
+            );
+
+            parentModuleName = moduleName;
+
+            if (
+                !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+                !document.documentElement.classList.contains('reduce-motion')
+            ) {
+                await new Promise((resolve) => window.setTimeout(resolve, 500));
+            }
+        }
+
+        return true;
+    }
+
+    window.VibeLinkNavigation = Object.freeze({
+        openPage: openAppPageFromSearch,
+        openSettings: openSettingsFromSearch
+    });
+    void handleBillingReturn();
 });

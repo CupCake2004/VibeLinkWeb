@@ -31,7 +31,7 @@
                 class="information-permissions__description"
                 data-i18n="information_permissions_desc"
             >
-                Review your account information, synced contacts and connected apps.
+                Review your account information, exports and history.
             </p>
         </div>
 
@@ -106,78 +106,6 @@
         <button
             class="information-permissions__item"
             type="button"
-            data-settings-target="synced_contacts"
-        >
-            <span class="information-permissions__left">
-                <span
-                    class="information-permissions__icon information-permissions__icon--contacts"
-                    aria-hidden="true"
-                >
-                    <i class="fa-solid fa-address-book"></i>
-                </span>
-
-                <span class="information-permissions__text">
-                    <span
-                        class="information-permissions__item-title"
-                        data-i18n="information_permissions_contacts_title"
-                    >
-                        Synced Contacts
-                    </span>
-
-                    <span
-                        class="information-permissions__item-description"
-                        data-i18n="information_permissions_contacts_desc"
-                    >
-                        Manage contacts uploaded or synchronized with VibeLink.
-                    </span>
-                </span>
-            </span>
-
-            <i
-                class="fa-solid fa-chevron-right information-permissions__arrow"
-                aria-hidden="true"
-            ></i>
-        </button>
-
-        <button
-            class="information-permissions__item"
-            type="button"
-            data-settings-target="connected_apps"
-        >
-            <span class="information-permissions__left">
-                <span
-                    class="information-permissions__icon information-permissions__icon--apps"
-                    aria-hidden="true"
-                >
-                    <i class="fa-solid fa-puzzle-piece"></i>
-                </span>
-
-                <span class="information-permissions__text">
-                    <span
-                        class="information-permissions__item-title"
-                        data-i18n="information_permissions_apps_title"
-                    >
-                        Connected Apps
-                    </span>
-
-                    <span
-                        class="information-permissions__item-description"
-                        data-i18n="information_permissions_apps_desc"
-                    >
-                        Review apps and services connected to your account.
-                    </span>
-                </span>
-            </span>
-
-            <i
-                class="fa-solid fa-chevron-right information-permissions__arrow"
-                aria-hidden="true"
-            ></i>
-        </button>
-
-        <button
-            class="information-permissions__item"
-            type="button"
             data-settings-target="export_information"
         >
             <span class="information-permissions__left">
@@ -189,10 +117,10 @@
                 </span>
 
                 <span class="information-permissions__text">
-                    <span class="information-permissions__item-title">
+                    <span class="information-permissions__item-title" data-i18n="information_permissions_export_title">
                         Export Information
                     </span>
-                    <span class="information-permissions__item-description">
+                    <span class="information-permissions__item-description" data-i18n="information_permissions_export_desc">
                         Export a copy of the information associated with your account.
                     </span>
                 </span>
@@ -215,10 +143,10 @@
                 </span>
 
                 <span class="information-permissions__text">
-                    <span class="information-permissions__item-title">
+                    <span class="information-permissions__item-title" data-i18n="information_permissions_history_title">
                         Search History
                     </span>
-                    <span class="information-permissions__item-description">
+                    <span class="information-permissions__item-description" data-i18n="information_permissions_history_desc">
                         Review and manage your account search history.
                     </span>
                 </span>

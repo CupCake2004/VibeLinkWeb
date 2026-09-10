@@ -16,7 +16,7 @@ export function mountCommunity({ backend, view, createSlot, location, config = A
   let renderKey = "";
   let state;
   const reset = (user = null) => ({ user, profile: null, lifecycle: null, preferences: null,
-    profileReady: false, lifecycleReady: false, preferencesReady: false,
+    profileReady: false, lifecycleReady: false, preferencesReady: false, billingReady: false, entitlement: null,
     posts: [], contentReady: false, reviewedContent: false });
   state = reset();
   const slot = createSlot(() => communityAdContext(state, now()));
@@ -106,6 +106,7 @@ export function mountCommunity({ backend, view, createSlot, location, config = A
     if (!user.isAnonymous) {
       watch("users_profile", "profile", "profileReady");
       watch("user_ad_preferences", "preferences", "preferencesReady");
+      watch("subscription_entitlements", "entitlement", "billingReady");
     }
     subscriptions.push(backend.posts((snapshot) => {
       if (!current()) return;

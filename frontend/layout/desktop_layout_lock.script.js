@@ -36,24 +36,8 @@
 
     let appliedLogicalWidth = 0;
 
-    function synchronizeLockedWidthWithApplicationZoom() {
-        const computedZoom = Number.parseFloat(
-            window.getComputedStyle(root).getPropertyValue(
-                "--app-zoom",
-            ),
-        );
-        const inlineZoom = Number.parseFloat(
-            root.style.zoom || "",
-        );
-        const applicationZoom =
-            computedZoom > 0
-                ? computedZoom
-                : inlineZoom > 0
-                    ? inlineZoom
-                    : 1;
-        const logicalWidth = Math.round(
-            lockedWidth / applicationZoom,
-        );
+    function synchronizeLockedWidth() {
+        const logicalWidth = Math.round(lockedWidth);
 
         if (logicalWidth === appliedLogicalWidth) {
             return;
@@ -66,7 +50,7 @@
         );
     }
 
-    synchronizeLockedWidthWithApplicationZoom();
+    synchronizeLockedWidth();
 
     try {
         window.sessionStorage.setItem(
@@ -139,7 +123,7 @@
     );
 
     new MutationObserver(
-        synchronizeLockedWidthWithApplicationZoom,
+        synchronizeLockedWidth,
     ).observe(
         root,
         {

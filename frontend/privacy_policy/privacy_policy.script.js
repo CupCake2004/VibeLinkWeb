@@ -437,6 +437,24 @@
 
             closePrivacyPolicy({
                 afterClose: () => {
+                    if (
+                        target ===
+                        'export_information'
+                    ) {
+                        window.switchTab?.(
+                            null,
+                            'advanced_settings'
+                        );
+
+                        void window.openSettingsSubpage?.(
+                            'export_information',
+                            'advanced_settings',
+                            settingsButton
+                        );
+
+                        return;
+                    }
+
                     window.switchTab?.(
                         null,
                         target

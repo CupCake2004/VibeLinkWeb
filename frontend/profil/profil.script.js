@@ -161,6 +161,21 @@ function clearProfileIdentity() {
       "display-bio",
     );
 
+  const signature =
+    document.getElementById(
+      "display-signature",
+    );
+
+  const interests =
+    document.getElementById(
+      "display-interests",
+    );
+
+  const firstImpression =
+    document.getElementById(
+      "display-first-impression",
+    );
+
   const friends =
     document.getElementById(
       "val-friends",
@@ -181,6 +196,20 @@ function clearProfileIdentity() {
 
   if (bio) {
     bio.textContent = "";
+  }
+
+  if (signature) {
+    signature.textContent = "";
+    signature.hidden = true;
+  }
+
+  if (interests) {
+    interests.replaceChildren();
+    interests.hidden = true;
+  }
+
+  if (firstImpression) {
+    firstImpression.hidden = true;
   }
 
   if (friends) {
@@ -219,6 +248,15 @@ function getAuthFallbackProfile(user) {
       "",
 
     bio: "",
+
+    signature: "",
+
+    interests: [],
+
+    firstImpression: {
+      type: "ask_me",
+      value: "",
+    },
 
     friends_count: 0,
     vibes_count: 0,
@@ -315,6 +353,95 @@ function updateUI(data = {}) {
     bio.textContent =
       data.bio ||
       "";
+  }
+
+  const signature =
+    document.getElementById(
+      "display-signature",
+    );
+
+  if (signature) {
+    const value =
+      typeof data.signature === "string"
+        ? data.signature.trim()
+        : "";
+
+    signature.textContent = value;
+    signature.hidden = !value;
+  }
+
+  const interests =
+    document.getElementById(
+      "display-interests",
+    );
+
+  if (interests) {
+    const values = Array.isArray(data.interests)
+      ? data.interests
+          .map((value) => String(value || "").trim())
+          .filter(Boolean)
+          .slice(0, 8)
+      : [];
+
+    interests.replaceChildren();
+
+    values.forEach((value) => {
+      const chip = document.createElement("span");
+
+      chip.textContent = value;
+      interests.appendChild(chip);
+    });
+
+    interests.hidden = values.length === 0;
+  }
+
+  const impression =
+    data.firstImpression &&
+    typeof data.firstImpression === "object"
+      ? data.firstImpression
+      : {};
+
+  const impressionValue =
+    typeof impression.value === "string"
+      ? impression.value.trim()
+      : "";
+
+  const impressionLabels = {
+    ask_me: ["edit_profile_impression_ask", "Ask me about…"],
+    favorite_interest: ["edit_profile_impression_interest", "Favorite interest"],
+    conversation_starter: ["edit_profile_impression_starter", "Conversation starter"],
+    vibe: ["edit_profile_impression_vibe", "Current vibe"],
+  };
+
+  const impressionContainer =
+    document.getElementById(
+      "display-first-impression",
+    );
+
+  const impressionLabel =
+    document.getElementById(
+      "display-first-impression-label",
+    );
+
+  const impressionText =
+    document.getElementById(
+      "display-first-impression-value",
+    );
+
+  if (impressionContainer && impressionLabel && impressionText) {
+    const [labelKey, fallbackLabel] =
+      impressionLabels[impression.type] ||
+      impressionLabels.ask_me;
+
+    const translatedLabel =
+      window.LanguageProvider?.getText?.(labelKey);
+
+    impressionLabel.textContent =
+      translatedLabel && translatedLabel !== labelKey
+        ? translatedLabel
+        : fallbackLabel;
+    impressionText.textContent = impressionValue;
+    impressionContainer.hidden = !impressionValue;
   }
 
   const friends =

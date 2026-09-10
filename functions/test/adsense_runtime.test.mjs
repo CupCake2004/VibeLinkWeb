@@ -14,7 +14,7 @@ const tc = () => ({ cmpStatus: "loaded", gdprApplies: true, eventStatus: "userac
   listenerId: 9, vendor: { consents: { 755: true }, legitimateInterests: {} },
   purpose: { consents: Object.fromEntries([1, 2, 3, 4, 7, 9, 10].map((id) => [id, true])), legitimateInterests: {} } });
 const context = () => ({ location, uid: "test-account", isAnonymous: false, isAdult: true, accountActive: true,
-  preferencesReady: true, preferences: { personalizationEnabled: true },
+  preferencesReady: true, billingReady: true, adFree: false, preferences: { personalizationEnabled: true },
   surface: "content-feed", reviewedContent: true, postCount: 10, consent: evaluateTcfConsent(tc()) });
 
 test("shipped configuration never authorizes advertising, even with consent", () => {

@@ -1504,16 +1504,15 @@ async function cancelDeletionRequest() {
 
 function openDataExport() {
   if (
-    typeof window.switchTab ===
+    typeof window.openSettingsSubpage ===
       'function'
   ) {
-    window.switchTab(
-      null,
-      'download_data'
-    );
-
-    void window.loadContent?.(
-      'download_data'
+    void window.openSettingsSubpage(
+      'export_information',
+      'deletion',
+      getElement(
+        'delete-account-export-button'
+      )
     );
 
     return;
@@ -1521,18 +1520,19 @@ function openDataExport() {
 
   if (
     typeof window
-      .loadSettingsModule ===
+      .switchTab ===
     'function'
   ) {
-    window.loadSettingsModule(
-      'download_data'
+    window.switchTab(
+      null,
+      'advanced_settings'
     );
 
     return;
   }
 
   window.location.hash =
-    'download_data';
+    'export_information';
 }
 
 

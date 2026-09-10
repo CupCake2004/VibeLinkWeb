@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search History visual fixture</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/frontend/app/app.style.css?v=search-history-2">
+  <link rel="stylesheet" href="/frontend/settings/settings.style.css?v=search-history-2">
+  <link rel="stylesheet" href="/frontend/advanced_settings/advanced_navigation.style.css?v=search-history-2">
+  <link rel="stylesheet" href="/frontend/advanced_settings/information_permissions/search_history/search_history.style.css?v=search-history-2">
+  <style>
+    :root {
+      --bg-gradient-start: rgb(0, 0, 0);
+      --bg-gradient-end: rgb(200, 0, 110);
+      --card-bg: rgb(27, 40, 61);
+      --input-bg: rgb(34, 49, 72);
+      --border-color: rgba(255, 255, 255, .2);
+      --nav-icon-active: #ff3d91;
+      --text-main: #fff;
+      --text-color-subtitle: rgba(255, 255, 255, .7);
+      --shadow-color: rgba(0, 0, 0, .28);
+    }
+    html, body { min-height: 100%; height: auto; overflow: auto !important; }
+    body { display: block; padding: 24px; }
+    .settings-subpage-stage, #settings-subpage-content { width: 100%; }
+  </style>
+</head>
+<body>
+  <main class="settings-subpage-stage">
+    <div id="settings-subpage-content"></div>
+  </main>
+  <script>
+    const samples = [
+      ['recovery contacts', 'VibeLink', 'Sep 4, 2026, 8:14 PM'],
+      ['Mihail Radu', 'People', 'Sep 4, 2026, 7:52 PM'],
+      ['password security', 'VibeLink', 'Sep 4, 2026, 6:31 PM'],
+      ['Bogatu Andrei', 'People', 'Sep 3, 2026, 9:08 PM'],
+      ['search history', 'VibeLink', 'Sep 3, 2026, 4:26 PM'],
+      ['privacy settings', 'VibeLink', 'Sep 2, 2026, 11:44 AM'],
+      ['Mihaila', 'People', 'Sep 1, 2026, 2:17 PM']
+    ];
+
+    fetch('/frontend/advanced_settings/information_permissions/search_history/search_history.html')
+      .then(response => response.text())
+      .then(markup => {
+        const host = document.getElementById('settings-subpage-content');
+        host.innerHTML = markup;
+        document.getElementById('search-history-loading').hidden = true;
+        const list = document.getElementById('search-history-list');
+        list.hidden = false;
+        list.innerHTML = samples.map(([query, category, date], index) => `
+          <li class="search-history__item">
+            <span class="search-history__item-marker" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+            <span class="search-history__item-copy">
+              <strong>${query}</strong>
+              <span class="search-history__item-meta">
+                <span class="search-history__item-category">${category}</span>
+                <time class="search-history__item-date">${date}</time>
+              </span>
+            </span>
+            <button class="search-history__remove" type="button" aria-label="Remove ${query}">
+              <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+            </button>
+          </li>`).join('');
+        document.getElementById('search-history-clear-all').disabled = false;
+        if (new URLSearchParams(location.search).has('dialog')) {
+          document.getElementById('search-history-confirm').hidden = false;
+        }
+      });
+  </script>
+</body>
+</html>

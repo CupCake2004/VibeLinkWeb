@@ -4,6 +4,34 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
 const functions = getFunctions();
+const MIN_WHISPER_WORDS = 3;
+const MAX_WHISPER_WORDS = 100;
+const MAX_WHISPER_CHARACTERS = 5000;
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+}
+
+function getWhisperWordCount(value) {
+    const normalized = String(value ?? '').trim();
+    return normalized ? normalized.split(/\s+/).length : 0;
+}
+
+function getSafeImageSource(value) {
+    const source = String(value ?? '').trim();
+    if (/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(source)) {
+        return source;
+    }
+    if (/^https:\/\//i.test(source)) {
+        return source;
+    }
+    return '';
+}
 
 const VibeJournal = {
     fallbackPrompts: [
@@ -17,17 +45,52 @@ const VibeJournal = {
     userId: null,
     dailyPrompt: null,
     promptRefreshInProgress: false,
+    generationInProgress: false,
+    initializedWrapper: null,
+    authUnsubscribe: null,
+    auraIntervalId: null,
+    cursorWrapper: null,
+    cursorMoveHandler: null,
+    cursorDownHandler: null,
 
     init: function() {
         this.cacheDOM();
+        if (!this.wrapper || this.initializedWrapper === this.wrapper) {
+            return;
+        }
+
+        this.teardownRuntime();
+        this.initializedWrapper = this.wrapper;
         this.bindEvents();
         this.initInteractiveCursor();
         this.initDynamicAura();
         this.initUser();
     },
 
+    teardownRuntime: function() {
+        if (typeof this.authUnsubscribe === 'function') {
+            this.authUnsubscribe();
+        }
+        this.authUnsubscribe = null;
+
+        if (this.auraIntervalId) {
+            window.clearInterval(this.auraIntervalId);
+        }
+        this.auraIntervalId = null;
+
+        if (this.cursorWrapper && this.cursorMoveHandler) {
+            this.cursorWrapper.removeEventListener('mousemove', this.cursorMoveHandler);
+        }
+        if (this.cursorWrapper && this.cursorDownHandler) {
+            this.cursorWrapper.removeEventListener('mousedown', this.cursorDownHandler);
+        }
+        this.cursorWrapper = null;
+        this.cursorMoveHandler = null;
+        this.cursorDownHandler = null;
+    },
+
     initUser: function() {
-        onAuthStateChanged(auth, (user) => {
+        this.authUnsubscribe = onAuthStateChanged(auth, (user) => {
             if (user) {
                 this.userId = user.uid;
                 this.loadHistory();
@@ -77,7 +140,7 @@ const VibeJournal = {
                     if (selectedColor) {
                         this.activeColor = selectedColor;
                         document.querySelectorAll('.vj-aura-blob').forEach(blob => {
-                            blob.style.background = `radial-gradient(circle, color-mix(in srgb, ${selectedColor} 40%, transparent) 0%, transparent 70%)`;
+                            blob.style.background = `radial-gradient(circle, color-mix(in srgb, ${selectedColor} 58%, transparent) 0%, transparent 72%)`;
                         });
                     }
                 });
@@ -90,10 +153,64 @@ const VibeJournal = {
         this.archiveOverlay.classList.remove('active');
     },
 
+    getTodayPromptDate: function() {
+        return new Date().toLocaleDateString(
+            'en-US',
+            { month: 'short', day: 'numeric', year: 'numeric' }
+        );
+    },
+
+    getFallbackPromptForToday: function() {
+        const dayNumber = Math.floor(Date.now() / 86400000);
+        return this.fallbackPrompts[dayNumber % this.fallbackPrompts.length];
+    },
+
+    getLocalPromptCacheKey: function() {
+        return this.userId
+            ? `vibelink:journal:daily-prompt:${this.userId}`
+            : null;
+    },
+
+    getLocallyCachedPrompt: function() {
+        const cacheKey = this.getLocalPromptCacheKey();
+        if (!cacheKey) return null;
+
+        try {
+            const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+            return cached?.date === this.getTodayPromptDate() && cached?.prompt
+                ? String(cached.prompt)
+                : null;
+        } catch {
+            return null;
+        }
+    },
+
+    cachePromptLocally: function(prompt) {
+        const cacheKey = this.getLocalPromptCacheKey();
+        if (!cacheKey || !prompt) return;
+
+        try {
+            localStorage.setItem(cacheKey, JSON.stringify({
+                date: this.getTodayPromptDate(),
+                prompt: String(prompt)
+            }));
+        } catch {
+            // Firestore remains the durable cache when local storage is unavailable.
+        }
+    },
+
+    displayDailyPrompt: function(prompt) {
+        if (!prompt) return;
+        this.dailyPrompt = String(prompt);
+        if (this.promptTextElement) {
+            this.promptTextElement.textContent = `"${this.dailyPrompt}"`;
+        }
+    },
+
     initDynamicAura: function() {
         if (!this.auraContainer) return;
         this.spawnAuraBlob();
-        setInterval(() => this.spawnAuraBlob(), 12000);
+        this.auraIntervalId = window.setInterval(() => this.spawnAuraBlob(), 12000);
     },
 
     spawnAuraBlob: function() {
@@ -114,10 +231,10 @@ const VibeJournal = {
         blob.style.transform = `scale(0.8)`;
         const defaultColors = ['#e0457b', '#B06AB3', '#4568DC', '#c9b175'];
         const colorToUse = this.activeColor || defaultColors[Math.floor(Math.random() * defaultColors.length)];
-        blob.style.background = `radial-gradient(circle, color-mix(in srgb, ${colorToUse} 30%, transparent) 0%, transparent 60%)`;
+        blob.style.background = `radial-gradient(circle, color-mix(in srgb, ${colorToUse} 44%, transparent) 0%, transparent 64%)`;
         this.auraContainer.appendChild(blob);
         setTimeout(() => {
-            blob.style.opacity = '0.3';
+            blob.style.opacity = '0.46';
             blob.style.transform = `scale(1.1) translate(${Math.random() * 30 - 15}px, ${Math.random() * 30 - 15}px)`;
         }, 100);
         setTimeout(() => {
@@ -137,7 +254,12 @@ const VibeJournal = {
             return zoom;
         };
 
-        this.wrapper.addEventListener('mousemove', (e) => {
+        this.cursorWrapper = this.wrapper;
+        this.cursorMoveHandler = (e) => {
+            if (e.target.closest('textarea, input, button, a, select, [contenteditable]')) {
+                return;
+            }
+
             const zoom = getZoomFactor();
             const trail = document.createElement('div');
             trail.className = 'vj-cursor-trail';
@@ -147,9 +269,13 @@ const VibeJournal = {
             
             document.body.appendChild(trail);
             setTimeout(() => { trail.remove(); }, 800);
-        });
+        };
 
-        this.wrapper.addEventListener('mousedown', (e) => {
+        this.cursorDownHandler = (e) => {
+            if (e.target.closest('textarea, input, button, a, select, [contenteditable]')) {
+                return;
+            }
+
             const zoom = getZoomFactor();
             const ripple = document.createElement('div');
             ripple.className = 'vj-cursor-ripple';
@@ -159,7 +285,10 @@ const VibeJournal = {
             
             document.body.appendChild(ripple);
             setTimeout(() => { ripple.remove(); }, 800);
-        });
+        };
+
+        this.cursorWrapper.addEventListener('mousemove', this.cursorMoveHandler);
+        this.cursorWrapper.addEventListener('mousedown', this.cursorDownHandler);
     },
 
     loadHistory: async function() {
@@ -178,14 +307,14 @@ const VibeJournal = {
         }
     },
 
-    saveToHistory: async function(paletteName, img1, reflectionText) {
-        if (!this.userId || !img1 || !img1.startsWith("data:image")) return;
+    saveToHistory: async function(paletteName, imageData, reflectionText) {
+        if (!this.userId || !imageData || !imageData.startsWith("data:image")) return;
         const safeReflection = reflectionText && reflectionText.trim() !== "" ? reflectionText : "Sometimes, silence speaks louder than words.";
         const newItemData = {
             date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
             title: paletteName,
             reflection: safeReflection,
-            img: img1,
+            img: imageData,
             timestamp: serverTimestamp()
         };
         try {
@@ -212,31 +341,62 @@ const VibeJournal = {
         if (!this.archiveGrid) return;
         this.archiveGrid.innerHTML = '';
         if (this.vibeHistory.length === 0) {
-            this.archiveGrid.innerHTML = `<p style="color: color-mix(in srgb, var(--text-main) 40%, transparent); text-align: center; margin-top: 50px; font-style: italic;">No past whispers found.</p>`;
+            const emptyState = document.createElement('p');
+            emptyState.className = 'vj-archive-empty';
+            emptyState.textContent = 'No past whispers found.';
+            this.archiveGrid.appendChild(emptyState);
             return;
         }
         this.vibeHistory.forEach(item => {
-            this.archiveGrid.innerHTML += `
-                <div class="vj-history-item" id="hist-${item.id}">
-                    <img src="${item.img}" alt="Past Art" />
-                    <div class="vj-history-overlay" style="pointer-events: none;">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%; pointer-events: auto;">
-                            <div>
-                                <span class="vj-history-date">${item.date}</span>
-                                <h4 class="vj-history-title">${item.title}</h4>
-                            </div>
-                            <button onclick="window.vjDeleteHistory('${item.id}')" style="background: transparent; border: none; color: color-mix(in srgb, var(--text-main) 50%, transparent); cursor: pointer; padding: 5px; position: relative; z-index: 10; transition: color 0.3s ease;" onmouseover="this.style.color='#e0457b'" onmouseout="this.style.color='color-mix(in srgb, var(--text-main) 50%, transparent)'">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
+            const imageSource = getSafeImageSource(item.img);
+            if (!imageSource) return;
+
+            const historyItem = document.createElement('article');
+            historyItem.className = 'vj-history-item';
+            historyItem.id = `hist-${String(item.id).replace(/[^a-z0-9_-]/gi, '')}`;
+
+            const image = document.createElement('img');
+            image.src = imageSource;
+            image.alt = 'Past journal artwork';
+
+            const overlay = document.createElement('div');
+            overlay.className = 'vj-history-overlay';
+
+            const meta = document.createElement('div');
+            meta.className = 'vj-history-meta';
+
+            const copy = document.createElement('div');
+            const date = document.createElement('span');
+            date.className = 'vj-history-date';
+            date.textContent = String(item.date || 'Saved reflection');
+
+            const title = document.createElement('h4');
+            title.className = 'vj-history-title';
+            title.textContent = String(item.title || 'Untitled palette');
+            copy.append(date, title);
+
+            const deleteButton = document.createElement('button');
+            deleteButton.className = 'vj-history-delete';
+            deleteButton.type = 'button';
+            deleteButton.setAttribute('aria-label', 'Delete this journal entry');
+            deleteButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+            deleteButton.addEventListener('click', () => this.deleteFromHistory(item.id));
+
+            meta.append(copy, deleteButton);
+            overlay.appendChild(meta);
+            historyItem.append(image, overlay);
+            this.archiveGrid.appendChild(historyItem);
         });
     },
 
     getCachedPrompt: async function() {
         if (!this.userId) return null;
+
+        const locallyCachedPrompt = this.getLocallyCachedPrompt();
+        if (locallyCachedPrompt) {
+            return locallyCachedPrompt;
+        }
+
         try {
             const promptDocRef = doc(db, 'user_journal', this.userId, 'prompts', 'daily');
             const docSnap = await getDoc(promptDocRef);
@@ -245,6 +405,7 @@ const VibeJournal = {
                 const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                 if (data.date === today && data.prompt) {
                     console.log("Using cached prompt:", data.prompt);
+                    this.cachePromptLocally(data.prompt);
                     return data.prompt;
                 } else {
                     console.log("Cache is from another day, requesting new prompt");
@@ -259,8 +420,9 @@ const VibeJournal = {
 
     cachePromptInFirestore: async function(prompt) {
         if (!this.userId || !prompt) return;
+        this.cachePromptLocally(prompt);
         try {
-            const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const today = this.getTodayPromptDate();
             const promptDocRef = doc(db, 'user_journal', this.userId, 'prompts', 'daily');
             await setDoc(promptDocRef, {
                 prompt: prompt,
@@ -314,14 +476,17 @@ const VibeJournal = {
     loadDailyPromptAsync: async function() {
         this.promptTextElement = document.getElementById('vj-daily-prompt');
         if (!this.promptTextElement) return;
-        
-        console.log("Loading daily prompt...");
+
+        this.displayDailyPrompt(
+            this.getLocallyCachedPrompt() ||
+            this.dailyPrompt ||
+            this.getFallbackPromptForToday()
+        );
         
         const cachedPrompt = await this.getCachedPrompt();
         
         if (cachedPrompt) {
-            this.dailyPrompt = cachedPrompt;
-            this.promptTextElement.textContent = `"${cachedPrompt}"`;
+            this.displayDailyPrompt(cachedPrompt);
             console.log("Prompt displayed instantly from cache");
         } else {
             console.log("No cache for today, loading from function...");
@@ -331,19 +496,16 @@ const VibeJournal = {
                 const data = result.data;
                 
                 if (data && data.success) {
-                    this.dailyPrompt = data.prompt;
-                    this.promptTextElement.textContent = `"${data.prompt}"`;
+                    this.displayDailyPrompt(data.prompt);
                     console.log("Prompt loaded from function:", data.prompt);
                     await this.cachePromptInFirestore(data.prompt);
                 } else {
-                    this.dailyPrompt = this.fallbackPrompts[0];
-                    this.promptTextElement.textContent = `"${this.fallbackPrompts[0]}"`;
+                    this.displayDailyPrompt(this.getFallbackPromptForToday());
                     console.log("Function did not return success, using fallback");
                 }
             } catch (error) {
                 console.error("FUNCTION ERROR (Prompt):", error);
-                this.dailyPrompt = this.fallbackPrompts[0];
-                this.promptTextElement.textContent = `"${this.fallbackPrompts[0]}"`;
+                this.displayDailyPrompt(this.getFallbackPromptForToday());
                 console.log("Loading error, using fallback");
             }
         }
@@ -354,107 +516,259 @@ const VibeJournal = {
             this.introScreen.classList.remove('active');
             setTimeout(() => {
                 this.introScreen.classList.add('hidden');
+                this.renderWhisperInterface();
                 this.whisperScreen.classList.remove('hidden');
-                setTimeout(() => {
+                window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => {
                     this.whisperScreen.classList.add('active');
-                    this.renderWhisperInterface();
-                }, 50);
-            }, 600);
+                    });
+                });
+            }, 260);
         }
     },
 
     renderWhisperInterface: function() {
-        let displayPrompt = this.dailyPrompt ? this.dailyPrompt : "What is on your mind?";
+        const displayPrompt = escapeHtml(this.dailyPrompt || "What is on your mind?");
         this.whisperScreen.innerHTML = `
-            <div class="vj-content-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 800px; margin: 0 auto; text-align: center; min-height: 70vh;">
-                <span class="vj-step-num" style="margin-bottom: 20px; display: block;">01 &bull; WHISPER</span>
-                <h2 class="vj-step-title" style="margin-bottom: 50px; font-size: clamp(2.5rem, 4vw, 4rem); max-width: 700px; margin-left: auto; margin-right: auto;">${displayPrompt}</h2>
-                <textarea id="vj-whisper-input" placeholder="Start typing here..." style="width: 100%; height: 150px; background: transparent; border: none; border-bottom: 1px solid color-mix(in srgb, var(--text-main) 20%, transparent); color: var(--text-main); font-size: 1.5rem; font-family: 'Playfair Display', serif; outline: none; resize: none; text-align: center; margin-bottom: 50px; transition: border-color 0.3s ease;"></textarea>
-                <div class="vj-action-row" style="justify-content: center; width: auto;">
-                    <button class="vj-begin-btn" id="vj-generate-btn" style="margin: 0;">WITNESS ART</button>
+            <button
+                class="vj-stage-back"
+                id="vj-whisper-back"
+                type="button"
+                aria-label="Back to Journal"
+            >
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <span>Journal</span>
+            </button>
+            <div class="vj-whisper-layout">
+                <div class="vj-whisper-kicker">
+                    <span>01</span>
+                    <span aria-hidden="true">&bull;</span>
+                    <span>Whisper</span>
+                </div>
+                <h2 class="vj-whisper-prompt">${displayPrompt}</h2>
+                <div class="vj-whisper-card">
+                    <span class="vj-whisper-label" id="vj-whisper-label">Your reflection</span>
+                    <div class="vj-whisper-editor">
+                        <textarea
+                            id="vj-whisper-input"
+                            aria-labelledby="vj-whisper-label"
+                            aria-describedby="vj-whisper-guidance vj-whisper-error"
+                            placeholder="Write what you feel in at least three words..."
+                            maxlength="5000"
+                            rows="4"
+                            spellcheck="true"
+                        ></textarea>
+                    </div>
+                    <div class="vj-whisper-footer">
+                        <span id="vj-whisper-guidance">3–100 words</span>
+                        <span id="vj-whisper-count">0 / 100</span>
+                    </div>
+                    <p class="vj-whisper-error" id="vj-whisper-error" aria-live="polite"></p>
+                </div>
+                <div class="vj-whisper-actions">
+                    <button class="vj-begin-btn" id="vj-generate-btn" type="button" disabled>
+                        WITNESS ART
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </button>
                 </div>
             </div>
         `;
-        
+
         const inputField = document.getElementById('vj-whisper-input');
-        if (inputField) {
-            inputField.addEventListener('focus', function() { this.style.borderBottomColor = 'var(--nav-icon-active)'; });
-            inputField.addEventListener('blur', function() { this.style.borderBottomColor = 'color-mix(in srgb, var(--text-main) 20%, transparent)'; });
-        }
         const generateBtn = document.getElementById('vj-generate-btn');
+        const backBtn = document.getElementById('vj-whisper-back');
+
+        backBtn?.addEventListener('click', () => this.returnToIntroScreen());
+
+        if (inputField) {
+            inputField.addEventListener('input', () => {
+                this.updateWhisperFeedback();
+            });
+            inputField.addEventListener('keydown', (event) => {
+                if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                    event.preventDefault();
+                    if (!generateBtn?.disabled) {
+                        this.goToWitnessScreen();
+                    }
+                } else if (event.key === 'Escape') {
+                    this.returnToIntroScreen();
+                }
+            });
+        }
         if (generateBtn) {
             generateBtn.addEventListener('click', () => this.goToWitnessScreen());
+        }
+        this.updateWhisperFeedback();
+    },
+
+    returnToIntroScreen: function() {
+        if (!this.introScreen || !this.whisperScreen || this.generationInProgress) {
+            return;
+        }
+
+        this.whisperScreen.classList.remove('active');
+        window.setTimeout(() => {
+            this.whisperScreen.classList.add('hidden');
+            this.whisperScreen.innerHTML = '';
+            this.introScreen.classList.remove('hidden');
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    this.introScreen.classList.add('active');
+                    this.startBtn?.focus({ preventScroll: true });
+                });
+            });
+        }, 260);
+    },
+
+    updateWhisperFeedback: function(message = '') {
+        const input = document.getElementById('vj-whisper-input');
+        const countElement = document.getElementById('vj-whisper-count');
+        const errorElement = document.getElementById('vj-whisper-error');
+        const generateBtn = document.getElementById('vj-generate-btn');
+        const wordCount = getWhisperWordCount(input?.value);
+        const isValid = wordCount >= MIN_WHISPER_WORDS && wordCount <= MAX_WHISPER_WORDS;
+
+        if (!message && wordCount > MAX_WHISPER_WORDS) {
+            message = 'Shorten your reflection to 100 words or fewer.';
+        }
+
+        if (countElement) {
+            countElement.textContent = `${wordCount} / ${MAX_WHISPER_WORDS}`;
+            countElement.classList.toggle('is-over-limit', wordCount > MAX_WHISPER_WORDS);
+        }
+        if (errorElement) {
+            errorElement.textContent = message;
+            errorElement.classList.toggle('is-visible', Boolean(message));
+        }
+        if (generateBtn) {
+            generateBtn.disabled = !isValid || this.generationInProgress;
         }
     },
 
     goToWitnessScreen: function() {
+        if (this.generationInProgress) return;
+
         const input = document.getElementById('vj-whisper-input');
-        const userText = input ? input.value.trim() : "";
-        const wordCount = userText.split(/\s+/).filter(word => word.length > 0).length;
-        if (wordCount < 3) {
-            alert("Please share a little more. Tell me at least a few words about how you feel.");
+        const userText = String(input?.value || '').trim();
+        const wordCount = getWhisperWordCount(userText);
+        if (wordCount < MIN_WHISPER_WORDS) {
+            this.updateWhisperFeedback('Share at least three words so the artwork has something real to hold.');
             return;
         }
-        if (wordCount > 100) {
-            alert("Your thoughts are beautifully complex, but the canvas is small. Please shorten your whisper to under 100 words.");
+        if (wordCount > MAX_WHISPER_WORDS) {
+            this.updateWhisperFeedback('Shorten your reflection to 100 words or fewer.');
             return;
         }
+        if (userText.length > MAX_WHISPER_CHARACTERS) {
+            this.updateWhisperFeedback('Shorten your reflection to 5,000 characters or fewer.');
+            return;
+        }
+
+        this.generationInProgress = true;
+        this.updateWhisperFeedback();
         this.whisperScreen.classList.remove('active');
         setTimeout(() => {
             this.whisperScreen.classList.add('hidden');
+            this.renderWitnessLoadingInterface();
             this.witnessScreen.classList.remove('hidden');
-            setTimeout(() => {
-                this.witnessScreen.classList.add('active');
-                this.renderWitnessLoadingInterface();
-                this.callFirebaseAI(userText);
-            }, 50);
-        }, 600);
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    this.witnessScreen.classList.add('active');
+                });
+            });
+            this.callFirebaseAI(userText);
+        }, 260);
     },
 
     renderWitnessLoadingInterface: function() {
         this.witnessScreen.innerHTML = `
-            <div class="vj-content-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; text-align: center; min-height: 70vh;">
-                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 3rem; color: var(--nav-icon-active); margin-bottom: 30px;"></i>
-                <h2 class="vj-step-title">Witnessing...</h2>
-                <p class="vj-desc" style="margin-top: 15px;">Translating your whisper into a cinematic masterpiece.</p>
+            <div class="vj-witness-loading" aria-live="polite" aria-busy="true">
+                <div class="vj-witness-kicker">
+                    <span>02</span>
+                    <span aria-hidden="true">&bull;</span>
+                    <span>Witness</span>
+                </div>
+                <div class="vj-witness-card">
+                    <div class="vj-witness-orbit" aria-hidden="true">
+                        <span class="vj-witness-orbit-ring"></span>
+                        <span class="vj-witness-orbit-core">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </span>
+                    </div>
+                    <div class="vj-witness-copy">
+                        <h2>Turning feeling into form</h2>
+                        <p>Your reflection is taking shape as one unique artwork.</p>
+                    </div>
+                    <div class="vj-witness-progress" aria-hidden="true">
+                        <span></span>
+                    </div>
+                    <p class="vj-witness-note">Keep this page open while the artwork is painted.</p>
+                </div>
             </div>
         `;
     },
 
     callFirebaseAI: async function(userText) {
         try {
-            const analyzeVibeFn = httpsCallable(functions, 'analyzeVibe');
+            const analyzeVibeFn = httpsCallable(
+                functions,
+                'analyzeVibe',
+                { timeout: 180000 }
+            );
             const result = await analyzeVibeFn({ text: userText });
             const aiData = result.data;
-            if (aiData && aiData.success) {
-                this.transitionToHoldScreen(aiData.palette, aiData.reflection, aiData.img1, aiData.img2);
+            const image = aiData?.image || null;
+            if (aiData?.success && image) {
+                this.transitionToHoldScreen(aiData.palette, aiData.reflection, image);
             } else {
-                this.transitionToHoldScreen("enigmatic-dark", "Even in silence, there is beauty. The AI is resting.", null, null);
+                this.returnToWhisperWithError(aiData?.error || 'The artwork could not be created. Please try again.');
             }
         } catch (error) {
             console.error("FUNCTION EXECUTION ERROR:", error);
-            this.transitionToHoldScreen("enigmatic-dark", "Your thoughts drift into the void. Connection interrupted.", null, null);
+            this.returnToWhisperWithError('The connection was interrupted. Your text is still here, so you can try again.');
         }
     },
 
-    transitionToHoldScreen: function(paletteName, reflectionText, img1Data, img2Data) {
-        const fallbackImg = "https://images.unsplash.com/photo-1541961017774-22349e4a1262?q=80&w=1000&auto=format&fit=crop";
-        let img1 = img1Data ? img1Data : fallbackImg;
-        let img2 = img2Data ? img2Data : fallbackImg;
-        this.saveToHistory(paletteName, img1, reflectionText);
+    returnToWhisperWithError: function(message) {
+        this.generationInProgress = false;
+        this.witnessScreen.classList.remove('active');
+        window.setTimeout(() => {
+            this.witnessScreen.classList.add('hidden');
+            this.whisperScreen.classList.remove('hidden');
+            this.updateWhisperFeedback(message);
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    this.whisperScreen.classList.add('active');
+                });
+            });
+        }, 260);
+    },
+
+    transitionToHoldScreen: function(paletteName, reflectionText, imageData) {
+        const image = getSafeImageSource(imageData);
+        if (!image) {
+            this.returnToWhisperWithError('The artwork response was incomplete. Please try again.');
+            return;
+        }
+
+        this.saveToHistory(paletteName, image, reflectionText);
         this.witnessScreen.classList.remove('active');
         setTimeout(() => {
             this.witnessScreen.classList.add('hidden');
+            this.renderHoldInterface(paletteName, image, reflectionText);
             this.holdScreen.classList.remove('hidden');
-            setTimeout(() => {
-                this.holdScreen.classList.add('active');
-                this.renderHoldInterface(paletteName, img1, img2, reflectionText);
-            }, 50);
-        }, 600);
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    this.holdScreen.classList.add('active');
+                });
+            });
+        }, 260);
     },
 
-    renderHoldInterface: function(paletteName, img1, img2, reflectionText) {
+    renderHoldInterface: function(paletteName, image, reflectionText) {
         const safeReflection = reflectionText && reflectionText.trim() !== "" ? reflectionText : "Sometimes, silence speaks louder than words.";
+        const reflectionMarkup = escapeHtml(safeReflection);
+        const paletteMarkup = escapeHtml(paletteName || 'enigmatic-dark');
         const flipLayout = Math.random() > 0.5;
         const textOrder = flipLayout ? 2 : 1;
         const imgOrder = flipLayout ? 1 : 2;
@@ -464,17 +778,16 @@ const VibeJournal = {
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 60px; width: 100%; max-width: 1000px; align-items: center;">
                     <div style="order: ${textOrder}; display: flex; flex-direction: column; justify-content: center; height: 100%;">
                         <h3 style="font-family: 'Playfair Display', serif; font-size: clamp(1.4rem, 2.5vw, 2rem); font-style: italic; color: var(--text-main); text-align: left; line-height: 1.5; font-weight: 400; margin: 0;">
-                            "${safeReflection}"
+                            "${reflectionMarkup}"
                         </h3>
                     </div>
                     <div style="order: ${imgOrder}; display: flex; justify-content: center; position: relative;">
                         <div class="vj-art-wrapper vj-layout-landscape" style="margin-top: 0; height: 350px; max-width: 100%;">
                             <div class="vj-palette-badge">
                                 <span class="vj-badge-title">PALETTE</span>
-                                <span class="vj-badge-name">${paletteName}</span>
+                                <span class="vj-badge-name">${paletteMarkup}</span>
                             </div>
-                            <img src="${img1}" class="vj-canvas-back" alt="Art Background" style="display: none;" />
-                            <img src="${img2}" class="vj-canvas-front" alt="Art Foreground" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; box-shadow: 0 15px 45px rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.1);" />
+                            <img src="${image}" class="vj-canvas-front" alt="Artwork generated from your reflection" />
                         </div>
                     </div>
                 </div>
@@ -488,6 +801,7 @@ const VibeJournal = {
     },
 
     resetSession: function() {
+        this.generationInProgress = false;
         this.holdScreen.classList.remove('active');
         setTimeout(() => {
             this.holdScreen.classList.add('hidden');
@@ -496,10 +810,12 @@ const VibeJournal = {
             this.whisperScreen.innerHTML = '';
             this.witnessScreen.innerHTML = '';
             this.loadDailyPromptAsync();
-            setTimeout(() => {
-                this.introScreen.classList.add('active');
-            }, 50);
-        }, 600);
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    this.introScreen.classList.add('active');
+                });
+            });
+        }, 260);
     }
 };
 

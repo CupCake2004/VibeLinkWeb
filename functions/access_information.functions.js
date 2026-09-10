@@ -136,7 +136,6 @@ const getAccessInformationOverview = onCall(
       database.collection("user_emotions").doc(uid),
       database.collection("connections").doc(uid),
       database.collection("waiting_users").doc(uid),
-      database.collection("user_contact_sync").doc(uid),
       database.collection("user_account_lifecycle").doc(uid),
       database.collection("account_deletion_requests").doc(uid),
       database.collection("data_export_requests").doc(uid),
@@ -158,6 +157,7 @@ const getAccessInformationOverview = onCall(
       journalEntries,
       notifications,
       activityRecords,
+      searchHistory,
       blockedUsers,
       activeSessions,
       trustedDevices,
@@ -186,6 +186,7 @@ const getAccessInformationOverview = onCall(
           .collection("activity_logs"),
         "activity-records",
       ),
+      safeCount(database.collection("search_history_entries").where("uid", "==", uid), "search-history"),
       safeCount(database.collection("user_blocks").where("blockerId", "==", uid), "blocked-users"),
       safeCount(database.collection("user_login_activity").doc(uid).collection("login_session_entries").where("status", "==", "active"), "active-sessions"),
       safeCount(database.collection("user_login_activity").doc(uid).collection("login_session_entries").where("trusted", "==", true), "trusted-devices"),
@@ -208,7 +209,6 @@ const getAccessInformationOverview = onCall(
       emotionsSnapshot,
       connectionsSnapshot,
       waitingSnapshot,
-      contactSyncSnapshot,
       lifecycleSnapshot,
       deletionSnapshot,
       exportSnapshot,
@@ -229,7 +229,6 @@ const getAccessInformationOverview = onCall(
     const emotions = emotionsSnapshot.data() || {};
     const connectionData = connectionsSnapshot.data() || {};
     const waitingData = waitingSnapshot.data() || {};
-    const contactSync = contactSyncSnapshot.data() || {};
     const lifecycle = lifecycleSnapshot.data() || {};
     const deletion = deletionSnapshot.data() || {};
     const exportRequest = exportSnapshot.data() || {};
@@ -315,6 +314,7 @@ const getAccessInformationOverview = onCall(
         journalEntries,
         notifications,
         activityRecords,
+        searchHistory,
       },
       connections: {
         connections: countCollectionValue(connectionData, [
@@ -335,9 +335,6 @@ const getAccessInformationOverview = onCall(
           "waiting",
           "items",
         ]),
-        syncedContacts: Math.max(0, Number(contactSync.selectedCount || 0)),
-        contactMatches: Math.max(0, Number(contactSync.matchedCount || 0)),
-        contactDiscoveryEnabled: contactSync.discoveryEnabled === true,
       },
       preferences: {
         configuredAreas: configuredPreferenceAreas,

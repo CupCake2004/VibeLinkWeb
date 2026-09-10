@@ -1,10 +1,29 @@
-<section id="transaction-history" class="advanced-settings-placeholder" aria-labelledby="transaction-history-title">
-  <header class="advanced-navigation-header advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Payments and Subscriptions</span><h2 id="transaction-history-title">Transaction History</h2></div>
+<section id="transaction-history" class="billing-page billing-page--history" aria-labelledby="transaction_history-title">
+  <header class="advanced-navigation-header billing-header">
+    <button class="billing-back" type="button" data-settings-back data-i18n-aria-label="billing_back" aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+    <div class="billing-heading"><span class="billing-eyebrow" data-i18n="payments_subscriptions_title">Payments &amp; Subscriptions</span><h2 id="transaction_history-title" data-i18n="billing_history_title">Transaction History</h2><p data-i18n="billing_history_desc">Review payments, refunds and secure invoice links for this account.</p></div>
+    <div class="billing-tooltip-wrap advanced-settings-tooltip"><button class="billing-info advanced-settings-tooltip__button" type="button" data-billing-info aria-expanded="false" aria-describedby="billing-history-tooltip" data-i18n-aria-label="billing_info_aria" aria-label="About transaction history"><i class="fa-solid fa-info" aria-hidden="true"></i></button><span class="billing-tooltip advanced-settings-tooltip__bubble" id="billing-history-tooltip" role="tooltip" data-i18n="billing_history_tooltip">This screen shows the latest 50 server-confirmed records. Older invoices remain in Stripe.</span></div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <main class="billing-layout" data-billing-body aria-live="polite" aria-busy="true">
+    <div class="billing-history-summary">
+      <article class="billing-metric">
+        <span class="billing-metric__icon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></span>
+        <span class="billing-metric__copy"><span data-i18n="billing_history_records">Visible records</span><strong data-billing-history-count>—</strong></span>
+      </article>
+      <article class="billing-metric">
+        <span class="billing-metric__icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
+        <span class="billing-metric__copy"><span data-i18n="billing_history_latest">Latest activity</span><strong data-billing-history-latest>—</strong></span>
+      </article>
+    </div>
+    <article class="billing-panel">
+      <span class="billing-panel__eyebrow" data-i18n="billing_history_eyebrow">Account ledger</span>
+      <h3 data-i18n="billing_history_list_title">Payments and refunds</h3>
+      <div class="billing-transaction-list" data-billing-transactions>
+        <div class="billing-empty"><span class="billing-empty__icon"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></span><h3 data-i18n="billing_loading">Checking billing</h3><p data-i18n="billing_history_loading">Your transaction history is loading.</p></div>
+      </div>
+      <div class="billing-actions"><button class="billing-button billing-button--secondary" type="button" data-billing-primary disabled><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span data-i18n="billing_history_archive">Open invoice archive</span></button></div>
+    </article>
+  </main>
+  <p class="billing-inline-message" data-billing-message role="status"></p>
 </section>

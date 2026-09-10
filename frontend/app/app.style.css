@@ -9,7 +9,14 @@
     --bg-gradient-start: #4568DC; 
     --bg-gradient-end: #B06AB3;
     
-    --universal-gradient: linear-gradient(to bottom right, var(--bg-gradient-start), var(--bg-gradient-end)) fixed 0 0 / 100% 100% no-repeat;
+    /* Keep the darker theme colour present deeper into the canvas, while all
+       app surfaces still sample one viewport-anchored gradient. */
+    --universal-gradient: linear-gradient(
+        to bottom right,
+        var(--bg-gradient-start) 0%,
+        color-mix(in srgb, var(--bg-gradient-start) 82%, var(--bg-gradient-end)) 38%,
+        var(--bg-gradient-end) 100%
+    ) fixed 0 0 / 100% 100% no-repeat;
     
     --card-bg: rgba(255, 255, 255, 0.1);
     --border-color: rgba(255, 255, 255, 0.2);
@@ -19,6 +26,8 @@
     
     --nav-icon-active: #4568DC; 
     --app-zoom: 1;
+    --app-viewport-width: 100vw;
+    --app-viewport-height: 100vh;
 
     /* Compatibility aliases used by older independent Settings screens. */
     --text-color: var(--text-main);
@@ -176,12 +185,6 @@ body {
 .sidebar-area.narrow .dropdown-item span, 
 .sidebar-area.narrow .sidebar-brand-container, 
 .sidebar-area.narrow .nav-item::after { display: none !important; }
-
-.sidebar-area.narrow::before { 
-    content: '\f0c3'; font-family: "Font Awesome 6 Free"; font-weight: 900; 
-    font-size: 26px; color: var(--nav-icon-active); 
-    margin: 0 auto 30px auto; display: block; text-align: center; 
-}
 
 .sidebar-area.narrow .nav-item, 
 .sidebar-area.narrow .dropdown-item { 
@@ -365,7 +368,20 @@ body {
 .modal-desc { font-size: 14px; color: var(--text-main) !important; opacity: 0.8; margin-bottom: 25px; line-height: 1.5; }
 .modal-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; justify-content: center; }
 
-.modal-btn { padding: 12px 20px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; flex: 1; transition: transform 0.2s; }
+.modal-btn {
+    min-width: 0;
+    min-height: 42px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    flex: 1;
+    transition: transform 0.2s, opacity 0.2s;
+}
+.modal-btn[aria-busy="true"] { cursor: wait; opacity: 0.72; }
 .modal-btn:hover { transform: translateY(-2px); }
 .modal-btn.cancel { background-color: var(--nav-icon-active) !important; color: #ffffff !important; box-shadow: 0 4px 15px color-mix(in srgb, var(--nav-icon-active) 40%, transparent); }
 .modal-btn.confirm { background-color: #ff3b30 !important; color: #ffffff !important; box-shadow: 0 4px 15px rgba(255, 59, 48, 0.4); }

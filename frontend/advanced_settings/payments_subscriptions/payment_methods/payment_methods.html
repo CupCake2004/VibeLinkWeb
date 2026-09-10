@@ -1,10 +1,28 @@
-<section id="payment-methods" class="advanced-settings-placeholder" aria-labelledby="payment-methods-title">
-  <header class="advanced-navigation-header advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Payments and Subscriptions</span><h2 id="payment-methods-title">Payment Methods</h2></div>
+<section id="payment-methods" class="billing-page billing-page--methods" aria-labelledby="payment_methods-title">
+  <header class="advanced-navigation-header billing-header">
+    <button class="billing-back" type="button" data-settings-back data-i18n-aria-label="billing_back" aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+    <div class="billing-heading"><span class="billing-eyebrow" data-i18n="payments_subscriptions_title">Payments &amp; Subscriptions</span><h2 id="payment_methods-title" data-i18n="billing_methods_title">Payment Methods</h2><p data-i18n="billing_methods_desc">Review the card used for renewals without exposing sensitive card details.</p></div>
+    <div class="billing-tooltip-wrap advanced-settings-tooltip"><button class="billing-info advanced-settings-tooltip__button" type="button" data-billing-info aria-expanded="false" aria-describedby="billing-methods-tooltip" data-i18n-aria-label="billing_info_aria" aria-label="About payment methods"><i class="fa-solid fa-info" aria-hidden="true"></i></button><span class="billing-tooltip advanced-settings-tooltip__bubble" id="billing-methods-tooltip" role="tooltip" data-i18n="billing_methods_tooltip">VibeLink stores only a safe card summary received from Stripe, never the full card number.</span></div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <main class="billing-layout" data-billing-body aria-live="polite" aria-busy="true">
+    <article class="billing-panel billing-panel--hero">
+      <div class="billing-card-visual" data-billing-card-visual>
+        <div class="billing-card-visual__brand" data-billing-card-brand>VIBELINK</div>
+        <div class="billing-card-visual__number" data-billing-card-number>•••• •••• •••• ————</div>
+        <div class="billing-card-visual__footer"><span data-i18n="billing_card_label">RENEWAL CARD</span><span data-billing-card-expiry>MM / YY</span></div>
+      </div>
+      <div class="billing-hero__main">
+        <span class="billing-status" data-billing-status>Checking account</span>
+        <h3 class="billing-hero__plan" data-billing-method-title>Checking payment method</h3>
+        <p class="billing-hero__description" data-billing-method-description>Your saved renewal method will appear here after a confirmed subscription.</p>
+        <div class="billing-actions"><button class="billing-button" type="button" data-billing-primary disabled><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Manage with Stripe</span></button></div>
+      </div>
+    </article>
+    <div class="billing-grid billing-grid--two">
+      <article class="billing-panel"><span class="billing-panel__eyebrow" data-i18n="billing_security_eyebrow">Payment security</span><h3 data-i18n="billing_security_title">Sensitive details stay with Stripe</h3><ul class="billing-feature-list"><li class="billing-feature"><span class="billing-feature__icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span><span><strong data-i18n="billing_security_card_title">No full card number in VibeLink</strong><span data-i18n="billing_security_card_desc">Only brand, last four digits and expiry may be shown here.</span></span></li><li class="billing-feature"><span class="billing-feature__icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span><strong data-i18n="billing_security_portal_title">Changes happen in Stripe</strong><span data-i18n="billing_security_portal_desc">Updating or removing a card uses Stripe's secure billing portal.</span></span></li></ul></article>
+      <article class="billing-panel"><span class="billing-panel__eyebrow" data-i18n="billing_method_use_eyebrow">Used for</span><h3 data-i18n="billing_method_use_title">Premium renewals</h3><p data-i18n="billing_method_use_desc">VibeLink does not charge this card outside the subscription flow you confirm with Stripe.</p><div class="billing-availability"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span data-i18n="billing_method_receipt">Receipts and invoices remain available in Transaction History.</span></div></article>
+    </div>
+  </main>
+  <p class="billing-inline-message" data-billing-message role="status"></p>
 </section>

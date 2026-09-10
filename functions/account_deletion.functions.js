@@ -69,6 +69,7 @@ const ACCOUNT_DELETION_ENFORCE_APP_CHECK = defineBoolean(
 );
 
 const callableOptions = {
+  secrets: [require('./billing.config').stripeSecret],
   region: REGION,
   timeoutSeconds: 60,
   memory: "256MiB",
@@ -77,6 +78,7 @@ const callableOptions = {
 };
 
 const schedulerOptions = {
+  secrets: [require('./billing.config').stripeSecret],
   region: REGION,
   schedule: "every 60 minutes",
   timeZone: "Etc/UTC",
@@ -87,6 +89,7 @@ const schedulerOptions = {
 };
 
 const DIRECT_USER_DOCUMENT_COLLECTIONS = Object.freeze([
+  "subscription_entitlements",
   "users",
   "profiles",
   "users_profile",
@@ -113,6 +116,7 @@ const DIRECT_USER_DOCUMENT_COLLECTIONS = Object.freeze([
   "contact_discovery_owners",
   "data_export_requests",
   "email_change_sessions",
+  "public_profile_search",
   "user_login_activity",
   "user_security_alerts",
   "account_recovery_settings",
@@ -131,6 +135,7 @@ const OWNED_DOCUMENT_QUERIES = Object.freeze([
   ["live_feed", ["authorId", "userId", "uid"]],
   ["live_feed_reports", ["reporterId", "userId", "uid"]],
   ["saved_items", ["uid", "userId"]],
+  ["search_history_entries", ["uid"]],
   ["posts", ["authorId", "userId", "uid"]],
   ["comments", ["authorId", "userId", "uid"]],
   ["activity_logs", ["uid", "userId"]],
@@ -392,6 +397,7 @@ const requestAccountDeletion = onCall(
     const database = getFirestore();
     const requestReference = deletionRequestRef(uid, database);
     const accountReference = lifecycleRef(uid, database);
+    await require('./billing.functions').stopBillingForDeletion(uid);
     const now = Date.now();
     const deletionEligibleAt = Timestamp.fromMillis(
       now + DELETION_WINDOW_MS,
@@ -585,6 +591,7 @@ const cancelAccountDeletion = onCall(
           },
           { merge: true },
         );
+        transaction.set(database.collection('billing_accounts').doc(uid), { deletionRequested: false }, { merge: true });
         transaction.set(
           database.collection("users").doc(uid),
           {
@@ -732,7 +739,9 @@ async function scrubSharedAccountReferences(uid) {
   return entries.length;
 }
 
-async function scrubContactDiscoveryReferences(uid) {
+// Privacy cleanup for documents created while Synced Contacts was in testing.
+// The user-facing feature and its callable endpoints are no longer active.
+async function scrubLegacyContactDiscoveryReferences(uid) {
   const database = getFirestore();
   const snapshot = await database
     .collection("contact_discovery_index")
@@ -801,6 +810,7 @@ async function deleteAuthenticationUser(uid) {
 }
 
 async function deleteAccountData(uid) {
+  await require('./billing.functions').stopBillingForDeletion(uid, { final: true });
   const ownedReferences = await collectOwnedReferences(uid);
   const [
     ownedDocumentCount,
@@ -814,7 +824,7 @@ async function deleteAccountData(uid) {
       deleteDirectUserDocuments(uid),
       deleteStorageData(uid),
       scrubSharedAccountReferences(uid),
-      scrubContactDiscoveryReferences(uid),
+      scrubLegacyContactDiscoveryReferences(uid),
       getDatabase().ref(`status/${uid}`).remove(),
     ]);
 

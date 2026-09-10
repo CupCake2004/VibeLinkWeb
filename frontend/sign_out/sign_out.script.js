@@ -91,18 +91,20 @@ function setSignOutBusy(root, busy) {
     return;
   }
 
-  const icon = document.createElement("i");
-  const text = document.createElement("span");
+  const icon = confirmButton.querySelector("i");
+  const text = confirmButton.querySelector("span");
 
-  icon.className = busy
-    ? "fa-solid fa-spinner fa-spin"
-    : "fa-solid fa-right-from-bracket";
-  icon.setAttribute("aria-hidden", "true");
-  text.textContent = busy
-    ? getTranslation("logout_progress", "Logging out...")
-    : getTranslation("btn_logout", "Log Out");
+  confirmButton.setAttribute("aria-busy", String(busy));
 
-  confirmButton.replaceChildren(icon, text);
+  if (icon) {
+    icon.className = busy
+      ? "fa-solid fa-spinner fa-spin"
+      : "fa-solid fa-right-from-bracket";
+  }
+
+  if (text) {
+    text.textContent = getTranslation("btn_logout", "Log Out");
+  }
 }
 
 function goBackToSettings() {

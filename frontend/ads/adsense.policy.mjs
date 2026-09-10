@@ -65,6 +65,8 @@ export function evaluateAdRequest(config, context) {
   if (typeof context.uid !== "string" || !context.uid.trim() || context.isAnonymous !== false || context.isAdult !== true
       || context.accountActive !== true || context.preferencesReady !== true) return blocked("ineligible-account");
   if (context.consent?.ready !== true || context.consent.adsAllowed !== true) return blocked("no-consent");
+  if (context.billingReady !== true) return blocked("billing-pending");
+  if (context.adFree === true) return blocked("premium-ad-free");
   const mode = context.preferences?.personalizationEnabled === true
     && context.consent.personalizedAllowed === true ? "personalized" : "non-personalized";
   return { allowed: true, mode, reason: "ready" };

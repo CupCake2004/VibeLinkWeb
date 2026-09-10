@@ -1,10 +1,25 @@
-<section id="manage-subscription" class="advanced-settings-placeholder" aria-labelledby="manage-subscription-title">
-  <header class="advanced-navigation-header advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Payments and Subscriptions</span><h2 id="manage-subscription-title">Manage Subscription</h2></div>
+<section id="manage-subscription" class="billing-page billing-page--manage" aria-labelledby="manage_subscription-title">
+  <header class="advanced-navigation-header billing-header">
+    <button class="billing-back" type="button" data-settings-back data-i18n-aria-label="billing_back" aria-label="Back to Payments and Subscriptions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+    <div class="billing-heading"><span class="billing-eyebrow" data-i18n="payments_subscriptions_title">Payments &amp; Subscriptions</span><h2 id="manage_subscription-title" data-i18n="billing_manage_title">Manage Subscription</h2><p data-i18n="billing_manage_desc">Control plan changes, renewal and cancellation through the secure Stripe portal.</p></div>
+    <div class="billing-tooltip-wrap advanced-settings-tooltip"><button class="billing-info advanced-settings-tooltip__button" type="button" data-billing-info aria-expanded="false" aria-describedby="billing-manage-tooltip" data-i18n-aria-label="billing_info_aria" aria-label="About subscription management"><i class="fa-solid fa-info" aria-hidden="true"></i></button><span class="billing-tooltip advanced-settings-tooltip__bubble" id="billing-manage-tooltip" role="tooltip" data-i18n="billing_manage_tooltip">Changes to a paid plan are confirmed by Stripe and then synchronized back to VibeLink.</span></div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <main class="billing-layout" data-billing-body aria-live="polite" aria-busy="true">
+    <article class="billing-panel billing-panel--hero">
+      <div class="billing-hero__main">
+        <span class="billing-status" data-billing-status>Checking account</span>
+        <h3 class="billing-hero__plan billing-skeleton" data-billing-plan-name>VibeLink Premium</h3>
+        <p class="billing-hero__description" data-billing-plan-description>Checking the plan linked to this account.</p>
+        <div class="billing-actions"><button class="billing-button" type="button" data-billing-primary disabled><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Manage securely with Stripe</span></button></div>
+      </div>
+      <div class="billing-price-box"><span class="billing-price-box__label" data-i18n="billing_plan_control">Current plan</span><strong class="billing-price-box__value" data-billing-price>—</strong><span class="billing-price-box__detail" data-billing-period>Waiting for account data</span></div>
+    </article>
+
+    <div class="billing-grid billing-grid--two">
+      <article class="billing-panel"><span class="billing-panel__eyebrow" data-i18n="billing_manage_plan_eyebrow">Plan controls</span><h3 data-i18n="billing_manage_plan_title">Plan and billing cycle</h3><p data-i18n="billing_manage_plan_desc">Switch between the monthly and annual catalog options in Stripe when available.</p><ul class="billing-detail-list"><li class="billing-detail"><span class="billing-detail__icon"><i class="fa-solid fa-repeat" aria-hidden="true"></i></span><span><strong data-i18n="billing_manage_sync_title">Server synchronization</strong><span data-i18n="billing_manage_sync_desc">VibeLink updates only after a signed Stripe event is processed.</span></span></li></ul></article>
+      <article class="billing-panel"><span class="billing-panel__eyebrow" data-i18n="billing_manage_renewal_eyebrow">Renewal controls</span><h3 data-i18n="billing_manage_renewal_title">Cancel or resume renewal</h3><p data-i18n="billing_manage_renewal_desc">A scheduled cancellation preserves Premium until the confirmed end of the paid period.</p><ul class="billing-detail-list"><li class="billing-detail"><span class="billing-detail__icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span><span><strong data-billing-event-label>Next billing event</strong><span data-billing-event-date>Waiting for account data</span></span></li></ul></article>
+    </div>
+  </main>
+  <p class="billing-inline-message" data-billing-message role="status"></p>
 </section>

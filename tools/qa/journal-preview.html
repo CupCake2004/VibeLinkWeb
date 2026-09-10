@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vibe Journal UI Preview</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/frontend/vibe_journal/vibe_journal.style.css">
+    <style>
+        :root {
+            --app-zoom: 1;
+            --card-bg: #172238;
+            --nav-icon-active: #f93f8e;
+            --text-main: #f8f4f7;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { min-height: 100%; margin: 0; }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #07040a 0%, #2f001c 42%, #a80061 100%);
+        }
+        #journal-preview-root { min-height: 100vh; }
+    </style>
+</head>
+<body>
+    <main id="journal-preview-root"></main>
+    <script type="module">
+        const root = document.getElementById('journal-preview-root');
+        const response = await fetch('/frontend/vibe_journal/vibe_journal.html');
+        root.innerHTML = await response.text();
+        await import('/frontend/vibe_journal/vibe_journal.script.js');
+    </script>
+</body>
+</html>

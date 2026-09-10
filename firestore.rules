@@ -34,6 +34,69 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
+    function hasValidJournalTextFields(data) {
+      return (
+          !data.keys().hasAny(['userText'])
+          || (
+            data.userText is string
+            && data.userText.size() <= 5000
+          )
+        )
+        && (
+          !data.keys().hasAny(['reflection'])
+          || (
+            data.reflection is string
+            && data.reflection.size() <= 5000
+          )
+        )
+        && (
+          !data.keys().hasAny(['prompt'])
+          || (
+            data.prompt is string
+            && data.prompt.size() <= 5000
+          )
+        );
+    }
+
+    function hasValidSearchHistoryEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'query',
+          'normalizedQuery',
+          'category',
+          'resultCount',
+          'searchedAt',
+          'expiresAt',
+          'schemaVersion'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'query',
+          'normalizedQuery',
+          'category',
+          'resultCount',
+          'searchedAt',
+          'expiresAt',
+          'schemaVersion'
+        ])
+        && data.uid == userId
+        && data.uid is string
+        && data.query is string
+        && data.query.size() >= 2
+        && data.query.size() <= 120
+        && data.normalizedQuery is string
+        && data.normalizedQuery.size() >= 2
+        && data.normalizedQuery.size() <= 120
+        && data.category in ['users', 'app']
+        && data.resultCount is int
+        && data.resultCount >= 0
+        && data.resultCount <= 100
+        && data.searchedAt is timestamp
+        && data.expiresAt is timestamp
+        && data.expiresAt > data.searchedAt
+        && data.schemaVersion == 1;
+    }
+
     /*
      * Languages that are currently usable in the web application.
      * Add a code here only after its complete LanguageProvider
@@ -973,8 +1036,12 @@ service cloud.firestore {
     // =========================================================
 
     match /user_journal/{userId}/{document=**} {
-      allow read, create, update, delete:
+      allow read, delete:
         if isOwner(userId);
+
+      allow create, update:
+        if isOwner(userId)
+        && hasValidJournalTextFields(request.resource.data);
     }
 
 
@@ -1060,8 +1127,38 @@ service cloud.firestore {
 
 
     // =========================================================
-    // 10. DOWNLOAD DATA
+    // 10. SEARCH HISTORY & EXPORT INFORMATION
     // =========================================================
+
+    match /search_history_entries/{entryId} {
+      allow read:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && resource.data.uid == request.auth.uid;
+
+      allow create:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && hasValidSearchHistoryEntry(request.resource.data, request.auth.uid)
+        && request.resource.data.searchedAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'd');
+
+      allow update:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && hasValidSearchHistoryEntry(request.resource.data, request.auth.uid)
+        && request.resource.data.searchedAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'd');
+
+      allow delete:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && resource.data.uid == request.auth.uid;
+    }
 
     match /data_export_requests/{userId} {
       allow read:
@@ -1388,26 +1485,21 @@ service cloud.firestore {
     }
 
     /*
-     * Contact matching is backend-only. The submitted address book is never
-     * written to Firestore; only sanitized state, match UIDs and keyed hashes
-     * are retained behind authenticated callable functions.
+     * The public profile search index contains only a minimal projection, but
+     * it remains backend-only to prevent bulk scraping. Authenticated clients
+     * receive bounded results through searchPublicProfiles.
      */
-    match /user_contact_sync/{document=**} {
+    match /public_profile_search/{document=**} {
       allow read, write:
         if false;
     }
 
-    match /contact_discovery_owners/{document=**} {
+    match /people_search_rate_limits/{document=**} {
       allow read, write:
         if false;
     }
 
-    match /contact_discovery_index/{document=**} {
-      allow read, write:
-        if false;
-    }
-
-    match /contact_sync_rate_limits/{document=**} {
+    match /system_maintenance/{document=**} {
       allow read, write:
         if false;
     }
@@ -1452,7 +1544,22 @@ service cloud.firestore {
 
 
     // =========================================================
-    // 17. DEFAULT DENY
+    // 17. BILLING: server writes only; financial details isolated by owner.
+    match /subscription_entitlements/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+    match /billing_transactions/{userId}/items/{itemId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+    match /billing_accounts/{document=**} { allow read, write: if false; }
+    match /billing_sandbox_testers/{document=**} { allow read, write: if false; }
+    match /billing_webhook_inbox/{document=**} { allow read, write: if false; }
+    match /billing_webhook_events/{document=**} { allow read, write: if false; }
+    match /billing_risk_events/{document=**} { allow read, write: if false; }
+
+    // 18. DEFAULT DENY
     // =========================================================
 
     match /{document=**} {

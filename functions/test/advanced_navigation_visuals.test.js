@@ -10,7 +10,7 @@ const walk = folder => fs.readdirSync(folder, { withFileTypes: true }).flatMap(e
 
 test("every advanced-settings screen opts only its page header into shared back navigation", () => {
   const pages = walk(path.join(root, "frontend/advanced_settings")).filter(file => file.endsWith(".html"));
-  assert.equal(pages.length, 32);
+  assert.equal(pages.length, 30);
   for (const page of pages) {
     const html = fs.readFileSync(page, "utf8");
     assert.equal((html.match(/advanced-navigation-header/g) || []).length, 1, page);

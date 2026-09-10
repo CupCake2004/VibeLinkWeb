@@ -60,8 +60,6 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
     "access_information",
     "export_information",
     "search_history",
-    "synced_contacts",
-    "connected_apps",
   ]),
   ads_preferences: Object.freeze([
     "personalized_ads",
@@ -82,6 +80,10 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
 });
 
 const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
+  current_subscription: Object.freeze({ init: 'initCurrentSubscription', destroy: 'destroyCurrentSubscription' }),
+  payment_methods: Object.freeze({ init: 'initPaymentMethods', destroy: 'destroyPaymentMethods' }),
+  transaction_history: Object.freeze({ init: 'initTransactionHistory', destroy: 'destroyTransactionHistory' }),
+  manage_subscription: Object.freeze({ init: 'initManageSubscription', destroy: 'destroyManageSubscription' }),
   contact_information: Object.freeze({
     init: "initContactInformation",
     destroy: "destroyContactInformation",
@@ -98,9 +100,13 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
     init: "initAccessInformation",
     destroy: "destroyAccessInformation",
   }),
-  synced_contacts: Object.freeze({
-    init: "initSyncedContacts",
-    destroy: "destroySyncedContacts",
+  export_information: Object.freeze({
+    init: "initExportInformation",
+    destroy: "destroyExportInformation",
+  }),
+  search_history: Object.freeze({
+    init: "initSearchHistory",
+    destroy: "destroySearchHistory",
   }),
   ads_preferences: Object.freeze({
     init: "initAdsPreferences",
@@ -571,18 +577,6 @@ const settingsPaths = {
     style: `${BASE_PATH}/safety_center/safety_center.style.css`,
 
     init: "initSafetyCenter",
-
-    isModule: true,
-  },
-
-  download_data: {
-    html: `${BASE_PATH}/download_data/download_data.html`,
-
-    script: `${BASE_PATH}/download_data/download_data.script.js`,
-
-    style: `${BASE_PATH}/download_data/download_data.style.css`,
-
-    init: "initDownloadData",
 
     isModule: true,
   },

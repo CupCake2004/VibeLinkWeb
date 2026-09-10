@@ -47,6 +47,89 @@ const ALLOWED_GENDERS =
     "other",
   ]);
 
+const MAX_INTERESTS = 8;
+const MAX_INTEREST_LENGTH = 30;
+
+const ALLOWED_IMPRESSION_TYPES =
+  new Set([
+    "ask_me",
+    "favorite_interest",
+    "conversation_starter",
+    "vibe",
+  ]);
+
+const EDITOR_PANEL_META = {
+  photo: {
+    titleKey: "edit_profile_panel_photo",
+    descriptionKey: "edit_profile_panel_photo_description",
+    title: "Portrait",
+    description: "Choose the image people recognize first.",
+    icon: "fa-solid fa-camera",
+  },
+  identity: {
+    titleKey: "edit_profile_panel_identity",
+    descriptionKey: "edit_profile_panel_identity_description",
+    title: "Identity",
+    description: "Set the name people recognize across VibeLink.",
+    icon: "fa-regular fa-id-badge",
+  },
+  voice: {
+    titleKey: "edit_profile_panel_voice",
+    descriptionKey: "edit_profile_panel_voice_description",
+    title: "Voice & story",
+    description: "Shape how you sound and what you are about.",
+    icon: "fa-solid fa-quote-left",
+  },
+  interests: {
+    titleKey: "edit_profile_panel_interests",
+    descriptionKey: "edit_profile_panel_interests_description",
+    title: "Interests",
+    description: "Offer natural starting points for better conversations.",
+    icon: "fa-solid fa-tags",
+  },
+  discovery: {
+    titleKey: "edit_profile_panel_discovery",
+    descriptionKey: "edit_profile_panel_discovery_description",
+    title: "Discovery",
+    description: "Control how VibeLink understands and recommends your profile.",
+    icon: "fa-solid fa-compass",
+  },
+  impression: {
+    titleKey: "edit_profile_panel_impression",
+    descriptionKey: "edit_profile_panel_impression_description",
+    title: "First impression",
+    description: "Choose one detail that gives people a reason to say hello.",
+    icon: "fa-solid fa-comment-dots",
+  },
+};
+
+const IMPRESSION_COPY = {
+  ask_me: {
+    labelKey: "edit_profile_impression_ask",
+    label: "Ask me about…",
+    placeholderKey: "edit_profile_impression_ask_placeholder",
+    placeholder: "The topic you could talk about for hours",
+  },
+  favorite_interest: {
+    labelKey: "edit_profile_impression_interest",
+    label: "Favorite interest",
+    placeholderKey: "edit_profile_impression_interest_placeholder",
+    placeholder: "The interest that says the most about you",
+  },
+  conversation_starter: {
+    labelKey: "edit_profile_impression_starter",
+    label: "Conversation starter",
+    placeholderKey: "edit_profile_impression_starter_placeholder",
+    placeholder: "A question people can answer instantly",
+  },
+  vibe: {
+    labelKey: "edit_profile_impression_vibe",
+    label: "Current vibe",
+    placeholderKey: "edit_profile_impression_vibe_placeholder",
+    placeholder: "A few words for your energy right now",
+  },
+};
+
 function isAnonymousIdentityName(value) {
   if (
     typeof value !== "string" ||
@@ -93,6 +176,7 @@ const EditProfilePage = {
   changePhotoButton: null,
   fileInput: null,
   avatarImage: null,
+  editorAvatarImage: null,
   completionValue: null,
   completionProgress: null,
   completionFill: null,
@@ -106,11 +190,34 @@ const EditProfilePage = {
   toastClose: null,
   announcer: null,
   nameInput: null,
+  usernameInput: null,
+  signatureInput: null,
+  signatureCount: null,
   websiteInput: null,
   bioInput: null,
   bioCount: null,
+  interestInput: null,
+  interestList: null,
+  addInterestButton: null,
   genderInput: null,
   suggestionsInput: null,
+  impressionTypeInputs: [],
+  impressionInput: null,
+  impressionCount: null,
+  impressionInputLabel: null,
+  editorTitle: null,
+  editorDescription: null,
+  editorIcon: null,
+  editorTargetButtons: [],
+  editorPanels: [],
+  visibilityButton: null,
+  previewName: null,
+  previewUsername: null,
+  previewSignature: null,
+  previewBio: null,
+  previewInterests: null,
+  previewImpressionLabel: null,
+  previewImpression: null,
   nameError: null,
   websiteError: null,
 
@@ -121,6 +228,9 @@ const EditProfilePage = {
   currentPhotoUrl: "",
   currentAuthPhotoUrl: "",
   currentPhotoPath: "",
+  currentUsername: "",
+  interests: [],
+  activePanel: "identity",
 
   eventController: null,
   authUnsubscribe: null,
@@ -151,6 +261,17 @@ const EditProfilePage = {
         ?.trim();
 
     return fallback || key;
+  },
+
+  getCopyOrFallback(
+    key,
+    fallback,
+  ) {
+    const copy = this.getCopy(key);
+
+    return copy && copy !== key
+      ? copy
+      : fallback;
   },
 
   translatePage() {
@@ -255,6 +376,10 @@ const EditProfilePage = {
         control.disabled =
           isBusy;
       });
+
+    if (isBusy && this.saveButton) {
+      this.saveButton.disabled = true;
+    }
 
     if (!isBusy) {
       this.updateDirtyState();
@@ -453,6 +578,226 @@ const EditProfilePage = {
     }
   },
 
+  normalizeInterests(value) {
+    const source = Array.isArray(value)
+      ? value
+      : [];
+
+    const normalized = [];
+    const seen = new Set();
+
+    source.forEach((entry) => {
+      const interest = String(entry || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, MAX_INTEREST_LENGTH);
+
+      const key = interest.toLocaleLowerCase();
+
+      if (
+        !interest ||
+        seen.has(key) ||
+        normalized.length >= MAX_INTERESTS
+      ) {
+        return;
+      }
+
+      seen.add(key);
+      normalized.push(interest);
+    });
+
+    return normalized;
+  },
+
+  normalizeFirstImpression(value) {
+    const source =
+      value && typeof value === "object"
+        ? value
+        : {};
+
+    const type = ALLOWED_IMPRESSION_TYPES.has(source.type)
+      ? source.type
+      : "ask_me";
+
+    return {
+      type,
+      value: String(source.value || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 80),
+    };
+  },
+
+  getSelectedImpressionType() {
+    return this.impressionTypeInputs
+      .find((input) => input.checked)
+      ?.value || "ask_me";
+  },
+
+  getImpressionMeta(type) {
+    return IMPRESSION_COPY[type] || IMPRESSION_COPY.ask_me;
+  },
+
+  updateImpressionControl() {
+    const type = this.getSelectedImpressionType();
+    const meta = this.getImpressionMeta(type);
+
+    if (this.impressionInputLabel) {
+      this.impressionInputLabel.textContent =
+        this.getCopyOrFallback(meta.labelKey, meta.label);
+    }
+
+    if (this.impressionInput) {
+      this.impressionInput.placeholder =
+        this.getCopyOrFallback(meta.placeholderKey, meta.placeholder);
+    }
+  },
+
+  setEditorPanel(panelName, focusPanel = false) {
+    const meta = EDITOR_PANEL_META[panelName];
+
+    if (!meta) {
+      return;
+    }
+
+    this.activePanel = panelName;
+
+    this.editorPanels.forEach((panel) => {
+      const isActive = panel.dataset.editorPanel === panelName;
+
+      panel.hidden = !isActive;
+      panel.classList.toggle("is-active", isActive);
+    });
+
+    this.editorTargetButtons.forEach((button) => {
+      const isActive = button.dataset.editorTarget === panelName;
+
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+
+    if (this.editorTitle) {
+      this.editorTitle.textContent =
+        this.getCopyOrFallback(meta.titleKey, meta.title);
+    }
+
+    if (this.editorDescription) {
+      this.editorDescription.textContent =
+        this.getCopyOrFallback(meta.descriptionKey, meta.description);
+    }
+
+    if (this.editorIcon) {
+      this.editorIcon.className = meta.icon;
+    }
+
+    if (focusPanel) {
+      const activePanel = this.editorPanels.find(
+        (panel) => panel.dataset.editorPanel === panelName,
+      );
+
+      window.requestAnimationFrame(() => {
+        activePanel
+          ?.querySelector("input:not([readonly]), textarea, select, button")
+          ?.focus({ preventScroll: true });
+      });
+    }
+  },
+
+  renderInterestEditor() {
+    if (!this.interestList) {
+      return;
+    }
+
+    this.interestList.replaceChildren();
+
+    this.interests.forEach((interest, index) => {
+      const token = document.createElement("span");
+      const label = document.createElement("span");
+      const removeButton = document.createElement("button");
+      const icon = document.createElement("i");
+
+      token.className = "edit-profile-interest-token";
+      label.textContent = interest;
+
+      removeButton.type = "button";
+      removeButton.dataset.removeInterest = String(index);
+      removeButton.setAttribute(
+        "aria-label",
+        `Remove ${interest}`,
+      );
+      removeButton.disabled = this.isBusy;
+
+      icon.className = "fa-solid fa-xmark";
+      icon.setAttribute("aria-hidden", "true");
+
+      removeButton.appendChild(icon);
+      token.append(label, removeButton);
+      this.interestList.appendChild(token);
+    });
+  },
+
+  renderPreviewInterests() {
+    if (!this.previewInterests) {
+      return;
+    }
+
+    this.previewInterests.replaceChildren();
+
+    if (this.interests.length === 0) {
+      const empty = document.createElement("span");
+
+      empty.className = "edit-profile-empty-chip";
+      empty.textContent = this.getCopy(
+        "edit_profile_preview_interests_fallback",
+      );
+      this.previewInterests.appendChild(empty);
+      return;
+    }
+
+    this.interests.slice(0, 5).forEach((interest) => {
+      const chip = document.createElement("span");
+
+      chip.className = "edit-profile-chip";
+      chip.textContent = interest;
+      this.previewInterests.appendChild(chip);
+    });
+  },
+
+  addInterest() {
+    const interest = String(this.interestInput?.value || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, MAX_INTEREST_LENGTH);
+
+    if (!interest || this.interests.length >= MAX_INTERESTS) {
+      return;
+    }
+
+    const exists = this.interests.some(
+      (entry) => entry.toLocaleLowerCase() === interest.toLocaleLowerCase(),
+    );
+
+    if (exists) {
+      return;
+    }
+
+    this.interests.push(interest);
+    this.interestInput.value = "";
+    this.renderInterestEditor();
+    this.updatePreview();
+    this.updateDirtyState();
+  },
+
+  removeInterest(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.interests.length) {
+      return;
+    }
+
+    this.interests.splice(index, 1);
+    this.renderInterestEditor();
+    this.updatePreview();
+    this.updateDirtyState();
+  },
+
   getFormData() {
     const gender =
       ALLOWED_GENDERS.has(
@@ -468,6 +813,12 @@ const EditProfilePage = {
           ?.trim() ||
         "",
 
+      signature:
+        this.signatureInput
+          ?.value
+          ?.trim() ||
+        "",
+
       website:
         this.websiteInput
           ?.value
@@ -479,6 +830,22 @@ const EditProfilePage = {
           ?.value
           ?.trim() ||
         "",
+
+      interests:
+        this.normalizeInterests(
+          this.interests,
+        ),
+
+      firstImpression:
+        this.normalizeFirstImpression({
+          type:
+            this.getSelectedImpressionType(),
+
+          value:
+            this.impressionInput
+              ?.value ||
+            "",
+        }),
 
       gender,
 
@@ -518,11 +885,20 @@ const EditProfilePage = {
         name:
           this.originalData.name,
 
+        signature:
+          this.originalData.signature,
+
         website:
           this.originalData.website,
 
         bio:
           this.originalData.bio,
+
+        interests:
+          this.originalData.interests,
+
+        firstImpression:
+          this.originalData.firstImpression,
 
         gender:
           this.originalData.gender,
@@ -556,6 +932,13 @@ const EditProfilePage = {
   },
 
   updatePreview() {
+    const data = this.getFormData();
+
+    if (this.signatureCount) {
+      this.signatureCount.textContent =
+        String(this.signatureInput?.value?.length || 0);
+    }
+
     if (this.bioCount) {
       this.bioCount.textContent =
         String(
@@ -564,6 +947,56 @@ const EditProfilePage = {
             ?.length ||
           0,
         );
+    }
+
+    if (this.impressionCount) {
+      this.impressionCount.textContent =
+        String(this.impressionInput?.value?.length || 0);
+    }
+
+    if (this.previewName) {
+      this.previewName.textContent =
+        data.name ||
+        this.getCopy("edit_profile_preview_name_fallback");
+    }
+
+    if (this.previewUsername) {
+      this.previewUsername.textContent =
+        this.currentUsername
+          ? `@${this.currentUsername}`
+          : "";
+      this.previewUsername.hidden = !this.currentUsername;
+    }
+
+    if (this.previewSignature) {
+      this.previewSignature.textContent =
+        data.signature ||
+        this.getCopy("edit_profile_preview_signature_fallback");
+    }
+
+    if (this.previewBio) {
+      this.previewBio.textContent =
+        data.bio ||
+        this.getCopy("edit_profile_preview_bio_fallback");
+    }
+
+    this.renderPreviewInterests();
+
+    const impressionMeta =
+      this.getImpressionMeta(data.firstImpression.type);
+
+    if (this.previewImpressionLabel) {
+      this.previewImpressionLabel.textContent =
+        this.getCopyOrFallback(
+          impressionMeta.labelKey,
+          impressionMeta.label,
+        );
+    }
+
+    if (this.previewImpression) {
+      this.previewImpression.textContent =
+        data.firstImpression.value ||
+        this.getCopy("edit_profile_preview_impression_fallback");
     }
 
     this.updateCompletion();
@@ -587,26 +1020,44 @@ const EditProfilePage = {
         completed:
           Boolean(data.name),
 
-        weight: 30,
+        weight: 20,
+      },
+      {
+        completed:
+          Boolean(data.signature),
+
+        weight: 15,
       },
       {
         completed:
           Boolean(data.bio),
 
-        weight: 25,
+        weight: 15,
       },
       {
         completed:
           Boolean(data.website),
 
-        weight: 15,
+        weight: 10,
       },
       {
         completed:
           data.gender !==
           "unspecified",
 
-        weight: 20,
+        weight: 10,
+      },
+      {
+        completed:
+          data.interests.length > 0,
+
+        weight: 10,
+      },
+      {
+        completed:
+          Boolean(data.firstImpression.value),
+
+        weight: 10,
       },
     ];
 
@@ -636,6 +1087,11 @@ const EditProfilePage = {
     }
 
     if (this.completionProgress) {
+      this.completionProgress.style.setProperty(
+        "--profile-completion",
+        `${percentage * 3.6}deg`,
+      );
+
       this.completionProgress.setAttribute(
         "aria-valuenow",
         String(percentage),
@@ -647,12 +1103,14 @@ const EditProfilePage = {
     source,
     fallbackSource = "",
   ) {
-    if (!this.avatarImage) {
+    const avatarImages = [
+      this.avatarImage,
+      this.editorAvatarImage,
+    ].filter(Boolean);
+
+    if (avatarImages.length === 0) {
       return;
     }
-
-    const avatarImage =
-      this.avatarImage;
 
     const candidates = [
       source,
@@ -666,29 +1124,22 @@ const EditProfilePage = {
           index,
     );
 
-    let candidateIndex = 0;
+    avatarImages.forEach((avatarImage) => {
+      let candidateIndex = 0;
 
-    avatarImage.onerror =
-      () => {
+      avatarImage.onerror = () => {
         candidateIndex += 1;
 
-        if (
-          candidateIndex >=
-          candidates.length
-        ) {
-          avatarImage.onerror =
-            null;
-
+        if (candidateIndex >= candidates.length) {
+          avatarImage.onerror = null;
           return;
         }
 
-        avatarImage.src =
-          candidates[candidateIndex];
+        avatarImage.src = candidates[candidateIndex];
       };
 
-    avatarImage.src =
-      candidates[0] ||
-      DEFAULT_AVATAR;
+      avatarImage.src = candidates[0] || DEFAULT_AVATAR;
+    });
   },
 
   revokePreviewObjectUrl() {
@@ -903,6 +1354,16 @@ const EditProfilePage = {
                 : storedName
             ),
 
+      username:
+        typeof source.username === "string"
+          ? source.username.trim().replace(/^@/, "")
+          : "",
+
+      signature:
+        typeof source.signature === "string"
+          ? source.signature.trim().slice(0, 80)
+          : "",
+
       website:
         typeof source.website ===
         "string"
@@ -914,6 +1375,12 @@ const EditProfilePage = {
         "string"
           ? source.bio
           : "",
+
+      interests:
+        this.normalizeInterests(source.interests),
+
+      firstImpression:
+        this.normalizeFirstImpression(source.firstImpression),
 
       gender,
 
@@ -940,6 +1407,19 @@ const EditProfilePage = {
         data.name;
     }
 
+    this.currentUsername = data.username || "";
+
+    if (this.usernameInput) {
+      this.usernameInput.value =
+        this.currentUsername
+          ? `@${this.currentUsername}`
+          : "";
+    }
+
+    if (this.signatureInput) {
+      this.signatureInput.value = data.signature;
+    }
+
     if (this.websiteInput) {
       this.websiteInput.value =
         data.website;
@@ -960,6 +1440,19 @@ const EditProfilePage = {
         data.showSuggestions;
     }
 
+    this.interests = [...data.interests];
+
+    this.impressionTypeInputs.forEach((input) => {
+      input.checked = input.value === data.firstImpression.type;
+    });
+
+    if (this.impressionInput) {
+      this.impressionInput.value = data.firstImpression.value;
+    }
+
+    this.updateImpressionControl();
+    this.renderInterestEditor();
+
     this.currentPhotoUrl =
       data.photoUrl;
 
@@ -979,8 +1472,11 @@ const EditProfilePage = {
 
     this.originalData = {
       name: data.name,
+      signature: data.signature,
       website: data.website,
       bio: data.bio,
+      interests: [...data.interests],
+      firstImpression: { ...data.firstImpression },
       gender: data.gender,
 
       showSuggestions:
@@ -1329,8 +1825,17 @@ const EditProfilePage = {
           website:
             formData.website,
 
+          signature:
+            formData.signature,
+
           bio:
             formData.bio,
+
+          interests:
+            formData.interests,
+
+          firstImpression:
+            formData.firstImpression,
 
           gender:
             formData.gender,
@@ -1425,11 +1930,20 @@ const EditProfilePage = {
         name:
           formData.name,
 
+        signature:
+          formData.signature,
+
         website:
           formData.website,
 
         bio:
           formData.bio,
+
+        interests:
+          [...formData.interests],
+
+        firstImpression:
+          { ...formData.firstImpression },
 
         gender:
           formData.gender,
@@ -1561,6 +2075,11 @@ const EditProfilePage = {
         "#edit-profile-avatar",
       );
 
+    this.editorAvatarImage =
+      root.querySelector(
+        "#edit-profile-editor-avatar",
+      );
+
     this.completionValue =
       root.querySelector(
         "#edit-profile-completion-value",
@@ -1627,6 +2146,21 @@ const EditProfilePage = {
         "#inp-name",
       );
 
+    this.usernameInput =
+      root.querySelector(
+        "#inp-username",
+      );
+
+    this.signatureInput =
+      root.querySelector(
+        "#inp-signature",
+      );
+
+    this.signatureCount =
+      root.querySelector(
+        "#edit-profile-signature-count",
+      );
+
     this.websiteInput =
       root.querySelector(
         "#inp-website",
@@ -1642,6 +2176,21 @@ const EditProfilePage = {
         "#edit-profile-bio-count",
       );
 
+    this.interestInput =
+      root.querySelector(
+        "#inp-interest",
+      );
+
+    this.interestList =
+      root.querySelector(
+        "#edit-profile-interest-list",
+      );
+
+    this.addInterestButton =
+      root.querySelector(
+        "#edit-profile-add-interest",
+      );
+
     this.genderInput =
       root.querySelector(
         "#inp-gender",
@@ -1650,6 +2199,97 @@ const EditProfilePage = {
     this.suggestionsInput =
       root.querySelector(
         "#inp-suggestions",
+      );
+
+    this.impressionTypeInputs =
+      Array.from(
+        root.querySelectorAll(
+          'input[name="first-impression-type"]',
+        ),
+      );
+
+    this.impressionInput =
+      root.querySelector(
+        "#inp-first-impression",
+      );
+
+    this.impressionCount =
+      root.querySelector(
+        "#edit-profile-impression-count",
+      );
+
+    this.impressionInputLabel =
+      root.querySelector(
+        "#edit-profile-impression-input-label",
+      );
+
+    this.editorTitle =
+      root.querySelector(
+        "#edit-profile-editor-title",
+      );
+
+    this.editorDescription =
+      root.querySelector(
+        "#edit-profile-editor-description",
+      );
+
+    this.editorIcon =
+      root.querySelector(
+        "#edit-profile-editor-icon",
+      );
+
+    this.editorTargetButtons =
+      Array.from(
+        root.querySelectorAll(
+          "[data-editor-target]",
+        ),
+      );
+
+    this.editorPanels =
+      Array.from(
+        root.querySelectorAll(
+          "[data-editor-panel]",
+        ),
+      );
+
+    this.visibilityButton =
+      root.querySelector(
+        "#edit-profile-open-visibility",
+      );
+
+    this.previewName =
+      root.querySelector(
+        "#edit-profile-preview-name",
+      );
+
+    this.previewUsername =
+      root.querySelector(
+        "#edit-profile-preview-username",
+      );
+
+    this.previewSignature =
+      root.querySelector(
+        "#edit-profile-preview-signature",
+      );
+
+    this.previewBio =
+      root.querySelector(
+        "#edit-profile-preview-bio",
+      );
+
+    this.previewInterests =
+      root.querySelector(
+        "#edit-profile-preview-interests",
+      );
+
+    this.previewImpressionLabel =
+      root.querySelector(
+        "#edit-profile-preview-impression-label",
+      );
+
+    this.previewImpression =
+      root.querySelector(
+        "#edit-profile-preview-impression",
       );
 
     this.nameError =
@@ -1673,6 +2313,7 @@ const EditProfilePage = {
       this.changePhotoButton &&
       this.fileInput &&
       this.avatarImage &&
+      this.editorAvatarImage &&
       this.completionValue &&
       this.completionProgress &&
       this.completionFill &&
@@ -1685,11 +2326,34 @@ const EditProfilePage = {
       this.toastClose &&
       this.announcer &&
       this.nameInput &&
+      this.usernameInput &&
+      this.signatureInput &&
+      this.signatureCount &&
       this.websiteInput &&
       this.bioInput &&
       this.bioCount &&
+      this.interestInput &&
+      this.interestList &&
+      this.addInterestButton &&
       this.genderInput &&
       this.suggestionsInput &&
+      this.impressionTypeInputs.length === 4 &&
+      this.impressionInput &&
+      this.impressionCount &&
+      this.impressionInputLabel &&
+      this.editorTitle &&
+      this.editorDescription &&
+      this.editorIcon &&
+      this.editorTargetButtons.length > 0 &&
+      this.editorPanels.length === 6 &&
+      this.visibilityButton &&
+      this.previewName &&
+      this.previewUsername &&
+      this.previewSignature &&
+      this.previewBio &&
+      this.previewInterests &&
+      this.previewImpressionLabel &&
+      this.previewImpression &&
       this.nameError &&
       this.websiteError
     );
@@ -1718,15 +2382,6 @@ const EditProfilePage = {
       () => {
         this.fileInput.click();
       };
-
-    this.avatarButton
-      .addEventListener(
-        "click",
-        openFilePicker,
-        {
-          signal,
-        },
-      );
 
     this.changePhotoButton
       .addEventListener(
@@ -1757,8 +2412,10 @@ const EditProfilePage = {
 
     [
       this.nameInput,
+      this.signatureInput,
       this.websiteInput,
       this.bioInput,
+      this.impressionInput,
     ].forEach((input) => {
       input.addEventListener(
         "input",
@@ -1788,6 +2445,89 @@ const EditProfilePage = {
         },
       );
     });
+
+    this.editorTargetButtons.forEach((button) => {
+      button.addEventListener(
+        "click",
+        () => {
+          this.setEditorPanel(
+            button.dataset.editorTarget,
+            !button.closest(".edit-profile-editor-nav"),
+          );
+        },
+        { signal },
+      );
+    });
+
+    this.addInterestButton.addEventListener(
+      "click",
+      () => this.addInterest(),
+      { signal },
+    );
+
+    this.interestInput.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Enter") {
+          return;
+        }
+
+        event.preventDefault();
+        this.addInterest();
+      },
+      { signal },
+    );
+
+    this.interestList.addEventListener(
+      "click",
+      (event) => {
+        const button = event.target.closest("[data-remove-interest]");
+
+        if (!button) {
+          return;
+        }
+
+        this.removeInterest(Number(button.dataset.removeInterest));
+      },
+      { signal },
+    );
+
+    this.impressionTypeInputs.forEach((input) => {
+      input.addEventListener(
+        "change",
+        () => {
+          if (
+            input.checked &&
+            input.value === "favorite_interest" &&
+            !this.impressionInput.value.trim() &&
+            this.interests[0]
+          ) {
+            this.impressionInput.value = this.interests[0];
+          }
+
+          this.updateImpressionControl();
+          this.updatePreview();
+          this.updateDirtyState();
+        },
+        { signal },
+      );
+    });
+
+    this.visibilityButton.addEventListener(
+      "click",
+      () => {
+        if (typeof window.openSettingsSubpage === "function") {
+          void window.openSettingsSubpage(
+            "visibility",
+            "profile_content",
+            this.visibilityButton,
+          );
+        } else if (typeof window.switchTab === "function") {
+          window.switchTab(null, "visibility");
+        }
+      },
+      { signal },
+    );
 
     this.retryButton
       .addEventListener(
@@ -1840,6 +2580,8 @@ const EditProfilePage = {
     }
 
     this.translatePage();
+    this.updateImpressionControl();
+    this.setEditorPanel("identity");
     this.bindEvents();
 
     this.setBusy(true);
@@ -1899,6 +2641,7 @@ const EditProfilePage = {
     this.changePhotoButton = null;
     this.fileInput = null;
     this.avatarImage = null;
+    this.editorAvatarImage = null;
     this.completionValue = null;
     this.completionProgress = null;
     this.completionFill = null;
@@ -1912,11 +2655,34 @@ const EditProfilePage = {
     this.toastClose = null;
     this.announcer = null;
     this.nameInput = null;
+    this.usernameInput = null;
+    this.signatureInput = null;
+    this.signatureCount = null;
     this.websiteInput = null;
     this.bioInput = null;
     this.bioCount = null;
+    this.interestInput = null;
+    this.interestList = null;
+    this.addInterestButton = null;
     this.genderInput = null;
     this.suggestionsInput = null;
+    this.impressionTypeInputs = [];
+    this.impressionInput = null;
+    this.impressionCount = null;
+    this.impressionInputLabel = null;
+    this.editorTitle = null;
+    this.editorDescription = null;
+    this.editorIcon = null;
+    this.editorTargetButtons = [];
+    this.editorPanels = [];
+    this.visibilityButton = null;
+    this.previewName = null;
+    this.previewUsername = null;
+    this.previewSignature = null;
+    this.previewBio = null;
+    this.previewInterests = null;
+    this.previewImpressionLabel = null;
+    this.previewImpression = null;
     this.nameError = null;
     this.websiteError = null;
 
@@ -1926,6 +2692,9 @@ const EditProfilePage = {
     this.currentPhotoUrl = "";
     this.currentAuthPhotoUrl = "";
     this.currentPhotoPath = "";
+    this.currentUsername = "";
+    this.interests = [];
+    this.activePanel = "identity";
     this.isBusy = true;
     this.isSaving = false;
   },

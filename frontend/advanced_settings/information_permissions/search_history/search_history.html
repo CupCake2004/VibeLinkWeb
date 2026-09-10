@@ -1,10 +1,185 @@
-<section id="search-history" class="advanced-settings-placeholder" aria-labelledby="search-history-title">
-  <header class="advanced-navigation-header advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Information and Permissions"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Information and Permissions</span><h2 id="search-history-title">Search History</h2></div>
-  </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+<section
+    id="search-history"
+    class="search-history-settings"
+    aria-labelledby="search-history-title"
+>
+    <header class="advanced-navigation-header search-history__header">
+        <button
+            id="search-history-back"
+            class="search-history__back"
+            type="button"
+            data-settings-back
+            data-i18n-aria-label="search_history_back_aria"
+            aria-label="Back to Information and Permissions"
+        >
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        </button>
+
+        <div class="search-history__heading">
+            <span class="search-history__eyebrow" data-i18n="search_history_eyebrow">
+                INFORMATION &amp; PERMISSIONS
+            </span>
+            <h2 id="search-history-title" data-i18n="search_history_title">
+                Search History
+            </h2>
+            <p data-i18n="search_history_description">
+                Review and manage searches saved to your VibeLink account.
+            </p>
+        </div>
+
+        <div class="search-history__info advanced-settings-tooltip">
+            <button
+                id="search-history-info"
+                class="advanced-settings-tooltip__button"
+                type="button"
+                aria-describedby="search-history-tooltip"
+                aria-expanded="false"
+                data-i18n-aria-label="search_history_info_aria"
+                aria-label="About search history"
+            >
+                <i class="fa-solid fa-info" aria-hidden="true"></i>
+            </button>
+            <span
+                id="search-history-tooltip"
+                class="advanced-settings-tooltip__bubble"
+                role="tooltip"
+                data-i18n="search_history_tooltip"
+            >
+                Only you can see this history. It never includes private messages or passwords.
+            </span>
+        </div>
+    </header>
+
+    <div class="search-history__layout">
+        <article class="search-history__retention-card">
+            <div class="search-history__retention-heading">
+                <span class="search-history__feature-icon" aria-hidden="true">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </span>
+                <div>
+                    <span class="search-history__eyebrow" data-i18n="search_history_retention_eyebrow">
+                        AUTOMATIC DELETION
+                    </span>
+                    <h3 data-i18n="search_history_retention_title">Searches expire after 30 days</h3>
+                    <p data-i18n="search_history_retention_description">
+                        Older searches disappear from your account automatically.
+                    </p>
+                </div>
+                <span class="search-history__retention-badge" data-i18n="search_history_retention_badge">
+                    30 days
+                </span>
+            </div>
+
+            <div class="search-history__privacy-points">
+                <div>
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    <span data-i18n="search_history_private_point">Visible only to you</span>
+                </div>
+                <div>
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                    <span data-i18n="search_history_refresh_point">Repeated searches refresh their 30-day period</span>
+                </div>
+                <div>
+                    <i class="fa-solid fa-hourglass-end" aria-hidden="true"></i>
+                    <span data-i18n="search_history_expiry_point">Expired entries are hidden immediately and removed automatically</span>
+                </div>
+            </div>
+        </article>
+
+        <section class="search-history__list-card" aria-labelledby="search-history-list-title">
+            <header class="search-history__list-header">
+                <div>
+                    <span class="search-history__eyebrow" data-i18n="search_history_list_eyebrow">
+                        YOUR SEARCHES
+                    </span>
+                    <h3 id="search-history-list-title" data-i18n="search_history_list_title">
+                        Recent searches
+                    </h3>
+                    <p data-i18n="search_history_list_description">
+                        Searches performed from VibeLink Search appear here.
+                    </p>
+                </div>
+
+                <button
+                    id="search-history-clear-all"
+                    class="search-history__clear-all"
+                    type="button"
+                    disabled
+                >
+                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                    <span data-i18n="search_history_clear_all">Clear all</span>
+                </button>
+            </header>
+
+            <div
+                id="search-history-content"
+                class="search-history__content"
+                aria-live="polite"
+                aria-busy="true"
+            >
+                <div id="search-history-loading" class="search-history__loading">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <p data-i18n="search_history_loading">Loading your searches…</p>
+                </div>
+
+                <div id="search-history-empty" class="search-history__empty" hidden>
+                    <span aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <strong data-i18n="search_history_empty_title">No saved searches</strong>
+                    <p data-i18n="search_history_empty_description">
+                        Searches will appear after you use the Search screen.
+                    </p>
+                </div>
+
+                <div id="search-history-error" class="search-history__empty search-history__empty--error" hidden>
+                    <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                    <strong data-i18n="search_history_error_title">History could not be loaded</strong>
+                    <p data-i18n="search_history_error_description">Check your connection and try again.</p>
+                    <button id="search-history-retry" type="button" data-i18n="search_history_retry">Try again</button>
+                </div>
+
+                <ul
+                    id="search-history-list"
+                    class="search-history__list"
+                    data-i18n-aria-label="search_history_list_aria"
+                    aria-label="Recent searches"
+                    hidden
+                ></ul>
+            </div>
+        </section>
+    </div>
+
+    <div id="search-history-confirm" class="search-history__modal" hidden>
+        <button
+            class="search-history__modal-backdrop"
+            type="button"
+            data-search-history-cancel
+            data-i18n-aria-label="search_history_cancel"
+            aria-label="Cancel"
+        ></button>
+        <section
+            class="search-history__dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="search-history-confirm-title"
+            aria-describedby="search-history-confirm-description"
+        >
+            <span class="search-history__dialog-icon" aria-hidden="true">
+                <i class="fa-regular fa-trash-can"></i>
+            </span>
+            <h3 id="search-history-confirm-title" data-i18n="search_history_confirm_title">
+                Clear all search history?
+            </h3>
+            <p id="search-history-confirm-description" data-i18n="search_history_confirm_description">
+                This permanently removes every search saved to this account.
+            </p>
+            <div class="search-history__dialog-actions">
+                <button type="button" data-search-history-cancel data-i18n="search_history_cancel">Cancel</button>
+                <button id="search-history-confirm-clear" class="search-history__confirm-button" type="button">
+                    <span data-i18n="search_history_confirm_clear">Clear history</span>
+                </button>
+            </div>
+        </section>
+    </div>
 </section>

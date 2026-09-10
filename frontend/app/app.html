@@ -22,6 +22,42 @@
                 const root =
                     document.documentElement;
 
+                /*
+                 * The application now uses native browser geometry. Visual
+                 * dimensions are migrated by native_layout_scale.script.js,
+                 * while the document itself remains permanently unzoomed.
+                 */
+                const rawFontSizeLevel = Number(
+                    localStorage.getItem('fontSizeLevel') || 0
+                );
+                const fontSizeLevel = Number.isFinite(rawFontSizeLevel)
+                    ? Math.min(100, Math.max(0, rawFontSizeLevel))
+                    : 0;
+                root.dataset.nativeLayoutScale = 'true';
+                root.style.setProperty('--app-zoom', '1');
+                root.style.setProperty(
+                    '--app-viewport-width',
+                    '100vw'
+                );
+                root.style.setProperty(
+                    '--app-viewport-height',
+                    '100vh'
+                );
+                root.style.setProperty(
+                    '--dynamic-card-padding',
+                    `${
+                        Math.max(10, 22 - fontSizeLevel * 0.1) * 0.75
+                    }px`
+                );
+                root.style.fontSize = `${
+                    12 + fontSizeLevel * 0.024
+                }px`;
+                root.style.width = '100%';
+                root.style.height = '100%';
+                root.style.minHeight = '100%';
+                root.dataset.fontSizeLevel = String(fontSizeLevel);
+                root.dataset.layoutScaleReady = 'true';
+
                 if (savedTheme === 'dark') {
                     root.setAttribute(
                         'data-theme',
@@ -65,7 +101,7 @@
     >
 
     <link
-        href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Pacifico&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Roboto:wght@300;400;500;700&display=swap"
         rel="stylesheet"
     >
 
@@ -81,11 +117,16 @@
 
     <link
         rel="stylesheet"
-        href="../layout/desktop_layout_lock.style.css?v=20260820-2"
+        href="../layout/desktop_layout_lock.style.css?v=20260910-native-scale"
     >
 
     <script
-        src="../layout/desktop_layout_lock.script.js?v=20260820-2"
+        src="../layout/native_layout_scale.script.js?v=20260910-4"
+        defer
+    ></script>
+
+    <script
+        src="../layout/desktop_layout_lock.script.js?v=20260910-native-scale"
         defer
     ></script>
 
@@ -288,8 +329,12 @@
 
                 <button
                     class="nav-item"
+                    id="open-search-button"
                     type="button"
                     onclick="openSearchDrawer()"
+                    aria-haspopup="dialog"
+                    aria-controls="search-drawer"
+                    aria-expanded="false"
                 >
                     <i class="fa-solid fa-search"></i>
 
@@ -531,58 +576,108 @@
     <div
         id="search-overlay"
         class="search-overlay"
+        aria-hidden="true"
     ></div>
 
-    <div
+    <aside
         id="search-drawer"
         class="search-drawer"
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="search-drawer-title"
+        aria-hidden="true"
     >
         <div class="search-header">
-            <h2
-                class="search-main-title"
-                data-i18n="nav_search"
-            >
-                Search
-            </h2>
+            <div class="search-title-row">
+                <div>
+                    <h2
+                        id="search-drawer-title"
+                        class="search-main-title"
+                        data-i18n="nav_search"
+                    >
+                        Search
+                    </h2>
+                </div>
+
+                <button
+                    id="close-search-button"
+                    class="search-close-btn"
+                    type="button"
+                    data-i18n-aria-label="search_close_aria"
+                    aria-label="Close search"
+                >
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
 
             <div class="search-input-wrapper">
-                <i class="fa-solid fa-magnifying-glass search-icon-inside"></i>
+                <i class="fa-solid fa-magnifying-glass search-icon-inside" aria-hidden="true"></i>
+
+                <label class="search-visually-hidden" for="user-search-input" data-i18n="search_input_label">
+                    Search VibeLink
+                </label>
 
                 <input
-                    type="text"
                     id="user-search-input"
                     class="search-input"
-                    placeholder="Search..."
+                    type="search"
+                    data-i18n-placeholder="search_input_placeholder"
+                    placeholder="Search people or VibeLink settings..."
                     autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="40"
+                    aria-controls="search-results-container"
                 >
 
                 <button
                     class="search-clear-btn"
                     type="button"
+                    data-i18n-aria-label="search_clear_aria"
+                    aria-label="Clear search"
                 >
-                    <i class="fa-solid fa-xmark"></i>
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </div>
 
-            <div class="search-filter-tabs">
-                <div
+            <div class="search-filter-tabs" role="tablist" data-i18n-aria-label="search_filter_aria" aria-label="Search category">
+                <button
+                    id="search-tab-users"
                     class="filter-tab active"
+                    type="button"
+                    role="tab"
                     data-filter="users"
+                    aria-selected="true"
+                    aria-controls="search-results-container"
                 >
-                    Accounts
-                </div>
+                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                    <span data-i18n="search_tab_people">People</span>
+                </button>
 
-                <div
+                <button
+                    id="search-tab-app"
                     class="filter-tab"
+                    type="button"
+                    role="tab"
                     data-filter="app"
+                    aria-selected="false"
+                    aria-controls="search-results-container"
                 >
-                    App
-                </div>
+                    <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                    <span data-i18n="search_tab_app">VibeLink</span>
+                </button>
             </div>
         </div>
 
-        <div class="search-results-container"></div>
-    </div>
+        <div
+            id="search-results-container"
+            class="search-results-container"
+            role="tabpanel"
+            aria-labelledby="search-tab-users"
+            aria-live="polite"
+            aria-busy="false"
+        ></div>
+    </aside>
 
     <!-- MODAL LOGOUT -->
 
@@ -657,13 +752,13 @@
             document.write(
                 '<script type="module" src="' +
                 base +
-                '/themes/theme_manager.script.js"><\/script>'
+                '/themes/theme_manager.script.js?v=20260910-native-scale"><\/script>'
             );
 
             document.write(
                 '<script src="' +
                 base +
-                '/themes/language_manager.script.js?v=20260821-deletion"><\/script>'
+                '/themes/language_manager.script.js?v=20260910-profile-studio"><\/script>'
             );
 
             document.write(
@@ -702,7 +797,7 @@
 
     <script
         type="module"
-        src="app.script.js?v=20260821-deletion"
+        src="app.script.js?v=20260910-profile-studio-v4"
     ></script>
 </body>
 </html>

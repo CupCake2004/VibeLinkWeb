@@ -52,6 +52,21 @@ test("logout closes the current session before Firebase Auth signOut", () => {
   assert.match(profileLogout, requiredOrder);
 });
 
+test("logout busy states preserve button labels and card geometry", () => {
+  const appLogout = readProjectFile("frontend/app/app.script.js");
+  const settingsLogout = readProjectFile(
+    "frontend/sign_out/sign_out.script.js",
+  );
+
+  assert.doesNotMatch(appLogout, /triggerButton\.textContent\s*=/);
+  assert.doesNotMatch(settingsLogout, /confirmButton\.replaceChildren/);
+  assert.doesNotMatch(settingsLogout, /getTranslation\("logout_progress"/);
+  assert.match(
+    settingsLogout,
+    /confirmButton\.setAttribute\("aria-busy", String\(busy\)\)/,
+  );
+});
+
 test("backend session closure remains independent from presence and push", () => {
   const backend = readProjectFile("functions/login_activity.functions.js");
   const functionStart = backend.indexOf("const closeLoginActivitySession");

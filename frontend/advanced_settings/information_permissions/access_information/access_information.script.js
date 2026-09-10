@@ -87,6 +87,7 @@ function normalizePayload(raw = {}, user = null) {
       journalEntries: finiteNumber(activity.journalEntries),
       notifications: finiteNumber(activity.notifications),
       activityRecords: finiteNumber(activity.activityRecords),
+      searchHistory: finiteNumber(activity.searchHistory),
     },
     connections: {
       connections: finiteNumber(connections.connections),
@@ -94,9 +95,6 @@ function normalizePayload(raw = {}, user = null) {
       recoveryContacts: finiteNumber(connections.recoveryContacts),
       recoveryContactsReady: finiteNumber(connections.recoveryContactsReady),
       pendingRequests: finiteNumber(connections.pendingRequests),
-      syncedContacts: finiteNumber(connections.syncedContacts),
-      contactMatches: finiteNumber(connections.contactMatches),
-      contactDiscoveryEnabled: Boolean(connections.contactDiscoveryEnabled),
     },
     preferences: {
       configuredAreas: finiteNumber(preferences.configuredAreas),
@@ -207,13 +205,11 @@ const AccessInformationPage = {
         { icon: "fa-solid fa-book-open", label: "access_information_row_journal", value: this.number(data.activity.journalEntries) },
         { icon: "fa-solid fa-bell", label: "access_information_row_notifications", value: this.number(data.activity.notifications), target: "notifications" },
         { icon: "fa-solid fa-clock-rotate-left", label: "access_information_row_activity", value: this.number(data.activity.activityRecords), target: "activity_log" },
-        { icon: "fa-solid fa-magnifying-glass", label: "access_information_row_search_history", value: this.text("access_information_open_separate"), target: "search_history" },
+        { icon: "fa-solid fa-magnifying-glass", label: "access_information_row_search_history", value: this.number(data.activity.searchHistory), target: "search_history" },
       ],
       connections: [
         { icon: "fa-solid fa-user-group", label: "access_information_row_connections", value: this.number(data.connections.connections) },
         { icon: "fa-solid fa-user-clock", label: "access_information_row_pending", value: this.number(data.connections.pendingRequests) },
-        { icon: "fa-solid fa-address-book", label: "access_information_row_synced_contacts", value: this.number(data.connections.syncedContacts), target: "synced_contacts" },
-        { icon: "fa-solid fa-user-check", label: "access_information_row_contact_matches", value: this.number(data.connections.contactMatches), target: "synced_contacts" },
         { icon: "fa-solid fa-user-slash", label: "access_information_row_blocked", value: this.number(data.connections.blockedUsers), target: "blocked_users" },
         { icon: "fa-solid fa-people-arrows-left-right", label: "access_information_row_recovery_contacts", value: this.number(data.connections.recoveryContacts), target: "recovery_contacts" },
         { icon: "fa-solid fa-shield-heart", label: "access_information_row_ready_contacts", value: this.number(data.connections.recoveryContactsReady), tone: data.connections.recoveryContactsReady >= 2 ? "safe" : "warning", target: "recovery_contacts" },

@@ -278,6 +278,7 @@
 
 .settings-primary-content,
 .settings-subpage-drawer {
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
     padding:

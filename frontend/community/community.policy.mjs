@@ -61,6 +61,8 @@ export function communityAdContext(state, now = new Date()) {
     accountActive: state.lifecycleReady && (!state.lifecycle
       || state.lifecycle.status === "active"),
     preferencesReady: state.preferencesReady,
+    billingReady: state.billingReady === true,
+    adFree: state.entitlement?.adFree === true && state.entitlement?.status === 'active' && state.entitlement?.periodEnd > now.getTime(),
     preferences: normalizeAdPreferences(state.preferences),
     surface: "content-feed",
     reviewedContent: state.contentReady && state.reviewedContent,
