@@ -1,0 +1,5 @@
+.neural-scene { position: relative; overflow: hidden; isolation: isolate; background: #030c23; }
+.neural-layer { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.neural-canvas, .neural-poster { display: block; width: 100%; height: 100%; }
+.neural-poster { object-fit: cover; object-position: 65% center; }
+.neural-layer [hidden] { display: none !important; }

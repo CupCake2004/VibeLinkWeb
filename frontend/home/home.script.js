@@ -114,8 +114,7 @@ const UserHomeLogic = {
         this.initButtons();
         this.initInlineQuest(); 
         
-        ChatController.init(() => this.restoreDashboard()); 
-
+        ChatController.init(() => this.restoreDashboard());
         this.ensureGlobalDataExists(); 
         this.startContentListeners();
 
@@ -146,7 +145,18 @@ const UserHomeLogic = {
     },
 
     injectChatHUD: function() {
-        if(document.querySelector('.chat-hud')) return;
+        const homeView = document.getElementById('home-view');
+        const existingHud = document.querySelector('.chat-hud');
+
+        if (existingHud) {
+            if (homeView && !homeView.contains(existingHud)) {
+                homeView.prepend(existingHud);
+            }
+            return;
+        }
+
+        if (!homeView) return;
+
         const hudHTML = `
             <div class="chat-hud" id="chat-hud-bar">
                 <div class="hud-item">
@@ -160,7 +170,7 @@ const UserHomeLogic = {
                 </div>
             </div>
         `;
-        document.body.insertAdjacentHTML('afterbegin', hudHTML);
+        homeView.insertAdjacentHTML('afterbegin', hudHTML);
     },
 
     updateHUD: function(timeBank, onlineCount) {
@@ -444,7 +454,6 @@ const UserHomeLogic = {
                     photoUrl: photoUrlToUse,
                     bio: "Hey there! I am using VibeLink.",
                     website: "",
-                    gender: "unspecified",
                     showSuggestions: true,
                     lastUpdated: serverTimestamp()
                 };

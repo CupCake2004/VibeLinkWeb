@@ -1,0 +1,1542 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // GENERAL FUNCTIONS
+    // =========================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAccountActive(userId) {
+      return !exists(
+          /databases/$(database)/documents/user_account_lifecycle/$(userId)
+        )
+        || !(get(
+          /databases/$(database)/documents/user_account_lifecycle/$(userId)
+        ).data.status in [
+          'deactivated',
+          'pending_deletion',
+          'processing_deletion'
+        ]);
+    }
+
+    function isAuthenticated() {
+      return isSignedIn()
+        && isAccountActive(request.auth.uid);
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated()
+        && request.auth.uid == userId;
+    }
+
+    function hasValidSearchHistoryEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'query',
+          'normalizedQuery',
+          'category',
+          'resultCount',
+          'searchedAt',
+          'expiresAt',
+          'schemaVersion'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'query',
+          'normalizedQuery',
+          'category',
+          'resultCount',
+          'searchedAt',
+          'expiresAt',
+          'schemaVersion'
+        ])
+        && data.uid == userId
+        && data.uid is string
+        && data.query is string
+        && data.query.size() >= 2
+        && data.query.size() <= 120
+        && data.normalizedQuery is string
+        && data.normalizedQuery.size() >= 2
+        && data.normalizedQuery.size() <= 120
+        && data.category in ['users', 'app']
+        && data.resultCount is int
+        && data.resultCount >= 0
+        && data.resultCount <= 100
+        && data.searchedAt is timestamp
+        && data.expiresAt is timestamp
+        && data.expiresAt > data.searchedAt
+        && data.schemaVersion == 1;
+    }
+
+    /*
+     * Languages that are currently usable in the web application.
+     * Add a code here only after its complete LanguageProvider
+     * dictionary has been added and the language is enabled in UI.
+     */
+    function isEnabledLanguage(language) {
+      return language in [
+        'en',
+        'ro'
+      ];
+    }
+
+    /*
+     * Currencies exposed by the current currency selector.
+     * The payment backend must still validate the selected currency
+     * against the currencies configured in the price catalogue.
+     */
+    function isSupportedCurrency(currency) {
+      return currency in [
+        'USD', 'EUR', 'RON', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'NZD',
+        'CNY', 'HKD', 'SGD', 'TWD', 'KRW', 'INR',
+        'BRL', 'MXN', 'ARS', 'CLP', 'COP', 'PEN',
+        'ZAR', 'EGP', 'NGN', 'KES', 'MAD',
+        'AED', 'SAR', 'QAR', 'ILS', 'TRY',
+        'PLN', 'CZK', 'HUF', 'BGN', 'SEK', 'NOK', 'DKK', 'ISK',
+        'UAH', 'MDL', 'RSD', 'GEL', 'KZT',
+        'THB', 'MYR', 'IDR', 'PHP', 'VND', 'PKR', 'BDT'
+      ];
+    }
+
+    function isSupportedDailyLimit(minutes) {
+      return minutes in [
+        0,
+        15,
+        30,
+        45,
+        60,
+        90,
+        120,
+        180
+      ];
+    }
+
+    function hasValidVisibilityPolicy(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'isPrivate',
+          'mode',
+          'profileAudience',
+          'mediaForNonConnections',
+          'messagesFromNonConnections',
+          'connectionApprovalRequired',
+          'schemaVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'isPrivate',
+          'mode',
+          'profileAudience',
+          'mediaForNonConnections',
+          'messagesFromNonConnections',
+          'connectionApprovalRequired',
+          'schemaVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid is string
+        && data.isPrivate is bool
+        && data.mode is string
+        && data.mode in [
+          'public',
+          'restricted'
+        ]
+        && data.profileAudience is string
+        && data.profileAudience in [
+          'everyone',
+          'connections'
+        ]
+        && data.mediaForNonConnections is string
+        && data.mediaForNonConnections in [
+          'visible',
+          'blurred'
+        ]
+        && data.messagesFromNonConnections is string
+        && data.messagesFromNonConnections in [
+          'inbox',
+          'requests'
+        ]
+        && data.connectionApprovalRequired is bool
+        && data.schemaVersion is int
+        && data.schemaVersion == 1
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          (
+            data.isPrivate == true
+            && data.mode == 'restricted'
+            && data.profileAudience == 'connections'
+            && data.mediaForNonConnections == 'blurred'
+            && data.messagesFromNonConnections == 'requests'
+            && data.connectionApprovalRequired == true
+          )
+          ||
+          (
+            data.isPrivate == false
+            && data.mode == 'public'
+            && data.profileAudience == 'everyone'
+            && data.mediaForNonConnections == 'visible'
+            && data.messagesFromNonConnections == 'inbox'
+            && data.connectionApprovalRequired == false
+          )
+        );
+    }
+
+    /*
+     * Validates only the settings introduced by the current screens.
+     * Other existing private settings can remain in the same document.
+     */
+    function hasValidCurrentSettings(data) {
+      return (
+          !data.keys().hasAny(['language'])
+          || (
+            data.language is string
+            && isEnabledLanguage(data.language)
+          )
+        )
+        && (
+          !data.keys().hasAny(['languageUpdatedAt'])
+          || data.languageUpdatedAt is timestamp
+        )
+        && (
+          !data.keys().hasAny(['currency'])
+          || (
+            data.currency is string
+            && isSupportedCurrency(data.currency)
+          )
+        )
+        && (
+          !data.keys().hasAny(['currencyUpdatedAt'])
+          || data.currencyUpdatedAt is timestamp
+        )
+        && (
+          !data.keys().hasAny([
+            'dailyLimitEnabled',
+            'dailyLimitMinutes'
+          ])
+          || (
+            data.dailyLimitEnabled is bool
+            && data.dailyLimitMinutes is int
+            && isSupportedDailyLimit(data.dailyLimitMinutes)
+            && (
+              (
+                data.dailyLimitEnabled == true
+                && data.dailyLimitMinutes > 0
+              )
+              ||
+              (
+                data.dailyLimitEnabled == false
+                && data.dailyLimitMinutes == 0
+              )
+            )
+          )
+        )
+        && (
+          !data.keys().hasAny(['dailyLimitUpdatedAt'])
+          || data.dailyLimitUpdatedAt is timestamp
+        )
+        && (
+          !data.keys().hasAny(['sleepModeEnabled'])
+          || data.sleepModeEnabled is bool
+        )
+        && (
+          !data.keys().hasAny(['sleepModeUpdatedAt'])
+          || data.sleepModeUpdatedAt is timestamp
+        );
+    }
+
+    function hasValidCurrentSettingsOnCreate(data) {
+      return hasValidCurrentSettings(data)
+        && (
+          !data.keys().hasAny(['language'])
+          || (
+            data.keys().hasAll(['languageUpdatedAt'])
+            && data.languageUpdatedAt == request.time
+          )
+        )
+        && (
+          !data.keys().hasAny(['currency'])
+          || (
+            data.keys().hasAll(['currencyUpdatedAt'])
+            && data.currencyUpdatedAt == request.time
+          )
+        )
+        && (
+          !data.keys().hasAny([
+            'dailyLimitEnabled',
+            'dailyLimitMinutes'
+          ])
+          || (
+            data.keys().hasAll(['dailyLimitUpdatedAt'])
+            && data.dailyLimitUpdatedAt == request.time
+          )
+        )
+        && (
+          !data.keys().hasAny(['sleepModeEnabled'])
+          || (
+            data.keys().hasAll(['sleepModeUpdatedAt'])
+            && data.sleepModeUpdatedAt == request.time
+          )
+        );
+    }
+
+    function hasValidCurrentSettingsOnUpdate() {
+      return (
+          !request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasAny([
+              'language',
+              'languageUpdatedAt'
+            ])
+          || (
+            request.resource.data.language is string
+            && isEnabledLanguage(
+              request.resource.data.language
+            )
+            && request.resource.data.languageUpdatedAt is timestamp
+            && request.resource.data.languageUpdatedAt == request.time
+          )
+        )
+        && (
+          !request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasAny([
+              'currency',
+              'currencyUpdatedAt'
+            ])
+          || (
+            request.resource.data.currency is string
+            && isSupportedCurrency(
+              request.resource.data.currency
+            )
+            && request.resource.data.currencyUpdatedAt is timestamp
+            && request.resource.data.currencyUpdatedAt == request.time
+          )
+        )
+        && (
+          !request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasAny([
+              'dailyLimitEnabled',
+              'dailyLimitMinutes',
+              'dailyLimitUpdatedAt'
+            ])
+          || (
+            request.resource.data.dailyLimitEnabled is bool
+            && request.resource.data.dailyLimitMinutes is int
+            && isSupportedDailyLimit(
+              request.resource.data.dailyLimitMinutes
+            )
+            && (
+              (
+                request.resource.data.dailyLimitEnabled == true
+                && request.resource.data.dailyLimitMinutes > 0
+              )
+              ||
+              (
+                request.resource.data.dailyLimitEnabled == false
+                && request.resource.data.dailyLimitMinutes == 0
+              )
+            )
+            && request.resource.data.dailyLimitUpdatedAt is timestamp
+            && request.resource.data.dailyLimitUpdatedAt == request.time
+          )
+        )
+        && (
+          !request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasAny([
+              'sleepModeEnabled',
+              'sleepModeUpdatedAt'
+            ])
+          || (
+            request.resource.data.sleepModeEnabled is bool
+            && request.resource.data.sleepModeUpdatedAt is timestamp
+            && request.resource.data.sleepModeUpdatedAt == request.time
+          )
+        );
+    }
+
+
+    // =========================================================
+    // 1. USER DATA & HOME
+    // =========================================================
+
+    match /users/{userId}/{document=**} {
+      allow read, write:
+        if isOwner(userId);
+    }
+
+    match /home/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+    match /app_data/{document=**} {
+      allow read, write:
+        if isAuthenticated();
+    }
+
+    match /users_profile/{userId} {
+      allow read:
+        if isAuthenticated();
+
+      allow create:
+        if isOwner(userId)
+        && !request.resource.data.keys().hasAny([
+          'username',
+          'usernameUpdatedAt'
+        ]);
+
+      allow update:
+        if isOwner(userId)
+        && request.resource.data.get('username', '')
+          == resource.data.get('username', '')
+        && request.resource.data.get('usernameUpdatedAt', null)
+          == resource.data.get('usernameUpdatedAt', null);
+
+      allow delete:
+        if isOwner(userId);
+    }
+
+
+    // =========================================================
+    // 2. SETTINGS, SECURITY & PERMISSIONS
+    // =========================================================
+
+    match /user_security/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+    match /user_permissions/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+    match /user_emotions/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+    match /user_time/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+
+      match /days/{dateId} {
+        function isValidTimeDay(data) {
+          return dateId.size() == 10
+            && data.keys().hasAll([
+              'activeSeconds',
+              'date',
+              'updatedAt'
+            ])
+            && data.keys().hasOnly([
+              'activeSeconds',
+              'date',
+              'updatedAt'
+            ])
+            && data.activeSeconds is int
+            && data.activeSeconds >= 0
+            && data.activeSeconds <= 86400
+            && data.date is string
+            && data.date == dateId
+            && data.updatedAt is timestamp
+            && data.updatedAt == request.time;
+        }
+
+        allow read:
+          if isOwner(userId);
+
+        allow create:
+          if isOwner(userId)
+          && isValidTimeDay(
+            request.resource.data
+          );
+
+        allow update:
+          if isOwner(userId)
+          && isValidTimeDay(
+            request.resource.data
+          )
+          && request.resource.data.activeSeconds
+            >= resource.data.activeSeconds
+          && request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'activeSeconds',
+              'updatedAt'
+            ]);
+
+        allow delete:
+          if isOwner(userId);
+      }
+    }
+
+    match /user_accessibility/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+    match /user_settings/{userId} {
+      allow read:
+        if isOwner(userId);
+
+      allow create:
+        if isOwner(userId)
+        && hasValidCurrentSettingsOnCreate(
+          request.resource.data
+        );
+
+      allow update:
+        if isOwner(userId)
+        && hasValidCurrentSettingsOnUpdate();
+
+      allow delete:
+        if isOwner(userId);
+    }
+
+    match /user_ad_preferences/{userId} {
+      function hasValidAdPreferences(data) {
+        return data.keys().hasAll([
+            'uid',
+            'personalizationEnabled',
+            'useVibeLinkActivity',
+            'useCrossDeviceActivity',
+            'schemaVersion',
+            'personalizationPolicyVersion',
+            'personalizationChoiceUpdatedAt',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'uid',
+            'personalizationEnabled',
+            'useVibeLinkActivity',
+            'useCrossDeviceActivity',
+            'schemaVersion',
+            'personalizationPolicyVersion',
+            'personalizationChoiceUpdatedAt',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.uid == userId
+          && data.personalizationEnabled is bool
+          && data.useVibeLinkActivity is bool
+          && data.useCrossDeviceActivity is bool
+          && data.schemaVersion == 1
+          && data.personalizationPolicyVersion == 1
+          && data.personalizationChoiceUpdatedAt is timestamp
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow read:
+        if isOwner(userId);
+
+      allow create:
+        if isOwner(userId)
+        && hasValidAdPreferences(request.resource.data)
+        && request.resource.data.personalizationChoiceUpdatedAt == request.time
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update:
+        if isOwner(userId)
+        && hasValidAdPreferences(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.schemaVersion == resource.data.schemaVersion
+        && request.resource.data.personalizationPolicyVersion
+          == resource.data.personalizationPolicyVersion
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'personalizationEnabled',
+          'useVibeLinkActivity',
+          'useCrossDeviceActivity',
+          'personalizationChoiceUpdatedAt',
+          'updatedAt'
+        ])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'personalizationEnabled',
+            'personalizationChoiceUpdatedAt'
+          ])
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasAll([
+              'personalizationEnabled',
+              'personalizationChoiceUpdatedAt'
+            ])
+            && request.resource.data.personalizationChoiceUpdatedAt == request.time
+          )
+        );
+
+      allow delete:
+        if isOwner(userId);
+    }
+
+    match /userSettings/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+    match /user_visibility/{userId} {
+      allow get:
+        if isAuthenticated();
+
+      allow list:
+        if false;
+
+      allow create:
+        if isOwner(userId)
+        && hasValidVisibilityPolicy(
+          request.resource.data,
+          userId
+        )
+        && request.resource.data.createdAt
+          == request.time
+        && request.resource.data.updatedAt
+          == request.time;
+
+      allow update:
+        if isOwner(userId)
+        && hasValidVisibilityPolicy(
+          request.resource.data,
+          userId
+        )
+        && request.resource.data.updatedAt
+          == request.time
+        && (
+          (
+            resource.data.keys().hasAny([
+              'createdAt'
+            ])
+            && request.resource.data.createdAt
+              == resource.data.createdAt
+          )
+          ||
+          (
+            !resource.data.keys().hasAny([
+              'createdAt'
+            ])
+            && request.resource.data.createdAt
+              == request.time
+          )
+        );
+
+      allow delete:
+        if isOwner(userId);
+    }
+
+    match /user_blocks/{blockId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.keys().hasAll([
+          "blockerId",
+          "blockedId"
+        ])
+        && request.resource.data.blockerId is string
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockedId is string
+        && request.resource.data.blockedId.size() > 0
+        && request.resource.data.blockedId.size() <= 128
+        && request.resource.data.blockedId != request.auth.uid
+        && request.resource.data.get("blockedDisplayName", "") is string
+        && request.resource.data.get("blockedUsername", "") is string
+        && request.resource.data.get("blockedPhotoUrl", "") is string
+        && request.resource.data.get("blockedAt", request.time) is timestamp;
+
+      allow get:
+        if isAuthenticated()
+        && resource.data.blockerId == request.auth.uid;
+
+      allow list:
+        if isAuthenticated()
+        && resource.data.blockerId == request.auth.uid;
+
+      allow delete:
+        if isAuthenticated()
+        && resource.data.blockerId == request.auth.uid;
+
+      allow update:
+        if false;
+    }
+
+
+    // =========================================================
+    // 3. CHAT & MATCHMAKING
+    // =========================================================
+
+    match /chat_rooms/{roomId} {
+      allow read, create, update:
+        if isAuthenticated();
+
+      allow delete:
+        if false;
+
+      match /messages/{messageId} {
+        allow read, create, update, delete:
+          if isAuthenticated();
+      }
+    }
+
+    match /user_avatars/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+    match /waiting_users/{userId} {
+      allow read:
+        if isAuthenticated();
+
+      allow create, update:
+        if isOwner(userId);
+
+      allow delete:
+        if isAuthenticated();
+    }
+
+    match /connections/{userId} {
+      allow read:
+        if isAuthenticated();
+
+      allow create:
+        if isAuthenticated();
+
+      allow update, delete:
+        if isOwner(userId);
+    }
+
+    match /chats/{chatId} {
+      allow read:
+        if isAuthenticated()
+        && resource.data.participants is list
+        && resource.data.participants.hasAny([
+          request.auth.uid
+        ]);
+
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.participants is list
+        && request.resource.data.participants.hasAny([
+          request.auth.uid
+        ]);
+
+      allow update:
+        if isAuthenticated()
+        && resource.data.participants is list
+        && request.resource.data.participants is list
+        && resource.data.participants.hasAny([
+          request.auth.uid
+        ])
+        && request.resource.data.participants.hasAny([
+          request.auth.uid
+        ]);
+
+      allow delete:
+        if isAuthenticated()
+        && resource.data.participants is list
+        && resource.data.participants.hasAny([
+          request.auth.uid
+        ]);
+    }
+
+
+    // =========================================================
+    // 4. POSTS, FAQ & PUBLIC CONTENT
+    // =========================================================
+
+    match /posts/{postId} {
+      allow read:
+        if true;
+
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.userId
+          == request.auth.uid;
+
+      allow update:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid
+        && request.resource.data.userId
+          == request.auth.uid;
+
+      allow delete:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid;
+    }
+
+    match /faqs/{faqId} {
+      function isFaqOwner() {
+        return isAuthenticated()
+          && resource.data.get('userId', '')
+            == request.auth.uid;
+      }
+
+      function isFaqPublic() {
+        return resource.data.get(
+          'category',
+          'general'
+        ) != 'community'
+          || resource.data.get(
+            'status',
+            ''
+          ) == 'published';
+      }
+
+      function oldLikedBy() {
+        let oldValue =
+          resource.data.get(
+            'likedBy',
+            []
+          );
+
+        return oldValue is list
+          ? oldValue
+          : [];
+      }
+
+      function newLikedBy() {
+        return request.resource.data.likedBy;
+      }
+
+      allow read:
+        if isFaqPublic()
+        || isFaqOwner();
+
+      allow create, delete:
+        if false;
+
+      allow update:
+        if isAuthenticated()
+        && isFaqPublic()
+        && request.resource.data
+          .diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'likes',
+            'likedBy'
+          ])
+        && request.resource.data.likes is int
+        && request.resource.data.likes >= 0
+        && request.resource.data.likedBy is list
+        && request.resource.data.likes
+          == newLikedBy().size()
+        && newLikedBy().size()
+          == newLikedBy().toSet().size()
+        && (
+          (
+            !(request.auth.uid in oldLikedBy())
+            && request.auth.uid in newLikedBy()
+            && newLikedBy().size()
+              == oldLikedBy().size() + 1
+            && newLikedBy()
+              .toSet()
+              .hasAll(
+                oldLikedBy().toSet()
+              )
+          )
+          ||
+          (
+            request.auth.uid in oldLikedBy()
+            && !(request.auth.uid in newLikedBy())
+            && newLikedBy().size()
+              == oldLikedBy().size() - 1
+            && oldLikedBy()
+              .toSet()
+              .hasAll(
+                newLikedBy().toSet()
+              )
+          )
+        );
+    }
+
+    match /faq_questions/{questionId} {
+      allow read:
+        if resource.data.status
+          == 'published'
+        || (
+          isAuthenticated()
+          && resource.data.authorId
+            == request.auth.uid
+        );
+
+      allow create, update, delete:
+        if false;
+
+      match /likes/{userId} {
+        allow read:
+          if isAuthenticated()
+          && request.auth.uid == userId;
+
+        allow create:
+          if isAuthenticated()
+          && request.auth.uid == userId
+          && get(
+            /databases/$(database)/documents/faq_questions/$(questionId)
+          ).data.status == 'published'
+          && request.resource.data.keys().hasOnly([
+            'userId',
+            'createdAt'
+          ])
+          && request.resource.data.userId
+            == request.auth.uid
+          && request.resource.data.createdAt
+            == request.time;
+
+        allow update:
+          if false;
+
+        allow delete:
+          if isAuthenticated()
+          && request.auth.uid == userId
+          && resource.data.userId
+            == request.auth.uid;
+      }
+    }
+
+
+    // =========================================================
+    // 5. FORMS, SUPPORT & HISTORY
+    // =========================================================
+
+    match /technicalIssues/{issueId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.userId
+          == request.auth.uid;
+
+      allow read, delete:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid;
+
+      allow update:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid
+        && request.resource.data.userId
+          == request.auth.uid;
+    }
+
+    match /dataExportRequests/{requestId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.userId
+          == request.auth.uid;
+
+      allow read, delete:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid;
+
+      allow update:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid
+        && request.resource.data.userId
+          == request.auth.uid;
+    }
+
+    match /contactForms/{contactId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.userId
+          == request.auth.uid;
+
+      allow read, delete:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid;
+
+      allow update:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid
+        && request.resource.data.userId
+          == request.auth.uid;
+    }
+
+    match /usageHistory/{userId} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+
+    // =========================================================
+    // 6. SAVED ITEMS
+    // =========================================================
+
+    match /saved_items/{itemId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.uid
+          == request.auth.uid
+        && request.resource.data.type in [
+          "media",
+          "link",
+          "sticker"
+        ];
+
+      allow read, delete:
+        if isAuthenticated()
+        && resource.data.uid
+          == request.auth.uid;
+
+      allow update:
+        if isAuthenticated()
+        && resource.data.uid
+          == request.auth.uid
+        && request.resource.data.uid
+          == resource.data.uid;
+    }
+
+
+    // =========================================================
+    // 7. VIBE JOURNAL
+    // =========================================================
+
+    match /user_journal/{userId}/{document=**} {
+      allow read, create, update, delete:
+        if isOwner(userId);
+    }
+
+
+    // =========================================================
+    // 8. LIVE FEED & NOTIFICATIONS
+    // =========================================================
+
+    match /live_feed/{document=**} {
+      allow read, write:
+        if isAuthenticated();
+    }
+
+    // Publisher moderation for advertising is separate from author-editable posts.
+    // Only trusted Admin SDK / console workflows can issue or revoke a review.
+    match /live_feed_ad_reviews/{postId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.userId
+          is string
+        && isAccountActive(
+          request.resource.data.userId
+        );
+
+      allow read, delete:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid;
+
+      allow update:
+        if isAuthenticated()
+        && resource.data.userId
+          == request.auth.uid
+        && request.resource.data.userId
+          == request.auth.uid;
+    }
+
+    match /live_feed_reports/{reportId} {
+      allow create:
+        if isAuthenticated();
+
+      allow read, update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 9. ACCOUNT LIFECYCLE
+    // =========================================================
+
+    match /user_account_lifecycle/{userId} {
+      allow read:
+        if isSignedIn()
+        && request.auth.uid == userId;
+
+      // Account lifecycle changes are accepted only through the
+      // protected callable functions. Clients cannot forge an active
+      // or deactivated state directly.
+      allow create, update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 10. DELETE ACCOUNT
+    // =========================================================
+
+    match /account_deletion_requests/{userId} {
+      allow read:
+        if isSignedIn()
+        && request.auth.uid == userId;
+
+      // Creation, cancellation and processing are backend-only. This
+      // prevents a client from extending its own deadline or forging a
+      // completed deletion.
+      allow create, update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 10. SEARCH HISTORY & EXPORT INFORMATION
+    // =========================================================
+
+    match /search_history_entries/{entryId} {
+      allow read:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && resource.data.uid == request.auth.uid;
+
+      allow create:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && hasValidSearchHistoryEntry(request.resource.data, request.auth.uid)
+        && request.resource.data.searchedAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'd');
+
+      allow update:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && hasValidSearchHistoryEntry(request.resource.data, request.auth.uid)
+        && request.resource.data.searchedAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'd');
+
+      allow delete:
+        if isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && resource.data.uid == request.auth.uid;
+    }
+
+    match /data_export_requests/{userId} {
+      allow read:
+        if isOwner(userId);
+
+      allow create, update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 11. REPORT ISSUE
+    // =========================================================
+
+    match /support_reports/{reportId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.uid
+          == request.auth.uid
+        && request.resource.data.reportId
+          == reportId
+        && request.resource.data.status
+          == 'open'
+        && request.resource.data.createdAt
+          == request.time;
+
+      allow read:
+        if isAuthenticated()
+        && resource.data.uid
+          == request.auth.uid;
+
+      allow update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 12. SHARE APP
+    // =========================================================
+
+    match /share_events/{eventId} {
+      allow create:
+        if isAuthenticated()
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'channel',
+          'createdAt'
+        ])
+        && request.resource.data.uid
+          == request.auth.uid
+        && request.resource.data.channel in [
+          'copy',
+          'native_share'
+        ]
+        && request.resource.data.createdAt
+          == request.time;
+
+      allow read, update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 13. ACTIVITY LOGS
+    // =========================================================
+
+    match /users/{userId}/activity_logs/{logId} {
+      allow create:
+        if isAuthenticated()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'category',
+          'iconClass',
+          'textKey',
+          'metaTextKey',
+          'metaStrongText',
+          'targetModule',
+          'saved',
+          'createdAt'
+        ])
+        && request.resource.data.category in [
+          'account',
+          'conversation'
+        ]
+        && request.resource.data.iconClass
+          is string
+        && request.resource.data.iconClass.size()
+          <= 80
+        && request.resource.data.textKey
+          is string
+        && request.resource.data.textKey.size()
+          <= 100
+        && request.resource.data.metaTextKey
+          is string
+        && request.resource.data.metaTextKey.size()
+          <= 100
+        && request.resource.data.metaStrongText
+          is string
+        && request.resource.data.metaStrongText.size()
+          <= 300
+        && (
+          request.resource.data.targetModule == null
+          ||
+          (
+            request.resource.data.targetModule
+              is string
+            && request.resource.data.targetModule.size()
+              <= 80
+          )
+        )
+        && request.resource.data.saved
+          is bool
+        && request.resource.data.createdAt
+          == request.time;
+
+      allow read:
+        if isAuthenticated()
+        && request.auth.uid == userId;
+
+      allow update, delete:
+        if false;
+    }
+
+
+    // =========================================================
+    // 14. LINKED ACCOUNTS
+    // =========================================================
+
+    match /users/{userId}/linked_accounts/{linkedUserId} {
+      allow read:
+        if isAuthenticated()
+        && request.auth.uid == userId;
+
+      allow create, update:
+        if isAuthenticated()
+        && request.auth.uid == userId
+        && userId != linkedUserId
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'source',
+          'status',
+          'linkedAt'
+        ])
+        && request.resource.data.uid
+          == linkedUserId
+        && (
+          request.resource.data.email == null
+          ||
+          (
+            request.resource.data.email
+              is string
+            && request.resource.data.email.size()
+              <= 254
+          )
+        )
+        && (
+          request.resource.data.displayName == null
+          ||
+          (
+            request.resource.data.displayName
+              is string
+            && request.resource.data.displayName.size()
+              <= 100
+          )
+        )
+        && (
+          request.resource.data.photoURL == null
+          ||
+          (
+            request.resource.data.photoURL
+              is string
+            && request.resource.data.photoURL.size()
+              <= 2000
+          )
+        )
+        && request.resource.data.source in [
+          'add_existing',
+          'create_new'
+        ]
+        && request.resource.data.status
+          == 'active'
+        && request.resource.data.linkedAt
+          == request.time;
+
+      allow delete:
+        if isAuthenticated()
+        && request.auth.uid == userId;
+    }
+
+
+    // =========================================================
+    // 15. LOGIN ACTIVITY
+    // =========================================================
+
+    /*
+     * Session records are written only by trusted Cloud Functions.
+     * An authenticated owner may read their own activity list and watch
+     * an exact session document. All writes remain server-only.
+     */
+    match /user_login_activity/{userId}/login_session_entries/{sessionId} {
+      allow get, list:
+        if isOwner(userId);
+
+      allow create, update, delete:
+        if false;
+    }
+
+    match /user_login_activity/{userId}/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+
+    // =========================================================
+    // 16. SECURITY ALERTS
+    // =========================================================
+
+    /*
+     * Only the alert list can be read directly by its owner.
+     * Preferences, installations, push endpoints, incidents,
+     * delivery jobs and all modifications are controlled by
+     * trusted Cloud Functions.
+     */
+    match /user_security_alerts/{userId} {
+      allow get:
+        if isOwner(userId);
+
+      allow list, write:
+        if false;
+
+      match /alert_entries/{alertId} {
+        allow read:
+          if isOwner(userId);
+
+        allow create, update, delete:
+          if false;
+      }
+
+      match /{document=**} {
+        allow read, write:
+          if false;
+      }
+    }
+
+    match /security_alert_delivery_jobs/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /security_alert_deduplication/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /security_alert_dead_letters/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /client_event_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * Short-lived email codes and proof tokens for protected two-step
+     * verification access are available only to trusted Cloud Functions.
+     */
+    match /two_step_email_challenges/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * Recovery cases, offline-code hashes, identity indexes, and rate-limit
+     * records are backend-only. Clients use callable functions exclusively.
+     */
+    match /account_recovery_cases/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_settings/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_review_queue/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * Recovery-contact relationships, invitations, approval requests and
+     * abuse counters are backend-only. The UI receives only sanitized data
+     * through authenticated callable functions.
+     */
+    match /account_recovery_contacts/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_contact_approvals/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_recovery_contact_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /account_identity_index/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * The public profile search index contains only a minimal projection, but
+     * it remains backend-only to prevent bulk scraping. Authenticated clients
+     * receive bounded results through searchPublicProfiles.
+     */
+    match /public_profile_search/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /people_search_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /system_maintenance/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * WebAuthn public keys, one-time challenges and rate-limit counters are
+     * backend-only. Browsers use callable functions with App Check instead.
+     */
+    match /remembered_device_credentials/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_device_challenges/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_device_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_browser_sessions/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    match /remembered_browser_rate_limits/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+    /*
+     * Legacy email-extension documents remain server-only
+     * until their TTL cleanup completes.
+     */
+    match /mail/{document=**} {
+      allow read, write:
+        if false;
+    }
+
+
+    // =========================================================
+    // 17. BILLING: server writes only; financial details isolated by owner.
+    match /subscription_entitlements/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+    match /billing_transactions/{userId}/items/{itemId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+    match /billing_accounts/{document=**} { allow read, write: if false; }
+    match /billing_sandbox_testers/{document=**} { allow read, write: if false; }
+    match /billing_webhook_inbox/{document=**} { allow read, write: if false; }
+    match /billing_webhook_events/{document=**} { allow read, write: if false; }
+    match /billing_risk_events/{document=**} { allow read, write: if false; }
+
+    // 18. DEFAULT DENY
+    // =========================================================
+
+    match /{document=**} {
+      allow read, write:
+        if false;
+    }
+  }
+}

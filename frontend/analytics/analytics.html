@@ -1,106 +1,37 @@
-<!DOCTYPE html>
-<html lang="ro">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AURA Analytics High-Detail</title>
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
-    
-    <link rel="stylesheet" href="analytics.style.css">
-    
-    <script src="analytics.engine.js"></script>
-
-    <style>
-        /* CSS Critic pentru poziționare etichete 3D */
-        #nebula-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-        }
-        .floating-label {
-            position: absolute;
-            top: 0;
-            left: 0;
-            pointer-events: none;
-            will-change: transform;
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-    </style>
-</head>
-<body>
-
-    <script type="module" src="../themes/theme_manager.script.js"></script>
-
-    <div class="analytics-full-center">
-        
-        <div id="analysis-locked" class="view-container">
-            <div class="aura-container">
-                <div class="orb orb-1"></div>
-                <div class="orb orb-2"></div>
-                <div class="orb orb-3"></div>
-            </div>
-            <div class="locked-content">
-                <h3>Sistem de Analiză: STANDBY</h3>
-                <p>Se colectează date neuronale...</p>
-                <p style="font-size: 0.8rem; opacity: 0.6; margin-top: 5px;">(Necesită minim 5 interacțiuni pentru calibrare)</p>
-                
-                <div class="loading-bar-container" style="width: 200px; height: 4px; background: rgba(255,255,255,0.1); margin: 20px auto; border-radius: 2px;">
-                    <div id="progress-fill" style="width: 0%; height: 100%; background: #40C4FF; transition: width 0.5s;"></div>
-                </div>
-
-            </div>
+<section class="analytics-page" id="conversation-analytics" aria-labelledby="analytics-title">
+  <header class="analytics-header">
+    <div><h1 id="analytics-title">Universul conversațiilor tale</h1><p id="analytics-subtitle">Opt direcții, construite din felul în care conversați.</p></div>
+    <nav class="analytics-links" aria-label="Conversații și descoperire">
+      <button type="button" data-app-page="home"><i class="fa-regular fa-comments" aria-hidden="true"></i><span data-copy="home">Conversații</span></button>
+      <button type="button" data-app-page="discovery"><i class="fa-regular fa-compass" aria-hidden="true"></i><span data-copy="discovery">Descoperă-mă</span></button>
+    </nav>
+  </header>
+  <div class="analytics-workspace">
+    <section class="analytics-universe" aria-label="Hartă neurală interactivă">
+      <div id="analytics-neural-scene" class="neural-scene" tabindex="0" aria-describedby="analytics-map-hint">
+        <div class="analytics-map-tools">
+          <button type="button" id="analytics-zoom-out" aria-label="Micșorează"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+          <button type="button" id="analytics-zoom-in" aria-label="Mărește"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+          <button type="button" id="analytics-reset" aria-label="Recentrează"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i></button>
+          <button type="button" id="analytics-motion" aria-label="Pauză animație" aria-pressed="false"><i class="fa-solid fa-pause" aria-hidden="true"></i></button>
         </div>
-
-        <div id="analysis-unlocked" class="view-container" style="display: none;">
-            <div class="dashboard-grid">
-                
-                <section class="glass-panel map-section">
-                    <div class="panel-header">
-                        <span>PSYCHE DYNAMIC MAP</span>
-                        <i class="fa-solid fa-expand"></i>
-                    </div>
-                    
-                    <div id="nebula-container">
-                        </div>
-                </section>
-
-                <section class="glass-panel metrics-panel">
-                    <div class="panel-header">
-                        <span>DEEP DIVE METRICS</span>
-                        <i class="fa-solid fa-sliders"></i>
-                    </div>
-                    
-                    <div class="metric-card">
-                        <div class="card-title">Emotional Volatility</div>
-                        <div class="chart-box">
-                            <canvas id="radarChart"></canvas>
-                        </div>
-                    </div>
-                    
-                    <div class="metric-card">
-                        <div class="card-title">Subtextual Coherence</div>
-                        <div class="chart-box small-chart">
-                            <canvas id="waveChart1"></canvas>
-                        </div>
-                    </div>
-                    
-                    <div class="metric-card">
-                        <div class="card-title">Spiritual Depth</div>
-                        <div class="chart-box small-chart">
-                            <canvas id="waveChart2"></canvas>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </div>
-    </div>
-
-    <script type="module" src="analytics.script.js"></script>
-</body>
-</html>
+        <div id="analytics-center-labels"></div>
+        <p id="analytics-map-hint">Trage pentru a explora · scroll pentru zoom</p>
+      </div>
+    </section>
+    <aside class="analytics-detail">
+      <span class="analytics-section-label" data-copy="selected">Direcția selectată</span>
+      <h2 id="analytics-center-title">Claritate</h2>
+      <p id="analytics-center-description"></p>
+      <span id="analytics-center-status" class="analytics-status">Date insuficiente</span>
+      <p id="analytics-center-note">Această direcție va folosi observații și exemple din conversații confirmate.</p>
+      <div class="analytics-coverage" hidden>
+        <div class="analytics-coverage-heading"><button type="button" id="analytics-refresh" aria-label="Reîncarcă"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button></div>
+        <p id="analytics-data-status" role="status" aria-live="polite">Se încarcă…</p>
+        <dl id="analytics-coverage-values" hidden><div><dt data-copy="sessions">Conversații încheiate</dt><dd id="analytics-session-count">—</dd></div><div><dt data-copy="messages">Mesaje confirmate</dt><dd id="analytics-message-count">—</dd></div></dl>
+        <small id="analytics-window-note" hidden>În ultimele 25 de cereri de conversație, nu totalul contului.</small>
+      </div>
+      <button type="button" id="analytics-next" aria-label="Următoarea direcție"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+    </aside>
+  </div>
+</section>

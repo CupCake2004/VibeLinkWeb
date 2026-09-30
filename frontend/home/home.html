@@ -7,8 +7,7 @@
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <script src="https://unpkg.com/picmo@5.7.6/dist/umd/index.js"></script>
-    <script src="https://unpkg.com/@picmo/popup-picker@5.7.6/dist/umd/index.js"></script>
+
 </head>
 <body>
 
@@ -146,21 +145,21 @@
                         <div class="quick-action-list">
                             <button class="qa-btn qa-icebreak">
                                 <div class="qa-icon" style="color: #9b59b6;"><i class="fa-solid fa-heart-pulse"></i></div>
-                                <div class="qa-text"><span>Ice Break</span><small>O întrebare genială</small></div>
+                                <div class="qa-text"><span>Ice Break</span><small>Începeți cu ceva lejer</small></div>
                             </button>
                             <button class="qa-btn qa-mysterybox">
                                 <div class="qa-icon" style="color: #9c88ff;"><i class="fa-solid fa-gift"></i></div>
-                                <div class="qa-text"><span>Mystery Box</span><small>Primești instant</small></div>
+                                <div class="qa-text"><span>Mystery Box</span><small>Alege ceva neașteptat</small></div>
                             </button>
                             <button class="qa-btn qa-superlike">
                                 <div class="qa-icon" style="color: #f1c40f;"><i class="fa-solid fa-star"></i></div>
                                 <div class="qa-text"><span>Super Like</span><small>Îi arăți că îți place</small></div>
                             </button>
-                            <button class="qa-btn qa-detective">
+                            <button class="qa-btn qa-detective" disabled title="Disponibil după implementarea jocurilor pe server">
                                 <div class="qa-icon" style="color: #34495e;"><i class="fa-solid fa-user-secret"></i></div>
                                 <div class="qa-text"><span>Detective Mode</span><small>Ghicește detalii</small></div>
                             </button>
-                            <button class="qa-btn qa-reveal">
+                            <button class="qa-btn qa-reveal" disabled title="Disponibil după implementarea jocurilor pe server">
                                 <div class="qa-icon" style="color: #e67e22;"><i class="fa-solid fa-unlock-keyhole"></i></div>
                                 <div class="qa-text"><span>Reveal</span><small>Deblochează atribute</small></div>
                             </button>
@@ -182,12 +181,13 @@
                     </div>
 
                     <div class="side-panel-section">
-                        <h4 class="section-title">REVEAL PROGRESIV</h4>
+                        <h4 class="section-title">DESCOPERIRE</h4>
                         <div class="reveal-list" id="dynamic-reveal-list"></div>
+                        <button type="button" class="btn-details" data-app-page="discovery">Alegerile mele pentru jocuri</button>
                     </div>
 
                     <div class="side-panel-section heat-meter-card">
-                        <h4 class="section-title"><i class="fa-solid fa-fire"></i> HEAT METER</h4>
+                        <h4 class="section-title"><i class="fa-solid fa-fire"></i> ÎN RITMUL VOSTRU</h4>
                         <div class="heat-content" id="dynamic-heat-content"></div>
                     </div>
 
@@ -211,7 +211,7 @@
                             </div>
 
                             <div class="header-actions">
-                                <div class="header-encryption-badge" title="Conversație criptată end-to-end"><i class="fa-solid fa-shield-halved"></i></div>
+                                <div class="header-encryption-badge" title="Conversație VibeLink"><i class="fa-solid fa-shield-halved"></i></div>
                                 
                                 <div style="position: relative;">
                                     <button id="chat-options-btn" class="icon-btn-close"><i class="fa-solid fa-ellipsis-vertical"></i></button>
@@ -264,7 +264,8 @@
                             </div>
                         </div>
 
-                        <div class="messages-area" id="messages-area"></div>
+                        <div class="messages-area" id="messages-area" role="log" aria-label="Mesaje"></div>
+                        <p id="chat-send-status" class="chat-send-status" role="status"></p>
                         
                         <div class="typing-indicator-container hidden" id="typing-indicator">
                             <div class="typing-bubble">
@@ -282,73 +283,11 @@
                     </div>
 
                     <div class="action-drawer-panel">
-                        <div class="drawer-tabs" id="catalog-tabs">
-                            <button class="drawer-tab active" data-target="cat-recomandate"><i class="fa-solid fa-star"></i> RECOMANDATE</button>
-                            <button class="drawer-tab" data-target="cat-jocuri"><i class="fa-solid fa-gamepad"></i> JOCURI RAPIDE</button>
-                            <button class="drawer-tab" data-target="cat-descoperire"><i class="fa-solid fa-heart"></i> DESCOPERIRE</button>
-                        </div>
-                        <div class="drawer-content" style="padding: 15px; overflow: hidden;">
-                            
-                            <div class="exp-category active-category" id="cat-recomandate">
-                                <div class="exp-grid">
-                                    <div class="drawer-card" data-game="deeptalk">
-                                        <div class="d-icon" style="color: #9c88ff;"><i class="fa-solid fa-comment-dots"></i></div>
-                                        <h4>Deep Talk</h4><p>50 întrebări serioase</p>
-                                    </div>
-                                    <div class="drawer-card" data-game="funny">
-                                        <div class="d-icon" style="color: #e1b12c;"><i class="fa-solid fa-face-laugh-squint"></i></div>
-                                        <h4>Funny</h4><p>Întrebări amuzante</p>
-                                    </div>
-                                    <div class="drawer-card" data-game="wyr">
-                                        <div class="d-icon" style="color: #e84118;"><i class="fa-solid fa-scale-balanced"></i></div>
-                                        <h4>Would You Rather</h4><p>20 scenarii</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="exp-category hidden" id="cat-jocuri">
-                                <div class="exp-grid">
-                                    <div class="drawer-card" data-game="rapidfire">
-                                        <div class="d-icon" style="color: #e74c3c;"><i class="fa-solid fa-bolt"></i></div>
-                                        <h4>Rapid Fire</h4><p>5 întrebări, 60s</p>
-                                    </div>
-                                    <div class="drawer-card" data-game="detectivegame">
-                                        <div class="d-icon" style="color: #34495e;"><i class="fa-solid fa-magnifying-glass"></i></div>
-                                        <h4>Detective</h4><p>Ghicește detalii</p>
-                                    </div>
-                                    <div class="drawer-card" data-game="emojiquiz">
-                                        <div class="d-icon" style="color: #f39c12;"><i class="fa-solid fa-face-grin-stars"></i></div>
-                                        <h4>Emoji Quiz</h4><p>Doar emoji</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="exp-category hidden" id="cat-descoperire">
-                                <div class="exp-grid">
-                                    <div class="drawer-card" data-game="nhie">
-                                        <div class="d-icon" style="color: #2ecc71;"><i class="fa-solid fa-hand"></i></div>
-                                        <h4>Never Have I Ever</h4><p>Află secrete</p>
-                                    </div>
-                                    <div class="drawer-card" data-game="2t1l">
-                                        <div class="d-icon" style="color: #1abc9c;"><i class="fa-solid fa-masks-theater"></i></div>
-                                        <h4>2 Truths 1 Lie</h4><p>Găsește minciuna</p>
-                                    </div>
-                                    <div class="drawer-card" data-game="tod">
-                                        <div class="d-icon" style="color: #9b59b6;"><i class="fa-solid fa-bottle-water"></i></div>
-                                        <h4>Truth or Dare</h4><p>Clasicul joc</p>
-                                    </div>
-                                    <div class="drawer-card" data-game="debate">
-                                        <div class="d-icon" style="color: #e67e22;"><i class="fa-solid fa-fire"></i></div>
-                                        <h4>Debate</h4><p>Alege o tabără</p>
-                                    </div>
-                                </div>
-                            </div>
-
+                        <div class="chat-library-banner">
+                            <div><h4>O întrebare. Un început.</h4><p>Alegeți atmosfera. Descoperiți ceva nou, în ritmul vostru.</p></div>
+                            <button type="button" class="home-library-open" data-open-conversation-library>Deschide biblioteca ↗</button>
                         </div>
                     </div>
-
-                    <div class="objectives-row" id="dynamic-objectives-container"></div>
-
                 </div>
 
                 <div class="chat-col-right">
@@ -359,14 +298,14 @@
                     </div>
 
                     <div class="analytics-card score-card">
-                        <div class="card-header"><i class="fa-solid fa-chart-pie"></i> <span>SCOR CONVERSAȚIE</span></div>
+                        <div class="card-header"><i class="fa-solid fa-chart-pie"></i> <span>DESPRE ANALIZĂ</span></div>
                         <div class="score-content" id="dynamic-score-container"></div>
                     </div>
 
                     <div class="analytics-card stats-card">
                         <div class="card-header"><i class="fa-solid fa-chart-simple"></i> <span>STATISTICI CHAT</span></div>
                         <div class="stats-list" id="dynamic-stats-container"></div>
-                        <button class="btn-details">Vezi detalii</button>
+                        <button type="button" class="btn-details" data-app-page="analytics">Vezi analiza</button>
                     </div>
 
                 </div>

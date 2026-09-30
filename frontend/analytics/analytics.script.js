@@ -1,394 +1,174 @@
-import * as THREE from 'https://esm.sh/three@0.160.0';
-import { OrbitControls } from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js?deps=three@0.160.0';
-import Chart from 'https://esm.sh/chart.js@4.4.1/auto';
+import { auth } from '../login/firebase-config.js';
+import { beforeAuthStateChanged, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
+import { getApp } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js';
+import { mount } from './neural/index.js';
+import { WORLD } from './neural/config.js';
+import { CENTERS, centerHubs, nextCenter } from './analytics.model.mjs';
+import { createAnalyticsSession } from './analytics.session.mjs';
+import { emptyOverview } from './analytics.model.mjs';
+import { ANALYSIS_SOURCE_ENABLED } from './analytics.source.mjs';
 
-console.log("🚀 AURA Engine: Ready. Visual Transition: Cube (Standby) -> Nebula (Active).");
-
-const AURA_BRAIN = {
-    analyze: function(rawText) {
-        if (!rawText || typeof rawText !== 'string' || rawText.trim().length < 2) {
-            return this.getDefaultData();
-        }
-
-        const text = rawText.toLowerCase();
-        const tokens = text.match(/\b\w+\b/g) || [];
-
-        if (tokens.length === 0) return this.getDefaultData();
-
-        const uniqueWords = new Set(tokens);
-        const lexicalDensity = (uniqueWords.size / tokens.length) * 100;
-
-        let entropy = 0;
-        uniqueWords.forEach(word => {
-            const count = tokens.filter(t => t === word).length;
-            const p = count / tokens.length;
-            entropy -= p * Math.log2(p);
-        });
-
-        let vectors = { positivity: 0, intensity: 0, depth: 0, grounding: 0 };
-
-        tokens.forEach((token, index) => {
-            if (token.match(/simt|iub|suflet|dor|inima/)) vectors.depth += 1.5;
-            if (token.match(/gand|ratiu|logi|plan|analiz/)) vectors.grounding += 1.2;
-            if (token.match(/fric|team|durere|intun|greu/)) {
-                vectors.positivity -= 1.5;
-                vectors.intensity += 1.0;
-            }
-            if (token.match(/super|bine|feric|multum|pace/)) vectors.positivity += 1.2;
-            if (index === 0) vectors.intensity += 0.2;
-        });
-
-        const energyScore = this.clamp((vectors.intensity * 20) + (lexicalDensity / 2), 10, 95); 
-        
-        let coherenceScore = 100 - (Math.abs(entropy - 3.5) * 20);
-        coherenceScore = this.clamp(coherenceScore, 10, 100);
-
-        const depthScore = this.clamp(vectors.depth * 15 + (tokens.length > 50 ? 20 : 0), 10, 100);
-        const resonanceScore = this.clamp(50 + (vectors.positivity * 10), 10, 100);
-        const stabilityScore = this.clamp(100 - (vectors.intensity * 10) - (Math.abs(entropy - 3) * 10), 10, 90);
-        const focusScore = this.clamp(lexicalDensity, 10, 100);
-
-        const moodState = vectors.positivity < -2 ? 'tension' : 'harmony';
-
-        return {
-            radar: [energyScore, coherenceScore, depthScore, resonanceScore, stabilityScore, focusScore],
-            waveIntensity: coherenceScore,
-            depthLevel: depthScore,
-            mood: moodState,
-            energy: energyScore,
-            focusScore
-        };
-    },
-
-    clamp: function(val, min, max) {
-        return Math.min(Math.max(val, min), max);
-    },
-
-    getDefaultData: function() {
-        return {
-            radar: [0, 0, 0, 0, 0, 0], 
-            waveIntensity: 1,          
-            depthLevel: 1,             
-            mood: 'neutral',
-            energy: 2,
-            focusScore: 0
-        };
-    }
+const COPY = {
+  ro: { title: 'Universul conversațiilor tale', subtitle: 'Opt direcții, construite din felul în care conversați.',
+    home: 'Conversații', discovery: 'Descoperă-mă', selected: 'Direcția selectată',
+    sessions: 'Conversații încheiate', messages: 'Mesaje confirmate', next: 'Următoarea direcție',
+    insufficient: 'Date insuficiente', note: 'Nu există încă dovezi evaluate pentru această direcție.',
+    hint: 'Trage pentru a explora · scroll pentru zoom', window: 'În ultimele 25 de cereri de conversație, nu totalul contului.',
+    pending: 'Noua sursă de conversații nu este activată încă. Harta rămâne disponibilă, fără rezultate demonstrative.',
+    loading: 'Se încarcă…', error: 'Datele nu au putut fi încărcate. Poți reîncerca.', login: 'Autentifică-te pentru rezultatele tale.',
+    ready: 'Acoperire din conversații confirmate. Interpretarea celor opt direcții urmează separat.',
+    zoomIn: 'Mărește', zoomOut: 'Micșorează', reset: 'Recentrează', pause: 'Pauză animație', play: 'Reia animația', refresh: 'Reîncarcă' },
+  en: { title: 'Your conversation universe', subtitle: 'Eight directions, shaped by how you communicate.',
+    home: 'Conversations', discovery: 'Discover me', selected: 'Selected direction',
+    sessions: 'Completed conversations', messages: 'Confirmed messages', next: 'Next direction',
+    insufficient: 'Not enough data', note: 'There is no evaluated evidence for this direction yet.',
+    hint: 'Drag to explore · scroll to zoom', window: 'Within the latest 25 conversation requests, not a lifetime total.',
+    pending: 'The new conversation source is not enabled yet. Explore the map without demonstration results.',
+    loading: 'Loading…', error: 'Could not load your data. You can retry.', login: 'Sign in for your results.',
+    ready: 'Coverage from confirmed conversations. Interpretation of the eight directions is a separate next step.',
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Recenter', pause: 'Pause animation', play: 'Resume animation', refresh: 'Refresh' },
 };
+let cleanup = null;
+export function disposeAnalytics() { cleanup?.(); cleanup = null; }
 
-window.AURA_BRAIN = AURA_BRAIN;
-
-let chartInstances = { radar: null, wave1: null, wave2: null };
-
-window.unlockDashboard = function(userHistoryText) {
-    console.log("🔓 Unlocking Dashboard Triggered...");
-    
-    const analysisData = AURA_BRAIN.analyze(userHistoryText || "");
-    console.log("🧠 Analysis Computed (Energy):", analysisData.energy);
-    
-    const locked = document.getElementById('analysis-locked');
-    const unlocked = document.getElementById('analysis-unlocked');
-
-    if(locked) locked.style.display = 'none';
-    if(unlocked) {
-        unlocked.style.display = 'block';
-        setTimeout(() => {
-            initPremiumNebula(analysisData); 
-            initCharts(analysisData);        
-        }, 100);
+export function initAnalytics() {
+  const root = document.querySelector('#analytics-view #conversation-analytics');
+  if (!root || root.closest('.view-section')?.classList.contains('hidden')) return;
+  disposeAnalytics();
+  const abort = new AbortController(), signal = abort.signal;
+  const language = window.LanguageProvider?.currentLang === 'en' ? 'en' : 'ro', t = COPY[language];
+  const $ = selector => root.querySelector(selector);
+  const scene = $('#analytics-neural-scene');
+  let disposed = false, selected = CENTERS[0].id, renderer = null, resizeObserver = null;
+  let authUnsubscribe = null, beforeAuthUnsubscribe = null, drag = null;
+  const listen = (target, event, fn, options = {}) => target.addEventListener(event, fn, { ...options, signal });
+  $('#analytics-title').textContent = t.title; $('#analytics-subtitle').textContent = t.subtitle;
+  root.querySelectorAll('[data-copy]').forEach(el => { el.textContent = t[el.dataset.copy]; });
+  $('#analytics-map-hint').textContent = t.hint; $('#analytics-window-note').textContent = t.window;
+  for (const [id, key] of Object.entries({ 'analytics-zoom-in': 'zoomIn', 'analytics-zoom-out': 'zoomOut',
+    'analytics-reset': 'reset', 'analytics-motion': 'pause', 'analytics-refresh': 'refresh' })) {
+    $('#' + id).setAttribute('aria-label', t[key]); $('#' + id).title = t[key];
+  }
+  function centerButton(center, className) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = className; button.dataset.center = center.id;
+    button.textContent = center[language]; button.setAttribute('aria-pressed', String(center.id === selected));
+    listen(button, 'click', () => selectCenter(center.id));
+    return button;
+  }
+  $('#analytics-center-labels').replaceChildren(...CENTERS.map(c => centerButton(c, 'analytics-center-label')));
+  function placeLabels() {
+    if (!renderer || disposed) return;
+    for (const center of CENTERS) {
+      const point = renderer.project(center), label = $('#analytics-center-labels [data-center="' + center.id + '"]');
+      label.style.left = point.x * 100 + '%'; label.style.top = point.y * 100 + '%';
+      label.hidden = point.x < .06 || point.x > .94 || point.y < .08 || point.y > .86;
+      label.tabIndex = label.hidden ? -1 : 0;
     }
-};
-
-function initPremiumNebula(data) {
-    const container = document.getElementById('nebula-container');
-    if (!container) return;
-    
-    const oldCanvas = container.querySelector('canvas');
-    if (oldCanvas) oldCanvas.remove();
-
-    const isStandby = data.energy <= 5; 
-
-    if (container.querySelectorAll('.floating-label').length === 0) {
-        const labelsHTML = `
-            <div class="floating-label l-1">Subconscious Tension</div>
-            <div class="floating-label l-center">Shared Epiphany Point</div>
-            <div class="floating-label l-2">Spiritual Alignment</div>
-            <div class="floating-label l-3">Cognitive Dissonance</div>
-        `;
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = labelsHTML;
-        while (tempDiv.firstChild) container.appendChild(tempDiv.firstChild);
-    }
-    
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
-    renderer.setSize(container.offsetWidth, container.offsetHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); 
-    container.insertBefore(renderer.domElement, container.firstChild);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
-    
-    camera.position.set(40, 50, isStandby ? 100 : 140); 
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.autoRotate = false; 
-
-    let colorCore, colorMid, colorOuter;
-    
-    if (isStandby) {
-        colorCore = new THREE.Color(0xFFFFFF);
-        colorMid = new THREE.Color(0xCFD8DC);  
-        colorOuter = new THREE.Color(0x90A4AE); 
-    } else if (data.mood === 'tension') {
-        colorCore = new THREE.Color(0xFFFFFF); 
-        colorMid = new THREE.Color(0xFF5252);  
-        colorOuter = new THREE.Color(0x880E4F); 
-    } else {
-        colorCore = new THREE.Color(0xFFFFFF); 
-        colorMid = new THREE.Color(0x40C4FF);  
-        colorOuter = new THREE.Color(0x7C4DFF); 
-    }
-
-    const particleCount = 1500; 
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(particleCount * 3);
-    const colors = new Float32Array(particleCount * 3);
-    const sizes = new Float32Array(particleCount);
-
-    for (let i = 0; i < particleCount; i++) {
-        const i3 = i * 3;
-        
-        if (isStandby) {
-            const cubeSize = 50; 
-            positions[i3]     = (Math.random() - 0.5) * cubeSize; 
-            positions[i3 + 1] = (Math.random() - 0.5) * cubeSize; 
-            positions[i3 + 2] = (Math.random() - 0.5) * cubeSize; 
-            
-            colors[i3] = colorMid.r; 
-            colors[i3+1] = colorMid.g; 
-            colors[i3+2] = colorMid.b;
-            
-            sizes[i] = 0.8; 
-
-        } else {
-            const galaxyRadius = 150;
-            const radiusRatio = Math.pow(Math.random(), 1/1.5); 
-            const currentRadius = radiusRatio * galaxyRadius;
-            let theta = Math.random() * Math.PI * 2; 
-            const phi = Math.acos((Math.random() * 2) - 1) * 0.8 + 0.3; 
-            theta += radiusRatio * 6.0;
-
-            const chaosFactor = data.mood === 'tension' ? 45 : 25;
-
-            positions[i3] = currentRadius * Math.sin(phi) * Math.cos(theta) + (Math.random()-0.5) * chaosFactor;
-            positions[i3+1] = currentRadius * Math.cos(phi) * 0.8 + (Math.random()-0.5) * chaosFactor;
-            positions[i3+2] = currentRadius * Math.sin(phi) * Math.sin(theta) + (Math.random()-0.5) * chaosFactor;
-
-            const mixedColor = colorMid.clone();
-            if (radiusRatio < 0.2) mixedColor.lerp(colorCore, 1 - radiusRatio * 5);
-            else mixedColor.lerp(colorOuter, radiusRatio);
-
-            colors[i3] = mixedColor.r; colors[i3+1] = mixedColor.g; colors[i3+2] = mixedColor.b;
-            sizes[i] = Math.random() * (1.5 - radiusRatio) + 0.8;
-        }
-    }
-
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-
-    const material = new THREE.ShaderMaterial({
-        uniforms: { uPixelRatio: { value: renderer.getPixelRatio() } },
-        vertexShader: `
-            uniform float uPixelRatio; 
-            attribute float size; 
-            attribute vec3 color;
-            varying vec3 vColor;
-            void main() {
-                vColor = color;
-                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                gl_Position = projectionMatrix * mvPosition;
-                gl_PointSize = (12.0 * size + 3.0) * uPixelRatio * (100.0 / -mvPosition.z);
-            }
-        `,
-        fragmentShader: `
-            varying vec3 vColor;
-            void main() {
-                float dist = length(gl_PointCoord - vec2(0.5));
-                if (dist > 0.5) discard;
-                float strength = 1.0 - (dist * 2.0);
-                strength = pow(strength, 1.5); 
-                gl_FragColor = vec4(vColor, strength * 0.8);
-            }
-        `,
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    const state = renderer.getState();
+    $('#analytics-motion').setAttribute('aria-pressed', String(!state.playing));
+    $('#analytics-motion').setAttribute('aria-label', state.playing ? t.pause : t.play);
+    $('#analytics-motion').title = state.playing ? t.pause : t.play;
+    $('#analytics-motion i').className = state.playing ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+    $('#analytics-motion').disabled = !state.supported;
+  }
+  function selectCenter(id) {
+    const center = CENTERS.find(c => c.id === id); if (!center) return;
+    selected = id;
+    root.querySelectorAll('[data-center]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.center === id)));
+    $('#analytics-center-title').textContent = center[language];
+    $('#analytics-center-description').textContent = center[language + 'Detail'];
+    $('#analytics-center-status').textContent = t.insufficient;
+    $('#analytics-center-note').textContent = t.note;
+    const nextLabel = `${t.next}: ${nextCenter(id)[language]}`;
+    $('#analytics-next').setAttribute('aria-label', nextLabel);
+    $('#analytics-next').title = nextLabel;
+    if (renderer && scene.clientWidth < 420) renderer.setView({
+      x: (center.x - .5) * WORLD.width, y: (.5 - center.y) * WORLD.height, zoom: 1,
     });
-    scene.add(new THREE.Points(geometry, material));
+  }
+  listen($('#analytics-next'), 'click', () => selectCenter(nextCenter(selected).id));
+  selectCenter(selected);
+  listen(scene, 'neural:change', placeLabels);
+  renderer = mount(scene, { hubs: centerHubs(), density: .72, glow: .8, speed: .35,
+    fit: scene.clientWidth < 420 ? 'cover' : 'contain', interactive: true });
+  selectCenter(selected);
+  placeLabels();
+  resizeObserver = new ResizeObserver(() => {
+    if (!renderer || disposed) return;
+    const fit = scene.clientWidth < 420 ? 'cover' : 'contain';
+    if (renderer.getState().fit !== fit) { renderer.update({ fit }); renderer.setView({ x: 0, y: 0, zoom: 1 }); }
+    placeLabels();
+  });
+  resizeObserver.observe(scene);
+  function zoom(value) { renderer?.setView({ zoom: value }); }
+  listen($('#analytics-zoom-in'), 'click', () => zoom(renderer.getView().zoom + .2));
+  listen($('#analytics-zoom-out'), 'click', () => zoom(renderer.getView().zoom - .2));
+  listen($('#analytics-reset'), 'click', () => renderer.setView({ zoom: 1, x: 0, y: 0 }));
+  listen($('#analytics-motion'), 'click', () => renderer.getState().playing ? renderer.pause() : renderer.play());
+  listen(scene, 'wheel', event => {
+    if (event.ctrlKey) return; // Browser accessibility/pinch zoom remains native.
+    const before = renderer.getView().zoom;
+    const next = Math.max(1, Math.min(2.6, before * Math.exp(-event.deltaY * .0015)));
+    if (next === before) return;
+    event.preventDefault(); zoom(next);
+  }, { passive: false });
+  listen(scene, 'pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, view: renderer.getView(), moved: false };
+  });
+  listen(scene, 'pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true; scene.setPointerCapture(event.pointerId); scene.classList.add('is-dragging');
+    renderer.setView({ x: drag.view.x - dx / scene.clientWidth * (drag.view.right - drag.view.left),
+      y: drag.view.y + dy / scene.clientHeight * (drag.view.top - drag.view.bottom) });
+  });
+  const stopDrag = () => { drag = null; scene.classList.remove('is-dragging'); };
+  listen(scene, 'pointerup', stopDrag); listen(scene, 'pointercancel', stopDrag); listen(scene, 'lostpointercapture', stopDrag);
+  listen(scene, 'keydown', event => {
+    if (event.target !== scene) return;
+    const view = renderer.getView(), step = 90 / view.zoom;
+    const moves = { ArrowLeft: { x: view.x - step }, ArrowRight: { x: view.x + step },
+      ArrowUp: { y: view.y + step }, ArrowDown: { y: view.y - step } };
+    if (moves[event.key]) { event.preventDefault(); renderer.setView(moves[event.key]); }
+    if (event.key === 'Home') { event.preventDefault(); renderer.setView({ x: 0, y: 0, zoom: 1 }); }
+    if (event.key === '+' || event.key === '=') { event.preventDefault(); zoom(view.zoom + .2); }
+    if (event.key === '-') { event.preventDefault(); zoom(view.zoom - .2); }
+  });
 
-    const lineGeo = new THREE.BufferGeometry();
-    const linePos = []; const lineCols = [];
-    
-    const connectionDistance = isStandby ? 25 : (data.focusScore > 60 ? 45 : 35);
-
-    for (let i = 0; i < particleCount; i+=2) { 
-        for (let j = i + 1; j < particleCount; j+=3) {
-            const dx = positions[i*3] - positions[j*3];
-            const dy = positions[i*3+1] - positions[j*3+1];
-            const dz = positions[i*3+2] - positions[j*3+2];
-            
-            if (Math.sqrt(dx*dx + dy*dy + dz*dz) < connectionDistance) {
-                linePos.push(positions[i*3], positions[i*3+1], positions[i*3+2]);
-                linePos.push(positions[j*3], positions[j*3+1], positions[j*3+2]);
-                
-                const alpha = isStandby ? 0.05 : 0.1;
-                lineCols.push(colors[i*3]*alpha, colors[i*3+1]*alpha, colors[i*3+2]*alpha);
-                lineCols.push(colors[j*3]*alpha, colors[j*3+1]*alpha, colors[j*3+2]*alpha);
-            }
-        }
-    }
-    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3));
-    lineGeo.setAttribute('color', new THREE.Float32BufferAttribute(lineCols, 3));
-    scene.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending })));
-
-    function animate() {
-        requestAnimationFrame(animate);
-        controls.update(); 
-        renderer.render(scene, camera);
-        
-        if (isStandby) {
-             container.querySelectorAll('.floating-label').forEach(el => el.style.opacity = 0);
-        } else {
-             
-        }
-    }
-    animate(); 
-
-    window.addEventListener('resize', () => {
-        camera.aspect = container.offsetWidth / container.offsetHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(container.offsetWidth, container.offsetHeight);
-        material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
-    });
+  const getOverview = httpsCallable(getFunctions(getApp(), 'us-central1'), 'getConversationOverviewV2', { timeout: 12000 });
+  const session = createAnalyticsSession({
+    async load(owner) {
+      if (auth.currentUser?.uid !== owner) throw new Error('account-changed');
+      if (!ANALYSIS_SOURCE_ENABLED) return emptyOverview();
+      return (await getOverview({})).data; // Identity is taken from the verified auth token on the server.
+    },
+    onChange(state) {
+      if (disposed) return;
+      const labels = { loading: t.loading, 'signed-out': t.login, pending: t.pending, ready: t.ready, error: t.error };
+      $('#analytics-data-status').textContent = labels[state.phase];
+      const coverage = state.overview.coverage;
+      $('#analytics-coverage-values').hidden = !coverage; $('#analytics-window-note').hidden = !coverage;
+      $('#analytics-session-count').textContent = coverage?.completedSessions ?? '—';
+      $('#analytics-message-count').textContent = coverage?.confirmedMessages ?? '—';
+      $('#analytics-refresh').disabled = state.phase === 'loading' || state.phase === 'signed-out';
+    },
+  });
+  listen($('#analytics-refresh'), 'click', () => { void session.refresh(); });
+  listen(document, 'vibelink:conversation-changed', event => {
+    if (event.detail?.uid === auth.currentUser?.uid) void session.refresh();
+  });
+  beforeAuthUnsubscribe = beforeAuthStateChanged(auth, next => {
+    if (next?.uid !== auth.currentUser?.uid) void session.setOwner(null);
+  });
+  authUnsubscribe = onAuthStateChanged(auth, user => { void session.setOwner(user?.uid || null); });
+  cleanup = () => {
+    disposed = true; abort.abort(); authUnsubscribe?.(); beforeAuthUnsubscribe?.();
+    resizeObserver?.disconnect(); session.destroy(); renderer?.destroy();
+  };
 }
-
-function createGlowTexture(mood) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 32; canvas.height = 32;
-    const ctx = canvas.getContext('2d');
-    const grad = ctx.createRadialGradient(16,16,0, 16,16,16);
-    let glowColor = mood === 'tension' ? '255, 82, 82' : '64,196,255'; 
-
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.4, `rgba(${glowColor},0.5)`);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0,0,32,32);
-    return new THREE.CanvasTexture(canvas);
-}
-
-function initCharts(analysis) {
-    console.log("📊 Initializing Charts...", analysis);
-
-    Chart.defaults.font.family = "'Rajdhani', sans-serif";
-    Chart.defaults.color = 'rgba(255,255,255,0.7)';
-    Chart.defaults.borderColor = 'rgba(255,255,255,0.1)';
-
-    const isStandby = analysis.energy <= 5; 
-
-    const ctxRadar = document.getElementById('radarChart');
-    if(ctxRadar) {
-        if (chartInstances.radar) chartInstances.radar.destroy();
-        
-        chartInstances.radar = new Chart(ctxRadar, {
-            type: 'radar',
-            data: {
-                labels: ['Energy', 'Coherence', 'Depth', 'Resonance', 'Stability', 'Focus'],
-                datasets: [{
-                    label: 'State',
-                    data: analysis.radar, 
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)', 
-                    borderColor: isStandby ? '#90A4AE' : (analysis.mood === 'tension' ? '#FF4081' : '#FFD700'),
-                    borderWidth: 1,
-                    pointRadius: 2
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    r: { min: 0, max: 100, ticks: { display: false } }
-                },
-                plugins: { legend: { display: false } }
-            }
-        });
-    }
-
-    const ctxWave1 = document.getElementById('waveChart1');
-    if(ctxWave1) {
-        if (chartInstances.wave1) chartInstances.wave1.destroy();
-        
-        const wavePoints = Array.from({length: 20}, (_, i) => {
-             if (isStandby) return 2 + Math.random(); 
-             
-             const smooth = Math.sin(i / 2) * (analysis.waveIntensity / 4);
-             const chaos = (Math.random() - 0.5) * (100 - analysis.waveIntensity) * 0.1;
-             return Math.max(0, 10 + smooth + chaos);
-        });
-
-        chartInstances.wave1 = new Chart(ctxWave1, {
-            type: 'line',
-            data: {
-                labels: Array.from({length: 20}, (_, i) => i), 
-                datasets: [{ 
-                    data: wavePoints, 
-                    borderColor: isStandby ? '#90A4AE' : '#40C4FF', 
-                    borderWidth: 2,
-                    pointRadius: 0,
-                    fill: true,
-                    backgroundColor: 'rgba(255,255,255,0.05)'
-                }]
-            },
-            options: { 
-                responsive: true, maintainAspectRatio: false,
-                scales: { x:{display:false}, y:{display:false, min: 0, max: 100} }, 
-                plugins: { legend: {display: false} }, 
-                animation: { duration: 1000 } 
-            }
-        });
-    }
-
-    const ctxWave2 = document.getElementById('waveChart2');
-    if(ctxWave2) {
-        if (chartInstances.wave2) chartInstances.wave2.destroy();
-        
-        const barData = Array.from({length: 30}, () => {
-            if (isStandby) {
-                return 4 + (Math.random() * 2); 
-            } else {
-                return Math.random() * analysis.depthLevel;
-            }
-        });
-
-        chartInstances.wave2 = new Chart(ctxWave2, {
-            type: 'bar',
-            data: {
-                labels: Array.from({length: 30}, (_, i) => i),
-                datasets: [{ 
-                    data: barData, 
-                    backgroundColor: isStandby ? '#546E7A' : '#7C4DFF', 
-                    borderRadius: 1 
-                }]
-            },
-            options: { 
-                responsive: true, maintainAspectRatio: false,
-                scales: { x:{display:false}, y:{display:false, min: 0, max: 100} }, 
-                plugins: { legend: {display: false} } 
-            }
-        });
-    }
-}
-
-setTimeout(() => {
-    window.unlockDashboard(""); 
-}, 500);
+window.initCharts = initAnalytics;
+window.disposeConversationAnalytics = disposeAnalytics;

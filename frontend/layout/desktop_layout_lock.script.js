@@ -1,7 +1,7 @@
 (function initializeDesktopLayoutLock() {
     "use strict";
 
-    const MINIMUM_DESKTOP_WIDTH = 1366;
+    const MINIMUM_DESKTOP_WIDTH = 1024;
     const DESKTOP_SCREEN_THRESHOLD = 1024;
     const STORAGE_KEY = "vibelinkDesktopLayoutWidth";
     const desktopPointer = window.matchMedia(
@@ -16,19 +16,14 @@
     }
 
     const root = document.documentElement;
-    const storedWidth = Number(
-        window.sessionStorage.getItem(STORAGE_KEY) || 0,
-    );
     const availableScreenWidth = Number(
         window.screen?.availWidth || window.screen?.width || 0,
     );
-    const currentDesktopWidth =
-        window.innerWidth >= DESKTOP_SCREEN_THRESHOLD
-            ? window.innerWidth
-            : availableScreenWidth;
+    const currentDesktopWidth = Number(
+        window.innerWidth || availableScreenWidth || MINIMUM_DESKTOP_WIDTH,
+    );
     const lockedWidth = Math.max(
         MINIMUM_DESKTOP_WIDTH,
-        storedWidth,
         currentDesktopWidth,
     );
 

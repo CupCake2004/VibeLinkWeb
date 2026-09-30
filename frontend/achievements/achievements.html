@@ -1,98 +1,70 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Achievements - VibeLink</title>
-    <link rel="stylesheet" href="achievements.style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-</head>
-<body>
-    
-    <div class="achievements-container">
-        <header class="hero-dashboard">
-            <div class="hero-content">
-                <div class="title-group">
-                    <h1 data-i18n="ach_page_title">Realizări</h1>
-                    <div class="subtitle-row">
-                        <p data-i18n="ach_subtitle">Level & Rewards</p>
-                        <button id="openRanksBtn" class="view-ranks-btn">
-                            <i class="fa-solid fa-list-ul"></i> <span data-i18n="btn_xp_levels">Niveluri XP</span>
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="rank-display">
-                    <div class="xp-metrics">
-                        <span id="current-rank-name" data-i18n="rank_1">Începător</span>
-                        <div class="xp-row">
-                            <span id="xp-display">0 XP</span>
-                            <span class="xp-target">/ 1000 XP</span>
-                        </div>
-                    </div>
-                    
-                    <div class="rank-ring-wrapper">
-                        <div class="info-tooltip">
-                            <i class="fa-solid fa-circle-info"></i>
-                            <div class="tooltip-text" data-i18n="ach_tooltip_text">
-                                Pentru a începe calcularea nivelului tău, trebuie să inițiezi cel puțin o conversație validă.
-                            </div>
-                        </div>
-                        <div class="rank-ring">
-                            <svg viewBox="0 0 100 100">
-                                <circle class="ring-bg-dashed" cx="50" cy="50" r="45"></circle>
-                                <circle class="ring-bg-solid" cx="50" cy="50" r="45"></circle>
-                                <circle class="ring-progress" cx="50" cy="50" r="45" style="stroke-dashoffset: 283;"></circle>
-                            </svg>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <main id="achievements-content" class="achievements-grid"></main>
-
-        <div id="ranksModal" class="ach-modal-overlay">
-            <div class="ach-modal-content">
-                <div class="ach-modal-header">
-                    <h2 data-i18n="modal_ranks_title">Ierarhie Niveluri</h2>
-                    <button id="closeRanksBtn" class="ach-close-modal-btn">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-                <div class="ach-modal-body">
-                    <div class="rank-tier-item">
-                        <div class="tier-icon"><i class="fa-solid fa-star"></i></div>
-                        <div class="tier-info">
-                            <h4 data-i18n="rank_1">Începător</h4>
-                            <span>0 - 999 XP</span>
-                        </div>
-                    </div>
-                    <div class="rank-tier-item">
-                        <div class="tier-icon"><i class="fa-solid fa-shield"></i></div>
-                        <div class="tier-info">
-                            <h4 data-i18n="rank_2">Adept</h4>
-                            <span>1,000 - 4,999 XP</span>
-                        </div>
-                    </div>
-                    <div class="rank-tier-item">
-                        <div class="tier-icon"><i class="fa-solid fa-gem"></i></div>
-                        <div class="tier-info">
-                            <h4 data-i18n="rank_3">Master</h4>
-                            <span>5,000 - 14,999 XP</span>
-                        </div>
-                    </div>
-                    <div class="rank-tier-item">
-                        <div class="tier-icon"><i class="fa-solid fa-crown"></i></div>
-                        <div class="tier-info">
-                            <h4 data-i18n="rank_4">Legend</h4>
-                            <span>15,000+ XP</span>
-                        </div>
-                    </div>
-                </div>
+<main class="achievement-page achievements-studio" aria-labelledby="achievements-page-title">
+    <header class="page-header">
+        <div class="title-cluster">
+            <button class="back-button" id="ach-back" type="button" data-ach-label="ach_studio_back">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            </button>
+            <div>
+                <h1 id="achievements-page-title" data-i18n="ach_studio_title"></h1>
+                <p data-i18n="ach_studio_subtitle"></p>
             </div>
         </div>
-    </div>
-</body>
-</html>
+
+        <div class="header-actions">
+            <div class="achievement-summary" aria-live="polite" data-ach-label="ach_studio_summary">
+                <div><strong id="ach-unlocked-count">0</strong><span data-i18n="ach_studio_unlocked_count"></span></div>
+                <i aria-hidden="true"></i>
+                <div><strong id="ach-progress-count">0</strong><span data-i18n="ach_studio_progress_count"></span></div>
+            </div>
+            <div class="filter-tabs" role="group" data-ach-label="ach_studio_filters">
+                <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true" data-i18n="ach_studio_all"></button>
+                <button class="filter-button" type="button" data-filter="unlocked" aria-pressed="false" data-i18n="ach_studio_completed"></button>
+                <button class="filter-button" type="button" data-filter="progress" aria-pressed="false" data-i18n="ach_studio_in_progress"></button>
+            </div>
+        </div>
+    </header>
+
+    <section class="achievement-board" data-ach-label="ach_studio_collection">
+        <div class="achievement-map-viewport">
+            <div class="achievement-map" id="achievementMap" tabindex="0" role="application" data-ach-label="ach_studio_map_help">
+                <div class="particle-cloud-layer" aria-hidden="true">
+                    <img class="particle-cloud particle-cloud--one" data-ach-asset="particle-cloud-cyan-violet.png" alt="" draggable="false">
+                    <img class="particle-cloud particle-cloud--two" data-ach-asset="particle-cloud-magenta.png" alt="" draggable="false">
+                    <img class="particle-cloud particle-cloud--three" data-ach-asset="particle-cloud-cyan-crescent.png" alt="" draggable="false">
+                    <img class="constellation-web" data-ach-asset="constellation-web-panorama.png" alt="" draggable="false">
+                    <img class="particle-cloud particle-cloud--four" data-ach-asset="particle-cloud-magenta.png" alt="" draggable="false">
+                    <img class="particle-cloud particle-cloud--five" data-ach-asset="particle-cloud-cyan-violet.png" alt="" draggable="false">
+                </div>
+                <canvas class="constellation-canvas" id="constellationCanvas" aria-hidden="true"></canvas>
+                <p class="handwritten-note note-top" aria-hidden="true">Good<br>Conversations<br>Brighter People</p>
+                <p class="handwritten-note note-bottom" aria-hidden="true">More<br>Meaningful<br>Connections<br>Ahead</p>
+                <div class="achievement-nodes" id="achievementNodes"></div>
+                <p class="achievement-empty" id="achievementEmpty" hidden data-i18n="ach_studio_empty"></p>
+                <div class="drag-hint" aria-hidden="true"><i class="fa-solid fa-left-right"></i><span data-i18n="ach_studio_drag"></span></div>
+                <div class="map-edge map-edge--left" aria-hidden="true"></div>
+                <div class="map-edge map-edge--right" aria-hidden="true"></div>
+            </div>
+        </div>
+
+        <aside class="achievement-details" id="ach-details" aria-live="polite" data-ach-label="ach_studio_details">
+            <p class="details-label" data-i18n="ach_studio_details"></p>
+            <div class="details-badge-wrap">
+                <div class="achievement-badge achievement-badge--large" id="detailsBadge" aria-hidden="true"><div class="badge-core"><i id="detailsIcon" class="fa-solid fa-trophy"></i></div></div>
+            </div>
+            <h2 id="detailsTitle"></h2>
+            <p class="details-description" id="detailsDescription"></p>
+            <div class="status-pill" id="detailsStatus">
+                <span class="status-icon"><i id="detailsStatusIcon" class="fa-solid fa-check" aria-hidden="true"></i></span>
+                <span id="detailsStatusText"></span>
+            </div>
+            <p class="unlock-date" id="detailsDate"></p>
+            <div class="details-divider"></div>
+            <div class="progress-section" id="progressSection">
+                <p class="progress-label" data-i18n="ach_studio_next_progress"></p>
+                <strong id="progressText"></strong>
+                <div class="progress-track" id="detailsProgress" role="progressbar" data-ach-label="ach_studio_progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressBar" style="width:0%"></span></div>
+                <p class="next-level" id="nextLevel"></p>
+            </div>
+        </aside>
+    </section>
+</main>

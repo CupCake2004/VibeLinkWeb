@@ -436,10 +436,14 @@ body.search-active .sidebar-area.narrow #open-search-button {
 
 @media (max-width: 720px) {
     .search-drawer {
-        --search-drawer-width: 100vw;
-        width: 100vw;
+        /* Native layout scaling deliberately reduces absolute visual sizes,
+           but a modal drawer still has to cover the complete viewport. */
+        --search-drawer-width: calc(
+            100vw / var(--app-layout-scale, 1)
+        );
+        width: var(--search-drawer-width);
         border-right: 0;
-        left: -100vw;
+        left: calc(0px - var(--search-drawer-width));
         background-position: 0 calc(0px - var(--header-height)) !important;
     }
     .search-drawer.active { left: 0; }

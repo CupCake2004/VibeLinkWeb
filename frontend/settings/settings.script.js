@@ -2,7 +2,7 @@ const isLocalhost =
   window.location.hostname === "127.0.0.1" ||
   window.location.hostname === "localhost";
 
-const BASE_PATH = isLocalhost ? "/frontend" : "";
+const BASE_PATH = new URL('../', import.meta.url).pathname.replace(/\/$/, '');
 
 const SETTINGS_ASSET_SESSION_VERSION = Date.now().toString();
 
@@ -1504,6 +1504,13 @@ window.switchTab = function (event, tabId) {
   closeOverlayVisualOnly();
 
   cleanupSettingsSubpage(false);
+
+  document
+    .getElementById("settings-primary-content")
+    ?.classList.toggle(
+      "is-profile-editor-active",
+      tabId === "edit-profile",
+    );
 
   const tabs = document.querySelectorAll(".tab-content");
 

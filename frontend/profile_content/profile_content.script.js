@@ -32,6 +32,8 @@ const GENERATED_ANONYMOUS_NAME_PATTERN =
 const MAX_AVATAR_SIZE =
   5 * 1024 * 1024;
 
+const MAX_DISPLAY_NAME_LENGTH = 16;
+
 const ALLOWED_AVATAR_TYPES =
   new Set([
     "image/jpeg",
@@ -47,16 +49,77 @@ const ALLOWED_GENDERS =
     "other",
   ]);
 
-const MAX_INTERESTS = 8;
+const GENDER_ALIASES = new Map([
+  ["male", "male"],
+  ["female", "female"],
+  ["other", "other"],
+  ["custom", "other"],
+  ["unspecified", "unspecified"],
+  ["unspectified", "unspecified"],
+  ["prefer_not_to_say", "unspecified"],
+]);
+
+const MAX_INTERESTS = 3;
 const MAX_INTEREST_LENGTH = 30;
+
+const INTEREST_COLORS = [
+  "#ff3b8d",
+  "#9565e8",
+  "#19d49b",
+  "#31b8e6",
+  "#ff7a59",
+  "#f2b84b",
+];
+
+const CUSTOM_INTEREST_ICONS = [
+  "fa-solid fa-star",
+  "fa-solid fa-sparkles",
+  "fa-solid fa-heart",
+  "fa-solid fa-bolt",
+  "fa-solid fa-compass",
+  "fa-solid fa-shapes",
+];
+
+const INTEREST_CATALOG = [
+  { value: "Music", labelKey: "edit_profile_interest_music", icon: "fa-solid fa-music", color: "#ff3b8d" },
+  { value: "Technology", labelKey: "edit_profile_interest_technology", icon: "fa-solid fa-microchip", color: "#9565e8" },
+  { value: "Gaming", labelKey: "edit_profile_interest_gaming", icon: "fa-solid fa-gamepad", color: "#7c6cf2" },
+  { value: "Art", labelKey: "edit_profile_interest_art", icon: "fa-solid fa-palette", color: "#ef5da8" },
+  { value: "Travel", labelKey: "edit_profile_interest_travel", icon: "fa-solid fa-plane", color: "#31b8e6" },
+  { value: "Fitness", labelKey: "edit_profile_interest_fitness", icon: "fa-solid fa-dumbbell", color: "#ff6b6b" },
+  { value: "Books", labelKey: "edit_profile_interest_books", icon: "fa-solid fa-book-open", color: "#f2b84b" },
+  { value: "Movies", labelKey: "edit_profile_interest_movies", icon: "fa-solid fa-film", color: "#e95a9e" },
+  { value: "Photography", labelKey: "edit_profile_interest_photography", icon: "fa-solid fa-camera-retro", color: "#a867e8" },
+  { value: "Cooking", labelKey: "edit_profile_interest_cooking", icon: "fa-solid fa-utensils", color: "#f37a43" },
+  { value: "Nature", labelKey: "edit_profile_interest_nature", icon: "fa-solid fa-leaf", color: "#34c77b" },
+  { value: "Self improvement", labelKey: "edit_profile_interest_growth", icon: "fa-solid fa-seedling", color: "#19bfa4" },
+  { value: "Science", labelKey: "edit_profile_interest_science", icon: "fa-solid fa-flask", color: "#25add6" },
+  { value: "Sports", labelKey: "edit_profile_interest_sports", icon: "fa-solid fa-futbol", color: "#84bd47" },
+  { value: "Fashion", labelKey: "edit_profile_interest_fashion", icon: "fa-solid fa-shirt", color: "#df65d4" },
+  { value: "Pets", labelKey: "edit_profile_interest_pets", icon: "fa-solid fa-paw", color: "#e9a33d" },
+];
 
 const ALLOWED_IMPRESSION_TYPES =
   new Set([
     "ask_me",
-    "favorite_interest",
     "conversation_starter",
     "vibe",
   ]);
+
+const PROFILE_MOTTOS = {
+  good_people: {
+    firstLine: "Good Conversations",
+    secondLine: "Brighter People.",
+  },
+  stay_curious: {
+    firstLine: "Stay Curious",
+    secondLine: "Stay Kind.",
+  },
+  real_connections: {
+    firstLine: "Real Talks",
+    secondLine: "Real Connections.",
+  },
+};
 
 const EDITOR_PANEL_META = {
   photo: {
@@ -64,7 +127,7 @@ const EDITOR_PANEL_META = {
     descriptionKey: "edit_profile_panel_photo_description",
     title: "Portrait",
     description: "Choose the image people recognize first.",
-    icon: "fa-solid fa-camera",
+    icon: "fa-solid fa-image-portrait",
   },
   identity: {
     titleKey: "edit_profile_panel_identity",
@@ -109,24 +172,24 @@ const IMPRESSION_COPY = {
     label: "Ask me about…",
     placeholderKey: "edit_profile_impression_ask_placeholder",
     placeholder: "The topic you could talk about for hours",
-  },
-  favorite_interest: {
-    labelKey: "edit_profile_impression_interest",
-    label: "Favorite interest",
-    placeholderKey: "edit_profile_impression_interest_placeholder",
-    placeholder: "The interest that says the most about you",
+    helpKey: "edit_profile_impression_ask_help",
+    help: "A topic visitors can use to open a conversation with you.",
   },
   conversation_starter: {
     labelKey: "edit_profile_impression_starter",
     label: "Conversation starter",
     placeholderKey: "edit_profile_impression_starter_placeholder",
     placeholder: "A question people can answer instantly",
+    helpKey: "edit_profile_impression_starter_help",
+    help: "A question visitors can answer as their first message.",
   },
   vibe: {
     labelKey: "edit_profile_impression_vibe",
     label: "Current vibe",
     placeholderKey: "edit_profile_impression_vibe_placeholder",
     placeholder: "A few words for your energy right now",
+    helpKey: "edit_profile_impression_vibe_help",
+    help: "A short status that sets the tone before someone contacts you.",
   },
 };
 
@@ -190,23 +253,31 @@ const EditProfilePage = {
   toastClose: null,
   announcer: null,
   nameInput: null,
+  nameCount: null,
   usernameInput: null,
   signatureInput: null,
-  signatureCount: null,
+  signaturePicker: null,
+  signatureDisplay: null,
+  signatureDrawer: null,
+  signatureBackdrop: null,
+  signatureClose: null,
+  signatureOptions: [],
   websiteInput: null,
   bioInput: null,
   bioCount: null,
   interestInput: null,
   interestList: null,
+  interestCatalog: null,
   addInterestButton: null,
   genderInput: null,
   suggestionsInput: null,
   impressionTypeInputs: [],
+  mottoInputs: [],
   impressionInput: null,
   impressionCount: null,
   impressionInputLabel: null,
+  impressionHelp: null,
   editorTitle: null,
-  editorDescription: null,
   editorIcon: null,
   editorTargetButtons: [],
   editorPanels: [],
@@ -215,6 +286,7 @@ const EditProfilePage = {
   previewUsername: null,
   previewSignature: null,
   previewBio: null,
+  previewMotto: null,
   previewInterests: null,
   previewImpressionLabel: null,
   previewImpression: null,
@@ -235,6 +307,8 @@ const EditProfilePage = {
   eventController: null,
   authUnsubscribe: null,
   toastTimer: null,
+  signatureDrawerTimer: null,
+  editorScrollSyncSuspendedUntil: 0,
 
   requestRevision: 0,
   isBusy: true,
@@ -272,6 +346,40 @@ const EditProfilePage = {
     return copy && copy !== key
       ? copy
       : fallback;
+  },
+
+  getInterestPresentation(interest) {
+    const normalized = String(interest || "")
+      .trim()
+      .toLocaleLowerCase();
+    const catalogEntry = INTEREST_CATALOG.find((entry) =>
+      entry.value.toLocaleLowerCase() === normalized ||
+      this.getCopyOrFallback(entry.labelKey, entry.value).toLocaleLowerCase() === normalized,
+    );
+
+    if (catalogEntry) {
+      return {
+        ...catalogEntry,
+        label: this.getCopyOrFallback(catalogEntry.labelKey, catalogEntry.value),
+      };
+    }
+
+    let presentationSeed = 0;
+    for (const character of normalized) {
+      presentationSeed = (
+        (presentationSeed * 31) + character.codePointAt(0)
+      ) >>> 0;
+    }
+
+    return {
+      value: interest,
+      label: interest,
+      icon: CUSTOM_INTEREST_ICONS[
+        Math.floor(presentationSeed / INTEREST_COLORS.length) %
+          CUSTOM_INTEREST_ICONS.length
+      ],
+      color: INTEREST_COLORS[presentationSeed % INTEREST_COLORS.length],
+    };
   },
 
   translatePage() {
@@ -430,6 +538,77 @@ const EditProfilePage = {
       "aria-hidden",
       "true",
     );
+  },
+
+  setSignatureValue(value, updateState = true) {
+    const signature = String(value || "")
+      .trim()
+      .slice(0, 80);
+
+    if (this.signatureInput) {
+      this.signatureInput.value = signature;
+    }
+
+    if (this.signatureDisplay) {
+      this.signatureDisplay.textContent = signature ||
+        this.getCopyOrFallback(
+          "edit_profile_signature_choose",
+          "Choose a signature",
+        );
+    }
+
+    this.signatureOptions.forEach((option) => {
+      const selected = option.dataset.signatureValue === signature;
+
+      option.classList.toggle("is-selected", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+
+    if (updateState) {
+      this.updatePreview();
+      this.updateDirtyState();
+    }
+  },
+
+  openSignatureDrawer() {
+    if (!this.signatureDrawer || this.isBusy) {
+      return;
+    }
+
+    window.clearTimeout(this.signatureDrawerTimer);
+    this.signatureDrawer.hidden = false;
+    this.signatureDrawer.setAttribute("aria-hidden", "false");
+    this.signaturePicker?.setAttribute("aria-expanded", "true");
+
+    window.requestAnimationFrame(() => {
+      this.signatureDrawer?.classList.add("is-open");
+      const selected = this.signatureOptions.find((option) =>
+        option.classList.contains("is-selected"),
+      );
+
+      (selected || this.signatureOptions[0] || this.signatureClose)?.focus();
+    });
+  },
+
+  closeSignatureDrawer(restoreFocus = true) {
+    if (!this.signatureDrawer || this.signatureDrawer.hidden) {
+      return;
+    }
+
+    window.clearTimeout(this.signatureDrawerTimer);
+    this.signatureDrawer.classList.remove("is-open");
+    this.signatureDrawer.setAttribute("aria-hidden", "true");
+    this.signaturePicker?.setAttribute("aria-expanded", "false");
+
+    this.signatureDrawerTimer = window.setTimeout(() => {
+      if (this.signatureDrawer) {
+        this.signatureDrawer.hidden = true;
+      }
+    }, 190);
+
+    if (restoreFocus) {
+      this.signaturePicker?.focus();
+    }
   },
 
   showToast(
@@ -615,8 +794,12 @@ const EditProfilePage = {
         ? value
         : {};
 
-    const type = ALLOWED_IMPRESSION_TYPES.has(source.type)
-      ? source.type
+    const migratedType = source.type === "favorite_interest"
+      ? "ask_me"
+      : source.type;
+
+    const type = ALLOWED_IMPRESSION_TYPES.has(migratedType)
+      ? migratedType
       : "ask_me";
 
     return {
@@ -626,6 +809,18 @@ const EditProfilePage = {
         .replace(/\s+/g, " ")
         .slice(0, 80),
     };
+  },
+
+  normalizeProfileMotto(value) {
+    return Object.hasOwn(PROFILE_MOTTOS, value)
+      ? value
+      : "good_people";
+  },
+
+  getSelectedProfileMotto() {
+    return this.normalizeProfileMotto(
+      this.mottoInputs.find((input) => input.checked)?.value,
+    );
   },
 
   getSelectedImpressionType() {
@@ -651,6 +846,11 @@ const EditProfilePage = {
       this.impressionInput.placeholder =
         this.getCopyOrFallback(meta.placeholderKey, meta.placeholder);
     }
+
+    if (this.impressionHelp) {
+      this.impressionHelp.textContent =
+        this.getCopyOrFallback(meta.helpKey, meta.help);
+    }
   },
 
   setEditorPanel(panelName, focusPanel = false) {
@@ -665,7 +865,7 @@ const EditProfilePage = {
     this.editorPanels.forEach((panel) => {
       const isActive = panel.dataset.editorPanel === panelName;
 
-      panel.hidden = !isActive;
+      panel.hidden = false;
       panel.classList.toggle("is-active", isActive);
     });
 
@@ -680,24 +880,25 @@ const EditProfilePage = {
         this.getCopyOrFallback(meta.titleKey, meta.title);
     }
 
-    if (this.editorDescription) {
-      this.editorDescription.textContent =
-        this.getCopyOrFallback(meta.descriptionKey, meta.description);
-    }
-
     if (this.editorIcon) {
       this.editorIcon.className = meta.icon;
     }
 
     if (focusPanel) {
+      this.editorScrollSyncSuspendedUntil = Date.now() + 900;
       const activePanel = this.editorPanels.find(
         (panel) => panel.dataset.editorPanel === panelName,
       );
 
       window.requestAnimationFrame(() => {
-        activePanel
-          ?.querySelector("input:not([readonly]), textarea, select, button")
-          ?.focus({ preventScroll: true });
+        const scrollContainer = activePanel?.parentElement;
+
+        scrollContainer?.scrollTo({
+          top: Math.max(0, activePanel.offsetTop - scrollContainer.offsetTop - 8),
+          behavior: document.body.classList.contains("reduce-motion")
+            ? "auto"
+            : "smooth",
+        });
       });
     }
   },
@@ -713,10 +914,15 @@ const EditProfilePage = {
       const token = document.createElement("span");
       const label = document.createElement("span");
       const removeButton = document.createElement("button");
-      const icon = document.createElement("i");
+      const interestIcon = document.createElement("i");
+      const removeIcon = document.createElement("i");
+      const presentation = this.getInterestPresentation(interest);
 
       token.className = "edit-profile-interest-token";
-      label.textContent = interest;
+      token.style.setProperty("--interest-color", presentation.color);
+      interestIcon.className = presentation.icon;
+      interestIcon.setAttribute("aria-hidden", "true");
+      label.textContent = presentation.label;
 
       removeButton.type = "button";
       removeButton.dataset.removeInterest = String(index);
@@ -726,12 +932,45 @@ const EditProfilePage = {
       );
       removeButton.disabled = this.isBusy;
 
-      icon.className = "fa-solid fa-xmark";
-      icon.setAttribute("aria-hidden", "true");
+      removeIcon.className = "fa-solid fa-xmark";
+      removeIcon.setAttribute("aria-hidden", "true");
 
-      removeButton.appendChild(icon);
-      token.append(label, removeButton);
+      removeButton.appendChild(removeIcon);
+      token.append(interestIcon, label, removeButton);
       this.interestList.appendChild(token);
+    });
+
+    this.renderInterestCatalog();
+  },
+
+  renderInterestCatalog() {
+    if (!this.interestCatalog) {
+      return;
+    }
+
+    this.interestCatalog.replaceChildren();
+
+    INTEREST_CATALOG.forEach((entry) => {
+      const selected = this.interests.some(
+        (interest) => this.getInterestPresentation(interest).value === entry.value,
+      );
+      const button = document.createElement("button");
+      const icon = document.createElement("i");
+      const label = document.createElement("span");
+
+      button.type = "button";
+      button.dataset.addInterestValue = entry.value;
+      button.className = "edit-profile-interest-suggestion";
+      button.style.setProperty("--interest-color", entry.color);
+      button.disabled = this.isBusy || selected || this.interests.length >= MAX_INTERESTS;
+      button.setAttribute("aria-pressed", String(selected));
+
+      icon.className = entry.icon;
+      icon.setAttribute("aria-hidden", "true");
+      label.textContent = this.getCopyOrFallback(entry.labelKey, entry.value);
+
+      button.append(icon, label);
+      this.interestCatalog.appendChild(button);
     });
   },
 
@@ -755,15 +994,22 @@ const EditProfilePage = {
 
     this.interests.slice(0, 5).forEach((interest) => {
       const chip = document.createElement("span");
+      const icon = document.createElement("i");
+      const label = document.createElement("span");
+      const presentation = this.getInterestPresentation(interest);
 
       chip.className = "edit-profile-chip";
-      chip.textContent = interest;
+      chip.style.setProperty("--chip-accent", presentation.color);
+      icon.className = presentation.icon;
+      icon.setAttribute("aria-hidden", "true");
+      label.textContent = presentation.label;
+      chip.append(icon, label);
       this.previewInterests.appendChild(chip);
     });
   },
 
-  addInterest() {
-    const interest = String(this.interestInput?.value || "")
+  addInterest(suggestedInterest = "") {
+    const interest = String(suggestedInterest || this.interestInput?.value || "")
       .trim()
       .replace(/\s+/g, " ")
       .slice(0, MAX_INTEREST_LENGTH);
@@ -781,7 +1027,9 @@ const EditProfilePage = {
     }
 
     this.interests.push(interest);
-    this.interestInput.value = "";
+    if (this.interestInput) {
+      this.interestInput.value = "";
+    }
     this.renderInterestEditor();
     this.updatePreview();
     this.updateDirtyState();
@@ -808,10 +1056,9 @@ const EditProfilePage = {
 
     return {
       name:
-        this.nameInput
-          ?.value
-          ?.trim() ||
-        "",
+        String(this.nameInput?.value || "")
+          .trim()
+          .slice(0, MAX_DISPLAY_NAME_LENGTH),
 
       signature:
         this.signatureInput
@@ -830,6 +1077,9 @@ const EditProfilePage = {
           ?.value
           ?.trim() ||
         "",
+
+      profileMotto:
+        this.getSelectedProfileMotto(),
 
       interests:
         this.normalizeInterests(
@@ -894,6 +1144,9 @@ const EditProfilePage = {
         bio:
           this.originalData.bio,
 
+        profileMotto:
+          this.originalData.profileMotto,
+
         interests:
           this.originalData.interests,
 
@@ -934,9 +1187,9 @@ const EditProfilePage = {
   updatePreview() {
     const data = this.getFormData();
 
-    if (this.signatureCount) {
-      this.signatureCount.textContent =
-        String(this.signatureInput?.value?.length || 0);
+    if (this.nameCount) {
+      this.nameCount.textContent =
+        String(this.nameInput?.value?.length || 0);
     }
 
     if (this.bioCount) {
@@ -978,6 +1231,20 @@ const EditProfilePage = {
       this.previewBio.textContent =
         data.bio ||
         this.getCopy("edit_profile_preview_bio_fallback");
+    }
+
+    if (this.previewMotto) {
+      const motto = PROFILE_MOTTOS[data.profileMotto] ||
+        PROFILE_MOTTOS.good_people;
+      const firstLine = document.createTextNode(motto.firstLine);
+      const lineBreak = document.createElement("br");
+      const secondLine = document.createTextNode(motto.secondLine);
+
+      this.previewMotto.replaceChildren(
+        firstLine,
+        lineBreak,
+        secondLine,
+      );
     }
 
     this.renderPreviewInterests();
@@ -1284,18 +1551,15 @@ const EditProfilePage = {
         ? data
         : {};
 
-    const rawGender =
-      source.gender ===
-      "unspectified"
-        ? "unspecified"
-        : source.gender;
+    const rawGender = String(
+      source.gender || "unspecified",
+    ).trim().toLocaleLowerCase();
 
     const gender =
-      ALLOWED_GENDERS.has(
-        rawGender,
-      )
+      GENDER_ALIASES.get(rawGender) ||
+      (ALLOWED_GENDERS.has(rawGender)
         ? rawGender
-        : "unspecified";
+        : "unspecified");
 
     const storedPhoto =
       typeof source.photoUrl ===
@@ -1329,6 +1593,14 @@ const EditProfilePage = {
             ""
           );
 
+    const resolvedName = String(
+      user?.isAnonymous
+        ? (storedName || authName)
+        : (isAnonymousIdentityName(storedName) ? authName : storedName),
+    )
+      .trim()
+      .slice(0, MAX_DISPLAY_NAME_LENGTH);
+
     const hasUsableStoredPhoto =
       Boolean(storedPhoto) &&
       !/default_(?:profile_pic|avatar)\.png/i
@@ -1340,19 +1612,7 @@ const EditProfilePage = {
         : authPhoto;
 
     return {
-      name:
-        user?.isAnonymous
-          ? (
-              storedName ||
-              authName
-            )
-          : (
-              isAnonymousIdentityName(
-                storedName,
-              )
-                ? authName
-                : storedName
-            ),
+      name: resolvedName,
 
       username:
         typeof source.username === "string"
@@ -1375,6 +1635,9 @@ const EditProfilePage = {
         "string"
           ? source.bio
           : "",
+
+      profileMotto:
+        this.normalizeProfileMotto(source.profileMotto),
 
       interests:
         this.normalizeInterests(source.interests),
@@ -1416,9 +1679,7 @@ const EditProfilePage = {
           : "";
     }
 
-    if (this.signatureInput) {
-      this.signatureInput.value = data.signature;
-    }
+    this.setSignatureValue(data.signature, false);
 
     if (this.websiteInput) {
       this.websiteInput.value =
@@ -1429,6 +1690,10 @@ const EditProfilePage = {
       this.bioInput.value =
         data.bio;
     }
+
+    this.mottoInputs.forEach((input) => {
+      input.checked = input.value === data.profileMotto;
+    });
 
     if (this.genderInput) {
       this.genderInput.value =
@@ -1475,6 +1740,7 @@ const EditProfilePage = {
       signature: data.signature,
       website: data.website,
       bio: data.bio,
+      profileMotto: data.profileMotto,
       interests: [...data.interests],
       firstImpression: { ...data.firstImpression },
       gender: data.gender,
@@ -1831,6 +2097,9 @@ const EditProfilePage = {
           bio:
             formData.bio,
 
+          profileMotto:
+            formData.profileMotto,
+
           interests:
             formData.interests,
 
@@ -1938,6 +2207,9 @@ const EditProfilePage = {
 
         bio:
           formData.bio,
+
+        profileMotto:
+          formData.profileMotto,
 
         interests:
           [...formData.interests],
@@ -2146,6 +2418,11 @@ const EditProfilePage = {
         "#inp-name",
       );
 
+    this.nameCount =
+      root.querySelector(
+        "#edit-profile-name-count",
+      );
+
     this.usernameInput =
       root.querySelector(
         "#inp-username",
@@ -2156,9 +2433,36 @@ const EditProfilePage = {
         "#inp-signature",
       );
 
-    this.signatureCount =
+    this.signaturePicker =
       root.querySelector(
-        "#edit-profile-signature-count",
+        "#edit-profile-signature-picker",
+      );
+
+    this.signatureDisplay =
+      root.querySelector(
+        "#edit-profile-signature-display",
+      );
+
+    this.signatureDrawer =
+      root.querySelector(
+        "#edit-profile-signature-drawer",
+      );
+
+    this.signatureBackdrop =
+      root.querySelector(
+        "#edit-profile-signature-backdrop",
+      );
+
+    this.signatureClose =
+      root.querySelector(
+        "#edit-profile-signature-close",
+      );
+
+    this.signatureOptions =
+      Array.from(
+        root.querySelectorAll(
+          "[data-signature-value]",
+        ),
       );
 
     this.websiteInput =
@@ -2186,6 +2490,11 @@ const EditProfilePage = {
         "#edit-profile-interest-list",
       );
 
+    this.interestCatalog =
+      root.querySelector(
+        "#edit-profile-interest-catalog",
+      );
+
     this.addInterestButton =
       root.querySelector(
         "#edit-profile-add-interest",
@@ -2208,6 +2517,13 @@ const EditProfilePage = {
         ),
       );
 
+    this.mottoInputs =
+      Array.from(
+        root.querySelectorAll(
+          'input[name="profile-motto"]',
+        ),
+      );
+
     this.impressionInput =
       root.querySelector(
         "#inp-first-impression",
@@ -2223,14 +2539,14 @@ const EditProfilePage = {
         "#edit-profile-impression-input-label",
       );
 
+    this.impressionHelp =
+      root.querySelector(
+        "#edit-profile-impression-help",
+      );
+
     this.editorTitle =
       root.querySelector(
         "#edit-profile-editor-title",
-      );
-
-    this.editorDescription =
-      root.querySelector(
-        "#edit-profile-editor-description",
       );
 
     this.editorIcon =
@@ -2275,6 +2591,11 @@ const EditProfilePage = {
     this.previewBio =
       root.querySelector(
         "#edit-profile-preview-bio",
+      );
+
+    this.previewMotto =
+      root.querySelector(
+        "#edit-profile-preview-motto",
       );
 
     this.previewInterests =
@@ -2326,23 +2647,31 @@ const EditProfilePage = {
       this.toastClose &&
       this.announcer &&
       this.nameInput &&
+      this.nameCount &&
       this.usernameInput &&
       this.signatureInput &&
-      this.signatureCount &&
+      this.signaturePicker &&
+      this.signatureDisplay &&
+      this.signatureDrawer &&
+      this.signatureBackdrop &&
+      this.signatureClose &&
+      this.signatureOptions.length === 6 &&
       this.websiteInput &&
       this.bioInput &&
       this.bioCount &&
       this.interestInput &&
       this.interestList &&
+      this.interestCatalog &&
       this.addInterestButton &&
       this.genderInput &&
       this.suggestionsInput &&
-      this.impressionTypeInputs.length === 4 &&
+      this.impressionTypeInputs.length === 3 &&
+      this.mottoInputs.length === 3 &&
       this.impressionInput &&
       this.impressionCount &&
       this.impressionInputLabel &&
+      this.impressionHelp &&
       this.editorTitle &&
-      this.editorDescription &&
       this.editorIcon &&
       this.editorTargetButtons.length > 0 &&
       this.editorPanels.length === 6 &&
@@ -2351,6 +2680,7 @@ const EditProfilePage = {
       this.previewUsername &&
       this.previewSignature &&
       this.previewBio &&
+      this.previewMotto &&
       this.previewInterests &&
       this.previewImpressionLabel &&
       this.previewImpression &&
@@ -2433,6 +2763,7 @@ const EditProfilePage = {
     [
       this.genderInput,
       this.suggestionsInput,
+      ...this.mottoInputs,
     ].forEach((input) => {
       input.addEventListener(
         "change",
@@ -2446,13 +2777,80 @@ const EditProfilePage = {
       );
     });
 
+    this.signaturePicker.addEventListener(
+      "click",
+      () => this.openSignatureDrawer(),
+      { signal },
+    );
+
+    [
+      this.signatureBackdrop,
+      this.signatureClose,
+    ].forEach((button) => {
+      button.addEventListener(
+        "click",
+        () => this.closeSignatureDrawer(),
+        { signal },
+      );
+    });
+
+    this.signatureOptions.forEach((option) => {
+      option.addEventListener(
+        "click",
+        () => {
+          this.setSignatureValue(option.dataset.signatureValue);
+          this.closeSignatureDrawer();
+        },
+        { signal },
+      );
+    });
+
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          event.key === "Escape" &&
+          this.signatureDrawer?.classList.contains("is-open")
+        ) {
+          event.preventDefault();
+          this.closeSignatureDrawer();
+        }
+      },
+      { signal },
+    );
+
+    const editorScrollContainer = this.editorPanels[0]?.parentElement;
+    let editorScrollFrame = null;
+
+    editorScrollContainer?.addEventListener(
+      "scroll",
+      () => {
+        if (Date.now() < this.editorScrollSyncSuspendedUntil) {
+          return;
+        }
+
+        window.cancelAnimationFrame(editorScrollFrame);
+        editorScrollFrame = window.requestAnimationFrame(() => {
+          const marker = editorScrollContainer.scrollTop + 34;
+          const visiblePanel = [...this.editorPanels]
+            .reverse()
+            .find((panel) => panel.offsetTop <= marker) || this.editorPanels[0];
+
+          if (visiblePanel?.dataset.editorPanel !== this.activePanel) {
+            this.setEditorPanel(visiblePanel.dataset.editorPanel, false);
+          }
+        });
+      },
+      { signal, passive: true },
+    );
+
     this.editorTargetButtons.forEach((button) => {
       button.addEventListener(
         "click",
         () => {
           this.setEditorPanel(
             button.dataset.editorTarget,
-            !button.closest(".edit-profile-editor-nav"),
+            true,
           );
         },
         { signal },
@@ -2492,19 +2890,24 @@ const EditProfilePage = {
       { signal },
     );
 
+    this.interestCatalog.addEventListener(
+      "click",
+      (event) => {
+        const button = event.target.closest("[data-add-interest-value]");
+
+        if (!button || button.disabled) {
+          return;
+        }
+
+        this.addInterest(button.dataset.addInterestValue);
+      },
+      { signal },
+    );
+
     this.impressionTypeInputs.forEach((input) => {
       input.addEventListener(
         "change",
         () => {
-          if (
-            input.checked &&
-            input.value === "favorite_interest" &&
-            !this.impressionInput.value.trim() &&
-            this.interests[0]
-          ) {
-            this.impressionInput.value = this.interests[0];
-          }
-
           this.updateImpressionControl();
           this.updatePreview();
           this.updateDirtyState();
@@ -2581,7 +2984,12 @@ const EditProfilePage = {
 
     this.translatePage();
     this.updateImpressionControl();
-    this.setEditorPanel("identity");
+    const requestedPanel = sessionStorage.getItem("profile_editor_target");
+    sessionStorage.removeItem("profile_editor_target");
+    this.setEditorPanel(
+      EDITOR_PANEL_META[requestedPanel] ? requestedPanel : "identity",
+      Boolean(EDITOR_PANEL_META[requestedPanel]),
+    );
     this.bindEvents();
 
     this.setBusy(true);
@@ -2627,7 +3035,12 @@ const EditProfilePage = {
       this.toastTimer,
     );
 
+    window.clearTimeout(
+      this.signatureDrawerTimer,
+    );
+
     this.toastTimer = null;
+    this.signatureDrawerTimer = null;
 
     this.revokePreviewObjectUrl();
 
@@ -2655,23 +3068,31 @@ const EditProfilePage = {
     this.toastClose = null;
     this.announcer = null;
     this.nameInput = null;
+    this.nameCount = null;
     this.usernameInput = null;
     this.signatureInput = null;
-    this.signatureCount = null;
+    this.signaturePicker = null;
+    this.signatureDisplay = null;
+    this.signatureDrawer = null;
+    this.signatureBackdrop = null;
+    this.signatureClose = null;
+    this.signatureOptions = [];
     this.websiteInput = null;
     this.bioInput = null;
     this.bioCount = null;
     this.interestInput = null;
     this.interestList = null;
+    this.interestCatalog = null;
     this.addInterestButton = null;
     this.genderInput = null;
     this.suggestionsInput = null;
     this.impressionTypeInputs = [];
+    this.mottoInputs = [];
     this.impressionInput = null;
     this.impressionCount = null;
     this.impressionInputLabel = null;
+    this.impressionHelp = null;
     this.editorTitle = null;
-    this.editorDescription = null;
     this.editorIcon = null;
     this.editorTargetButtons = [];
     this.editorPanels = [];
@@ -2680,6 +3101,7 @@ const EditProfilePage = {
     this.previewUsername = null;
     this.previewSignature = null;
     this.previewBio = null;
+    this.previewMotto = null;
     this.previewInterests = null;
     this.previewImpressionLabel = null;
     this.previewImpression = null;
@@ -2695,6 +3117,7 @@ const EditProfilePage = {
     this.currentUsername = "";
     this.interests = [];
     this.activePanel = "identity";
+    this.editorScrollSyncSuspendedUntil = 0;
     this.isBusy = true;
     this.isSaving = false;
   },
@@ -2719,6 +3142,11 @@ export function triggerUpload() {
     ?.click();
 }
 
+export function openProfileEditorPanel(panelName = "identity") {
+  const panel = EDITOR_PANEL_META[panelName] ? panelName : "identity";
+  EditProfilePage.setEditorPanel(panel, true);
+}
+
 window.initProfileEdit =
   initProfileEdit;
 
@@ -2730,3 +3158,6 @@ window.saveProfileChanges =
 
 window.triggerUpload =
   triggerUpload;
+
+window.openProfileEditorPanel =
+  openProfileEditorPanel;

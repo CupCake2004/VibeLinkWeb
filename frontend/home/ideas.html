@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idei de conversație · VibeLink</title>
+<style>html{color-scheme:dark}body{margin:0;background:#0b1020;color:#edf0ff;font:15px system-ui,sans-serif}main{max-width:1080px;margin:36px auto}nav{padding:20px 38px;border-bottom:1px solid #ffffff12;display:flex;justify-content:space-between;gap:20px}a{color:#c4b5f4;text-decoration:none}nav span{font-weight:650;letter-spacing:-.03em}footer{text-align:center;padding:0 24px 36px;font-size:12px;color:#adb3cd}@media(max-width:720px){main{margin:0 auto}nav{padding:18px 20px}}</style></head>
+<body><nav><span>vibelink / conversații</span><span><a href="?lang=ro" lang="ro">RO</a> · <a href="?lang=en" lang="en">EN</a> &nbsp; <a id="home-link" href="../app/app.html">Deschide Home ↗</a></span></nav>
+<main id="library"></main><footer>Biblioteca poate fi explorată fără cont. Întrebările se trimit din conversația activă.</footer>
+<script type="module">
+import { mountConversationLibrary } from './conversation-library.mjs';
+const language = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'ro';
+document.documentElement.lang = language;
+if (language === 'en') {
+  document.querySelector('#home-link').textContent = 'Open Home ↗';
+  document.querySelector('footer').textContent = 'Explore without an account. Send questions from your active conversation.';
+}
+mountConversationLibrary(document.querySelector('#library'), { language });
+</script>
+</body></html>

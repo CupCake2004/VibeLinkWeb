@@ -14,6 +14,7 @@ const {
   createProfileUsernameCandidates,
   createRecoveryContactId,
   createUsernameBase,
+  isLegacyHashedProfileUsername,
   isUsableRecoveryContact,
   normalizeEmail,
   normalizeRecoveryContactIdentifier,
@@ -70,11 +71,25 @@ test("profile usernames are canonical, stable and collision-safe", () => {
   });
 
   assert.equal(candidates[0], "mihailradu");
-  assert.ok(candidates.length >= 3);
+  assert.ok(candidates.length >= 6);
   assert.equal(new Set(candidates).size, candidates.length);
   candidates.forEach((username) => {
     assert.match(username, /^[a-z0-9._]{3,30}$/);
   });
+  assert.match(candidates[1], /^mihailradu\d{2}$/);
+  assert.match(candidates[2], /^mihailradu\d{4}$/);
+  assert.doesNotMatch(candidates.slice(1).join(" "), /\.[a-f0-9]{8,16}(?:\s|$)/);
+  assert.equal(isLegacyHashedProfileUsername("mihailradu.3f95892f"), true);
+  assert.equal(isLegacyHashedProfileUsername("user.3f95892f12345678"), true);
+  assert.equal(isLegacyHashedProfileUsername("mihailradu13"), false);
+  assert.equal(
+    createProfileUsernameCandidates({
+      displayName: "Mihail Rădu",
+      preferredUsername: "mihailradu.3f95892f",
+      uid: "profile_uid_123456789",
+    })[0],
+    "mihailradu",
+  );
   assert.deepEqual(
     candidates,
     createProfileUsernameCandidates({
@@ -183,15 +198,22 @@ test("the profile displays only the canonical username used by account lookup", 
   const login = readProjectFile("frontend/login/script.js");
   const profile = readProjectFile("frontend/profil/profil.script.js");
   const runtime = readProjectFile("frontend/profile_identity.runtime.js");
+  const backend = readProjectFile("functions/recovery_contacts.functions.js");
   const rules = readProjectFile("firestore.rules");
 
   assert.match(login, /ensureCurrentProfileUsername/);
   assert.match(profile, /normalizeProfileUsername/);
   assert.doesNotMatch(
     profile,
+    /!normalizedUsername\s*\|\|\s*normalizedUsername !== storedUsername/,
+  );
+  assert.doesNotMatch(
+    profile,
     /const fallbackUsername\s*=/,
   );
   assert.match(runtime, /httpsCallable\(functions, "ensureProfileUsername"\)/);
+  assert.match(runtime, /isLegacyHashedProfileUsername\(normalizedCurrent\)/);
+  assert.match(backend, /transaction\.delete\(previousIndexRef\)/);
   assert.match(
     rules,
     /match \/users_profile\/\{userId\}[\s\S]*?request\.resource\.data\.get\('username', ''\)[\s\S]*?resource\.data\.get\('username', ''\)/,

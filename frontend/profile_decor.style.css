@@ -1,0 +1,49 @@
+/* Shared only by Profile and its editor. The existing ThemeManager publishes
+   the accent and a normalized contrast value; no image-specific JS is needed. */
+#profile-isolated-scope,
+.edit-profile-settings {
+    --profile-raster-progress: var(--theme-contrast-progress, 0);
+    --profile-raster-base-opacity: 0.30;
+    --profile-raster-base-brightness: 0.72;
+    --profile-raster-base-contrast: 1.28;
+    --profile-raster-saturation: 1.10;
+    --profile-raster-blend: multiply;
+    --profile-texture-base-opacity: 0.09;
+    --profile-texture-blend: multiply;
+    --profile-raster-opacity: calc(var(--profile-raster-base-opacity) + 0.05 * var(--profile-raster-progress));
+    --profile-raster-brightness: calc(var(--profile-raster-base-brightness) + 0.05 * var(--profile-raster-progress));
+    --profile-raster-contrast: calc(var(--profile-raster-base-contrast) + 0.18 * var(--profile-raster-progress));
+    --profile-raster-filter: brightness(var(--profile-raster-brightness)) contrast(var(--profile-raster-contrast)) saturate(var(--profile-raster-saturation));
+    --profile-raster-tint: linear-gradient(105deg, color-mix(in srgb, var(--nav-icon-active) 65%, var(--bg-gradient-start)) 5%, var(--nav-icon-active) 62%, color-mix(in srgb, var(--nav-icon-active) 86%, #fff) 90%);
+    --profile-texture-opacity: calc(var(--profile-texture-base-opacity) + 0.03 * var(--profile-raster-progress));
+}
+
+:root[data-theme="dark"] #profile-isolated-scope,
+:root[data-theme="dark"] .edit-profile-settings {
+    --profile-raster-base-opacity: 0.45;
+    --profile-raster-base-brightness: 0.95;
+    --profile-raster-base-contrast: 1.12;
+    --profile-raster-saturation: 1.15;
+    --profile-raster-blend: screen;
+    --profile-texture-base-opacity: 0.12;
+    --profile-texture-blend: soft-light;
+}
+
+/* A separate, very faint grain layer: never filters text or paints a large wave. */
+#profile-isolated-scope .profile-card-texture,
+.edit-profile-settings .profile-card-texture {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    background-image:
+        radial-gradient(circle, var(--nav-icon-active) 0.4px, transparent 0.8px),
+        radial-gradient(circle, var(--text-main) 0.3px, transparent 0.7px),
+        radial-gradient(circle, var(--nav-icon-active) 0.3px, transparent 0.6px);
+    background-size: 17px 23px, 29px 19px, 31px 37px;
+    background-position: 3px 7px, 11px 13px, 17px 3px;
+    filter: brightness(0.90) contrast(calc(1.08 + 0.15 * var(--profile-raster-progress))) saturate(1.05);
+    opacity: var(--profile-texture-opacity);
+    mix-blend-mode: var(--profile-texture-blend);
+    pointer-events: none;
+}

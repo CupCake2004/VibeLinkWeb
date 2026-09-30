@@ -143,6 +143,9 @@ const {
     syncPublicProfileSearchIndex
 } = require("./people_search.functions");
 
+const conversationFunctions = require("./conversation.functions");
+const { DURATIONS: CONVERSATION_DURATIONS } = require("./conversation.logic");
+
 const {
     assertAccountActive,
     isAccountDeactivated,
@@ -895,6 +898,8 @@ exports.syncPublicProfileSearchIndex =
 
 exports.backfillPublicProfileSearchIndex =
     backfillPublicProfileSearchIndex;
+
+Object.assign(exports, conversationFunctions);
 
 const KNOWLEDGE_BASE = {
     "Muzică & Party": [
@@ -1732,7 +1737,8 @@ const DATA_EXPORT_SOURCE_REGISTRY = [
             "users_profile",
             "home",
             "connections",
-            "waiting_users"
+            "waiting_users",
+            "conversation_memberships"
         ]
     },
 
@@ -1825,6 +1831,14 @@ const DATA_EXPORT_SOURCE_REGISTRY = [
             "userId",
             "uid"
         ]
+    },
+
+    {
+        key: "conversationReports",
+        file: "support/conversation-reports.json",
+        mode: "queryByOwner",
+        collection: "conversation_reports",
+        ownerFields: ["uid"]
     },
 
     {
@@ -2476,6 +2490,11 @@ async function loadConversationData(
     const messages =
         new Map();
 
+    const events = new Map();
+    const moderation = new Map();
+    const queue = [];
+    const requests = [];
+
     const participantFields = [
         "participants",
         "participantIds",
@@ -2485,7 +2504,8 @@ async function loadConversationData(
     const conversationCollections = [
         "conversations",
         "chats",
-        "chat_rooms"
+        "chat_rooms",
+        "conversation_sessions"
     ];
 
     for (
@@ -2538,6 +2558,18 @@ async function loadConversationData(
         const conversation
         of conversations.values()
     ) {
+        if (conversation.path.startsWith("conversation_sessions/")) {
+            for (const [collection, target] of [["events", events], ["moderation", moderation]]) {
+                try {
+                    let query = db.doc(conversation.path).collection(collection);
+                    if (collection === "moderation") query = query.where("actorUid", "==", uid);
+                    const snapshot = await query.get();
+                    snapshot.docs.forEach(documentSnapshot => target.set(documentSnapshot.ref.path, makeExportRecord(documentSnapshot)));
+                } catch (error) {
+                    exportWarning(warnings, `${conversation.path}.${collection}`, error);
+                }
+            }
+        }
         try {
             const snapshot =
                 await db
@@ -2679,7 +2711,26 @@ async function loadConversationData(
         }
     }
 
+    for (const duration of CONVERSATION_DURATIONS) {
+        try {
+            const snapshot = await db.doc(`conversation_match_pools/${duration}/members/${uid}`).get();
+            if (snapshot.exists) queue.push(makeExportRecord(snapshot));
+        } catch (error) {
+            exportWarning(warnings, `conversation_match_pools/${duration}/members`, error);
+        }
+    }
+    try {
+        const snapshot = await db.collection(`conversation_memberships/${uid}/requests`).get();
+        snapshot.docs.forEach(documentSnapshot => requests.push(makeExportRecord(documentSnapshot)));
+    } catch (error) {
+        exportWarning(warnings, "conversation_memberships.requests", error);
+    }
+
     return {
+        events: Array.from(events.values()),
+        moderation: Array.from(moderation.values()),
+        queue,
+        requests,
         conversations:
             Array.from(
                 conversations.values()
@@ -3164,6 +3215,17 @@ async function createDataExportArchive(
                 uid,
                 warnings
             );
+
+        for (const [key, file] of [
+            ["events", "conversations/events-v2.json"],
+            ["moderation", "conversations/my-moderation-v2.json"],
+            ["queue", "conversations/my-queue-v2.json"],
+            ["requests", "conversations/my-requests-v2.json"]
+        ]) {
+            const records = conversationData[key];
+            if (records.length) appendJsonToArchive(archive, file, { exportedAt: generatedAt.toISOString(), records });
+            sourceSummary.push({ key: `conversationV2_${key}`, file, records: records.length });
+        }
 
         if (
             conversationData

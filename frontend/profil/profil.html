@@ -1,65 +1,122 @@
 <div id="profile-isolated-scope">
+    <main class="profile-dashboard" aria-labelledby="display-name">
+        <section class="profile-hero-card" aria-labelledby="display-name">
+            <div class="profile-card-texture" aria-hidden="true"></div>
+            <div class="profile-mesh profile-mesh--hero" aria-hidden="true"><span class="profile-wave-detail"></span></div>
 
-    <div class="profile-container-web-style">
-
-        <header class="profile-header-container">
-            
-            <div class="profile-top-section">
-                
+            <div class="profile-hero-layout">
                 <div class="profile-avatar-column">
-                    <div class="avatar-gradient-border">
-                        <img src="https://firebasestorage.googleapis.com/v0/b/vibelink3-888ba.appspot.com/o/default_profile_pic.png?alt=media" 
-                             alt="Default" 
-                             class="img-static-default">
-                        
-                        <img id="display-avatar" class="img-user-real" alt="Avatar" style="display: none;">
+                    <div class="profile-avatar-frame">
+                        <img id="display-avatar" class="img-user-real" src="../assets/default_avatar.png" alt="Profile photo">
                     </div>
                 </div>
 
-                <div class="profile-info-column">
-                    
-                    <div class="info-header-row">
-                        <h2 id="display-username" class="username-handle">@incarcare...</h2>
-                        
-                        <i id="btn-profile-settings" class="fa-solid fa-gear settings-icon"></i>
+                <div class="profile-identity-column">
+                    <div class="profile-identity-heading">
+                        <h2 id="display-name">VibeLink member</h2>
+                        <span id="profile-presence-badge" class="profile-presence-badge" role="status" aria-live="polite" hidden>
+                            <span class="profile-presence-dot" aria-hidden="true"></span>
+                        </span>
+                    </div>
+                    <p id="display-username" class="username-handle" hidden></p>
+                    <p id="display-signature" class="profile-signature" hidden></p>
+                    <p id="display-bio" class="bio-text"></p>
+                    <div id="display-interests" class="profile-interest-list" hidden></div>
+                </div>
+
+                <div class="profile-actions-column">
+                    <p id="display-profile-motto" class="profile-motto" hidden></p>
+
+                    <div class="profile-metrics" aria-label="Profile summary">
+                        <button id="profile-connections-metric" class="profile-metric" type="button">
+                            <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                            <span><strong id="val-friends">0</strong><small>Connections</small></span>
+                        </button>
+                        <span class="profile-metric-divider" aria-hidden="true"></span>
+                        <button id="profile-achievements-metric" class="profile-metric profile-metric--achievement" type="button">
+                            <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+                            <span><strong id="val-achievements">0</strong><small>Achievements</small></span>
+                        </button>
                     </div>
 
-                    <div id="display-name" class="real-name-bold">Nume Utilizator</div>
-
-                    <ul class="stats-row">
-                        <li><span class="stat-num" id="val-vibes">0</span> posts</li>
-                        <li><span class="stat-num" id="val-friends">0</span> followers</li>
-                        <li><span class="stat-num">0</span> following</li>
-                    </ul>
-
-                    <div class="profile-bio-section">
-                        <p id="display-signature" class="profile-signature" hidden></p>
-                        <p id="display-bio" class="bio-text"></p>
-                        <div id="display-interests" class="profile-interest-list" hidden></div>
-
-                        <div id="display-first-impression" class="profile-first-impression" hidden>
-                            <span id="display-first-impression-label"></span>
-                            <strong id="display-first-impression-value"></strong>
-                        </div>
+                    <div class="action-buttons-wide">
+                        <button id="btn-action-primary" class="action-btn-wide action-btn-wide--primary" type="button">
+                            <i class="fa-solid fa-user-pen" aria-hidden="true"></i><span>Edit profile</span>
+                        </button>
+                        <button id="btn-action-secondary" class="action-btn-wide" type="button">
+                            <i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>Share profile</span>
+                        </button>
+                        <button id="btn-profile-settings" class="settings-icon" type="button" aria-label="Profile options" hidden>
+                            <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                        </button>
                     </div>
 
+                    <button id="profile-view-as-others" class="profile-view-as" type="button">
+                        <i class="fa-solid fa-eye" aria-hidden="true"></i><span>View as others</span>
+                    </button>
                 </div>
             </div>
+            <span id="val-vibes" hidden>0</span>
+        </section>
 
-            <div class="action-buttons-wide">
-                <button id="btn-action-primary" class="action-btn-wide">Edit profile</button>
-                <button id="btn-action-secondary" class="action-btn-wide">View archive</button>
-            </div>
+        <div class="profile-dashboard-grid">
+            <section id="display-first-impression" class="profile-first-impression">
+                <div class="profile-card-texture" aria-hidden="true"></div>
+                <div class="profile-mesh profile-mesh--impression" aria-hidden="true"><span class="profile-wave-edge-blend"></span><span class="profile-wave-detail"></span></div>
+                <header class="profile-card-heading">
+                    <span class="profile-card-heading__icon"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i></span>
+                    <span id="display-first-impression-label">First impression</span>
+                    <button id="profile-edit-impression" class="profile-card-edit" type="button">
+                        <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Edit</span>
+                    </button>
+                </header>
+                <strong id="display-first-impression-value" class="profile-first-impression__value">Give people an easy way to start talking with you.</strong>
+                <p class="profile-first-impression__footer">Great conversations start here.</p>
+            </section>
 
-        </header>
-
-        <div id="modal-settings-overlay" class="modal-overlay" style="display: none;">
-            <div class="modal-content-box">
-                <ul id="modal-options-list" class="modal-list">
-                </ul>
-            </div>
+            <section class="profile-connections-card" aria-labelledby="profile-connections-title">
+                <div class="profile-card-texture" aria-hidden="true"></div>
+                <header class="profile-card-heading profile-card-heading--connections">
+                    <span class="profile-connections-symbol" aria-hidden="true"><i></i><i></i></span>
+                    <h2 id="profile-connections-title">Your Connections</h2>
+                </header>
+                <div class="profile-connections-body">
+                    <div>
+                        <p class="profile-connections-caption">Recent connections <span id="profile-new-requests" class="profile-request-pill" hidden></span></p>
+                        <div id="profile-connections-preview" class="profile-connections-preview" aria-live="polite"></div>
+                    </div>
+                    <div class="profile-connections-actions">
+                        <button id="profile-view-connections" type="button"><i class="fa-solid fa-user-group" aria-hidden="true"></i><span>View connections</span></button>
+                        <button id="profile-find-people" type="button"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Find people</span></button>
+                    </div>
+                </div>
+            </section>
         </div>
 
-    </div>
+        <section class="profile-achievements-card" aria-labelledby="profile-achievements-title">
+            <div class="profile-card-texture" aria-hidden="true"></div>
+            <header class="profile-achievements-header">
+                <h2 id="profile-achievements-title"><i class="fa-solid fa-trophy" aria-hidden="true"></i><span>Your Achievements</span></h2>
+                <button id="profile-view-achievements" type="button"><span>View all achievements</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+            </header>
+            <div class="profile-achievements-layout">
+                <article id="profile-featured-achievement" class="profile-featured-achievement">
+                    <div class="profile-achievement-hex profile-achievement-hex--featured"><i class="fa-solid fa-trophy" aria-hidden="true"></i></div>
+                    <div>
+                        <h3 id="profile-featured-achievement-title">No progress yet</h3>
+                        <p id="profile-featured-achievement-description">Your next achievement will appear here.</p>
+                        <small id="profile-featured-achievement-progress">0 of 1 toward the next tier</small>
+                        <div class="profile-achievement-progress" aria-hidden="true"><span id="profile-featured-achievement-fill"></span></div>
+                    </div>
+                </article>
+                <div id="profile-achievement-badges" class="profile-achievement-badges" aria-live="polite"></div>
+            </div>
+        </section>
 
+        <div id="modal-settings-overlay" class="modal-overlay" style="display: none;">
+            <div class="modal-content-box" role="dialog" aria-modal="true" aria-label="Profile options">
+                <ul id="modal-options-list" class="modal-list"></ul>
+            </div>
+        </div>
+    </main>
 </div>

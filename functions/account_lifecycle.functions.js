@@ -52,6 +52,7 @@ const ACCOUNT_DELETION_REQUESTS_COLLECTION =
 const LIVE_FEED_COLLECTION = "live_feed";
 const LIVE_FEED_COMMENTS_COLLECTION = "comments";
 const CHAT_ROOMS_COLLECTION = "chat_rooms";
+const { createConversationService } = require("./conversation.service");
 
 const ALLOWED_DEACTIVATION_REASONS = new Set([
   "temporary_break",
@@ -523,7 +524,8 @@ async function closeTransientAccountActivity(
     .delete()
     .catch(() => null);
 
-  return closedChatRoomCount;
+  const closedV2RoomCount = await createConversationService({ db: database }).restrictAccount(uid);
+  return closedChatRoomCount + closedV2RoomCount;
 }
 
 const getAccountLifecycleState = onCall(

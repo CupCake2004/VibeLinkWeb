@@ -79,6 +79,8 @@ let currentUser = null;
 
 let authUnsubscribe = null;
 let settingsUnsubscribe = null;
+let profileStatusUnsubscribe = null;
+let activeStatus = 'online';
 let eventController = null;
 
 let pendingDailyLimit = null;
@@ -429,6 +431,14 @@ function canDeliver(
             allowed: true,
             reason: 'critical',
             category: 'critical'
+        };
+    }
+
+    if (activeStatus === 'dnd') {
+        return {
+            allowed: false,
+            reason: 'do-not-disturb',
+            category: normalizedCategory
         };
     }
 
@@ -1057,7 +1067,8 @@ function deliverDailyLimit(
     } else if (
         [
             'sleep-mode',
-            'quiet-hours'
+            'quiet-hours',
+            'do-not-disturb'
         ].includes(result.reason)
     ) {
         pendingDailyLimit =
@@ -1092,8 +1103,7 @@ function applyPolicy(nextPolicy) {
 
     if (
         pendingDailyLimit &&
-        !policy.sleepModeEnabled &&
-        !isQuietNow()
+        canDeliver('timeReminders').allowed
     ) {
         deliverDailyLimit(
             pendingDailyLimit
@@ -1188,6 +1198,27 @@ function bindGlobalEvents() {
 }
 
 
+function watchUserPresence(user) {
+    profileStatusUnsubscribe?.();
+    profileStatusUnsubscribe = null;
+    activeStatus = 'online';
+    if (!user) return;
+
+    // Read the same setting used by Change Status and the Profile badge.
+    // Do not rewrite notification preferences when entering/leaving DND.
+    profileStatusUnsubscribe = onSnapshot(
+        doc(db, 'users_profile', user.uid),
+        snapshot => {
+            if (currentUser?.uid !== user.uid) return;
+            activeStatus = snapshot.exists() ? snapshot.data().activeStatus : 'online';
+            if (pendingDailyLimit && canDeliver('timeReminders').allowed) {
+                deliverDailyLimit(pendingDailyLimit);
+            }
+        },
+        error => console.error('Notification runtime presence sync failed:', error)
+    );
+}
+
 function watchUserSettings(user) {
     settingsUnsubscribe?.();
 
@@ -1256,9 +1287,11 @@ function initNotificationRuntime() {
         onAuthStateChanged(
             auth,
             (user) => {
+                if (currentUser?.uid !== user?.uid) pendingDailyLimit = null;
                 currentUser =
                     user;
 
+                watchUserPresence(user);
                 watchUserSettings(
                     user
                 );
@@ -1277,6 +1310,10 @@ function destroyNotificationRuntime() {
 
     settingsUnsubscribe =
         null;
+
+    profileStatusUnsubscribe?.();
+    profileStatusUnsubscribe = null;
+    activeStatus = 'online';
 
     authUnsubscribe?.();
 

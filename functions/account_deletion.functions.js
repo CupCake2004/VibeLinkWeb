@@ -89,6 +89,7 @@ const schedulerOptions = {
 };
 
 const DIRECT_USER_DOCUMENT_COLLECTIONS = Object.freeze([
+  "conversation_memberships",
   "subscription_entitlements",
   "users",
   "profiles",
@@ -124,6 +125,7 @@ const DIRECT_USER_DOCUMENT_COLLECTIONS = Object.freeze([
 ]);
 
 const OWNED_DOCUMENT_QUERIES = Object.freeze([
+  ["conversation_reports", ["uid", "reportedUid"]],
   ["user_blocks", ["blockerId", "blockedId"]],
   ["support_reports", ["uid", "userId"]],
   ["technicalIssues", ["userId"]],
@@ -642,6 +644,16 @@ async function recursiveDeleteReferences(references) {
 async function collectOwnedReferences(uid) {
   const database = getFirestore();
   const references = new Map();
+
+  // V2 messages/events contain attributed identifiers. Remove the whole shared v2
+  // session on deletion rather than leaving identifiers in nested event copies.
+  const sessions = await database.collection("conversation_sessions")
+    .where("participants", "array-contains", uid).get();
+  sessions.docs.forEach(snapshot => references.set(snapshot.ref.path, snapshot.ref));
+  for (const duration of require("./conversation.logic").DURATIONS) {
+    const reference = database.doc(`conversation_match_pools/${duration}/members/${uid}`);
+    references.set(reference.path, reference);
+  }
 
   for (const [collectionName, fields] of OWNED_DOCUMENT_QUERIES) {
     for (const field of fields) {

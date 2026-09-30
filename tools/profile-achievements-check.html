@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile achievement connection check</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="../frontend/app/app.style.css">
+<link rel="stylesheet" href="../frontend/profil/profil.style.css">
+<style>
+  body { margin: 0; min-height: 100vh; font-family: Roboto, Arial, sans-serif; color: var(--text-main); background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end)); }
+  #profile-check { width: 100%; height: 100vh; margin: 0 auto; padding: 24px 20px; overflow: auto; }
+</style>
+<div id="profile-check"></div>
+<script type="module">
+  const host = document.querySelector('#profile-check');
+  host.innerHTML = await fetch('../frontend/profil/profil.html').then(response => response.text());
+  const { renderAchievementSummary } = await import('../frontend/profil/profil.script.js?v=20260919-profile-achievements-v24');
+  renderAchievementSummary({
+    msg_sent: 1320,
+    vibe_master: 58,
+    expressive: 20,
+    days_streak: 9,
+    journalist: 6,
+    time_traveler: 80,
+  });
+</script>
+</html>

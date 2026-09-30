@@ -8,56 +8,18 @@
     <header class="edit-profile-header">
         <div class="edit-profile-header__copy">
             <span class="edit-profile-eyebrow" data-i18n="edit_profile_eyebrow">
-                PUBLIC IDENTITY
+                PROFILE PRESENTATION
             </span>
 
             <h2 id="edit-profile-title" data-i18n="edit_profile_studio_title">
-                Profile Studio
+                Public Profile Editor
             </h2>
 
             <p data-i18n="edit_profile_studio_subtitle">
-                Build the version of you people meet first.
+                Curate the identity people see before they connect.
             </p>
         </div>
 
-        <div class="edit-profile-header__actions">
-            <div
-                id="edit-profile-completion-progress"
-                class="edit-profile-completion-ring"
-                role="progressbar"
-                aria-labelledby="edit-profile-completion-title"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="0"
-            >
-                <span id="edit-profile-completion-value">0%</span>
-                <span id="edit-profile-completion-fill" aria-hidden="true"></span>
-            </div>
-
-            <div class="edit-profile-save-cluster">
-                <button
-                    id="edit-profile-save-button"
-                    class="edit-profile-save-button"
-                    type="submit"
-                    form="edit-profile-form"
-                    disabled
-                >
-                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-                    <span data-i18n="edit_profile_save">Save changes</span>
-                </button>
-
-                <div
-                    id="edit-profile-save-status"
-                    class="edit-profile-save-status"
-                    data-state="loading"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <i class="fa-solid fa-cloud" aria-hidden="true"></i>
-                    <span data-i18n="edit_profile_status_loading">Loading profile</span>
-                </div>
-            </div>
-        </div>
     </header>
 
     <div
@@ -87,6 +49,8 @@
             <div class="edit-profile-preview-column">
                 <article class="edit-profile-preview-card" aria-label="Live profile preview">
                     <div class="edit-profile-preview-card__glow" aria-hidden="true"></div>
+                    <div class="profile-card-texture" aria-hidden="true"></div>
+                    <div class="edit-profile-preview-landscape" aria-hidden="true"><span class="profile-wave-detail"></span></div>
 
                     <header class="edit-profile-preview-card__header">
                         <span class="edit-profile-live-label">
@@ -94,10 +58,25 @@
                             <span data-i18n="edit_profile_live_identity">LIVE IDENTITY</span>
                         </span>
 
-                        <span class="edit-profile-view-label">
-                            <i class="fa-regular fa-eye" aria-hidden="true"></i>
-                            <span data-i18n="edit_profile_view_label">This is how others see you</span>
-                        </span>
+                        <div class="edit-profile-preview-card__meta">
+                            <span class="edit-profile-view-label">
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                                <span data-i18n="edit_profile_view_label">This is how others see you</span>
+                            </span>
+
+                            <div
+                                id="edit-profile-completion-progress"
+                                class="edit-profile-completion-ring"
+                                role="progressbar"
+                                aria-labelledby="edit-profile-completion-title"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                aria-valuenow="0"
+                            >
+                                <span id="edit-profile-completion-value">0%</span>
+                                <span id="edit-profile-completion-fill" aria-hidden="true"></span>
+                            </div>
+                        </div>
                     </header>
 
                     <div class="edit-profile-preview-card__body">
@@ -122,9 +101,16 @@
                                 </span>
                             </button>
 
-                            <span class="edit-profile-preview-motto" aria-hidden="true">
-                                Good People<br>Brighter Days.
-                            </span>
+                            <button
+                                class="edit-profile-preview-motto"
+                                type="button"
+                                data-editor-target="voice"
+                                aria-label="Edit profile motto"
+                                data-i18n-aria-label="edit_profile_edit_motto"
+                            >
+                                <span id="edit-profile-preview-motto">Good People<br>Brighter Days.</span>
+                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                            </button>
                         </div>
 
                         <div class="edit-profile-preview-identity">
@@ -209,40 +195,34 @@
                         <i id="edit-profile-editor-icon" class="fa-regular fa-id-badge"></i>
                     </div>
 
-                    <div>
+                    <div class="edit-profile-editor-header__copy">
                         <span class="edit-profile-eyebrow" data-i18n="edit_profile_editor_eyebrow">
-                            EDIT LAYER
+                            PROFILE CONTROLS
                         </span>
                         <h3 id="edit-profile-editor-title">Identity</h3>
-                        <p id="edit-profile-editor-description">
-                            Set the name people recognize across VibeLink.
-                        </p>
+                    </div>
+
+                    <div
+                        id="edit-profile-save-status"
+                        class="edit-profile-save-status"
+                        data-state="loading"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+                        <span data-i18n="edit_profile_status_loading">Loading profile</span>
                     </div>
                 </header>
 
-                <nav class="edit-profile-editor-nav" aria-label="Profile fields">
-                    <button type="button" data-editor-target="photo" aria-label="Photo">
-                        <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" data-editor-target="identity" aria-label="Identity" aria-pressed="true">
-                        <i class="fa-regular fa-id-badge" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" data-editor-target="voice" aria-label="Voice">
-                        <i class="fa-solid fa-quote-left" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" data-editor-target="interests" aria-label="Interests">
-                        <i class="fa-solid fa-tags" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" data-editor-target="discovery" aria-label="Discovery">
-                        <i class="fa-solid fa-compass" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" data-editor-target="impression" aria-label="First impression">
-                        <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
-                    </button>
-                </nav>
-
                 <div class="edit-profile-editor-panels">
-                    <section class="edit-profile-editor-panel" data-editor-panel="photo" hidden>
+                    <section class="edit-profile-editor-panel" data-editor-panel="photo">
+                        <header class="edit-profile-section-heading">
+                            <span><i class="fa-solid fa-image-portrait" aria-hidden="true"></i></span>
+                            <div>
+                                <strong data-i18n="edit_profile_panel_photo">Portrait</strong>
+                                <small data-i18n="edit_profile_panel_photo_description">Choose the image people recognize first.</small>
+                            </div>
+                        </header>
                         <div class="edit-profile-photo-control">
                             <div class="edit-profile-editor-avatar" aria-hidden="true">
                                 <img
@@ -277,6 +257,13 @@
                     </section>
 
                     <section class="edit-profile-editor-panel is-active" data-editor-panel="identity">
+                        <header class="edit-profile-section-heading">
+                            <span><i class="fa-regular fa-id-badge" aria-hidden="true"></i></span>
+                            <div>
+                                <strong data-i18n="edit_profile_panel_identity">Identity</strong>
+                                <small data-i18n="edit_profile_panel_identity_description">Set the name people recognize across VibeLink.</small>
+                            </div>
+                        </header>
                         <label class="edit-profile-field" for="inp-name">
                             <span data-i18n="edit_profile_name_label">Display name</span>
                             <span class="edit-profile-input">
@@ -284,12 +271,13 @@
                                 <input
                                     id="inp-name"
                                     type="text"
-                                    maxlength="60"
+                                    maxlength="16"
                                     autocomplete="name"
                                     placeholder="Your name"
                                     data-i18n-placeholder="edit_profile_name_placeholder"
                                     required
                                 >
+                                <span class="edit-profile-character-count"><span id="edit-profile-name-count">0</span> / 16</span>
                             </span>
                             <small id="edit-profile-name-error" class="edit-profile-field-error" role="alert" hidden></small>
                         </label>
@@ -302,26 +290,36 @@
                                 <i class="fa-solid fa-lock" aria-hidden="true"></i>
                             </span>
                             <small data-i18n="edit_profile_username_help">
-                                Your unique username is protected and managed separately.
+                                Your username identifies your profile in search and links. Changing your display name does not alter it.
                             </small>
                         </label>
                     </section>
 
-                    <section class="edit-profile-editor-panel" data-editor-panel="voice" hidden>
-                        <label class="edit-profile-field" for="inp-signature">
+                    <section class="edit-profile-editor-panel" data-editor-panel="voice">
+                        <header class="edit-profile-section-heading">
+                            <span><i class="fa-solid fa-quote-left" aria-hidden="true"></i></span>
+                            <div>
+                                <strong data-i18n="edit_profile_panel_voice">Voice &amp; story</strong>
+                                <small data-i18n="edit_profile_panel_voice_description">Shape how you sound and what you are about.</small>
+                            </div>
+                        </header>
+                        <div class="edit-profile-field">
                             <span data-i18n="edit_profile_signature_label">Profile signature</span>
-                            <span class="edit-profile-input">
+                            <button
+                                id="edit-profile-signature-picker"
+                                class="edit-profile-signature-picker"
+                                type="button"
+                                aria-haspopup="dialog"
+                                aria-controls="edit-profile-signature-drawer"
+                                aria-expanded="false"
+                            >
                                 <i class="fa-solid fa-quote-left" aria-hidden="true"></i>
-                                <input
-                                    id="inp-signature"
-                                    type="text"
-                                    maxlength="80"
-                                    placeholder="Curious mind • Night thinker"
-                                    data-i18n-placeholder="edit_profile_signature_placeholder"
-                                >
-                                <span class="edit-profile-character-count"><span id="edit-profile-signature-count">0</span> / 80</span>
-                            </span>
-                        </label>
+                                <span id="edit-profile-signature-display" data-i18n="edit_profile_signature_choose">Choose a signature</span>
+                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                            <input id="inp-signature" type="hidden" value="">
+                            <small data-i18n="edit_profile_signature_help">Choose a short line that sets the tone of your profile.</small>
+                        </div>
 
                         <label class="edit-profile-field" for="inp-bio">
                             <span data-i18n="edit_profile_bio_label">Bio</span>
@@ -353,12 +351,38 @@
                             </span>
                             <small id="edit-profile-website-error" class="edit-profile-field-error" role="alert" hidden></small>
                         </label>
+
+                        <fieldset class="edit-profile-motto-options">
+                            <legend data-i18n="edit_profile_motto_label">Profile motto</legend>
+                            <label>
+                                <input type="radio" name="profile-motto" value="good_people" checked>
+                                <span><i class="fa-solid fa-comments" aria-hidden="true"></i><span data-i18n="edit_profile_motto_good_people">Good Conversations · Brighter People</span></span>
+                            </label>
+                            <label>
+                                <input type="radio" name="profile-motto" value="stay_curious">
+                                <span><i class="fa-solid fa-compass" aria-hidden="true"></i><span data-i18n="edit_profile_motto_stay_curious">Stay Curious · Stay Kind</span></span>
+                            </label>
+                            <label>
+                                <input type="radio" name="profile-motto" value="real_connections">
+                                <span><i class="fa-solid fa-link" aria-hidden="true"></i><span data-i18n="edit_profile_motto_real_connections">Real Talks · Real Connections</span></span>
+                            </label>
+                            <small data-i18n="edit_profile_motto_help">Choose the handwritten message shown beside your portrait.</small>
+                        </fieldset>
                     </section>
 
-                    <section class="edit-profile-editor-panel" data-editor-panel="interests" hidden>
+                    <section class="edit-profile-editor-panel" data-editor-panel="interests">
+                        <header class="edit-profile-section-heading">
+                            <span><i class="fa-solid fa-tags" aria-hidden="true"></i></span>
+                            <div>
+                                <strong data-i18n="edit_profile_panel_interests">Interests</strong>
+                                <small data-i18n="edit_profile_panel_interests_description">Offer natural starting points for better conversations.</small>
+                            </div>
+                        </header>
                         <div class="edit-profile-field">
                             <span data-i18n="edit_profile_interests_label">Interests</span>
                             <div id="edit-profile-interest-list" class="edit-profile-interest-list" aria-live="polite"></div>
+
+                            <div id="edit-profile-interest-catalog" class="edit-profile-interest-catalog" aria-label="Suggested interests"></div>
 
                             <div class="edit-profile-interest-composer">
                                 <span class="edit-profile-input">
@@ -375,12 +399,19 @@
                             </div>
 
                             <small data-i18n="edit_profile_interests_help">
-                                Add up to 8 interests that make conversations easier to start.
+                                Add up to 3 interests that make conversations easier to start.
                             </small>
                         </div>
                     </section>
 
-                    <section class="edit-profile-editor-panel" data-editor-panel="discovery" hidden>
+                    <section class="edit-profile-editor-panel" data-editor-panel="discovery">
+                        <header class="edit-profile-section-heading">
+                            <span><i class="fa-solid fa-compass" aria-hidden="true"></i></span>
+                            <div>
+                                <strong data-i18n="edit_profile_panel_discovery">Discovery</strong>
+                                <small data-i18n="edit_profile_panel_discovery_description">Control how VibeLink understands and recommends your profile.</small>
+                            </div>
+                        </header>
                         <label class="edit-profile-field" for="inp-gender">
                             <span data-i18n="edit_profile_gender_label">Gender</span>
                             <span class="edit-profile-select">
@@ -426,17 +457,20 @@
                         </button>
                     </section>
 
-                    <section class="edit-profile-editor-panel" data-editor-panel="impression" hidden>
+                    <section class="edit-profile-editor-panel" data-editor-panel="impression">
+                        <header class="edit-profile-section-heading">
+                            <span><i class="fa-solid fa-comment-dots" aria-hidden="true"></i></span>
+                            <div>
+                                <strong data-i18n="edit_profile_panel_impression">First impression</strong>
+                                <small data-i18n="edit_profile_panel_impression_description">Choose one detail that gives people a reason to say hello.</small>
+                            </div>
+                        </header>
                         <fieldset class="edit-profile-impression-options">
                             <legend data-i18n="edit_profile_impression_choice">What should people notice first?</legend>
 
                             <label>
                                 <input type="radio" name="first-impression-type" value="ask_me" checked>
                                 <span><i class="fa-solid fa-comments" aria-hidden="true"></i><span data-i18n="edit_profile_impression_ask">Ask me about…</span></span>
-                            </label>
-                            <label>
-                                <input type="radio" name="first-impression-type" value="favorite_interest">
-                                <span><i class="fa-solid fa-heart" aria-hidden="true"></i><span data-i18n="edit_profile_impression_interest">Favorite interest</span></span>
                             </label>
                             <label>
                                 <input type="radio" name="first-impression-type" value="conversation_starter">
@@ -460,15 +494,79 @@
                                 >
                                 <span class="edit-profile-character-count"><span id="edit-profile-impression-count">0</span> / 80</span>
                             </span>
-                            <small data-i18n="edit_profile_impression_help">
-                                This appears prominently so someone always has a natural opening line.
+                            <small id="edit-profile-impression-help" data-i18n="edit_profile_impression_ask_help">
+                                A topic visitors can use to open a conversation with you.
                             </small>
                         </label>
                     </section>
                 </div>
+
+                <footer class="edit-profile-editor-footer">
+                    <button
+                        id="edit-profile-save-button"
+                        class="edit-profile-save-button"
+                        type="submit"
+                        form="edit-profile-form"
+                        disabled
+                    >
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                        <span data-i18n="edit_profile_save">Save changes</span>
+                    </button>
+                </footer>
             </section>
         </div>
     </form>
+
+    <div
+        id="edit-profile-signature-drawer"
+        class="edit-profile-signature-drawer"
+        aria-hidden="true"
+        hidden
+    >
+        <button
+            id="edit-profile-signature-backdrop"
+            class="edit-profile-signature-drawer__backdrop"
+            type="button"
+            aria-label="Close signature selector"
+            data-i18n-aria-label="edit_profile_signature_close"
+        ></button>
+
+        <section
+            class="edit-profile-signature-drawer__panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-profile-signature-drawer-title"
+        >
+            <header class="edit-profile-signature-drawer__header">
+                <span class="edit-profile-signature-drawer__icon" aria-hidden="true">
+                    <i class="fa-solid fa-signature"></i>
+                </span>
+                <div>
+                    <span class="edit-profile-eyebrow" data-i18n="edit_profile_signature_drawer_eyebrow">PROFILE VOICE</span>
+                    <h3 id="edit-profile-signature-drawer-title" data-i18n="edit_profile_signature_drawer_title">Choose your signature</h3>
+                    <p data-i18n="edit_profile_signature_drawer_description">A short line people remember after visiting your profile.</p>
+                </div>
+                <button
+                    id="edit-profile-signature-close"
+                    class="edit-profile-signature-drawer__close"
+                    type="button"
+                    aria-label="Close"
+                    data-i18n-aria-label="common_close"
+                >
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="edit-profile-signature-options">
+                <button type="button" data-signature-value="Curious mind • Night thinker"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>Curious mind • Night thinker</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                <button type="button" data-signature-value="Here for real conversations"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>Here for real conversations</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                <button type="button" data-signature-value="Soft heart • Strong mind"><i class="fa-solid fa-heart" aria-hidden="true"></i><span>Soft heart • Strong mind</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                <button type="button" data-signature-value="Creating my own rhythm"><i class="fa-solid fa-wave-square" aria-hidden="true"></i><span>Creating my own rhythm</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                <button type="button" data-signature-value="Always learning • Always growing"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Always learning • Always growing</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                <button type="button" data-signature-value="Calm energy • Loud dreams"><i class="fa-solid fa-star" aria-hidden="true"></i><span>Calm energy • Loud dreams</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+            </div>
+        </section>
+    </div>
 
     <span id="edit-profile-completion-title" class="edit-profile-sr-only" data-i18n="edit_profile_completion_title">
         Profile completion

@@ -51,14 +51,14 @@
 
 .full-page-wrapper {
     position: fixed !important;
-    top: 70px !important;
+    top: var(--header-height) !important;
     right: 0 !important;
     bottom: 0 !important;
-    left: 260px !important;
+    left: var(--sidebar-width) !important;
     z-index: 9000 !important;
     display: flex !important;
-    width: calc(100% - 260px) !important;
-    height: calc(100% - 70px) !important;
+    width: calc(100% - var(--sidebar-width)) !important;
+    height: calc(100% - var(--header-height)) !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;

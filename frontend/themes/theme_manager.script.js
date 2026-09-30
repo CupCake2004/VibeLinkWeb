@@ -917,6 +917,9 @@ const ThemeProvider = {
 
         document.documentElement.dataset.contrastLevel =
             String(sliderValue);
+        // Shared numeric theme contract, including intermediate slider values.
+        // Decorative CSS combines this with its light/dark defaults.
+        root.setProperty('--theme-contrast-progress', String(rawProgress));
     },
 
 

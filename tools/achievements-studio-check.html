@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-native-layout-scale="true">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achievements isolated UI check — no account or cloud writes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="../frontend/achievements/achievements.style.css?v=20260919-achievement-map-v23">
+<style data-native-scale="application">
+body { margin:0; font-family:Arial,sans-serif; color:var(--text-main); background:linear-gradient(130deg,var(--bg-gradient-start),var(--bg-gradient-end)); }
+.controls { display:flex; flex-wrap:wrap; gap:8px; padding:10px 20px; }
+.controls button { padding:8px 12px; }
+#route { padding:10px 20px; }
+:root { --text-main:#f8f9ff; --bg-gradient-start:#120d2f; --bg-gradient-end:#4d1357; --border-color:color-mix(in srgb,var(--nav-icon-active) 28%,var(--card-bg)); --shadow-color:#0002; --btn-text-color:#fff; }
+:root:not([data-theme="dark"]) { --text-main:#17243a; --bg-gradient-start:#ddf8ff; --bg-gradient-end:#d9a8e8; }
+</style>
+<div class="controls"><button data-mode="light">Light</button><button data-mode="dark">Dark</button><button data-level="0">Contrast 0</button><button data-level="13">Contrast 13</button><button data-level="25">Contrast 25</button><button data-level="50">Contrast 50</button><button id="ro">Română</button><button id="en">English</button></div>
+<div id="achievements-view"></div><output id="route"></output>
+<script src="../frontend/layout/native_layout_scale.script.js"></script>
+<script type="module">
+const [html,source]=await Promise.all([fetch('../frontend/achievements/achievements.html').then(r=>r.text()),fetch('../frontend/themes/theme_manager.script.js').then(r=>r.text())]);
+document.getElementById('achievements-view').innerHTML=html;
+const start=source.indexOf('const ACCESSIBILITY_DEFAULTS');
+const end=source.indexOf('window.ThemeProvider = ThemeProvider;');
+if(start<0||end<start)throw new Error('Theme source boundaries changed');
+const provider=new Function(source.slice(start,end)+'; return ThemeProvider;')();
+window.LanguageProvider={currentLang:'en',translations:{en:{},ro:{}},getText(key){return this.translations[this.currentLang]?.[key]||key;}};
+window.VibeLinkNavigation={openPage(page){document.getElementById('route').textContent='Route: '+page;}};
+let contrast=0;provider.applyContrast(contrast);
+const module=await import('../frontend/achievements/achievements.script.js');module.initAchievements();
+for(const button of document.querySelectorAll('.controls button'))button.onclick=()=>{
+if(button.dataset.mode)document.documentElement.dataset.theme=button.dataset.mode;
+if(button.dataset.level)contrast=Number(button.dataset.level);
+if(button.id==='ro'||button.id==='en'){window.LanguageProvider.currentLang=button.id;window.dispatchEvent(new Event('vibelink:language-changed'));}
+provider.applyContrast(contrast);
+if(button.dataset.mode)document.documentElement.style.setProperty('--text-main',button.dataset.mode==='dark'?'#f8f9ff':'#17243a');
+};
+</script>
+</html>

@@ -44,9 +44,11 @@ const {
   RECOVERY_CONTACT_STATUSES,
   createProfileUsernameCandidates,
   createRecoveryContactId,
+  isLegacyHashedProfileUsername,
   isUsableRecoveryContact,
   normalizeRecoveryContactIdentifier,
   normalizeUid,
+  normalizeUsername,
   sanitizeContactProfile,
   summarizeRecoveryContactDecisions,
 } = require("./recovery_contacts.logic");
@@ -326,6 +328,7 @@ async function ensureCanonicalProfileUsername(uid, suppliedUserRecord = null) {
   return database.runTransaction(async (transaction) => {
     const profileSnapshot = await transaction.get(profileRef);
     const profile = profileSnapshot.data() || {};
+    const previousUsername = normalizeUsername(profile.username);
     const candidates = createProfileUsernameCandidates({
       displayName: profile.name || profile.displayName || userRecord.displayName,
       email: userRecord.email,
@@ -334,11 +337,20 @@ async function ensureCanonicalProfileUsername(uid, suppliedUserRecord = null) {
     });
     const indexReferences = candidates.map((username) =>
       database.collection(IDENTITY_INDEX_COLLECTION).doc(username));
+    const previousIndexRef = previousUsername &&
+      isLegacyHashedProfileUsername(previousUsername) &&
+      !candidates.includes(previousUsername)
+      ? database.collection(IDENTITY_INDEX_COLLECTION).doc(previousUsername)
+      : null;
     const indexSnapshots = [];
 
     for (const reference of indexReferences) {
       indexSnapshots.push(await transaction.get(reference));
     }
+
+    const previousIndexSnapshot = previousIndexRef
+      ? await transaction.get(previousIndexRef)
+      : null;
 
     const availableIndex = indexSnapshots.findIndex((snapshot) => {
       const ownerUid = normalizeUid(snapshot.data()?.uid);
@@ -367,6 +379,14 @@ async function ensureCanonicalProfileUsername(uid, suppliedUserRecord = null) {
       username,
       usernameUpdatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+
+    if (
+      previousIndexRef &&
+      previousIndexSnapshot?.exists &&
+      normalizeUid(previousIndexSnapshot.data()?.uid) === normalizedUid
+    ) {
+      transaction.delete(previousIndexRef);
+    }
 
     return {
       username,

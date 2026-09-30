@@ -704,6 +704,42 @@ service cloud.firestore {
     // 3. CHAT & MATCHMAKING
     // =========================================================
 
+    // V2 is separate from legacy chat_rooms; clients can observe only their own
+    // reservation/session/messages. All mutations and attributed events are server-only.
+    function isConversationParticipant(roomId) {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.participants.hasAny([request.auth.uid]);
+    }
+
+    match /conversation_memberships/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+    match /conversation_sessions/{roomId} {
+      allow read: if isAuthenticated()
+        && resource.data.participants is list
+        && resource.data.participants.hasAny([request.auth.uid]);
+      allow write: if false;
+      match /messages/{messageId} {
+        allow read: if isConversationParticipant(roomId);
+        allow write: if false;
+      }
+      match /events/{eventId} {
+        allow read: if isConversationParticipant(roomId);
+        allow write: if false;
+      }
+      match /moderation/{operationId} {
+        allow read, write: if false;
+      }
+    }
+    match /conversation_match_pools/{document=**} {
+      allow read, write: if false;
+    }
+    match /conversation_reports/{reportId} {
+      allow read: if isAuthenticated() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
     match /chat_rooms/{roomId} {
       allow read, create, update:
         if isAuthenticated();

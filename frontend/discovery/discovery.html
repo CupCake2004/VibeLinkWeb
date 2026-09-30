@@ -1,0 +1,57 @@
+<section class="discovery-page" aria-labelledby="discovery-title">
+  <header class="discovery-header">
+    <div class="discovery-heading">
+      <h1 id="discovery-title">Descoperă-mă</h1>
+      <p class="discovery-tagline" id="discovery-tagline">Câteva indicii, o conexiune mai bună.</p>
+    </div>
+    <div class="discovery-header-actions">
+      <div class="discovery-header-buttons">
+        <button type="button" id="discovery-reload" hidden>Reîncarcă</button>
+        <button type="submit" form="discovery-form" id="discovery-save" disabled>Salvează modificările</button>
+      </div>
+      <p id="discovery-status" role="status" aria-live="polite">Se încarcă…</p>
+    </div>
+  </header>
+
+  <form id="discovery-form" class="discovery-editor" autocomplete="off">
+    <div class="discovery-workspace">
+      <fieldset id="discovery-fields" disabled>
+        <legend class="discovery-sr-only">Informații pentru descoperire</legend>
+        <div id="discovery-facts" class="discovery-facts"></div>
+      </fieldset>
+
+      <aside class="discovery-preview" aria-labelledby="discovery-preview-title">
+        <span class="discovery-eyebrow" id="discovery-preview-eyebrow">PREVIZUALIZARE</span>
+        <h2 id="discovery-preview-title">Cum ar putea arăta</h2>
+        <div class="discovery-preview-card">
+          <div class="discovery-preview-category">
+            <span class="discovery-preview-icon" aria-hidden="true"><i id="discovery-preview-icon" class="fa-solid fa-music"></i></span>
+            <span id="discovery-preview-kind">EXEMPLU</span>
+          </div>
+          <h3 id="discovery-preview-question">Ce muzică îmi place?</h3>
+          <div id="discovery-preview-options" class="discovery-preview-options" aria-label="Variante de răspuns"></div>
+          <p id="discovery-preview-note">Alege un indiciu activ pentru o previzualizare personalizată.</p>
+        </div>
+        <div class="discovery-preview-nav" aria-label="Navighează între indicii">
+          <button type="button" id="discovery-preview-prev" aria-label="Indiciul anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+          <div id="discovery-preview-dots" class="discovery-preview-dots" aria-label="Indiciile previzualizate"></div>
+          <button type="button" id="discovery-preview-next" aria-label="Indiciul următor"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <div class="discovery-selection" aria-live="polite">
+          <strong id="discovery-count">0 din 6 indicii active</strong>
+          <div id="discovery-progress" class="discovery-progress" aria-hidden="true"></div>
+          <p id="discovery-selection-label">Tu alegi ce ar putea fi descoperit.</p>
+          <ul id="discovery-preview-list" class="discovery-sr-only" aria-label="Informații permise"></ul>
+        </div>
+        <details class="discovery-help">
+          <summary id="discovery-help-label">Cum sunt folosite răspunsurile?</summary>
+          <div class="discovery-help-content">
+            <p id="discovery-privacy-note">Răspunsurile nu apar pe profilul public. Poți retrage oricând permisiunea.</p>
+            <p id="discovery-coming">Jocurile sunt încă în pregătire. Salvarea nu dezvăluie răspunsurile altcuiva.</p>
+          </div>
+        </details>
+      </aside>
+    </div>
+
+  </form>
+</section>

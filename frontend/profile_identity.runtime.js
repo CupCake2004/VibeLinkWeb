@@ -22,6 +22,15 @@ export function normalizeProfileUsername(value) {
   return USERNAME_PATTERN.test(username) ? username : "";
 }
 
+function isLegacyHashedProfileUsername(value) {
+  const username = normalizeProfileUsername(value);
+
+  return Boolean(username) && (
+    /^user\.[a-f0-9]{16}$/.test(username) ||
+    /^[a-z0-9._]{1,21}\.[a-f0-9]{8}$/.test(username)
+  );
+}
+
 export async function ensureCurrentProfileUsername(
   user,
   currentUsername = "",
@@ -35,7 +44,11 @@ export async function ensureCurrentProfileUsername(
     .trim()
     .replace(/^@/, "");
 
-  if (normalizedCurrent && storedCurrent === normalizedCurrent) {
+  if (
+    normalizedCurrent &&
+    storedCurrent === normalizedCurrent &&
+    !isLegacyHashedProfileUsername(normalizedCurrent)
+  ) {
     return normalizedCurrent;
   }
 

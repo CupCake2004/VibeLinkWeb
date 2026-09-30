@@ -57,7 +57,8 @@ test("Search keeps the Instagram-style navigation rail without washing out or sh
   assert.doesNotMatch(html, /class="search-eyebrow"/);
   assert.match(css, /\.search-overlay\s*\{[\s\S]*?background:\s*transparent;/);
   assert.match(css, /top:\s*var\(--header-height\);[\s\S]*?bottom:\s*0;/);
-  assert.match(css, /\.search-drawer\s*\{[\s\S]*?background:\s*var\(--universal-gradient\) !important;/);
+  assert.match(css, /\.search-drawer\s*\{[\s\S]*?background-image:\s*linear-gradient\(/);
+  assert.match(css, /background-size:\s*var\(--app-viewport-width, 100vw\) var\(--app-viewport-height, 100vh\) !important;/);
   assert.match(css, /left:\s*calc\(0px - var\(--search-drawer-width\)\)/);
   assert.match(css, /\.search-drawer\.active\s*\{\s*left:\s*var\(--sidebar-shrunk-width\)/);
   assert.doesNotMatch(css, /\.search-drawer\s*\{[^}]*transform:\s*translate3d/);

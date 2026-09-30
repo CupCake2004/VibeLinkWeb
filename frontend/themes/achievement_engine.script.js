@@ -1,71 +1,142 @@
 import { auth, db } from '../login/firebase-config.js';
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { ACHIEVEMENT_DEFINITIONS } from './achievement_definitions.js';
 
-const ACHIEVEMENT_DEFINITIONS = [
-    { id: "msg_sent", icon: "fa-paper-plane", category: "social", title: { en: "Chatterbox", ro: "Vorbăreț" }, desc: { en: "Send {n} messages.", ro: "Trimite {n} mesaje." }, tiers: [100, 1000, 10000, 50000, 100000] },
-    { id: "vibe_master", icon: "fa-face-smile-beam", category: "social", title: { en: "Vibe Master", ro: "Vibe Master" }, desc: { en: "Hit max vibe {n} times.", ro: "Atinge vibe maxim de {n} ori." }, tiers: [10, 50, 100, 500] },
-    { id: "expressive", icon: "fa-icons", category: "social", title: { en: "Expressive", ro: "Expresiv" }, desc: { en: "Use emojis {n} times.", ro: "Folosește emoji de {n} ori." }, tiers: [50, 500, 2000, 5000] },
-    
-    { id: "days_streak", icon: "fa-fire", category: "time", title: { en: "On Fire", ro: "Pe Val" }, desc: { en: "Active for {n} consecutive days.", ro: "Activ {n} zile la rând." }, tiers: [3, 7, 14, 30, 60, 100, 180, 365] },
-    { id: "journalist", icon: "fa-book", category: "time", title: { en: "Journalist", ro: "Jurnalistul" }, desc: { en: "Complete {n} daily quests.", ro: "Completează {n} quest-uri zilnice." }, tiers: [5, 15, 50, 100, 365] },
-    { id: "time_traveler", icon: "fa-hourglass-half", category: "time", title: { en: "Time Traveler", ro: "Călător în Timp" }, desc: { en: "Accumulate {n} minutes.", ro: "Acumulează {n} minute în Time Bank." }, tiers: [60, 500, 2000, 10000] },
-    { id: "marathon", icon: "fa-stopwatch", category: "time", title: { en: "Marathoner", ro: "Maratonistul" }, desc: { en: "Talk for {n} min in one session.", ro: "Vorbește {n} min într-o singură sesiune." }, tiers: [20, 40, 60, 120] },
-    { id: "weekend_warrior", icon: "fa-calendar-day", category: "time", title: { en: "Weekend Warrior", ro: "Weekend Warrior" }, desc: { en: "Active {n} weekends in a row.", ro: "Activ {n} weekenduri la rând." }, tiers: [4, 12, 24, 48] },
-    
-    { id: "night_owl", icon: "fa-moon", category: "secret", title: { en: "Night Owl", ro: "Pasăre de Noapte" }, desc: { en: "Send {n} night messages.", ro: "Trimite {n} mesaje noaptea." }, tiers: [50, 200, 1000] },
-    { id: "early_bird", icon: "fa-sun", category: "secret", title: { en: "Early Bird", ro: "Matinalul" }, desc: { en: "Send {n} morning messages.", ro: "Trimite {n} mesaje dimineața." }, tiers: [50, 200, 1000] },
-    { id: "lightning", icon: "fa-bolt", category: "secret", title: { en: "Lightning", ro: "Fulgerul" }, desc: { en: "Reply in under 3s {n} times.", ro: "Răspunde sub 3s de {n} ori." }, tiers: [20, 100, 500, 2000, 5000] }
-];
+const ACHIEVEMENT_BY_ID = new Map(
+    ACHIEVEMENT_DEFINITIONS.map((definition) => [definition.id, definition])
+);
+
+export function buildPublicAchievementSummary(stats = {}) {
+    const safeStats = stats && typeof stats === 'object' ? stats : {};
+    const items = ACHIEVEMENT_DEFINITIONS.flatMap((definition) => {
+        const currentValue = Math.max(0, Number(safeStats[definition.id]) || 0);
+        const level = definition.tiers.filter((target) => currentValue >= target).length;
+        return level > 0 ? [{ id: definition.id, level, maxLevel: definition.tiers.length }] : [];
+    });
+
+    return {
+        schemaVersion: 1,
+        unlockedCount: items.length,
+        items,
+    };
+}
 
 class AchievementEngineClass {
     constructor() {
         this.uid = null;
         this.stats = {};
+        this.ready = Promise.resolve();
+        this.pendingOperations = new Map();
         
-        auth.onAuthStateChanged(async (user) => {
+        auth.onAuthStateChanged((user) => {
             if (user) {
                 this.uid = user.uid;
-                await this.loadStats();
+                this.ready = this.loadStats(user.uid);
             } else {
                 this.uid = null;
                 this.stats = {};
+                this.ready = Promise.resolve();
+                this.pendingOperations.clear();
             }
         });
     }
 
-    async loadStats() {
-        if (!this.uid) return;
+    async loadStats(uid = this.uid) {
+        if (!uid) return;
         try {
-            const snap = await getDoc(doc(db, "users", this.uid));
-            if (snap.exists() && snap.data().stats) {
-                this.stats = snap.data().stats;
+            const snap = await getDoc(doc(db, "users", uid));
+            if (this.uid === uid) {
+                this.stats = snap.exists() && snap.data().stats && typeof snap.data().stats === 'object'
+                    ? { ...snap.data().stats }
+                    : {};
+                await this.publishPublicSummary(uid);
             }
         } catch (e) {
             console.error(e);
         }
     }
 
-    async increment(achievementId, amount = 1) {
-        if (!this.uid) return;
-
-        const currentVal = this.stats[achievementId] || 0;
-        const newVal = currentVal + amount;
-        
-        this.stats[achievementId] = newVal;
-
-        this.checkUnlock(achievementId, currentVal, newVal);
+    async publishPublicSummary(uid = this.uid) {
+        if (!uid || this.uid !== uid) return;
 
         try {
-            await setDoc(doc(db, "users", this.uid), {
-                stats: { [achievementId]: newVal }
+            await setDoc(doc(db, "users_profile", uid), {
+                achievementSummary: buildPublicAchievementSummary(this.stats)
             }, { merge: true });
-        } catch (e) {
-            console.error(e);
+        } catch (error) {
+            console.warn("Public achievement summary could not be synchronized:", error);
         }
     }
 
+    enqueue(achievementId, operation) {
+        const previous = this.pendingOperations.get(achievementId) || Promise.resolve();
+        const pending = previous
+            .catch(() => undefined)
+            .then(async () => {
+                await this.ready;
+                return operation();
+            });
+
+        this.pendingOperations.set(achievementId, pending);
+        pending.finally(() => {
+            if (this.pendingOperations.get(achievementId) === pending) {
+                this.pendingOperations.delete(achievementId);
+            }
+        });
+        return pending;
+    }
+
+    increment(achievementId, amount = 1) {
+        const numericAmount = Number(amount);
+        if (!ACHIEVEMENT_BY_ID.has(achievementId) || !Number.isFinite(numericAmount) || numericAmount <= 0) return Promise.resolve();
+
+        return this.enqueue(achievementId, async () => {
+            if (!this.uid) return;
+            const uid = this.uid;
+            const currentVal = Number(this.stats[achievementId]) || 0;
+            const newVal = currentVal + numericAmount;
+            this.stats[achievementId] = newVal;
+
+            try {
+                await setDoc(doc(db, "users", uid), {
+                    stats: { [achievementId]: newVal }
+                }, { merge: true });
+                if (this.uid === uid) this.checkUnlock(achievementId, currentVal, newVal);
+                await this.publishPublicSummary(uid);
+            } catch (e) {
+                if (this.uid === uid) this.stats[achievementId] = currentVal;
+                console.error(e);
+            }
+        });
+    }
+
+    recordMax(achievementId, value) {
+        const numericValue = Math.max(0, Number(value) || 0);
+        if (!ACHIEVEMENT_BY_ID.has(achievementId)) return Promise.resolve();
+
+        return this.enqueue(achievementId, async () => {
+            if (!this.uid) return;
+            const uid = this.uid;
+            const currentVal = Number(this.stats[achievementId]) || 0;
+            if (numericValue <= currentVal) return;
+
+            this.stats[achievementId] = numericValue;
+
+            try {
+                await setDoc(doc(db, "users", uid), {
+                    stats: { [achievementId]: numericValue }
+                }, { merge: true });
+                if (this.uid === uid) this.checkUnlock(achievementId, currentVal, numericValue);
+                await this.publishPublicSummary(uid);
+            } catch (e) {
+                if (this.uid === uid) this.stats[achievementId] = currentVal;
+                console.error(e);
+            }
+        });
+    }
+
     checkUnlock(achievementId, oldVal, newVal) {
-        const def = ACHIEVEMENT_DEFINITIONS.find(a => a.id === achievementId);
+        const def = ACHIEVEMENT_BY_ID.get(achievementId);
         if (!def) return;
 
         const lang = localStorage.getItem('appLang') || 'ro';

@@ -18,11 +18,7 @@ console.log("App Logic Loaded & Ready");
 
 startSecurityAlertsBootstrap();
 
-const isLocalhost =
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname === 'localhost';
-
-const BASE_PATH = isLocalhost ? '/frontend' : '';
+const BASE_PATH = new URL('../', import.meta.url).pathname.replace(/\/$/, '');
 const EMAIL_CHANGE_PENDING_KEY =
     'vibelink_email_change_pending';
 const EMAIL_CHANGE_PENDING_MAX_AGE_MS =
@@ -450,11 +446,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         profile: {
             html:
-                `${BASE_PATH}/app_profile/app_profile.html`,
+                `${BASE_PATH}/app_profile/app_profile.html?v=20260915-profile-dnd-v13`,
             css:
-                `${BASE_PATH}/app_profile/app_profile.style.css`,
+                `${BASE_PATH}/app_profile/app_profile.style.css?v=20260915-profile-dnd-v13`,
             js:
-                `${BASE_PATH}/app_profile/app_profile.script.js`
+                `${BASE_PATH}/app_profile/app_profile.script.js?v=20260915-profile-dnd-v13`
         }
     };
 
@@ -479,6 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isCurrentlyOpen =
             container.innerHTML.trim() !== '';
 
+        window.destroy_profile?.();
         allContainers.forEach(
             (currentContainer) => {
                 currentContainer.innerHTML = '';
@@ -625,6 +622,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     '.header-action-wrapper'
                 )
             ) {
+                window.destroy_profile?.();
                 document
                     .querySelectorAll(
                         '.header-dropdown-container'
@@ -778,6 +776,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     dropdown.classList.remove('show');
                 }
 
+                window.destroy_profile?.();
                 document
                     .querySelectorAll(
                         '.header-dropdown-container'
@@ -823,6 +822,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const requestedSettingsSubpage =
         startupParameters.get('openSettings');
 
+    const requestedProfileUserId = String(
+        startupParameters.get('profile') || ''
+    ).trim();
+
     if (
         requestedSettingsSubpage ===
         'security_alerts'
@@ -838,24 +841,47 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         openSettingsOverlay('settings');
+    } else if (
+        requestedProfileUserId &&
+        /^[A-Za-z0-9:_-]{1,128}$/.test(requestedProfileUserId)
+    ) {
+        void openAppPageFromSearch(
+            'profil',
+            { userId: requestedProfileUserId }
+        );
     } else {
         switchPage('home');
     }
 
+    function destroyAchievementsSafely() {
+        try {
+            window.destroyAchievements?.();
+        } catch (error) {
+            console.error(
+                'Achievement view cleanup failed.',
+                error
+            );
+        }
+    }
+
     function switchPage(pageId) {
+        const target = document.getElementById(`${pageId}-view`);
+
+        if (!target) {
+            console.error(`Unknown VibeLink page: ${pageId}`);
+            return false;
+        }
+
+        if (pageId !== 'achievements') {
+            destroyAchievementsSafely();
+        }
+        if (pageId !== 'discovery') window.destroyDiscovery?.();
+        if (pageId !== 'analytics') window.disposeConversationAnalytics?.();
+
         views.forEach((view) => {
             view.style.display = 'none';
             view.classList.add('hidden');
         });
-
-        const target =
-            document.getElementById(
-                `${pageId}-view`
-            );
-
-        if (!target) {
-            return;
-        }
 
         target.style.display = '';
         target.classList.remove('hidden');
@@ -864,11 +890,16 @@ document.addEventListener('DOMContentLoaded', () => {
             pageId,
             target
         );
+
+        return true;
     }
 
     function openSettingsOverlay(
         moduleName
     ) {
+        destroyAchievementsSafely();
+        window.destroyDiscovery?.();
+        window.disposeConversationAnalytics?.();
         if (
             !overlayContainer ||
             !overlayContent
@@ -925,24 +956,6 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         overlayContainer.style.display = 'none';
-
-        const activeSidebarBtn =
-            document.querySelector(
-                '.sidebar-area .nav-item.active'
-            );
-
-        if (
-            activeSidebarBtn &&
-            activeSidebarBtn.dataset.page
-        ) {
-            switchPage(
-                activeSidebarBtn.dataset.page
-            );
-
-            return;
-        }
-
-        switchPage('home');
     }
 
     function updateActiveSidebar(
@@ -991,13 +1004,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 'data-loaded'
             ) === name
         ) {
+            if (name === 'achievements') reInitializeModule(name);
+            if (name === 'discovery') reInitializeModule(name);
+            if (name === 'analytics') reInitializeModule(name);
             return;
         }
 
         const pathBase =
             `${BASE_PATH}/${name}/${name}`;
         const moduleVersion =
-            '20260910-profile-studio-v4';
+            '20260928-integrated-analysis-v2';
         const htmlPath =
             `${pathBase}.html?v=${moduleVersion}`;
         const stylePath =
@@ -1016,12 +1032,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return response.text();
             })
             .then((html) => {
-                const cleanHtml =
-                    html.replace(
-                        /<link\b[^>]*>/gi,
+                const cleanHtml = html
+                    .replace(
+                        /<!--\s*Code injected by live-server\s*-->[\s\S]*?<\/script>/gi,
                         ''
-                    );
-
+                    )
+                    .replace(/<link\b[^>]*>/gi, '');
                 container.innerHTML = cleanHtml;
 
                 container.setAttribute(
@@ -1043,13 +1059,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         `link[href="${stylePath}"]`
                     )
                 ) {
-                    const link =
-                        document.createElement(
-                            'link'
-                        );
+                        const link =
+                            document.createElement(
+                                'link'
+                            );
 
-                    link.rel = 'stylesheet';
-                    link.href = stylePath;
+                        link.rel = 'stylesheet';
+                        link.href = stylePath;
 
                     document.head.appendChild(link);
                 }
@@ -1091,6 +1107,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     };
 
                     script.onerror = () => {
+                        container.removeAttribute('data-loaded');
+                        script.remove();
                         console.error(
                             `Script could not be loaded: ${pathBase}.script.js`
                         );
@@ -1135,6 +1153,7 @@ document.addEventListener('DOMContentLoaded', () => {
             analytics: 'initCharts',
             vibe_journal: 'initVibeJournal',
             achievements: 'initAchievements',
+            discovery: 'initDiscovery',
             accessibility: 'initAccessibility',
             activity_log: 'initActivityLog',
             saved_content: 'initSavedContent'
@@ -1195,6 +1214,14 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         updateActiveSidebar(sidebarButton);
+
+        if (pageId !== 'profil') {
+            const currentUrl = new URL(window.location.href);
+            if (currentUrl.searchParams.has('profile')) {
+                currentUrl.searchParams.delete('profile');
+                window.history.replaceState({}, '', currentUrl);
+            }
+        }
 
         if (pageId === 'profil' && options.userId) {
             await waitForNavigationCondition(
@@ -1271,6 +1298,12 @@ document.addEventListener('DOMContentLoaded', () => {
     window.VibeLinkNavigation = Object.freeze({
         openPage: openAppPageFromSearch,
         openSettings: openSettingsFromSearch
+    });
+    // Screen links reuse the existing router and its cleanup, not another shell.
+    document.addEventListener('click', event => {
+        const link = event.target.closest?.('button[data-app-page]');
+        if (!link || !['home', 'discovery', 'analytics'].includes(link.dataset.appPage)) return;
+        void openAppPageFromSearch(link.dataset.appPage).catch(error => console.error('Page link failed.', error));
     });
     void handleBillingReturn();
 });

@@ -85,6 +85,13 @@
     function isApplicationStylesheet(stylesheet) {
         const ownerNode = stylesheet.ownerNode;
 
+        if (
+            ownerNode instanceof HTMLElement &&
+            ownerNode.dataset.nativeScale === "preserve"
+        ) {
+            return false;
+        }
+
         if (ownerNode instanceof HTMLStyleElement) {
             return (
                 ownerNode.id === "global-accessibility-styles" ||

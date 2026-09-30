@@ -5,7 +5,6 @@ import {
 
 import {
   doc,
-  getDoc,
   onSnapshot,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
@@ -21,7 +20,15 @@ import {
 import {
   ensureCurrentProfileUsername,
   normalizeProfileUsername,
-} from "../profile_identity.runtime.js";
+} from "../profile_identity.runtime.js?v=20260912-human-usernames";
+
+import { renderProfilePresence } from "../profile_presence.runtime.js?v=20260915-profile-dnd-v13";
+import { setProfileAvatarSource } from "../profile_avatar.runtime.js?v=20260915-profile-status-v12";
+import { ACHIEVEMENT_DEFINITIONS } from "../themes/achievement_definitions.js?v=20260919-profile-achievements-v24";
+import {
+  normalizeAchievements,
+  summarizeAchievements,
+} from "../achievements/achievements.model.js?v=20260919-profile-achievements-v24";
 
 const DEFAULT_AVATAR =
   "../assets/default_avatar.png";
@@ -29,7 +36,51 @@ const DEFAULT_AVATAR =
 const GENERATED_ANONYMOUS_NAME_PATTERN =
   /^(Swift|Bright|Clever|Wild|Silent|Golden|Shadow|Frost|Storm|Mystic)(Panda|Eagle|Ghost|Phoenix|Comet|Viking|Wolf|Dragon|Raven|Titan)\d+$/i;
 
+const PROFILE_INTERESTS = new Map([
+  ["music", { icon: "fa-solid fa-music", color: "#ff3b8d" }],
+  ["technology", { icon: "fa-solid fa-microchip", color: "#9565e8" }],
+  ["gaming", { icon: "fa-solid fa-gamepad", color: "#7c6cf2" }],
+  ["art", { icon: "fa-solid fa-palette", color: "#ef5da8" }],
+  ["travel", { icon: "fa-solid fa-plane", color: "#31b8e6" }],
+  ["fitness", { icon: "fa-solid fa-dumbbell", color: "#ff6b6b" }],
+  ["books", { icon: "fa-solid fa-book-open", color: "#f2b84b" }],
+  ["movies", { icon: "fa-solid fa-film", color: "#e95a9e" }],
+  ["photography", { icon: "fa-solid fa-camera-retro", color: "#a867e8" }],
+  ["cooking", { icon: "fa-solid fa-utensils", color: "#f37a43" }],
+  ["nature", { icon: "fa-solid fa-leaf", color: "#34c77b" }],
+  ["self improvement", { icon: "fa-solid fa-seedling", color: "#19bfa4" }],
+  ["science", { icon: "fa-solid fa-flask", color: "#25add6" }],
+  ["sports", { icon: "fa-solid fa-futbol", color: "#84bd47" }],
+  ["fashion", { icon: "fa-solid fa-shirt", color: "#df65d4" }],
+  ["pets", { icon: "fa-solid fa-paw", color: "#e9a33d" }],
+]);
+
+const PROFILE_INTEREST_FALLBACKS = [
+  { icon: "fa-solid fa-star", color: "#9565e8" },
+  { icon: "fa-solid fa-sparkles", color: "#ff3b8d" },
+  { icon: "fa-solid fa-compass", color: "#31b8e6" },
+  { icon: "fa-solid fa-heart", color: "#19d49b" },
+];
+
+const PROFILE_ACHIEVEMENT_COLORS = new Map([
+  ["msg_sent", "#a94ff3"],
+  ["vibe_master", "#9565e8"],
+  ["expressive", "#ffd447"],
+  ["days_streak", "#ff4b8e"],
+  ["journalist", "#1de0a1"],
+  ["time_traveler", "#d05cf1"],
+  ["marathon", "#c05bea"],
+  ["weekend_warrior", "#ff7a59"],
+  ["night_owl", "#9565e8"],
+  ["early_bird", "#f2b84b"],
+  ["lightning", "#ff6aa9"],
+]);
+
+const ROMAN_TIERS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
 let profileUnsubscribe = null;
+let profileStatsUnsubscribe = null;
+let profileConnectionsUnsubscribe = null;
 let authUnsubscribe = null;
 let activeProfileUserId = null;
 let visitorRequestRevision = 0;
@@ -82,6 +133,10 @@ function isUsableProfilePhoto(value) {
 function stopProfileListener() {
   profileUnsubscribe?.();
   profileUnsubscribe = null;
+  profileStatsUnsubscribe?.();
+  profileStatsUnsubscribe = null;
+  profileConnectionsUnsubscribe?.();
+  profileConnectionsUnsubscribe = null;
 }
 
 function stopAuthListener() {
@@ -90,61 +145,258 @@ function stopAuthListener() {
 }
 
 function updateAvatarVisuals(url) {
-  const image =
-    document.getElementById(
-      "display-avatar",
-    );
+  const fallbackPhoto = activeProfileUserId === auth.currentUser?.uid
+    ? auth.currentUser.photoURL : "";
+  setProfileAvatarSource(document.getElementById("display-avatar"), url, fallbackPhoto);
+}
 
-  if (!image) {
-    return;
+function getInterestPresentation(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  const catalogValue = PROFILE_INTERESTS.get(normalized);
+
+  if (catalogValue) {
+    return catalogValue;
   }
 
-  const finalSource =
-    typeof url === "string" &&
-    url.trim() &&
-    !/default_(?:profile_pic|avatar)\.png/i
-      .test(url)
-      ? url
-      : DEFAULT_AVATAR;
+  let seed = 0;
+  for (const character of normalized) {
+    seed = (seed * 31 + character.codePointAt(0)) >>> 0;
+  }
 
-  const revealImage = () => {
-    image.classList.add("loaded");
-    image.style.display = "block";
-  };
+  return PROFILE_INTEREST_FALLBACKS[seed % PROFILE_INTEREST_FALLBACKS.length];
+}
 
-  image.onload = revealImage;
+export function renderAchievementSummary(stats = {}) {
+  const safeStats = stats && typeof stats === "object" ? stats : {};
+  const language = window.LanguageProvider?.currentLang === "ro" || localStorage.getItem("appLang") === "ro"
+    ? "ro"
+    : "en";
+  const progress = normalizeAchievements(ACHIEVEMENT_DEFINITIONS.map((definition) => {
+    const current = Math.max(0, Number(safeStats[definition.id]) || 0);
+    const unlockedTiers = definition.tiers.filter((target) => current >= target).length;
+    const previousTarget = unlockedTiers > 0 ? definition.tiers[unlockedTiers - 1] : 0;
+    const nextIndex = Math.min(unlockedTiers, definition.tiers.length - 1);
+    const isComplete = unlockedTiers === definition.tiers.length;
+    const target = definition.tiers[nextIndex];
+    const tierSpan = Math.max(1, target - previousTarget);
+    const percent = isComplete ? 100 : Math.min(100, ((current - previousTarget) / tierSpan) * 100);
+    const title = definition.title?.[language] || definition.title?.en || definition.id;
+    const description = String(definition.desc?.[language] || definition.desc?.en || "")
+      .replaceAll("{n}", target.toLocaleString(language));
 
-  image.onerror = () => {
-    image.onerror = null;
+    return {
+      ...definition,
+      title,
+      description,
+      icon: `fa-solid ${definition.icon || "fa-trophy"}`,
+      color: PROFILE_ACHIEVEMENT_COLORS.get(definition.id) || "#a857ef",
+      thresholds: definition.tiers,
+      currentValue: current,
+      currentLevel: unlockedTiers,
+      maxLevel: definition.tiers.length,
+      nextThreshold: target,
+      progress: percent / 100,
+      current,
+      unlockedTiers,
+      nextIndex,
+      isComplete,
+      target,
+      percent,
+    };
+  }));
 
-    if (
-      image.getAttribute("src") !==
-      DEFAULT_AVATAR
-    ) {
-      image.src = DEFAULT_AVATAR;
+  const count = document.getElementById("val-achievements");
+  if (count) count.textContent = String(summarizeAchievements(progress).unlocked);
+
+  const featured = [...progress].sort((first, second) => {
+    const firstPriority = first.state === "in-progress" ? 2 : first.completed ? 1 : 0;
+    const secondPriority = second.state === "in-progress" ? 2 : second.completed ? 1 : 0;
+    if (firstPriority !== secondPriority) return secondPriority - firstPriority;
+    return second.percent - first.percent;
+  })[0];
+
+  if (featured) {
+    const title = document.getElementById("profile-featured-achievement-title");
+    const description = document.getElementById("profile-featured-achievement-description");
+    const progressLabel = document.getElementById("profile-featured-achievement-progress");
+    const fill = document.getElementById("profile-featured-achievement-fill");
+    const featuredIcon = document.querySelector(".profile-achievement-hex--featured i");
+    const featuredHex = document.querySelector(".profile-achievement-hex--featured");
+
+    if (title) title.textContent = `${featured.title} ${ROMAN_TIERS[featured.nextIndex] || ""}`.trim();
+    if (description) description.textContent = featured.description;
+    if (progressLabel) {
+      progressLabel.textContent = featured.isComplete
+        ? "All tiers unlocked"
+        : `${featured.current.toLocaleString()} of ${featured.target.toLocaleString()} toward the next achievement`;
+    }
+    if (fill) fill.style.width = `${featured.percent}%`;
+    if (featuredIcon) featuredIcon.className = featured.icon;
+    if (featuredHex) featuredHex.style.setProperty("--achievement-color", featured.color);
+  }
+
+  const badges = document.getElementById("profile-achievement-badges");
+  if (!badges) return;
+
+  badges.replaceChildren();
+  progress.slice(0, 5).forEach((achievement) => {
+    const article = document.createElement("article");
+    const icon = document.createElement("div");
+    const iconGlyph = document.createElement("i");
+    const title = document.createElement("strong");
+    const detail = document.createElement("small");
+
+    article.className = `profile-achievement-badge${achievement.unlocked ? "" : " is-locked"}`;
+    article.style.setProperty("--achievement-color", achievement.color);
+    icon.className = "profile-achievement-hex";
+    iconGlyph.className = achievement.icon;
+    iconGlyph.setAttribute("aria-hidden", "true");
+    title.textContent = achievement.title;
+    detail.textContent = achievement.isComplete
+      ? "All tiers unlocked"
+      : `${achievement.current.toLocaleString()} / ${achievement.target.toLocaleString()}`;
+    icon.appendChild(iconGlyph);
+    article.append(icon, title, detail);
+    badges.appendChild(article);
+  });
+}
+
+export function publicAchievementSummaryToStats(summary = {}) {
+  const definitions = new Map(ACHIEVEMENT_DEFINITIONS.map((definition) => [definition.id, definition]));
+  const stats = {};
+
+  for (const item of Array.isArray(summary?.items) ? summary.items.slice(0, ACHIEVEMENT_DEFINITIONS.length) : []) {
+    const definition = definitions.get(String(item?.id || ""));
+    if (!definition) continue;
+    const level = Math.max(0, Math.min(definition.tiers.length, Math.floor(Number(item.level) || 0)));
+    if (level > 0) stats[definition.id] = definition.tiers[level - 1];
+  }
+
+  return stats;
+}
+
+function normalizeConnectionEntries(data = {}) {
+  const sources = [data.connections, data.items, data.friends];
+  const entries = [];
+
+  const addEntry = (value, fallbackUid = "") => {
+    if (typeof value === "string") {
+      entries.push({ uid: value, name: "", photoUrl: "" });
       return;
     }
 
-    revealImage();
+    if (value === true && fallbackUid) {
+      entries.push({ uid: fallbackUid, name: "", photoUrl: "" });
+      return;
+    }
+
+    if (!value || typeof value !== "object") return;
+    entries.push({
+      uid: String(value.uid || value.userId || value.id || fallbackUid || ""),
+      name: String(value.name || value.displayName || value.username || ""),
+      photoUrl: String(value.photoUrl || value.photoURL || value.avatarUrl || ""),
+    });
   };
 
-  if (
-    image.getAttribute("src") !==
-    finalSource
-  ) {
-    image.src = finalSource;
+  for (const source of sources) {
+    if (Array.isArray(source)) {
+      source.forEach((entry) => addEntry(entry));
+      break;
+    }
+    if (source && typeof source === "object") {
+      Object.entries(source).forEach(([uid, entry]) => addEntry(entry, uid));
+      break;
+    }
   }
 
-  if (
-    image.complete &&
-    image.naturalWidth > 0
-  ) {
-    revealImage();
+  return entries.filter((entry, index, all) =>
+    (entry.uid || entry.name) && all.findIndex((candidate) => (candidate.uid || candidate.name) === (entry.uid || entry.name)) === index,
+  );
+}
+
+function renderConnectionSummary(data = null) {
+  const preview = document.getElementById("profile-connections-preview");
+  if (!preview) return;
+
+  const source = data && typeof data === "object" ? data : {};
+  const entries = normalizeConnectionEntries(source);
+  const numericCount = [source.connectionsCount, source.connectionCount, source.count]
+    .map(Number)
+    .find((value) => Number.isFinite(value) && value >= 0);
+  const count = numericCount ?? entries.length;
+  const metricCount = document.getElementById("val-friends");
+
+  if (data) {
+    if (metricCount) metricCount.textContent = String(count);
   }
+
+  preview.replaceChildren();
+  preview.classList.toggle("has-items", entries.length > 0);
+
+  entries.slice(0, 5).forEach((entry) => {
+    const avatar = document.createElement("button");
+    avatar.type = "button";
+    avatar.className = "profile-connection-avatar";
+    avatar.title = entry.name || "VibeLink connection";
+
+    if (entry.photoUrl) {
+      const image = document.createElement("img");
+      image.src = entry.photoUrl;
+      image.alt = entry.name || "Connection";
+      image.onerror = () => image.replaceWith(createConnectionFallback(entry.name));
+      avatar.appendChild(image);
+    } else {
+      avatar.appendChild(createConnectionFallback(entry.name));
+    }
+
+    if (entry.uid) {
+      avatar.onclick = () => void window.VibeLinkNavigation?.openPage?.("profil", { userId: entry.uid });
+    }
+    preview.appendChild(avatar);
+  });
+
+  const requestCount = Math.max(0, Number(source.pendingRequests || source.requestsCount) || 0);
+  const requestPill = document.getElementById("profile-new-requests");
+  if (requestPill) {
+    requestPill.hidden = requestCount === 0;
+    requestPill.textContent = requestCount ? `${requestCount} new request${requestCount === 1 ? "" : "s"}` : "";
+  }
+}
+
+function createConnectionFallback(name) {
+  const fallback = document.createElement("span");
+  const initial = String(name || "").trim().charAt(0).toUpperCase();
+  fallback.textContent = initial || "•";
+  return fallback;
+}
+
+function listenToProfileStats(uid) {
+  profileStatsUnsubscribe?.();
+  profileStatsUnsubscribe = onSnapshot(
+    doc(db, "users", uid),
+    (snapshot) => renderAchievementSummary(snapshot.data()?.stats || {}),
+    (error) => {
+      console.warn("Profile achievement summary is unavailable:", error);
+      renderAchievementSummary({});
+    },
+  );
+}
+
+function listenToConnections(uid) {
+  profileConnectionsUnsubscribe?.();
+  profileConnectionsUnsubscribe = onSnapshot(
+    doc(db, "connections", uid),
+    (snapshot) => renderConnectionSummary(snapshot.exists() ? snapshot.data() : null),
+    (error) => {
+      console.warn("Profile connections summary is unavailable:", error);
+      renderConnectionSummary(null);
+    },
+  );
 }
 
 function clearProfileIdentity() {
   activeProfileUserId = null;
+  renderProfilePresence(document.getElementById("profile-presence-badge"), null);
 
   const name =
     document.getElementById(
@@ -164,6 +416,11 @@ function clearProfileIdentity() {
   const signature =
     document.getElementById(
       "display-signature",
+    );
+
+  const profileMotto =
+    document.getElementById(
+      "display-profile-motto",
     );
 
   const interests =
@@ -203,17 +460,47 @@ function clearProfileIdentity() {
     signature.hidden = true;
   }
 
+  if (profileMotto) {
+    profileMotto.textContent = "Good Conversations\nBrighter People.";
+    profileMotto.hidden = false;
+  }
+
   if (interests) {
     interests.replaceChildren();
     interests.hidden = true;
   }
 
   if (firstImpression) {
-    firstImpression.hidden = true;
+    firstImpression.hidden = false;
+  }
+
+  const firstImpressionLabel = document.getElementById(
+    "display-first-impression-label",
+  );
+
+  const firstImpressionValue = document.getElementById(
+    "display-first-impression-value",
+  );
+
+  if (firstImpressionLabel) {
+    firstImpressionLabel.textContent = "First impression";
+  }
+
+  if (firstImpressionValue) {
+    firstImpressionValue.textContent =
+      "Give people an easy way to start talking with you.";
   }
 
   if (friends) {
     friends.textContent = "0";
+  }
+
+  const achievements = document.getElementById(
+    "val-achievements",
+  );
+
+  if (achievements) {
+    achievements.textContent = "0";
   }
 
   if (vibes) {
@@ -223,6 +510,9 @@ function clearProfileIdentity() {
   updateAvatarVisuals(
     DEFAULT_AVATAR,
   );
+
+  renderAchievementSummary({});
+  renderConnectionSummary(null);
 }
 
 function getAuthFallbackProfile(user) {
@@ -260,6 +550,7 @@ function getAuthFallbackProfile(user) {
 
     friends_count: 0,
     vibes_count: 0,
+    activeStatus: "online",
   };
 }
 
@@ -316,6 +607,7 @@ function resolveOwnerProfile(
 }
 
 function updateUI(data = {}) {
+  renderProfilePresence(document.getElementById("profile-presence-badge"), data.activeStatus);
   const name =
     document.getElementById(
       "display-name",
@@ -370,6 +662,23 @@ function updateUI(data = {}) {
     signature.hidden = !value;
   }
 
+  const mottoElement =
+    document.getElementById(
+      "display-profile-motto",
+    );
+
+  if (mottoElement) {
+    const mottoLabels = {
+      good_people: "Good Conversations\nBrighter People.",
+      stay_curious: "Stay Curious\nStay Kind.",
+      real_connections: "Real Talks\nReal Connections.",
+    };
+    const motto = mottoLabels[data.profileMotto] || mottoLabels.good_people;
+
+    mottoElement.textContent = motto;
+    mottoElement.hidden = false;
+  }
+
   const interests =
     document.getElementById(
       "display-interests",
@@ -380,15 +689,22 @@ function updateUI(data = {}) {
       ? data.interests
           .map((value) => String(value || "").trim())
           .filter(Boolean)
-          .slice(0, 8)
+          .slice(0, 3)
       : [];
 
     interests.replaceChildren();
 
     values.forEach((value) => {
       const chip = document.createElement("span");
+      const icon = document.createElement("i");
+      const label = document.createElement("span");
+      const presentation = getInterestPresentation(value);
 
-      chip.textContent = value;
+      chip.style.setProperty("--interest-color", presentation.color);
+      icon.className = presentation.icon;
+      icon.setAttribute("aria-hidden", "true");
+      label.textContent = value;
+      chip.append(icon, label);
       interests.appendChild(chip);
     });
 
@@ -408,7 +724,7 @@ function updateUI(data = {}) {
 
   const impressionLabels = {
     ask_me: ["edit_profile_impression_ask", "Ask me about…"],
-    favorite_interest: ["edit_profile_impression_interest", "Favorite interest"],
+    favorite_interest: ["edit_profile_impression_ask", "Ask me about…"],
     conversation_starter: ["edit_profile_impression_starter", "Conversation starter"],
     vibe: ["edit_profile_impression_vibe", "Current vibe"],
   };
@@ -440,8 +756,9 @@ function updateUI(data = {}) {
       translatedLabel && translatedLabel !== labelKey
         ? translatedLabel
         : fallbackLabel;
-    impressionText.textContent = impressionValue;
-    impressionContainer.hidden = !impressionValue;
+    impressionText.textContent = impressionValue ||
+      "Give people an easy way to start talking with you.";
+    impressionContainer.hidden = false;
   }
 
   const friends =
@@ -475,139 +792,93 @@ function updateUI(data = {}) {
   );
 }
 
-async function loadVisitorProfile(
+function configureProfileOptions(isVisitor) {
+  const button = document.getElementById("btn-profile-settings");
+  if (button) {
+    button.hidden = !isVisitor;
+    button.style.display = isVisitor ? "grid" : "none";
+    button.onclick = isVisitor ? (event) => {
+      event.stopPropagation();
+      openSettingsModal("visitor");
+    } : null;
+  }
+  // Do not carry an open visitor menu back into My Profile.
+  const overlay = document.getElementById("modal-settings-overlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+function loadVisitorProfile(
   targetId,
 ) {
   const revision =
     ++visitorRequestRevision;
 
-  const settingsButton =
-    document.getElementById(
-      "btn-profile-settings",
-    );
+  activeProfileUserId = targetId;
+  listenToConnections(targetId);
 
-  if (settingsButton) {
-    settingsButton.style.display =
-      "block";
-
-    settingsButton.className =
-      "fa-solid fa-ellipsis settings-icon";
-
-    settingsButton.onclick =
-      (event) => {
-        event.stopPropagation();
-
-        openSettingsModal(
-          "visitor",
-        );
-      };
-  }
+  configureProfileOptions(true);
 
   setupVisitorButtons(targetId);
 
-  try {
-    const snapshot =
-      await getDoc(
-        doc(
-          db,
-          "users_profile",
-          targetId,
-        ),
-      );
-
-    if (
-      revision !==
-        visitorRequestRevision ||
-      window.visitingProfileId !==
-        targetId
-    ) {
-      return;
-    }
-
-    if (snapshot.exists()) {
-      const profile = snapshot.data();
-
+  const profileReference = doc(db, "users_profile", targetId);
+  profileUnsubscribe = onSnapshot(
+    profileReference,
+    (snapshot) => {
       if (
-        profile.accountStatus === "deactivated" ||
-        profile.isDeactivated === true
-      ) {
-        if (settingsButton) {
-          settingsButton.style.display = "none";
+        revision !== visitorRequestRevision ||
+        window.visitingProfileId !== targetId
+      ) return;
+
+      if (snapshot.exists()) {
+        const profile = snapshot.data();
+
+        if (
+          profile.accountStatus === "deactivated" ||
+          profile.isDeactivated === true
+        ) {
+          configureProfileOptions(false);
+
+          ["btn-action-primary", "btn-action-secondary"].forEach((id) => {
+            const button = document.getElementById(id);
+
+            if (button) button.style.display = "none";
+          });
+
+          updateUI({
+            name: window.LanguageProvider?.getText?.("profile_deactivated_title") || "Account unavailable",
+            username: "deactivated",
+            activeStatus: "offline",
+            bio: window.LanguageProvider?.getText?.("profile_deactivated_description") || "This account is temporarily deactivated.",
+          });
+          renderAchievementSummary({});
+          return;
         }
 
-        [
-          "btn-action-primary",
-          "btn-action-secondary",
-        ].forEach((id) => {
-          const button = document.getElementById(id);
-
-          if (button) {
-            button.style.display = "none";
-          }
-        });
-
-        updateUI({
-          name:
-            window.LanguageProvider?.getText?.(
-              "profile_deactivated_title",
-            ) || "Account unavailable",
-          username: "deactivated",
-          bio:
-            window.LanguageProvider?.getText?.(
-              "profile_deactivated_description",
-            ) || "This account is temporarily deactivated.",
-        });
-
-        return;
+        updateUI(profile);
+        renderAchievementSummary(publicAchievementSummaryToStats(profile.achievementSummary));
+      } else {
+        updateUI({ name: "Utilizator Necunoscut", username: "necunoscut" });
+        renderAchievementSummary({});
       }
 
-      updateUI(profile);
-    } else {
-      updateUI({
-        name:
-          "Utilizator Necunoscut",
-
-        username:
-          "necunoscut",
-      });
-    }
-
-    window.setTimeout(
-      forceProfileLayoutRefresh,
-      50,
-    );
-  } catch (error) {
-    console.error(
-      "Visitor profile loading failed:",
-      error,
-    );
-  }
+      window.setTimeout(forceProfileLayoutRefresh, 50);
+    },
+    (error) => {
+      if (revision !== visitorRequestRevision) return;
+      console.error("Visitor profile loading failed:", error);
+      renderAchievementSummary({});
+    },
+  );
 }
 
 function startRealTimeListener(user) {
   stopProfileListener();
 
-  const settingsButton =
-    document.getElementById(
-      "btn-profile-settings",
-    );
+  activeProfileUserId = user.uid;
+  listenToProfileStats(user.uid);
+  listenToConnections(user.uid);
 
-  if (settingsButton) {
-    settingsButton.style.display =
-      "block";
-
-    settingsButton.className =
-      "fa-solid fa-gear settings-icon";
-
-    settingsButton.onclick =
-      (event) => {
-        event.stopPropagation();
-
-        openSettingsModal(
-          "owner",
-        );
-      };
-  }
+  configureProfileOptions(false);
 
   const profileReference = doc(
     db,
@@ -636,20 +907,8 @@ function startRealTimeListener(user) {
           : getAuthFallbackProfile(
               user,
             );
-      const storedUsername = String(
-        snapshot.data()?.username || "",
-      ).trim().replace(/^@/, "");
-      const normalizedUsername =
-        normalizeProfileUsername(
-          storedUsername,
-        );
-
       if (
         !user.isAnonymous &&
-        (
-          !normalizedUsername ||
-          normalizedUsername !== storedUsername
-        ) &&
         !usernameRepairAttempts.has(
           user.uid,
         )
@@ -713,7 +972,7 @@ window.initProfileView =
     visitorRequestRevision += 1;
 
     setupModalLogic();
-
+    bindProfileDashboardActions();
     window.setTimeout(
       forceProfileLayoutRefresh,
       50,
@@ -767,47 +1026,43 @@ function setupMyProfileButtons() {
       "btn-action-secondary",
     );
 
-  if (primaryButton) {
-    primaryButton.textContent =
-      "Editare profil";
+  const connectionsTitle = document.getElementById("profile-connections-title");
+  const achievementsTitle = document.querySelector("#profile-achievements-title span");
+  if (connectionsTitle) connectionsTitle.textContent = "Your Connections";
+  if (achievementsTitle) achievementsTitle.textContent = "Your Achievements";
 
-    primaryButton.className =
-      "action-btn-wide";
+  if (primaryButton) {
+    primaryButton.style.display = "inline-flex";
+    setActionButton(
+      primaryButton,
+      "fa-solid fa-user-pen",
+      "Edit profile",
+      "action-btn-wide action-btn-wide--primary",
+    );
 
     primaryButton.onclick =
       (event) => {
         event.stopPropagation();
-
-        sessionStorage.setItem(
-          "settings_initial_tab",
-          "edit-profile",
-        );
-
-        document
-          .querySelector(
-            '[data-page="settings"]',
-          )
-          ?.click();
+        openProfileEditor("identity");
       };
   }
 
   if (secondaryButton) {
-    secondaryButton.textContent =
-      "Arhivă";
-
-    secondaryButton.className =
-      "action-btn-wide";
+    setActionButton(
+      secondaryButton,
+      "fa-solid fa-share-nodes",
+      "Share profile",
+      "action-btn-wide",
+    );
 
     secondaryButton.style.display =
-      "block";
+      "inline-flex";
 
-    secondaryButton.onclick =
-      () => {
-        alert(
-          "Arhivă (În curând)",
-        );
-      };
+    secondaryButton.onclick = () => void shareVisibleProfile();
   }
+
+  document.getElementById("profile-view-as-others")?.removeAttribute("hidden");
+  document.getElementById("profile-edit-impression")?.removeAttribute("hidden");
 }
 
 function setupVisitorButtons() {
@@ -821,15 +1076,21 @@ function setupVisitorButtons() {
       "btn-action-secondary",
     );
 
+  const connectionsTitle = document.getElementById("profile-connections-title");
+  const achievementsTitle = document.querySelector("#profile-achievements-title span");
+  if (connectionsTitle) connectionsTitle.textContent = "Connections";
+  if (achievementsTitle) achievementsTitle.textContent = "Achievements";
+
   if (primaryButton) {
     primaryButton.style.display =
-      "block";
+      "inline-flex";
 
-    primaryButton.textContent =
-      "Adaugă Prieten";
-
-    primaryButton.className =
-      "action-btn-wide";
+    setActionButton(
+      primaryButton,
+      "fa-solid fa-user-plus",
+      "Connect",
+      "action-btn-wide action-btn-wide--primary",
+    );
 
     primaryButton.onclick =
       () => {
@@ -837,23 +1098,25 @@ function setupVisitorButtons() {
           "Cerere de prietenie trimisă!",
         );
 
-        primaryButton.textContent =
-          "Cerere Trimisă";
-
-        primaryButton.className =
-          "action-btn-wide request-sent-mode";
+        setActionButton(
+          primaryButton,
+          "fa-solid fa-check",
+          "Request sent",
+          "action-btn-wide request-sent-mode",
+        );
       };
   }
 
   if (secondaryButton) {
-    secondaryButton.textContent =
-      "Mesaj";
-
-    secondaryButton.className =
-      "action-btn-wide";
+    setActionButton(
+      secondaryButton,
+      "fa-regular fa-message",
+      "Message",
+      "action-btn-wide",
+    );
 
     secondaryButton.style.display =
-      "block";
+      "inline-flex";
 
     secondaryButton.onclick =
       () => {
@@ -861,6 +1124,108 @@ function setupVisitorButtons() {
           "Mesaje (În curând)",
         );
       };
+  }
+
+  document.getElementById("profile-view-as-others")?.setAttribute("hidden", "");
+  document.getElementById("profile-edit-impression")?.setAttribute("hidden", "");
+}
+
+function setActionButton(button, iconClass, label, className) {
+  const icon = document.createElement("i");
+  const text = document.createElement("span");
+
+  icon.className = iconClass;
+  icon.setAttribute("aria-hidden", "true");
+  text.textContent = label;
+  button.replaceChildren(icon, text);
+  button.className = className;
+}
+
+async function openProfileEditor(panel = "identity") {
+  sessionStorage.setItem("settings_initial_tab", "edit-profile");
+  sessionStorage.setItem("profile_editor_target", panel);
+
+  if (window.VibeLinkNavigation?.openSettings) {
+    try {
+      await window.VibeLinkNavigation.openSettings({ tab: "edit-profile" });
+      window.openProfileEditorPanel?.(panel);
+    } catch (error) {
+      console.warn("Profile editor navigation failed:", error);
+    }
+    return;
+  }
+
+  document.querySelector('[data-page="settings"]')?.click();
+}
+
+async function shareVisibleProfile() {
+  const name = document.getElementById("display-name")?.textContent?.trim() || "VibeLink profile";
+  const username = document.getElementById("display-username")?.textContent?.trim() || "";
+  const text = [name, username].filter(Boolean).join(" · ");
+  const profileId = window.visitingProfileId || activeProfileUserId || auth.currentUser?.uid;
+  const shareUrl = new URL(window.location.href);
+  shareUrl.hash = "";
+  shareUrl.search = "";
+  if (profileId) shareUrl.searchParams.set("profile", profileId);
+
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: name, text, url: shareUrl.href });
+    } else {
+      await navigator.clipboard.writeText(`${text}\n${shareUrl.href}`);
+      window.VibeLinkNotifications?.showToast?.({ type: "success", title: "Profile link copied." });
+    }
+  } catch (error) {
+    if (error?.name !== "AbortError") {
+      console.warn("Profile sharing was not available:", error);
+    }
+  }
+}
+
+function bindProfileDashboardActions() {
+  const openPage = (pageId) => {
+    if (window.VibeLinkNavigation?.openPage) {
+      void window.VibeLinkNavigation.openPage(pageId);
+      return;
+    }
+
+    document.querySelector(`[data-page="${pageId}"]`)?.click();
+  };
+  const openHome = () => openPage("home");
+  const openAchievements = () => {
+    if (!window.visitingProfileId) openPage("achievements");
+  };
+  const openPeople = () => window.openSearchDrawer?.();
+
+  const backButton = document.getElementById("profile-back-button");
+  if (backButton) {
+    backButton.onclick = () => {
+      if (window.visitingProfileId) {
+        void window.initProfileView();
+      } else {
+        openHome();
+      }
+    };
+  }
+
+  ["profile-achievements-metric", "profile-view-achievements"].forEach((id) => {
+    const button = document.getElementById(id);
+    if (button) button.onclick = openAchievements;
+  });
+
+  ["profile-connections-metric", "profile-view-connections", "profile-find-people"].forEach((id) => {
+    const button = document.getElementById(id);
+    if (button) button.onclick = openPeople;
+  });
+
+  const editImpression = document.getElementById("profile-edit-impression");
+  if (editImpression) editImpression.onclick = () => openProfileEditor("impression");
+
+  const viewAsOthers = document.getElementById("profile-view-as-others");
+  if (viewAsOthers) {
+    viewAsOthers.onclick = () => {
+      if (auth.currentUser?.uid) void window.initProfileView(auth.currentUser.uid);
+    };
   }
 }
 

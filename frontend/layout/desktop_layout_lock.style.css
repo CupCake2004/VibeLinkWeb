@@ -1,5 +1,5 @@
 :root {
-    --desktop-layout-min-width: 1366px;
+    --desktop-layout-min-width: 1024px;
 }
 
 html[data-desktop-layout-lock="true"],

@@ -25,7 +25,7 @@ import {
 
 import {
     ensureCurrentProfileUsername,
-} from "../profile_identity.runtime.js";
+} from "../profile_identity.runtime.js?v=20260912-human-usernames";
 
 import {
     signInWithEmailAndPassword,
@@ -2686,7 +2686,7 @@ document.addEventListener(
                     );
                 }
 
-                void profileInitialization;
+                await profileInitialization;
 
                 registerForm?.reset();
                 updatePasswordStrength("");

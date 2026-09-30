@@ -1,13 +1,5 @@
-body {
-    background: var(--bg-gradient-start); 
-    background-repeat: no-repeat;
-    background-attachment: fixed;
-    background-size: cover;
-    min-height: 100vh;
-    margin: 0;
-    overflow: hidden; 
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
+@scope (#home-view) {
+
 
 .full-overlay { 
     position: fixed; 
@@ -282,3 +274,4 @@ body {
 .score-gauge { background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gradient-gauge" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="%23ff7675" /><stop offset="50%" stop-color="%23fdcb6e" /><stop offset="100%" stop-color="%2355efc4" /></linearGradient></defs></svg>'); }
 
 #emoji-picker-container { display: none; position: absolute; bottom: 65px; left: 18px; z-index: 99999; }
+}

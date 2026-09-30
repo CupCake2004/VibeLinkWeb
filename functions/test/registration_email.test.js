@@ -11,7 +11,7 @@ function readProjectFile(relativePath) {
   return fs.readFileSync(path.join(projectRoot, relativePath), "utf8");
 }
 
-test("new account verification starts before secondary profile initialization", () => {
+test("new account verification starts before awaited profile initialization", () => {
   const login = readProjectFile("frontend/login/script.js");
   const registrationStart = login.indexOf("async function handleRegistration");
   const registrationEnd = login.indexOf("async function resendVerificationEmail", registrationStart);
@@ -20,11 +20,12 @@ test("new account verification starts before secondary profile initialization", 
   const verificationPosition = registration.indexOf("const verificationRequest");
   const profilePosition = registration.indexOf("const profileInitialization");
   const waitPosition = registration.indexOf("await verificationRequest");
+  const profileWaitPosition = registration.indexOf("await profileInitialization");
 
   assert.ok(registrationStart >= 0);
   assert.ok(createPosition >= 0);
   assert.ok(verificationPosition > createPosition);
   assert.ok(profilePosition > verificationPosition);
   assert.ok(waitPosition > profilePosition);
-  assert.match(registration, /void profileInitialization;/);
+  assert.ok(profileWaitPosition > waitPosition);
 });

@@ -51,6 +51,25 @@ function createUsernameBase(value) {
   return /^[a-z0-9._]{3,30}$/.test(username) ? username : "";
 }
 
+function isLegacyHashedProfileUsername(value) {
+  const username = normalizeUsername(value);
+
+  return Boolean(username) && (
+    /^user\.[a-f0-9]{16}$/.test(username) ||
+    /^[a-z0-9._]{1,21}\.[a-f0-9]{8}$/.test(username)
+  );
+}
+
+function appendNumericUsernameSuffix(base, digits) {
+  const suffix = String(digits || "").replace(/\D/g, "");
+  const availableBaseLength = Math.max(3, 30 - suffix.length);
+  const normalizedBase = base
+    .slice(0, availableBaseLength)
+    .replace(/[._]+$/g, "") || "user";
+
+  return `${normalizedBase}${suffix}`;
+}
+
 function createProfileUsernameCandidates({
   displayName,
   email,
@@ -63,7 +82,10 @@ function createProfileUsernameCandidates({
     return [];
   }
 
-  const preferred = normalizeUsername(preferredUsername);
+  const normalizedPreferred = normalizeUsername(preferredUsername);
+  const preferred = isLegacyHashedProfileUsername(normalizedPreferred)
+    ? ""
+    : normalizedPreferred;
   const emailName = String(email || "").split("@")[0];
   const base = createUsernameBase(displayName) ||
     createUsernameBase(emailName) ||
@@ -72,14 +94,15 @@ function createProfileUsernameCandidates({
     .createHash("sha256")
     .update(`profile-username:${normalizedUid}`)
     .digest("hex");
-  const suffixedBase = base
-    .slice(0, 21)
-    .replace(/[._]+$/g, "") || "user";
+  const numericDigest = BigInt(`0x${digest}`).toString(10);
+  const numericSuffixes = [2, 4, 8, 14].map((length) =>
+    numericDigest.slice(0, length).padEnd(length, "0"));
   const candidates = [
     preferred,
     base,
-    `${suffixedBase}.${digest.slice(0, 8)}`,
-    `user.${digest.slice(0, 16)}`,
+    ...numericSuffixes.map((suffix) =>
+      appendNumericUsernameSuffix(base, suffix)),
+    `user${numericDigest.slice(0, 20)}`,
   ];
 
   return Array.from(new Set(
@@ -203,6 +226,7 @@ module.exports = {
   createProfileUsernameCandidates,
   createRecoveryContactId,
   createUsernameBase,
+  isLegacyHashedProfileUsername,
   isUsableRecoveryContact,
   normalizeEmail,
   normalizeRecoveryContactIdentifier,

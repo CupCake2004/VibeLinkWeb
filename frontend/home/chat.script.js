@@ -1,9 +1,11 @@
 import { db, auth } from '../login/firebase-config.js'; 
 import { 
     collection, addDoc, query, where, getDocs, updateDoc, doc, 
-    onSnapshot, serverTimestamp, orderBy, limit, arrayUnion 
+    onSnapshot, serverTimestamp, orderBy, limit, arrayUnion, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-import { createPicker } from 'https://unpkg.com/picmo@5.8.5/dist/index.js?module';
+import { planPromptSend, PACKS, countEmoji } from './conversation-catalog.mjs';
+import { createConversationLibraryDialog, ensureLibraryStyle } from './conversation-library.mjs';
+import { notifyConversationChanged } from '../conversation-flow.runtime.mjs';
 
 export const ChatController = {
     isChatActive: false,
@@ -13,6 +15,9 @@ export const ChatController = {
     unsubscribeRoomStatus: null,
     timerInterval: null,
     selectedDuration: 15,
+    roomData: null,
+    library: null,
+    sendingMessage: false,
     chatStartTime: null, 
     
     lastPartnerMessageTime: null,
@@ -22,12 +27,19 @@ export const ChatController = {
 
     vibeScore: 50,
     messagesCount: 0, 
-    positiveWords: ['super', 'fain', 'tare', 'bun', 'haha', 'lol', 'wow', 'interesant', 'da', 'ok', 'bine', 'nice'],
-    negativeWords: ['nu', 'urat', 'rau', 'trist', 'plictisitor', 'pa', 'deloc', 'greu', 'naspa', 'wtf'],
 
     init: function(callbackFunction) {
         console.log("Chat Controller: INIT - Dynamic UI Active");
         this.exitCallback = callbackFunction;
+        ensureLibraryStyle();
+        if (!this.library) this.library = createConversationLibraryDialog({
+            getContext: () => ({ uid: auth.currentUser?.uid, roomId: this.currentRoomId,
+                active: this.isChatActive && this.roomData?.status === 'active', used: this.roomData?.promptIds || [] }),
+            onSend: command => this.sendConversationPrompt(command),
+        });
+        document.querySelectorAll('[data-open-conversation-library]').forEach(button => {
+            button.onclick = () => this.library.open();
+        });
 
         const sendBtn = document.getElementById('send-btn');
         const input = document.getElementById('message-input');
@@ -46,18 +58,18 @@ export const ChatController = {
         }
 
         document.querySelectorAll('.time-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.onclick = () => {
                 const time = parseInt(btn.dataset.time);
                 document.getElementById('time-selection-overlay').classList.add('hidden');
                 this.startMatchmaking(time);
-            });
+            };
         });
 
         const cancelBtn = document.getElementById('cancel-time-btn');
-        if (cancelBtn) cancelBtn.addEventListener('click', () => {
+        if (cancelBtn) cancelBtn.onclick = () => {
             document.getElementById('time-selection-overlay').classList.add('hidden');
             if (this.exitCallback) this.exitCallback();
-        });
+        };
 
         this.bindNewUIActions();
         this.bindModalsLogic();
@@ -86,127 +98,18 @@ export const ChatController = {
     },
 
     renderDynamicUI: function() {
-        this.renderRevealProgress();
-        this.renderHeatMeter(78, "Conversația voastră devine din ce în ce mai interesantă!", ["Răspundeți rapid", "Întrebări"]);
-        this.renderObjectives();
-        this.renderCompatibility(85, "Interese comune", ["Muzică", "Călătorii", "Filme"], "+2 în comun");
-        this.renderScore(92, "Conversația voastră este grozavă!");
-        this.renderStatsPanel(0, "00:00", 0, 0);
-    },
-
-    renderRevealProgress: function() {
-        const container = document.getElementById('dynamic-reveal-list');
-        if(!container) return;
-        
-        const revealData = [
-            { time: "5 min", label: "Prenume", locked: false },
-            { time: "10 min", label: "Hobby", locked: false },
-            { time: "15 min", label: "Oraș", locked: true },
-            { time: "Final", label: "Poză de profil", locked: true }
-        ];
-
-        container.innerHTML = revealData.map(item => `
-            <div class="reveal-item ${item.locked ? 'locked' : 'completed'}">
-                <span class="time">${item.time}</span><span class="label">${item.label}</span>
-                <i class="fa-solid ${item.locked ? 'fa-lock' : 'fa-check'}"></i>
-            </div>
-        `).join('');
-    },
-
-    renderHeatMeter: function(percentage, message, tags) {
-        const container = document.getElementById('dynamic-heat-content');
-        if(!container) return;
-
-        let tagsHtml = tags.map(t => `<span>${t}</span>`).join('');
-        container.innerHTML = `
-            <div class="heat-value"><i class="fa-solid fa-fire" style="color:#ff4757;"></i> ${percentage}%</div>
-            <p>${message}</p>
-            <div class="heat-tags">${tagsHtml}</div>
-        `;
-    },
-
-    renderObjectives: function() {
-        const container = document.getElementById('dynamic-objectives-container');
-        if(!container) return;
-        
-        const currentXP = 50;
-        const tasks = [
-            { title: "Află 3 hobby-uri", xp: "+10 XP", completed: true },
-            { title: "Găsește un film comun", xp: "+10 XP", completed: true },
-            { title: "Descoperă ceva nou", xp: "+15 XP", completed: false }
-        ];
-
-        let completedCount = tasks.filter(t => t.completed).length;
-
-        container.innerHTML = `
-            <div class="obj-title">
-                <h4>OBIECTIVE CHAT</h4>
-                <p>Bifează obiectivele împreună și câștigați XP!</p>
-                <div class="obj-progress">${completedCount}/${tasks.length}</div>
-            </div>
-            <div class="obj-tasks">
-                ${tasks.map(task => `
-                    <div class="obj-task ${task.completed ? 'completed' : 'active'}">
-                        <i class="fa-solid ${task.completed ? 'fa-check' : 'fa-plus'}"></i> 
-                        <span>${task.title}<br><small>${task.xp}</small></span>
-                    </div>
-                `).join('')}
-            </div>
-            <div class="obj-reward">
-                <i class="fa-solid fa-star"></i>
-                <div>
-                    <h4>+${currentXP} XP</h4>
-                    <p>la finalizarea obiectivelor</p>
-                </div>
-            </div>
-        `;
-    },
-
-    renderCompatibility: function(percentage, subtitle, tags, extraText) {
-        const container = document.getElementById('dynamic-compatibility-container');
-        if(!container) return;
-
-        let tagsHtml = tags.map(t => `<span class="tag"><i class="fa-solid fa-bolt"></i> ${t}</span>`).join('');
-        
-        container.innerHTML = `
-            <div class="circular-progress" style="background: conic-gradient(var(--nav-icon-active) ${percentage}%, rgba(128,128,128,0.1) 0);">
-                <span class="progress-value">${percentage}%</span>
-            </div>
-            <div class="compatibility-details">
-                <p class="compat-title">Compatibilitate ridicată <i class="fa-solid fa-heart" style="color:var(--nav-icon-active);"></i></p>
-                <p class="compat-subtitle">${subtitle}</p>
-                <div class="tags-container">${tagsHtml}</div>
-                <p class="compat-extra">${extraText}</p>
-            </div>
-        `;
-    },
-
-    renderScore: function(scoreValue, message) {
-        const container = document.getElementById('dynamic-score-container');
-        if(!container) return;
-
-        const dashOffset = 125.6 - (125.6 * (scoreValue / 100));
-        
-        container.innerHTML = `
-            <div class="score-gauge-container">
-                <svg viewBox="0 0 100 50" class="score-gauge">
-                    <path class="gauge-bg" d="M 10 50 A 40 40 0 0 1 90 50" />
-                    <path class="gauge-fill" d="M 10 50 A 40 40 0 0 1 90 50" stroke-dasharray="125.6" stroke-dashoffset="${dashOffset}" />
-                </svg>
-                <div class="gauge-text"><span class="gauge-value">${scoreValue}</span><span class="gauge-label">Excelent! <i class="fa-solid fa-fire" style="color:#ff7675;"></i></span></div>
-            </div>
-            <p class="score-message">${message}</p>
-            <div class="score-metrics">
-                <div class="metric"><div class="metric-icon"><i class="fa-solid fa-reply"></i></div><span class="m-val">95%</span><span class="m-lbl">Răspunsuri</span></div>
-                <div class="metric"><div class="metric-icon"><i class="fa-solid fa-circle-question"></i></div><span class="m-val">90%</span><span class="m-lbl">Întrebări</span></div>
-                <div class="metric"><div class="metric-icon"><i class="fa-solid fa-heart-pulse"></i></div><span class="m-val">88%</span><span class="m-lbl">Vibe</span></div>
-                <div class="metric"><div class="metric-icon"><i class="fa-solid fa-face-laugh-squint"></i></div><span class="m-val">95%</span><span class="m-lbl">Umor</span></div>
-            </div>
-            <div class="score-explainer">
-                <h4>Ce înseamnă scorul?</h4>
-                <p>Scorul se bazează pe răspunsuri rapide, întrebări, reacții și chimia generală.</p>
-            </div>
-        `;
+        const copy = {
+            'dynamic-reveal-list': 'Tu alegi ce împărtășești. Dezvăluirea datelor personale va fi disponibilă prin Descoperă-mă.',
+            'dynamic-heat-content': 'Nu există un ritm corect. Puteți sări orice întrebare sau să continuați firul vostru.',
+            'dynamic-objectives-container': 'Încercați o întrebare din bibliotecă. Invitațiile nu acordă automat XP.',
+            'dynamic-compatibility-container': 'Compatibilitatea nu a fost evaluată. Interesele comune vor apărea doar din informații împărtășite.',
+            'dynamic-score-container': 'Analiza conversației este în pregătire. Aici vor apărea observații bazate pe mesaje, când există suficiente date.',
+        };
+        for (const [id, text] of Object.entries(copy)) {
+            const node = document.getElementById(id);
+            if (node) { node.textContent = text; node.classList.add('chat-honest-state'); }
+        }
+        this.renderStatsPanel(0, "00:00", '—', '—');
     },
 
     renderStatsPanel: function(msgCount, timeString, questionsCount, challengesCount) {
@@ -397,33 +300,38 @@ export const ChatController = {
         };
     },
 
-    handleQuickAction: async function(actionType) {
-        let systemText = "";
-        if (actionType === 'icebreak') systemText = "❄️ ICEBREAK: Ce ai face dacă ai câștiga 1 milion de euro?";
-        if (actionType === 'mysterybox') systemText = "🎁 MYSTERY BOX: Ai deblocat +20 XP și o provocare rară!";
-        if (actionType === 'superlike') systemText = "⭐ SUPER LIKE: Partenerului îi place foarte mult conversația!";
-        if (actionType === 'detective') systemText = "🕵 DETECTIVE: Crezi că partenerul este introvertit sau extrovertit?";
-        if (actionType === 'reveal') systemText = "🔓 REVEAL: Partenerul a cerut deblocarea unui secret!";
-
-        if (systemText) await this.sendSystemMessage(systemText);
+    handleQuickAction: async function(action) {
+        if (action === 'icebreak') this.library.open('icebreak');
+        if (action === 'mysterybox') this.library.open(PACKS[Math.floor(Math.random() * PACKS.length)].id);
+        if (action === 'superlike') await this.sendDirectMessage('⭐');
     },
 
-    handleExperience: async function(gameType) {
-        const gamePrompts = {
-            'deeptalk': "💬 DEEP TALK: Care este o amintire din copilărie pe care nu o vei uita niciodată?",
-            'funny': "😂 FUNNY: Care este cel mai penibil lucru pe care l-ai făcut în public?",
-            'wyr': "🎲 WOULD YOU RATHER: Ai prefera să poți citi gândurile sau să fii invizibil?",
-            'rapidfire': "⚡ RAPID FIRE: 5 întrebări în 60 de secunde! Ești gata?",
-            'detectivegame': "🕵 DETECTIVE GAME: Ghicește zodia partenerului în 3 încercări!",
-            'emojiquiz': "🎨 EMOJI QUIZ: Exprimă ultimul film vizionat doar din emoji-uri!",
-            'nhie': "🙈 NEVER HAVE I EVER: Niciodată nu m-am prefăcut bolnav ca să scap de obligații.",
-            '2t1l': "🃏 2 TRUTHS 1 LIE: Scrie 2 adevăruri și o minciună despre tine, iar eu voi ghici!",
-            'tod': "🎭 TRUTH OR DARE: Adevăr sau Provocare? Ce alegi?",
-            'debate': "🔥 DEBATE: Câini sau Pisici? Argumentează!"
-        };
+    handleExperience: function(gameType) {
+        const aliases = { deeptalk: 'deeper', funny: 'funny', wyr: 'choices', rapidfire: 'quick',
+            emojiquiz: 'emoji', nhie: 'stories', '2t1l': 'stories', tod: 'stories', debate: 'perspectives' };
+        this.library.open(aliases[gameType] || 'icebreak');
+    },
 
-        if (gamePrompts[gameType]) {
-            await this.sendSystemMessage(gamePrompts[gameType]);
+    sendConversationPrompt: async function({ roomId, uid, promptId, language }) {
+        if (!this.isChatActive || roomId !== this.currentRoomId || uid !== auth.currentUser?.uid) throw new Error('session-ended');
+        const roomRef = doc(db, 'chat_rooms', roomId);
+        const messageRef = doc(db, 'chat_rooms', roomId, 'messages', `prompt_${promptId}`);
+        await runTransaction(db, async transaction => {
+            const room = await transaction.get(roomRef);
+            const existing = await transaction.get(messageRef);
+            if (!room.exists() || ![room.data().user1, room.data().user2].includes(uid)) throw new Error('not-participant');
+            // A retried successful operation by its original sender is a no-op.
+            if (existing.exists()) {
+                if (existing.data().senderId === uid && existing.data().promptId === promptId) return;
+                throw new Error('already-used');
+            }
+            const plan = planPromptSend({ room: room.data(), uid, promptId, language });
+            transaction.update(roomRef, { promptIds: plan.promptIds });
+            transaction.set(messageRef, { ...plan.message, createdAt: serverTimestamp() });
+        });
+        if (this.currentRoomId === roomId) {
+            this.roomData = { ...this.roomData, promptIds: [...new Set([...(this.roomData?.promptIds || []), promptId])] };
+            this.library.refresh();
         }
     },
 
@@ -442,27 +350,55 @@ export const ChatController = {
     },
 
     sendDirectMessage: async function(text) {
-        if (!this.currentRoomId || !text) return;
+        if (!this.isChatActive || !this.currentRoomId || !auth.currentUser || !text?.trim() || this.sendingMessage) return false;
+        if (text.length > 2000) { this.setSendStatus('Mesajul poate avea cel mult 2.000 de caractere.'); return false; }
+        const roomId = this.currentRoomId;
+        const uid = auth.currentUser.uid;
+        this.sendingMessage = true;
+        this.setSendStatus('');
         try {
-            const myUid = auth.currentUser ? auth.currentUser.uid : "anon";
-            const msgsRef = collection(db, "chat_rooms", this.currentRoomId, "messages");
-            await addDoc(msgsRef, { text: text, senderId: myUid, createdAt: serverTimestamp() });
-        } catch(e) { console.error(e); }
+            const msgsRef = collection(db, "chat_rooms", roomId, "messages");
+            await addDoc(msgsRef, { text: text.trim(), senderId: uid, kind: 'text', createdAt: serverTimestamp() });
+            if (auth.currentUser?.uid === uid) {
+                this.recordConfirmedMessage(text);
+                notifyConversationChanged(uid);
+            }
+            return true;
+        } catch(e) {
+            console.error('Message could not be sent:', e.code || 'unknown');
+            this.setSendStatus('Mesajul nu a fost trimis. Verifică legătura și încearcă din nou.');
+            return false;
+        } finally { this.sendingMessage = false; }
+    },
+
+    setSendStatus: function(text) {
+        const node = document.getElementById('chat-send-status');
+        if (node) node.textContent = text;
     },
 
     sendMessage: async function() {
         const input = document.getElementById('message-input');
         if(!input || !input.value.trim()) return;
         const text = input.value.trim();
-        input.value = '';
-        
-        await this.sendDirectMessage(text);
-        
+        const sent = await this.sendDirectMessage(text);
+        if (sent && input.value.trim() === text) input.value = '';
+    },
+
+    recordConfirmedMessage: function(text) {
         if (window.AchievementEngine) {
             window.AchievementEngine.increment('msg_sent', 1);
+            const emojiCount = countEmoji(text);
+            if (emojiCount) window.AchievementEngine.increment('expressive', emojiCount);
             if (this.lastPartnerMessageTime && (Date.now() - this.lastPartnerMessageTime <= 3000)) {
                 window.AchievementEngine.increment('lightning', 1);
                 this.lastPartnerMessageTime = null; 
+            }
+
+            const messageHour = new Date().getHours();
+            if (messageHour >= 22 || messageHour < 5) {
+                window.AchievementEngine.increment('night_owl', 1);
+            } else if (messageHour >= 5 && messageHour < 9) {
+                window.AchievementEngine.increment('early_bird', 1);
             }
         }
     },
@@ -470,46 +406,16 @@ export const ChatController = {
     _createPickerInstance: function() {
         const container = document.getElementById('emoji-picker-container');
         const input = document.getElementById('message-input');
-
-        if (this.emojiPicker || !container) return; 
-
-        try {
-            this.emojiPicker = createPicker({
-                rootElement: container, 
-                theme: 'dark',
-                visibleRows: 6, 
-                showPreview: false, 
-                autoFocus: 'search',
-                initialCategory: 'smileys-people'
-            });
-
-            setTimeout(() => {
-                const pickerRoot = container.querySelector('.picmo__picker');
-                const navBar = container.querySelector('.picmo__categoryNavigationBar');
-                if (pickerRoot && navBar) {
-                    pickerRoot.appendChild(navBar);
-                }
-            }, 50);
-
-            this.emojiPicker.addEventListener('emoji:select', (selection) => {
-                if(input) {
-                    input.value += selection.emoji;
-                    input.focus();
-                    if (window.AchievementEngine) window.AchievementEngine.increment('expressive', 1);
-                }
-            });
-
-            setTimeout(() => {
-                document.addEventListener('click', (e) => {
-                    const trigger = document.getElementById('emoji-trigger-btn');
-                    if (container && container.style.display === 'block') {
-                        if (!container.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) {
-                            container.style.display = 'none';
-                        }
-                    }
-                });
-            }, 100);
-        } catch (err) { console.error("Picker Error:", err); }
+        if (!container || this.emojiPicker) return;
+        const choices = ['😀', '😊', '😂', '🥰', '🤔', '😮', '😔', '😎', '❤️', '👏', '🙌', '✨', '🌿', '☕', '🎵', '🌍'];
+        container.classList.add('chat-emoji-grid');
+        container.setAttribute('role', 'group'); container.setAttribute('aria-label', 'Emoji');
+        for (const emoji of choices) {
+            const button = document.createElement('button'); button.type = 'button'; button.textContent = emoji;
+            button.onclick = () => { if (input) { input.value += emoji; input.focus(); } container.style.display = 'none'; };
+            container.append(button);
+        }
+        this.emojiPicker = container;
     },
 
     toggleEmojiContainer: function() {
@@ -517,7 +423,7 @@ export const ChatController = {
         if (!container) return;
 
         if (container.style.display === 'none' || container.style.display === '') {
-            container.style.display = 'block';
+            container.style.display = 'grid';
             if (!this.emojiPicker) this._createPickerInstance();
         } else {
             container.style.display = 'none';
@@ -526,37 +432,9 @@ export const ChatController = {
 
     openTimeSelection: function() { document.getElementById('time-selection-overlay').classList.remove('hidden'); },
 
-    analyzeSentiment: function(text) {
-        const lowerText = text.toLowerCase();
-        let scoreChange = 0;
-        this.positiveWords.forEach(w => { if (lowerText.includes(w)) scoreChange += 5; });
-        this.negativeWords.forEach(w => { if (lowerText.includes(w)) scoreChange -= 5; });
-        
-        this.vibeScore = Math.max(0, Math.min(100, this.vibeScore + scoreChange));
-        this.updateVibeUI();
-
-        if (this.vibeScore === 100 && !this.hasHitMaxVibeThisSession) {
-            this.hasHitMaxVibeThisSession = true;
-            if (window.AchievementEngine) window.AchievementEngine.increment('vibe_master', 1);
-        }
-    },
-
     updateVibeUI: function() {
-        const glow = document.getElementById('vibe-background-glow');
         const text = document.getElementById('vibe-text');
-        if (!glow || !text) return; 
-        glow.style.width = `${this.vibeScore}%`;
-        
-        if (this.vibeScore < 30) {
-            text.innerText = "Rece";
-            glow.style.background = 'linear-gradient(90deg, rgba(255, 71, 87, 0.15), transparent)'; 
-        } else if (this.vibeScore < 70) {
-            text.innerText = "Neutru";
-            glow.style.background = 'linear-gradient(90deg, rgba(176,108,255,0.15), transparent)'; 
-        } else {
-            text.innerText = "Vibe Bun!";
-            glow.style.background = 'linear-gradient(90deg, rgba(46, 204, 113, 0.15), transparent)'; 
-        }
+        if (text) text.textContent = 'În ritmul vostru';
     },
 
     startMatchmaking: async function(minutes) {
@@ -606,10 +484,13 @@ export const ChatController = {
         this.unsubscribeRoomStatus = onSnapshot(doc(db, "chat_rooms", this.currentRoomId), (snap) => {
             if (!snap.exists()) return;
             const data = snap.data();
+            this.roomData = data;
+            this.library?.refresh();
             const myUid = auth.currentUser ? auth.currentUser.uid : null;
             
             if (data.status === "active" && !this.isChatActive) this.enterChatRoom();
             if (data.status === "ended" && this.isChatActive) {
+                notifyConversationChanged(myUid);
                 alert("Partenerul a părăsit conversația.");
                 this.leaveChat(true); 
             }
@@ -682,6 +563,7 @@ export const ChatController = {
     },
 
     listenForMessages: function() {
+        this.unsubscribeMessages?.();
         const msgsArea = document.getElementById('messages-area');
         msgsArea.innerHTML = ''; 
         const msgsRef = collection(db, "chat_rooms", this.currentRoomId, "messages");
@@ -692,7 +574,7 @@ export const ChatController = {
                 if (change.type === "added") {
                     const data = change.doc.data();
                     this.renderMessage(data);
-                    if(!data.isSystem) this.analyzeSentiment(data.text);
+
                 }
             });
         });
@@ -704,12 +586,19 @@ export const ChatController = {
         
         const msgDiv = document.createElement('div');
 
-        if (msgData.isSystem) {
+        if (msgData.kind === 'conversation_prompt') {
+            msgDiv.className = 'conversation-prompt-message';
+            const label = document.createElement('small');
+            label.textContent = msgData.senderId === myUid ? 'TU AI PROPUS O ÎNTREBARE' : 'O ÎNTREBARE PENTRU VOI';
+            const text = document.createElement('p'); text.textContent = msgData.text;
+            msgDiv.append(label, text);
+        } else if (msgData.isSystem) {
             msgDiv.className = 'system-message';
             msgDiv.innerText = msgData.text;
         } else {
             const isMine = msgData.senderId === myUid;
-            if (!isMine) this.lastPartnerMessageTime = Date.now();
+            const created = msgData.createdAt?.toMillis?.();
+            if (!isMine && Number.isFinite(created) && Date.now() - created >= 0 && Date.now() - created < 3000) this.lastPartnerMessageTime = created;
             
             msgDiv.className = `message-bubble ${isMine ? 'msg-me' : 'msg-partner'}`;
             msgDiv.innerText = msgData.text;
@@ -739,13 +628,20 @@ export const ChatController = {
                 if (durationSec >= 60) updateData.lastValidActivity = serverTimestamp();
                 await updateDoc(userRef, updateData);
             } catch (e) { console.error("Error saving history:", e); }
+
+            const completedMinutes = Math.floor(durationSec / 60);
+            if (completedMinutes > 0 && window.AchievementEngine) {
+                window.AchievementEngine.increment('time_traveler', completedMinutes);
+                window.AchievementEngine.recordMax?.('marathon', completedMinutes);
+            }
         }
     },
 
     leaveChat: async function(skipDbUpdate = false) {
-        if (this.isChatActive) await this.saveSessionToHistory();
-
+        const wasActive = this.isChatActive;
         this.isChatActive = false;
+        this.library?.close();
+        if (wasActive) await this.saveSessionToHistory();
         this.chatStartTime = null; 
 
         if (this.timerInterval) clearInterval(this.timerInterval);
@@ -759,6 +655,8 @@ export const ChatController = {
         document.getElementById('local-chat-view').classList.add('hidden');
         document.getElementById('local-chat-view').classList.remove('fade-in-up');
         this.currentRoomId = null;
+        this.roomData = null;
+        this.library?.refresh();
 
         const container = document.getElementById('emoji-picker-container');
         if(container) container.style.display = 'none';
