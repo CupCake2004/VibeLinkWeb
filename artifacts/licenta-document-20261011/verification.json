@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "pages": 103,
+  "counts": {
+    "modules": 81,
+    "requirements": 671,
+    "files": 493,
+    "endpoints": 110,
+    "difficulty": {
+      "U": 87,
+      "M": 294,
+      "G": 290
+    }
+  },
+  "requirement_ids_unique": true,
+  "all_requirement_ids_in_docx": true,
+  "principal_date_once": true,
+  "professor_and_recurring_schedule_removed": true,
+  "visual_review": "All 103 pages verified; pages 1-46 matched reviewed delivery images, pages 47-103 inspected at original resolution. No clipping or overflow observed.",
+  "scope": "Documentation only; application source and remote Firebase not changed."
+}

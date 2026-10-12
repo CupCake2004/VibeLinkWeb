@@ -7,13 +7,15 @@ class Ref {
   constructor(db, path) { this.db = db; this.path = path; this.id = path.split('/').at(-1); }
 }
 class Query {
-  constructor(db, path, filters = [], order = null, max = Infinity, last = false) {
-    Object.assign(this, { db, path, filters, order, max, last });
+  constructor(db, path, filters = [], order = null, max = Infinity, last = false, before = null, after = null) {
+    Object.assign(this, { db, path, filters, order, max, last, before, after });
   }
-  where(field, op, value) { return new Query(this.db, this.path, [...this.filters, [field, op, value]], this.order, this.max); }
-  orderBy(field) { return new Query(this.db, this.path, this.filters, field, this.max); }
-  limit(max) { return new Query(this.db, this.path, this.filters, this.order, max); }
-  limitToLast(max) { return new Query(this.db, this.path, this.filters, this.order, max, true); }
+  where(field, op, value) { return new Query(this.db, this.path, [...this.filters, [field, op, value]], this.order, this.max, this.last, this.before, this.after); }
+  orderBy(field) { return new Query(this.db, this.path, this.filters, field, this.max, this.last, this.before, this.after); }
+  limit(max) { return new Query(this.db, this.path, this.filters, this.order, max, false, this.before, this.after); }
+  limitToLast(max) { return new Query(this.db, this.path, this.filters, this.order, max, true, this.before, this.after); }
+  endBefore(snapshot) { return new Query(this.db, this.path, this.filters, this.order, this.max, this.last, snapshot.ref.path, this.after); }
+  startAfter(snapshot) { return new Query(this.db, this.path, this.filters, this.order, this.max, this.last, this.before, snapshot.ref.path); }
 }
 const snapshot = (ref, value) => ({ ref, id: ref.id, exists: value !== undefined, data: () => clone(value) });
 function assertDefined(value) {
@@ -50,7 +52,21 @@ function createMemoryFirestore() {
               if (op !== '==') throw new Error('Unsupported test query');
               return data[field] === value;
             }));
-            if (ref.order) rows.sort((a, b) => a[1][ref.order] - b[1][ref.order] || a[0].localeCompare(b[0]));
+            // Firestore orderBy(field) excludes documents without that field.
+            if (ref.order && ref.order !== '__name__') rows = rows.filter(([, data]) => data[ref.order] !== undefined);
+            if (ref.order) rows.sort((a, b) => ref.order === '__name__'
+              ? a[0].localeCompare(b[0])
+              : a[1][ref.order] - b[1][ref.order] || a[0].localeCompare(b[0]));
+            if (ref.before) {
+              const index = rows.findIndex(([path]) => path === ref.before);
+              if (index < 0) throw new Error('Invalid test query cursor');
+              rows = rows.slice(0, index);
+            }
+            if (ref.after) {
+              const index = rows.findIndex(([path]) => path === ref.after);
+              if (index < 0) throw new Error('Invalid test query cursor');
+              rows = rows.slice(index + 1);
+            }
             rows = ref.last ? rows.slice(-ref.max) : rows.slice(0, ref.max);
             return { docs: rows.map(([key, data]) => snapshot(db.doc(key), data)), empty: rows.length === 0 };
           },

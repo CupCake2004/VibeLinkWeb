@@ -53,13 +53,26 @@ test('Analytics advances through each map direction without the bottom navigatio
 });
 
 test('coverage comes only from ended server-owned participant sessions, without private content or traits', () => {
-  const room = { schemaVersion: 2, participants: ['alice', 'bob'], status: 'ended', messageCount: 5 };
+  const room = { schemaVersion: 2, participants: ['alice', 'bob'], status: 'ended', messageCount: 5,
+    completedPulseCount: 3, sharedPulseChoiceCount: 2 };
   const result = buildConversationOverview('alice', [room, { ...room, status: 'active' },
-    { ...room, participants: ['carol', 'bob'] }, { ...room, schemaVersion: 1 }, { ...room, messageCount: 0 }], 5);
+    { ...room, participants: ['carol', 'bob'] }, { ...room, schemaVersion: 1 },
+    { ...room, messageCount: 0, completedPulseCount: 0, sharedPulseChoiceCount: 0 }], 5);
   assert.equal(result.coverage.completedSessions, 1); assert.equal(result.coverage.confirmedMessages, 5);
+  assert.equal(result.coverage.completedPulseRounds, 3);
+  assert.equal(parseOverview(result).coverage.sharedPulseChoices, 2);
   assert(result.dimensions.every(d => d.value === null));
   assert.doesNotMatch(JSON.stringify(result), /alice|bob|answers|senderId|messageIds/);
   assert.equal(parseOverview(result).coverage.window, 'recent-25-requests');
+});
+
+test('completed games contribute to coverage even when a room has no text messages', () => {
+  const room = { schemaVersion: 2, participants: ['alice', 'bob'], status: 'ended',
+    messageCount: 0, guessCompletedCount: 1, guessFirstTryCount: 1 };
+  const overview = buildConversationOverview('alice', [room], 1);
+  assert.equal(overview.coverage.completedSessions, 1);
+  assert.equal(overview.coverage.confirmedMessages, 0);
+  assert.equal(parseOverview(overview).coverage.completedDiscoveryRounds, 1);
 });
 
 test('overview is bounded, deduplicates receipt references and excludes another participant room', async () => {
@@ -102,7 +115,7 @@ test('actual Analytics route mounts the shared neural scene and removes syntheti
   assert.match(app, /pageId !== 'analytics'\) window\.disposeConversationAnalytics/);
   assert.match(app, /name === 'analytics'\) reInitializeModule/);
   assert.match(script, /renderer\?\.destroy\(\)/);
-  assert.match(read('frontend/analytics/analytics.source.mjs'), /ANALYSIS_SOURCE_ENABLED = false/);
+  assert.match(read('frontend/analytics/analytics.source.mjs'), /ANALYSIS_SOURCE_ENABLED = localConversationPilotRequested\(\)/);
 });
 
 test('Discovery trims duplicate copy and UI theme applies without changing map dimensions', () => {

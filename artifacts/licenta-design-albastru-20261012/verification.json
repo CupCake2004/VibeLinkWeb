@@ -1,0 +1,23 @@
+{
+  "output": "C:\\Users\\MIHAI\\Documents\\Proiect\\VibeLinkWeb\\artifacts\\licenta-design-albastru-20261012\\Documentatie_VibeLink_design_albastru.docx",
+  "docx_bytes": 729333,
+  "sha256": "0005607637697acda35f7c352584085bbc6d9535bf9ddeaa913049e3a01a7a33",
+  "requirements_preserved": 671,
+  "difficulty": {
+    "M": 294,
+    "G": 290,
+    "U": 87
+  },
+  "source_files_preserved": 491,
+  "backend_operations_preserved": 110,
+  "auxiliary_assets_preserved": 33,
+  "source_content_entries_preserved_before_render": 9043,
+  "all_source_text_preserved_before_render": true,
+  "page_count": 238,
+  "page_numbering_verified": true,
+  "contents_page_references_verified": true,
+  "all_238_rendered_pages_visually_reviewed": true,
+  "layout_issues": [],
+  "source_document_unchanged": true,
+  "application_code_changes": false
+}

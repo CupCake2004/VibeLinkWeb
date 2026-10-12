@@ -1,5 +1,4 @@
 const {
-    onDocumentCreated,
     onDocumentUpdated,
     onDocumentWritten
 } = require("firebase-functions/v2/firestore");
@@ -144,6 +143,7 @@ const {
 } = require("./people_search.functions");
 
 const conversationFunctions = require("./conversation.functions");
+const conversationE2eeFunctions = require("./conversation.e2ee.functions");
 const { DURATIONS: CONVERSATION_DURATIONS } = require("./conversation.logic");
 
 const {
@@ -900,178 +900,10 @@ exports.backfillPublicProfileSearchIndex =
     backfillPublicProfileSearchIndex;
 
 Object.assign(exports, conversationFunctions);
-
-const KNOWLEDGE_BASE = {
-    "Muzică & Party": [
-        "muzica",
-        "party",
-        "festival",
-        "club",
-        "dans",
-        "radio"
-    ],
-
-    "Tech & Coding": [
-        "programare",
-        "cod",
-        "java",
-        "script",
-        "bug",
-        "eroare"
-    ],
-
-    "Gaming": [
-        "joc",
-        "play",
-        "steam",
-        "cs",
-        "lol",
-        "fifa",
-        "xbox"
-    ],
-
-    "Chill & Lifestyle": [
-        "relax",
-        "somn",
-        "cafea",
-        "vibe",
-        "plimbare"
-    ],
-
-    "Scoala & Educatie": [
-        "scoala",
-        "teme",
-        "examen",
-        "invatat",
-        "mate"
-    ]
-};
-
-
-function detectTopic(text) {
-    if (!text) {
-        return null;
-    }
-
-    const cleanText = text.toLowerCase();
-
-    for (
-        const [topicName, keywords]
-        of Object.entries(KNOWLEDGE_BASE)
-    ) {
-        if (
-            keywords.some(
-                (keyword) =>
-                    cleanText.includes(keyword)
-            )
-        ) {
-            return topicName;
-        }
-    }
-
-    return null;
-}
-
-
-exports.updateTrendingOnMessage = onDocumentCreated(
-    "messages/{messageId}",
-
-    async (event) => {
-        const snap = event.data;
-
-        if (!snap) {
-            return null;
-        }
-
-        const text =
-            snap.data().text || "";
-
-        const topicToBoost =
-            detectTopic(text);
-
-        if (!topicToBoost) {
-            return null;
-        }
-
-        const trendingRef = db
-            .collection("app_data")
-            .doc("trending");
-
-        try {
-            await db.runTransaction(
-                async (transaction) => {
-                    const snapshot =
-                        await transaction.get(
-                            trendingRef
-                        );
-
-                    let topics =
-                        snapshot.exists
-                            ? snapshot.data().topics || []
-                            : [];
-
-                    const foundIndex =
-                        topics.findIndex(
-                            (topic) =>
-                                topic.topic ===
-                                topicToBoost
-                        );
-
-                    if (foundIndex >= 0) {
-                        const oldVolume =
-                            parseInt(
-                                topics[foundIndex].vol,
-                                10
-                            ) || 0;
-
-                        topics[foundIndex].vol =
-                            `${oldVolume + 1} msg`;
-
-                        const item =
-                            topics.splice(
-                                foundIndex,
-                                1
-                            )[0];
-
-                        topics.unshift(item);
-                    } else {
-                        topics.unshift({
-                            rank: 1,
-                            topic: topicToBoost,
-                            vol: "1 msg"
-                        });
-                    }
-
-                    topics = topics
-                        .map(
-                            (item, index) => ({
-                                ...item,
-                                rank: index + 1
-                            })
-                        )
-                        .slice(0, 5);
-
-                    transaction.set(
-                        trendingRef,
-                        {
-                            topics
-                        },
-                        {
-                            merge: true
-                        }
-                    );
-                }
-            );
-        } catch (error) {
-            logger.error(
-                "Transaction failed:",
-                error
-            );
-        }
-
-        return null;
-    }
-);
+Object.assign(exports, conversationE2eeFunctions);
+const { updateTrendingOnLegacyMessage, updateTrendingOnV2Message } = require('./trending.functions');
+exports.updateTrendingOnLegacyMessage = updateTrendingOnLegacyMessage;
+exports.updateTrendingOnV2Message = updateTrendingOnV2Message;
 
 
 async function callGemini(
@@ -1738,7 +1570,10 @@ const DATA_EXPORT_SOURCE_REGISTRY = [
             "home",
             "connections",
             "waiting_users",
-            "conversation_memberships"
+            "conversation_v2_pilots",
+            "conversation_e2ee_pilots",
+            "conversation_memberships",
+            "conversation_wallets"
         ]
     },
 
@@ -2491,9 +2326,21 @@ async function loadConversationData(
         new Map();
 
     const events = new Map();
+    const messageOperations = new Map();
+    const e2eeEnvelopes = new Map();
+    const e2eeSendOperations = new Map();
     const moderation = new Map();
+    const pulses = new Map();
+    const pulseAnswers = new Map();
+    const guessGames = new Map();
+    const guessAnswers = new Map();
+    const extensions = new Map();
     const queue = [];
     const requests = [];
+    const analysisSources = [];
+    const analysisMeta = [];
+    const timeReservations = [];
+    const timeQuestRewards = [];
 
     const participantFields = [
         "participants",
@@ -2559,14 +2406,29 @@ async function loadConversationData(
         of conversations.values()
     ) {
         if (conversation.path.startsWith("conversation_sessions/")) {
-            for (const [collection, target] of [["events", events], ["moderation", moderation]]) {
+            for (const [collection, target] of [["events", events], ["message_operations", messageOperations], ["moderation", moderation], ["pulses", pulses], ["pulse_answers", pulseAnswers], ["guess_games", guessGames], ["guess_answers", guessAnswers], ["extensions", extensions]]) {
                 try {
                     let query = db.doc(conversation.path).collection(collection);
-                    if (collection === "moderation") query = query.where("actorUid", "==", uid);
+                    if (collection === "moderation" || collection === "message_operations") query = query.where("actorUid", "==", uid);
+                    if (collection === "pulse_answers" || collection === "guess_answers") query = query.where("uid", "==", uid);
                     const snapshot = await query.get();
                     snapshot.docs.forEach(documentSnapshot => target.set(documentSnapshot.ref.path, makeExportRecord(documentSnapshot)));
                 } catch (error) {
                     exportWarning(warnings, `${conversation.path}.${collection}`, error);
+                }
+            }
+            for (const [collection, target, field] of [
+                ["e2ee_envelopes", e2eeEnvelopes, "senderUserId"],
+                ["e2ee_envelopes", e2eeEnvelopes, "targetUserId"],
+                ["e2ee_send_operations", e2eeSendOperations, "senderUserId"]
+            ]) {
+                try {
+                    const snapshot = await db.doc(conversation.path).collection(collection)
+                        .where(field, "==", uid).get();
+                    snapshot.docs.forEach(documentSnapshot =>
+                        target.set(documentSnapshot.ref.path, makeExportRecord(documentSnapshot)));
+                } catch (error) {
+                    exportWarning(warnings, `${conversation.path}.${collection}.${field}`, error);
                 }
             }
         }
@@ -2718,6 +2580,12 @@ async function loadConversationData(
         } catch (error) {
             exportWarning(warnings, `conversation_match_pools/${duration}/members`, error);
         }
+        try {
+            const snapshot = await db.doc(`conversation_match_pools/${duration}/e2ee_members/${uid}`).get();
+            if (snapshot.exists) queue.push(makeExportRecord(snapshot));
+        } catch (error) {
+            exportWarning(warnings, `conversation_match_pools/${duration}/e2ee_members`, error);
+        }
     }
     try {
         const snapshot = await db.collection(`conversation_memberships/${uid}/requests`).get();
@@ -2725,12 +2593,48 @@ async function loadConversationData(
     } catch (error) {
         exportWarning(warnings, "conversation_memberships.requests", error);
     }
+    try {
+        const snapshot = await db.collection(`conversation_memberships/${uid}/analysis_sources`).get();
+        snapshot.docs.forEach(documentSnapshot => analysisSources.push(makeExportRecord(documentSnapshot)));
+    } catch (error) {
+        exportWarning(warnings, "conversation_memberships.analysis_sources", error);
+    }
+    try {
+        const snapshot = await db.doc(`conversation_memberships/${uid}/analysis_meta/index`).get();
+        if (snapshot.exists) analysisMeta.push(makeExportRecord(snapshot));
+    } catch (error) {
+        exportWarning(warnings, "conversation_memberships.analysis_meta", error);
+    }
+    try {
+        const snapshot = await db.collection(`conversation_wallets/${uid}/reservations`).get();
+        snapshot.docs.forEach(documentSnapshot => timeReservations.push(makeExportRecord(documentSnapshot)));
+    } catch (error) {
+        exportWarning(warnings, "conversation_wallets.reservations", error);
+    }
+    try {
+        const snapshot = await db.collection(`conversation_wallets/${uid}/daily_quests`).get();
+        snapshot.docs.forEach(documentSnapshot => timeQuestRewards.push(makeExportRecord(documentSnapshot)));
+    } catch (error) {
+        exportWarning(warnings, "conversation_wallets.daily_quests", error);
+    }
 
     return {
         events: Array.from(events.values()),
+        messageOperations: Array.from(messageOperations.values()),
+        e2eeEnvelopes: Array.from(e2eeEnvelopes.values()),
+        e2eeSendOperations: Array.from(e2eeSendOperations.values()),
         moderation: Array.from(moderation.values()),
+        pulses: Array.from(pulses.values()),
+        pulseAnswers: Array.from(pulseAnswers.values()),
+        guessGames: Array.from(guessGames.values()),
+        guessAnswers: Array.from(guessAnswers.values()),
+        extensions: Array.from(extensions.values()),
         queue,
         requests,
+        analysisSources,
+        analysisMeta,
+        timeReservations,
+        timeQuestRewards,
         conversations:
             Array.from(
                 conversations.values()
@@ -3137,6 +3041,11 @@ async function createDataExportArchive(
 
         const subtreeSources = [
             {
+                key: "e2eePublicKeys",
+                file: "conversations/my-public-e2ee-keys.json",
+                reference: db.collection("conversation_e2ee_accounts").doc(uid)
+            },
+            {
                 key:
                     "userSubcollections",
 
@@ -3219,8 +3128,20 @@ async function createDataExportArchive(
         for (const [key, file] of [
             ["events", "conversations/events-v2.json"],
             ["moderation", "conversations/my-moderation-v2.json"],
+            ["pulses", "conversations/pulses-v2.json"],
+            ["pulseAnswers", "conversations/my-pulse-answers-v2.json"],
+            ["guessGames", "conversations/guess-games-v2.json"],
+            ["guessAnswers", "conversations/my-guess-answers-v2.json"],
+            ["extensions", "conversations/extensions-v2.json"],
             ["queue", "conversations/my-queue-v2.json"],
-            ["requests", "conversations/my-requests-v2.json"]
+            ["requests", "conversations/my-requests-v2.json"],
+            ["analysisSources", "conversations/my-analysis-sources-v2.json"],
+            ["analysisMeta", "conversations/my-analysis-meta-v2.json"],
+            ["timeReservations", "conversations/my-time-reservations-v2.json"],
+            ["timeQuestRewards", "conversations/my-time-quest-rewards-v2.json"],
+            ["messageOperations", "conversations/my-message-operations-v2.json"],
+            ["e2eeEnvelopes", "conversations/my-e2ee-envelopes-v1.json"],
+            ["e2eeSendOperations", "conversations/my-e2ee-send-operations-v1.json"]
         ]) {
             const records = conversationData[key];
             if (records.length) appendJsonToArchive(archive, file, { exportedAt: generatedAt.toISOString(), records });

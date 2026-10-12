@@ -181,6 +181,13 @@
 .mode-mini:hover { color: var(--nav-icon-active); opacity: 1; }
 .mode-mini.active { font-weight: bold; color: var(--nav-icon-active); opacity: 1; }
 
+.conversation-v2-copy-test-id { display: block; margin: 8px auto 0; padding: 5px 10px;
+    border: 1px solid var(--nav-icon-active); border-radius: 8px; background: transparent;
+    color: var(--text-main); font: inherit; font-size: 11px; cursor: pointer; }
+.conversation-v2-copy-test-id[hidden], .conversation-v2-copy-test-id-status[hidden] { display: none !important; }
+.conversation-v2-copy-test-id-status { display: block; text-align: center; color: var(--text-main);
+    font-size: 11px; overflow-wrap: anywhere; }
+
 .gamification-row {
     display: flex;
     gap: 20px;

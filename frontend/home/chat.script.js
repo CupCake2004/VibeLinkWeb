@@ -6,6 +6,8 @@ import {
 import { planPromptSend, PACKS, countEmoji } from './conversation-catalog.mjs';
 import { createConversationLibraryDialog, ensureLibraryStyle } from './conversation-library.mjs';
 import { notifyConversationChanged } from '../conversation-flow.runtime.mjs';
+import { bindChatActivityView, renderChatDynamics } from './chat-activity-view.mjs';
+import { toggleChatEmojiPicker, closeChatEmojiPicker } from './chat-emoji-picker.mjs';
 
 export const ChatController = {
     isChatActive: false,
@@ -19,14 +21,14 @@ export const ChatController = {
     library: null,
     sendingMessage: false,
     chatStartTime: null, 
+    streakMarked: false,
     
     lastPartnerMessageTime: null,
     hasHitMaxVibeThisSession: false,
     
-    emojiPicker: null, 
-
     vibeScore: 50,
     messagesCount: 0, 
+    conversationMessages: [],
 
     init: function(callbackFunction) {
         console.log("Chat Controller: INIT - Dynamic UI Active");
@@ -37,8 +39,12 @@ export const ChatController = {
                 active: this.isChatActive && this.roomData?.status === 'active', used: this.roomData?.promptIds || [] }),
             onSend: command => this.sendConversationPrompt(command),
         });
-        document.querySelectorAll('[data-open-conversation-library]').forEach(button => {
-            button.onclick = () => this.library.open();
+        const menuQuestions = document.getElementById('menu-open-questions');
+        if (menuQuestions) menuQuestions.onclick = () => { document.getElementById('chat-options-dropdown')?.classList.add('hidden'); this.library.open(); };
+        bindChatActivityView({
+            onPack: packId => this.library.open(packId),
+            onSurprise: () => this.handleQuickAction('mysterybox'),
+            onAction: action => action === 'react' ? toggleChatEmojiPicker() : this.handleQuickAction(action),
         });
 
         const sendBtn = document.getElementById('send-btn');
@@ -53,7 +59,7 @@ export const ChatController = {
         if (emojiBtn) {
             emojiBtn.onclick = (e) => {
                 e.preventDefault(); e.stopPropagation();
-                this.toggleEmojiContainer();
+                toggleChatEmojiPicker();
             };
         }
 
@@ -99,17 +105,15 @@ export const ChatController = {
 
     renderDynamicUI: function() {
         const copy = {
-            'dynamic-reveal-list': 'Tu alegi ce împărtășești. Dezvăluirea datelor personale va fi disponibilă prin Descoperă-mă.',
-            'dynamic-heat-content': 'Nu există un ritm corect. Puteți sări orice întrebare sau să continuați firul vostru.',
-            'dynamic-objectives-container': 'Încercați o întrebare din bibliotecă. Invitațiile nu acordă automat XP.',
-            'dynamic-compatibility-container': 'Compatibilitatea nu a fost evaluată. Interesele comune vor apărea doar din informații împărtășite.',
-            'dynamic-score-container': 'Analiza conversației este în pregătire. Aici vor apărea observații bazate pe mesaje, când există suficiente date.',
+            'dynamic-compatibility-container': 'Alegerile comune apar după runde complete.',
+            'dynamic-score-container': '',
         };
         for (const [id, text] of Object.entries(copy)) {
             const node = document.getElementById(id);
             if (node) { node.textContent = text; node.classList.add('chat-honest-state'); }
         }
         this.renderStatsPanel(0, "00:00", '—', '—');
+        renderChatDynamics([]);
     },
 
     renderStatsPanel: function(msgCount, timeString, questionsCount, challengesCount) {
@@ -119,8 +123,6 @@ export const ChatController = {
         container.innerHTML = `
             <div class="stat-item"><div class="stat-left"><i class="fa-solid fa-message"></i> Mesaje schimbate</div><span class="stat-right" id="val-msgs">${msgCount}</span></div>
             <div class="stat-item"><div class="stat-left"><i class="fa-solid fa-clock"></i> Timp activ</div><span class="stat-right" id="val-time">${timeString}</span></div>
-            <div class="stat-item"><div class="stat-left"><i class="fa-solid fa-question"></i> Întrebări puse</div><span class="stat-right" id="val-questions">${questionsCount}</span></div>
-            <div class="stat-item"><div class="stat-left"><i class="fa-solid fa-shield"></i> Provocări acceptate</div><span class="stat-right" id="val-challenges">${challengesCount}</span></div>
         `;
     },
 
@@ -137,39 +139,6 @@ export const ChatController = {
     },
 
     bindNewUIActions: function() {
-        const qaIce = document.querySelector('.qa-icebreak');
-        const qaMys = document.querySelector('.qa-mysterybox');
-        const qaSup = document.querySelector('.qa-superlike');
-        const qaDet = document.querySelector('.qa-detective');
-        const qaRev = document.querySelector('.qa-reveal');
-        
-        if(qaIce) qaIce.onclick = () => this.handleQuickAction('icebreak');
-        if(qaMys) qaMys.onclick = () => this.handleQuickAction('mysterybox');
-        if(qaSup) qaSup.onclick = () => this.handleQuickAction('superlike');
-        if(qaDet) qaDet.onclick = () => this.handleQuickAction('detective');
-        if(qaRev) qaRev.onclick = () => this.handleQuickAction('reveal');
-
-        const reactBtn = document.getElementById('btn-quick-react');
-        const reactPopover = document.getElementById('quick-react-popover');
-        if (reactBtn && reactPopover) {
-            reactBtn.onclick = (e) => {
-                e.stopPropagation();
-                reactPopover.classList.toggle('hidden');
-            };
-            document.querySelectorAll('.q-emoji').forEach(el => {
-                el.onclick = (e) => {
-                    e.stopPropagation();
-                    this.sendDirectMessage(el.innerText);
-                    reactPopover.classList.add('hidden');
-                }
-            });
-            document.addEventListener('click', (e) => {
-                if (!reactPopover.contains(e.target) && !reactBtn.contains(e.target)) {
-                    reactPopover.classList.add('hidden');
-                }
-            });
-        }
-
         document.querySelectorAll('.drawer-card[data-game]').forEach(card => {
             card.onclick = () => {
                 const gameType = card.getAttribute('data-game');
@@ -177,29 +146,6 @@ export const ChatController = {
             }
         });
 
-        const mockAction = (msg) => { 
-            alert(msg); 
-            const drop = document.getElementById('chat-options-dropdown');
-            if(drop) drop.classList.add('hidden'); 
-        };
-        
-        const mPrem = document.getElementById('menu-premium');
-        const mAi = document.getElementById('menu-ai');
-        const mTheme = document.getElementById('menu-theme');
-        const mSong = document.getElementById('menu-song');
-        const mGif = document.getElementById('menu-gif');
-        const mInv = document.getElementById('menu-invite');
-        const mMute = document.getElementById('menu-mute');
-        const mBlock = document.getElementById('menu-block');
-
-        if(mPrem) mPrem.onclick = () => mockAction("🌟 Funcția Premium curând!");
-        if(mAi) mAi.onclick = () => mockAction("🤖 AI Coach a fost activat.");
-        if(mTheme) mTheme.onclick = () => mockAction("🎨 Schimbă tema (WIP).");
-        if(mSong) mSong.onclick = () => mockAction("🎵 Trimite o piesă pe chat.");
-        if(mGif) mGif.onclick = () => mockAction("✨ Deschide panoul de GIF-uri.");
-        if(mInv) mInv.onclick = () => mockAction("🔗 Link-ul de invite copiat!");
-        if(mMute) mMute.onclick = () => mockAction("🔇 Notificări oprite pentru acest chat.");
-        if(mBlock) mBlock.onclick = () => mockAction("🚫 Utilizator blocat.");
     },
 
     bindModalsLogic: function() {
@@ -294,9 +240,27 @@ export const ChatController = {
 
         if (btnCancelReport) btnCancelReport.onclick = () => reportModal.classList.add('hidden');
 
-        if (btnSubmitReport) btnSubmitReport.onclick = () => {
-            reportModal.classList.add('hidden');
-            this.leaveChat(); 
+        if (btnSubmitReport) btnSubmitReport.onclick = async () => {
+            const reason = reportModal?.querySelector('input[name="report_reason"]:checked')?.value;
+            const info = reportModal?.querySelector('p');
+            if (!['limbaj', 'spam', 'inadecvat'].includes(reason)) {
+                if (info) info.textContent = 'Selectează un motiv înainte de a continua.';
+                return;
+            }
+            const openSupport = window.VibeLinkNavigation?.openSettings;
+            if (typeof openSupport !== 'function') {
+                if (info) info.textContent = 'Formularul nu este disponibil acum. Încearcă din nou.';
+                return;
+            }
+            try {
+                sessionStorage.setItem('vibelink:pending-chat-support', JSON.stringify({ roomId: this.currentRoomId, reason }));
+                reportModal.classList.add('hidden');
+                await this.leaveChat();
+                await openSupport({ tab: 'report_issue' });
+            } catch (error) {
+                console.error('Could not open support form:', error);
+                alert('Formularul de raportare nu s-a deschis. Îl poți găsi în Setări.');
+            }
         };
     },
 
@@ -403,33 +367,6 @@ export const ChatController = {
         }
     },
 
-    _createPickerInstance: function() {
-        const container = document.getElementById('emoji-picker-container');
-        const input = document.getElementById('message-input');
-        if (!container || this.emojiPicker) return;
-        const choices = ['😀', '😊', '😂', '🥰', '🤔', '😮', '😔', '😎', '❤️', '👏', '🙌', '✨', '🌿', '☕', '🎵', '🌍'];
-        container.classList.add('chat-emoji-grid');
-        container.setAttribute('role', 'group'); container.setAttribute('aria-label', 'Emoji');
-        for (const emoji of choices) {
-            const button = document.createElement('button'); button.type = 'button'; button.textContent = emoji;
-            button.onclick = () => { if (input) { input.value += emoji; input.focus(); } container.style.display = 'none'; };
-            container.append(button);
-        }
-        this.emojiPicker = container;
-    },
-
-    toggleEmojiContainer: function() {
-        const container = document.getElementById('emoji-picker-container');
-        if (!container) return;
-
-        if (container.style.display === 'none' || container.style.display === '') {
-            container.style.display = 'grid';
-            if (!this.emojiPicker) this._createPickerInstance();
-        } else {
-            container.style.display = 'none';
-        }
-    },
-
     openTimeSelection: function() { document.getElementById('time-selection-overlay').classList.remove('hidden'); },
 
     updateVibeUI: function() {
@@ -510,8 +447,10 @@ export const ChatController = {
     enterChatRoom: function() {
         this.isChatActive = true;
         this.chatStartTime = new Date(); 
+        this.streakMarked = false;
         this.vibeScore = 50; 
         this.messagesCount = 0; 
+        this.conversationMessages = [];
         
         this.lastPartnerMessageTime = null;
         this.hasHitMaxVibeThisSession = false;
@@ -538,6 +477,8 @@ export const ChatController = {
         
         this.timerInterval = setInterval(() => {
             if (!this.isChatActive) { clearInterval(this.timerInterval); return; }
+            if (!this.streakMarked && Date.now() - this.chatStartTime.getTime() >= 300000)
+                this.markFiveMinuteStreak();
             
             let m = parseInt(timer / 60, 10), s = parseInt(timer % 60, 10);
             m = m < 10 ? "0" + m : m; s = s < 10 ? "0" + s : s;
@@ -554,6 +495,19 @@ export const ChatController = {
 
             if (--timer < 0) this.endSessionByTimeout();
         }, 1000);
+    },
+
+    markFiveMinuteStreak: async function() {
+        const uid = auth.currentUser?.uid;
+        if (!uid || !this.isChatActive || this.roomData?.status !== 'active' ||
+            Date.now() - this.chatStartTime.getTime() < 300000) return;
+        this.streakMarked = true;
+        try {
+            await updateDoc(doc(db, 'home', uid), { lastValidActivity: serverTimestamp() });
+        } catch (error) {
+            this.streakMarked = false;
+            console.warn('Could not record five-minute conversation activity:', error);
+        }
     },
 
     endSessionByTimeout: function() {
@@ -577,6 +531,12 @@ export const ChatController = {
 
                 }
             });
+            this.conversationMessages = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+            this.messagesCount = this.conversationMessages.filter(message => !message.isSystem &&
+                message.kind !== 'conversation_prompt' && typeof message.text === 'string').length;
+            const count = document.getElementById('val-msgs');
+            if (count) count.textContent = String(this.messagesCount);
+            renderChatDynamics(this.conversationMessages);
         });
     },
 
@@ -602,7 +562,6 @@ export const ChatController = {
             
             msgDiv.className = `message-bubble ${isMine ? 'msg-me' : 'msg-partner'}`;
             msgDiv.innerText = msgData.text;
-            this.messagesCount++;
         }
         
         msgsArea.appendChild(msgDiv);
@@ -625,7 +584,12 @@ export const ChatController = {
             try {
                 const userRef = doc(db, 'home', myUid);
                 let updateData = { recentHistory: arrayUnion(historyItem) };
-                if (durationSec >= 60) updateData.lastValidActivity = serverTimestamp();
+                // A completed two-sided exchange qualifies immediately; merely
+                // opening the room qualifies only after five minutes together.
+                const participants = new Set(this.conversationMessages
+                    .filter(message => message.kind === 'text' && typeof message.senderId === 'string')
+                    .map(message => message.senderId));
+                if (durationSec >= 300 || participants.size >= 2) updateData.lastValidActivity = serverTimestamp();
                 await updateDoc(userRef, updateData);
             } catch (e) { console.error("Error saving history:", e); }
 
@@ -643,9 +607,11 @@ export const ChatController = {
         this.library?.close();
         if (wasActive) await this.saveSessionToHistory();
         this.chatStartTime = null; 
+        this.streakMarked = false;
 
         if (this.timerInterval) clearInterval(this.timerInterval);
         if (this.unsubscribeMessages) this.unsubscribeMessages();
+        this.conversationMessages = [];
         if (this.unsubscribeRoomStatus) this.unsubscribeRoomStatus();
         
         if (this.currentRoomId && !skipDbUpdate) {
@@ -658,8 +624,7 @@ export const ChatController = {
         this.roomData = null;
         this.library?.refresh();
 
-        const container = document.getElementById('emoji-picker-container');
-        if(container) container.style.display = 'none';
+        closeChatEmojiPicker();
 
         if(this.exitCallback) this.exitCallback();
     }

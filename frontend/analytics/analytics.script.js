@@ -8,11 +8,13 @@ import { CENTERS, centerHubs, nextCenter } from './analytics.model.mjs';
 import { createAnalyticsSession } from './analytics.session.mjs';
 import { emptyOverview } from './analytics.model.mjs';
 import { ANALYSIS_SOURCE_ENABLED } from './analytics.source.mjs';
+import { loadFactualOverview } from './analytics.factual.mjs';
+import { getOwnDialogueAggregate } from '../analysis/analysis-session.runtime.mjs';
 
 const COPY = {
   ro: { title: 'Universul conversațiilor tale', subtitle: 'Opt direcții, construite din felul în care conversați.',
     home: 'Conversații', discovery: 'Descoperă-mă', selected: 'Direcția selectată',
-    sessions: 'Conversații încheiate', messages: 'Mesaje confirmate', next: 'Următoarea direcție',
+    sessions: 'Conversații încheiate', messages: 'Mesaje confirmate', rounds: 'Runde împreună', discoveryRounds: 'Runde de descoperire', next: 'Următoarea direcție',
     insufficient: 'Date insuficiente', note: 'Nu există încă dovezi evaluate pentru această direcție.',
     hint: 'Trage pentru a explora · scroll pentru zoom', window: 'În ultimele 25 de cereri de conversație, nu totalul contului.',
     pending: 'Noua sursă de conversații nu este activată încă. Harta rămâne disponibilă, fără rezultate demonstrative.',
@@ -21,7 +23,7 @@ const COPY = {
     zoomIn: 'Mărește', zoomOut: 'Micșorează', reset: 'Recentrează', pause: 'Pauză animație', play: 'Reia animația', refresh: 'Reîncarcă' },
   en: { title: 'Your conversation universe', subtitle: 'Eight directions, shaped by how you communicate.',
     home: 'Conversations', discovery: 'Discover me', selected: 'Selected direction',
-    sessions: 'Completed conversations', messages: 'Confirmed messages', next: 'Next direction',
+    sessions: 'Completed conversations', messages: 'Confirmed messages', rounds: 'Rounds together', discoveryRounds: 'Discovery rounds', next: 'Next direction',
     insufficient: 'Not enough data', note: 'There is no evaluated evidence for this direction yet.',
     hint: 'Drag to explore · scroll to zoom', window: 'Within the latest 25 conversation requests, not a lifetime total.',
     pending: 'The new conversation source is not enabled yet. Explore the map without demonstration results.',
@@ -73,6 +75,15 @@ export function initAnalytics() {
     $('#analytics-motion i').className = state.playing ? 'fa-solid fa-pause' : 'fa-solid fa-play';
     $('#analytics-motion').disabled = !state.supported;
   }
+  function localEvidenceNote() {
+    const localTurns = ANALYSIS_SOURCE_ENABLED
+      ? getOwnDialogueAggregate(auth.currentUser?.uid)?.coverage.turns || 0 : 0;
+    return localTurns
+      ? `${t.note} ${language === 'en'
+        ? `${localTurns} turns observed locally in this browser; semantic evaluation is pending.`
+        : `${localTurns} ture observate local în acest browser; evaluarea semantică urmează.`}`
+      : t.note;
+  }
   function selectCenter(id) {
     const center = CENTERS.find(c => c.id === id); if (!center) return;
     selected = id;
@@ -80,7 +91,7 @@ export function initAnalytics() {
     $('#analytics-center-title').textContent = center[language];
     $('#analytics-center-description').textContent = center[language + 'Detail'];
     $('#analytics-center-status').textContent = t.insufficient;
-    $('#analytics-center-note').textContent = t.note;
+    $('#analytics-center-note').textContent = localEvidenceNote();
     const nextLabel = `${t.next}: ${nextCenter(id)[language]}`;
     $('#analytics-next').setAttribute('aria-label', nextLabel);
     $('#analytics-next').title = nextLabel;
@@ -139,21 +150,31 @@ export function initAnalytics() {
     if (event.key === '-') { event.preventDefault(); zoom(view.zoom - .2); }
   });
 
-  const getOverview = httpsCallable(getFunctions(getApp(), 'us-central1'), 'getConversationOverviewV2', { timeout: 12000 });
+  const getFactsPage = httpsCallable(getFunctions(getApp(), 'us-central1'), 'getConversationAnalysisPageV2', { timeout: 12000 });
   const session = createAnalyticsSession({
     async load(owner) {
       if (auth.currentUser?.uid !== owner) throw new Error('account-changed');
       if (!ANALYSIS_SOURCE_ENABLED) return emptyOverview();
-      return (await getOverview({})).data; // Identity is taken from the verified auth token on the server.
+      return loadFactualOverview(async (cursor, generation) => {
+        if (auth.currentUser?.uid !== owner) throw new Error('account-changed');
+        return (await getFactsPage({ cursor, generation })).data; // Server derives identity from auth, never from this payload.
+      });
     },
     onChange(state) {
       if (disposed) return;
       const labels = { loading: t.loading, 'signed-out': t.login, pending: t.pending, ready: t.ready, error: t.error };
       $('#analytics-data-status').textContent = labels[state.phase];
       const coverage = state.overview.coverage;
+      $('.analytics-coverage').hidden = !coverage;
       $('#analytics-coverage-values').hidden = !coverage; $('#analytics-window-note').hidden = !coverage;
+      $('#analytics-window-note').textContent = coverage?.window === 'confirmed-sessions'
+        ? (language === 'en' ? 'Across all available completed v2 conversations.'
+          : 'Din toate conversațiile v2 încheiate disponibile.') : t.window;
+      $('#analytics-center-note').textContent = localEvidenceNote();
       $('#analytics-session-count').textContent = coverage?.completedSessions ?? '—';
       $('#analytics-message-count').textContent = coverage?.confirmedMessages ?? '—';
+      $('#analytics-round-count').textContent = coverage?.completedPulseRounds ?? '—';
+      $('#analytics-discovery-count').textContent = coverage?.completedDiscoveryRounds ?? '—';
       $('#analytics-refresh').disabled = state.phase === 'loading' || state.phase === 'signed-out';
     },
   });

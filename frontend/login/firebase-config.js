@@ -30,7 +30,9 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-console.log("Firebase Config Initialized: Auth, DB, Storage, and App Check ready.");
+// SDK initialization does not prove that the browser obtained a valid
+// attestation. A local token smoke test is kept under tools/qa/.
+console.log("Firebase SDK initialized; App Check attestation is verified separately.");
 
 // ============================================================
 // 7. SAVE ITEM MODULE (GLOBAL HELPER)

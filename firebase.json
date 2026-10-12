@@ -79,6 +79,33 @@
             "value": "no-cache, must-revalidate"
           }
         ]
+      },
+      {
+        "source": "/models/qwen3-embedding-0.6b-c25a394d/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/vendor/transformers-3.8.1/ort-wasm-simd-threaded.jsep.wasm",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/vendor/transformers-3.8.1/ort-wasm-simd-threaded.jsep.mjs",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
       }
     ]
   }

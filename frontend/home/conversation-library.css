@@ -78,9 +78,6 @@
 .chat-send-status:empty { display: none; }
 .chat-honest-state { font-size: 12px; line-height: 1.75; opacity: .75; padding: 10px 0; color: var(--text-main); }
 #home-view .qa-btn:disabled { opacity: .4; cursor: not-allowed; }
-#emoji-picker-container.chat-emoji-grid { grid-template-columns: repeat(4, 40px); gap: 4px; background: var(--card-bg, #151b30); padding: 12px; border: 1px solid #8885; border-radius: 16px; box-shadow: 0 12px 36px #0005; }
-.chat-emoji-grid button { background: transparent; border: 0; font-size: 24px; padding: 5px; cursor: pointer; border-radius: 8px; }
-.chat-emoji-grid button:hover, .chat-emoji-grid button:focus-visible { background: #8883; outline: 2px solid var(--nav-icon-active, #ad9aff); }
 @media (max-width: 720px) {
   .conversation-library { padding: 30px 20px 22px; }
   .cl-header { padding-right: 28px; gap: 14px; }.cl-total { display: none; }

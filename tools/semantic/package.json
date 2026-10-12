@@ -1,0 +1,13 @@
+{
+  "name": "vibelink-local-semantic-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "fetch:model": "node fetch-model.mjs"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "3.8.1",
+    "esbuild": "0.25.10"
+  }
+}

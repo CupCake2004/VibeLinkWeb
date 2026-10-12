@@ -1,9 +1,19 @@
-import { auth, db } from '../login/firebase-config.js'; 
+import { app, auth, db } from '../login/firebase-config.js';
 import { doc, onSnapshot, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js"; 
 import { beforeAuthStateChanged, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
 import { getDatabase, ref, get, onValue, onDisconnect, set, remove, push, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 import { ChatController } from './chat.script.js';
+import { localConversationPilotRequested } from '../app/conversation-pilot.mjs?v=20261009-home-module-recovery';
+
+// The live site stays on legacy chat. A local URL opt-in is only a UI selector;
+// the server independently enforces an expiring pilot grant and App Check.
+const CHAT_V2_UI_ENABLED = localConversationPilotRequested();
+const conversationFunctions = CHAT_V2_UI_ENABLED ? getFunctions(app, 'us-central1') : null;
+const ActiveChatController = CHAT_V2_UI_ENABLED
+    ? (await import('./chat-v2.script.js?v=20261012-e2ee-text-pilot')).ChatV2Controller
+    : ChatController;
 
 const AppConfig = {
     APP_SEASON: "Season 1", 
@@ -73,6 +83,10 @@ function getRegisteredIdentity(user) {
 
 const UserHomeLogic = {
     userUnsubscribe: null, 
+    walletUnsubscribe: null,
+    serverWalletAvailable: null,
+    serverWalletStreak: 0,
+    latestHomeData: null,
     previousTimeBank: null, 
     currentUserId: null, 
     isInitialized: false, 
@@ -114,8 +128,23 @@ const UserHomeLogic = {
         this.initButtons();
         this.initInlineQuest(); 
         
-        ChatController.init(() => this.restoreDashboard());
-        this.ensureGlobalDataExists(); 
+        ActiveChatController.init(() => this.restoreDashboard());
+        const copyPilotId = document.getElementById('conversation-v2-copy-test-id');
+        if (CHAT_V2_UI_ENABLED && copyPilotId) {
+            copyPilotId.hidden = false;
+            copyPilotId.onclick = async () => {
+                const uid = this.currentUserId;
+                const status = document.getElementById('conversation-v2-copy-test-id-status');
+                if (!uid || !status) return;
+                try {
+                    await navigator.clipboard.writeText(uid);
+                    status.textContent = 'ID copiat. Lipește-l în chatul Codex.';
+                } catch (_) {
+                    status.textContent = `ID test: ${uid}`;
+                }
+                status.hidden = false;
+            };
+        }
         this.startContentListeners();
 
         this.beforeAuthUnsubscribe = beforeAuthStateChanged(
@@ -132,15 +161,26 @@ const UserHomeLogic = {
 
         this.authUnsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
+                if (this.currentUserId !== user.uid) this.currentDailyRiddle = null;
                 this.currentUserId = user.uid;
+                // Local pilot diagnostics only; never rendered or sent to the partner.
+                if (CHAT_V2_UI_ENABLED) document.body.dataset.conversationPilotUid = user.uid;
                 this.startUserListener(user);
+                if (CHAT_V2_UI_ENABLED) await this.loadDailyRiddle();
                 await this.setupRealPresence(user);
                 return;
             }
 
             this.currentUserId = null;
+            delete document.body.dataset.conversationPilotUid;
             this.userUnsubscribe?.();
             this.userUnsubscribe = null;
+            this.walletUnsubscribe?.();
+            this.walletUnsubscribe = null;
+            this.serverWalletAvailable = null;
+            this.serverWalletStreak = 0;
+            this.latestHomeData = null;
+            this.currentDailyRiddle = null;
         });
     },
 
@@ -188,7 +228,7 @@ const UserHomeLogic = {
             
             newBtn.onclick = () => {
                 this.startCinematicExit();
-                ChatController.openTimeSelection();
+                ActiveChatController.openTimeSelection();
             };
         }
 
@@ -235,6 +275,10 @@ const UserHomeLogic = {
     setDailyTopic: function() {
         const topicEl = document.getElementById('daily-topic-text');
         if (!topicEl) return;
+        if (CHAT_V2_UI_ENABLED) {
+            topicEl.textContent = 'Se încarcă ghicitoarea zilei…';
+            return;
+        }
         const now = new Date();
         const start = new Date(now.getFullYear(), 0, 0);
         const diff = now - start;
@@ -242,6 +286,44 @@ const UserHomeLogic = {
         const dayOfYear = Math.floor(diff / oneDay);
         const topicIndex = dayOfYear % this.dailyTopics.length;
         topicEl.innerText = `"${this.dailyTopics[topicIndex]}"`;
+    },
+
+    loadDailyRiddle: async function() {
+        if (!CHAT_V2_UI_ENABLED || !this.currentUserId) return;
+        const ownerUid = this.currentUserId;
+        const english = window.LanguageProvider?.currentLang === 'en';
+        try {
+            const result = (await httpsCallable(conversationFunctions,
+                'getConversationDailyQuestV2')({ locale: english ? 'en' : 'ro' })).data;
+            if (this.currentUserId !== ownerUid || !result?.question?.id) return;
+            this.currentDailyRiddle = result;
+            this.currentDailyRiddleEnglish = english;
+            const label = document.querySelector('.icebreaker-header .ib-label');
+            if (label) label.textContent = english ? 'Daily riddle' : 'Ghicitoarea zilei';
+            const topic = document.getElementById('daily-topic-text');
+            if (topic) topic.textContent = result.question.prompt;
+            const input = document.getElementById('quest-inline-input');
+            if (input) input.placeholder = english ? 'Number' : 'Numărul';
+            this.renderDailyRiddleState(result);
+        } catch (error) {
+            const topic = document.getElementById('daily-topic-text');
+            if (topic) topic.textContent = 'Ghicitoarea nu este disponibilă momentan.';
+            console.warn('Daily riddle unavailable:', error?.code || 'unknown');
+        }
+    },
+
+    renderDailyRiddleState: function(result) {
+        const exhausted = result.solved || result.attemptsUsed >= result.maxAttempts;
+        this.toggleQuestUI(exhausted);
+        const hint = document.querySelector('#quest-active-area .reward-hint');
+        if (hint) hint.textContent = `+5 min · ${Math.max(0, result.maxAttempts - result.attemptsUsed)} ${this.currentDailyRiddleEnglish ? 'attempts left' : 'încercări rămase'}`;
+        const badge = document.querySelector('#quest-completed-area .success-badge');
+        if (badge) badge.textContent = result.solved ? (this.currentDailyRiddleEnglish ? 'Correct · +5 min' : 'Corect · +5 min') :
+            result.legacyCompleted ? (this.currentDailyRiddleEnglish ? 'Today’s reward already claimed' : 'Premiul de azi a fost revendicat') :
+                (this.currentDailyRiddleEnglish ? 'No attempts left today' : 'Încercările de azi s-au încheiat');
+        const quote = document.querySelector('#quest-completed-area .quote-finish');
+        if (quote) quote.textContent = this.currentDailyRiddleEnglish ? 'Come back tomorrow for a new riddle.' :
+            'Revino mâine pentru o nouă ghicitoare.';
     },
 
     initInlineQuest: function() {
@@ -254,7 +336,7 @@ const UserHomeLogic = {
 
         newBtn.onclick = async () => {
             const val = document.getElementById('quest-inline-input').value.trim();
-            if (val.length < 3) { 
+            if (!CHAT_V2_UI_ENABLED && val.length < 3) {
                 this.showNotification("Scrie un răspuns mai lung! ✍️", "error");
                 return;
             }
@@ -268,6 +350,26 @@ const UserHomeLogic = {
     handleQuestSubmission: async function(answer, btnElement, originalContent) {
         if (!this.currentUserId) return;
         try {
+            if (CHAT_V2_UI_ENABLED) {
+                if (!this.currentDailyRiddle?.question?.id) throw new Error('daily-riddle-not-ready');
+                const result = (await httpsCallable(conversationFunctions,
+                    'completeConversationDailyQuestV2')({
+                    questionId: this.currentDailyRiddle.question.id, answer })).data;
+                this.currentDailyRiddle = { ...this.currentDailyRiddle, ...result,
+                    solved: result.correct === true };
+                this.renderDailyRiddleState(this.currentDailyRiddle);
+                if (!result.correct) this.showNotification(this.currentDailyRiddleEnglish
+                    ? result.attemptsUsed >= result.maxAttempts ? 'No attempts left today.' : 'Not quite. Try again.'
+                    : result.attemptsUsed >= result.maxAttempts ? 'Nu mai ai încercări azi.' :
+                        'Nu este răspunsul corect. Mai încearcă.', 'error');
+                if (result.awarded && window.AchievementEngine)
+                    window.AchievementEngine.increment('journalist', 1);
+                if (btnElement) {
+                    btnElement.disabled = false;
+                    btnElement.innerHTML = originalContent;
+                }
+                return;
+            }
             const userRef = doc(db, 'home', this.currentUserId);
             const journalEntry = {
                 date: new Date().toISOString(),
@@ -309,6 +411,17 @@ const UserHomeLogic = {
     
     startUserListener: function(user) {
         if (this.userUnsubscribe) this.userUnsubscribe();
+        this.walletUnsubscribe?.();
+        this.serverWalletAvailable = null;
+        this.serverWalletStreak = 0;
+        this.latestHomeData = null;
+        if (CHAT_V2_UI_ENABLED) this.walletUnsubscribe = onSnapshot(
+            doc(db, 'conversation_wallets', user.uid), snapshot => {
+                this.serverWalletAvailable = snapshot.exists() ? snapshot.data().availableMinutes : 30;
+                this.serverWalletStreak = snapshot.exists() ? snapshot.data().currentStreak || 0 : 0;
+                if (this.latestHomeData && this.currentUserId === user.uid)
+                    this.updatePersonalUI(this.latestHomeData);
+            }, error => console.warn('Could not load V2 Time Bank:', error));
         const userRef = doc(db, 'home', user.uid);
         const profileRef = doc(db, 'users_profile', user.uid);
 
@@ -394,8 +507,9 @@ const UserHomeLogic = {
                     }
                 }
 
+                this.latestHomeData = data;
                 this.updatePersonalUI(data); 
-                this.handleStreakLogic(userRef, data);
+                if (!CHAT_V2_UI_ENABLED) this.handleStreakLogic(userRef, data);
             } else {
                 let displayNameToUse;
                 let photoUrlToUse =
@@ -477,10 +591,10 @@ const UserHomeLogic = {
         }
         
         const streakEl = document.getElementById('user-streak-value');
-        const showStreak = data.currentStreak || 0;
+        const showStreak = CHAT_V2_UI_ENABLED ? (this.serverWalletStreak || 0) : (data.currentStreak || 0);
         if (streakEl) streakEl.innerText = `${showStreak} Zile`;
         
-        const currentTimeBank = data.timeBank || 0;
+        const currentTimeBank = CHAT_V2_UI_ENABLED ? (this.serverWalletAvailable ?? 30) : (data.timeBank || 0);
         const timeEl = document.getElementById('user-timebank-value');
         if (timeEl) timeEl.innerText = `${currentTimeBank} min`;
 
@@ -494,11 +608,13 @@ const UserHomeLogic = {
         const now = new Date();
         const lastQuest = data.lastDailyQuest ? data.lastDailyQuest.toDate() : null;
         let isDone = false;
-        if (lastQuest && lastQuest.getDate() === now.getDate() && 
-            lastQuest.getMonth() === now.getMonth()) {
+        if (lastQuest && (CHAT_V2_UI_ENABLED
+            ? lastQuest.toISOString().slice(0, 10) === now.toISOString().slice(0, 10)
+            : lastQuest.getDate() === now.getDate() && lastQuest.getMonth() === now.getMonth())) {
             isDone = true;
         }
-        this.toggleQuestUI(isDone);
+        if (!CHAT_V2_UI_ENABLED) this.toggleQuestUI(isDone);
+        else if (this.currentDailyRiddle) this.renderDailyRiddleState(this.currentDailyRiddle);
     },
     
     handleStreakLogic: async function(userRef, data) {
@@ -506,15 +622,13 @@ const UserHomeLogic = {
 
         if (this.hasProcessedStreakThisSession) return;
 
-        if (!data.lastDailyQuest && !data.lastValidActivity) return;
+        // Daily journaling earns Time Bank, but it is not a conversation streak.
+        if (!data.lastValidActivity) return;
 
         const now = new Date();
         
-        const lastQuestDate = data.lastDailyQuest ? data.lastDailyQuest.toDate() : new Date(0);
         const lastChatDate = data.lastValidActivity ? data.lastValidActivity.toDate() : new Date(0);
-        
-        const lastActivityDate = lastQuestDate > lastChatDate ? lastQuestDate : lastChatDate;
-        const isActivityToday = lastActivityDate.toDateString() === now.toDateString();
+        const isActivityToday = lastChatDate.toDateString() === now.toDateString();
 
         if (isActivityToday) {
             let streakLastUpdated = data.lastStreakUpdate ? data.lastStreakUpdate.toDate() : new Date(0);
@@ -779,40 +893,53 @@ const UserHomeLogic = {
     startContentListeners: function() {
         const trendingRef = doc(db, 'app_data', 'trending');
         this.globalUnsubscribe = onSnapshot(trendingRef, (docSnap) => {
-            if (docSnap.exists()) {
-                this.renderTrending(docSnap.data().topics || []);
-            }
+            const data = docSnap.exists() ? docSnap.data() : null;
+            this.latestTrending = data;
+            this.renderTrending(data?.schemaVersion === 2 &&
+                data.day === new Date().toISOString().slice(0, 10) ? data.topics : []);
         });
+        // The day may change without a Firestore update.
+        this.trendingDayTimer ||= setInterval(() => {
+            const data = this.latestTrending;
+            const today = new Date().toISOString().slice(0, 10);
+            this.renderTrending(data?.schemaVersion === 2 &&
+                data.day === today ? data.topics : []);
+            if (CHAT_V2_UI_ENABLED && this.currentUserId &&
+                this.currentDailyRiddle?.day !== today) void this.loadDailyRiddle();
+        }, 60000);
     },
     
     renderTrending: function(trendingArray) {
         const listContainer = document.getElementById('trending-list');
         if (!listContainer) return;
-        listContainer.innerHTML = '';
-        if (!trendingArray || trendingArray.length === 0) {
-             listContainer.innerHTML = `<li class="trend-item"><span class="trend-name">Încă nu sunt date.</span></li>`;
-             return;
+        listContainer.replaceChildren();
+        const topics = Array.isArray(trendingArray) ? trendingArray : [];
+        if (topics.length === 0) {
+            const empty = document.createElement('li');
+            empty.className = 'trend-item';
+            empty.textContent = window.LanguageProvider?.currentLang === 'en'
+                ? 'Not enough conversations for Trending yet.'
+                : 'Încă nu sunt suficiente conversații pentru Trending.';
+            listContainer.append(empty);
+            return;
         }
-        trendingArray.forEach((item) => {
-            listContainer.innerHTML += `
-                <li class="trend-item">
-                    <span class="trend-rank">#${item.rank}</span>
-                    <span class="trend-name">${item.topic}</span>
-                    <span class="trend-vol">🔥 ${item.vol || 'Nou'}</span>
-                </li>`;
-        });
-    },
-
-    ensureGlobalDataExists: async function() {
-        try {
-            const trendingRef = doc(db, 'app_data', 'trending');
-            const trendingSnap = await getDoc(trendingRef);
-            if (!trendingSnap.exists()) {
-                await setDoc(trendingRef, {
-                    topics: [{ rank: 1, topic: "Chill Vibe", vol: "1.2k" }, { rank: 2, topic: "Programare", vol: "850" }]
-                });
+        topics.forEach((item, index) => {
+            if (typeof item?.topic !== 'string' || typeof item?.labelEn !== 'string' ||
+                !Number.isSafeInteger(item?.rooms) || item.rooms < 3) return;
+            const english = window.LanguageProvider?.currentLang === 'en';
+            const row = document.createElement('li');
+            row.className = 'trend-item';
+            for (const [className, value] of [
+                ['trend-rank', `#${index + 1}`], ['trend-name', english ? item.labelEn : item.topic],
+                ['trend-vol', `🔥 ${item.rooms} ${english ? 'conversations' : 'conversații'}`]
+            ]) {
+                const span = document.createElement('span');
+                span.className = className;
+                span.textContent = value;
+                row.append(span);
             }
-        } catch (e) {}
+            listContainer.append(row);
+        });
     },
 
     updateOnlineStatus: function(count) {

@@ -17,5 +17,8 @@
     "firebase": "^12.4.0",
     "qrcode": "^1.5.4",
     "speakeasy": "^2.0.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.6"
   }
 }

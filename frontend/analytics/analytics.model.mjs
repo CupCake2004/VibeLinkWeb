@@ -27,12 +27,30 @@ export function parseOverview(input) {
       input.dimensions.some(d => d.value !== null || d.status !== 'insufficient')) throw new Error('unverified-analysis');
   const count = n => Number.isSafeInteger(n) && n >= 0;
   const coverage = input.coverage;
-  if (coverage && (!count(coverage.completedSessions) || !count(coverage.examinedRequests) ||
-      !count(coverage.confirmedMessages) || coverage.examinedRequests > 25 ||
-      coverage.completedSessions > coverage.examinedRequests)) throw new Error('invalid-coverage');
+  if (coverage && (!count(coverage.completedSessions) ||
+      !count(coverage.confirmedMessages) ||
+      !['recent-25-requests', 'confirmed-sessions'].includes(coverage.window) ||
+      (coverage.window === 'recent-25-requests' && (!count(coverage.examinedRequests) ||
+        coverage.examinedRequests > 25 || coverage.completedSessions > coverage.examinedRequests)) ||
+      (coverage.window === 'confirmed-sessions' && (!count(coverage.examinedSources) ||
+        coverage.completedSessions > coverage.examinedSources)) ||
+      (coverage.completedPulseRounds !== undefined && !count(coverage.completedPulseRounds)) ||
+      (coverage.completedDiscoveryRounds !== undefined && !count(coverage.completedDiscoveryRounds)) ||
+      (coverage.firstTryDiscoveries !== undefined && (!count(coverage.firstTryDiscoveries) ||
+        coverage.firstTryDiscoveries > (coverage.completedDiscoveryRounds || 0))) ||
+      (coverage.afterHintDiscoveries !== undefined && (!count(coverage.afterHintDiscoveries) ||
+        coverage.afterHintDiscoveries > (coverage.completedDiscoveryRounds || 0))) ||
+      (coverage.sharedPulseChoices !== undefined && (!count(coverage.sharedPulseChoices) ||
+        coverage.sharedPulseChoices > (coverage.completedPulseRounds || 0))))) throw new Error('invalid-coverage');
   return { ...emptyOverview(input.reason || 'collecting'), coverage: coverage ? {
     completedSessions: coverage.completedSessions, confirmedMessages: coverage.confirmedMessages,
-    examinedRequests: coverage.examinedRequests, window: 'recent-25-requests' } : null };
+    completedPulseRounds: coverage.completedPulseRounds || 0,
+    sharedPulseChoices: coverage.sharedPulseChoices || 0,
+    completedDiscoveryRounds: coverage.completedDiscoveryRounds || 0,
+    firstTryDiscoveries: coverage.firstTryDiscoveries || 0,
+    afterHintDiscoveries: coverage.afterHintDiscoveries || 0,
+    examinedRequests: coverage.examinedRequests ?? null,
+    examinedSources: coverage.examinedSources ?? null, window: coverage.window } : null };
 }
 export function centerHubs() {
   return CENTERS.map(c => ({ x: c.x, y: c.y, weight: 1, radius: 46 }));

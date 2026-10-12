@@ -55,6 +55,10 @@
                             <span class="mode-mini" data-mode="open">Public</span> • 
                             <span class="mode-mini" data-mode="squad">Grup</span>
                         </div>
+                        <button id="conversation-v2-copy-test-id" class="conversation-v2-copy-test-id" type="button" hidden>
+                            Copiază ID test
+                        </button>
+                        <span id="conversation-v2-copy-test-id-status" class="conversation-v2-copy-test-id-status" hidden></span>
                     </div>
                 </div>
 
@@ -121,6 +125,7 @@
                     <button class="time-btn" data-time="30"><span class="mins">30</span><span class="label">min</span></button>
                     <button class="time-btn" data-time="45"><span class="mins">45</span><span class="label">min</span></button>
                 </div>
+                <p id="chat-match-status" role="status"></p>
                 <button id="cancel-time-btn" class="btn-cancel-simple">Anulează</button>
             </div>
         </div>
@@ -132,122 +137,37 @@
                 <div class="radar-icon"><i class="fa-solid fa-satellite-dish"></i></div>
             </div>
             <h3 class="pulsing-text">Căutăm vibe-ul potrivit...</h3>
+            <p id="matchmaking-status" role="status"></p>
+            <button id="cancel-matchmaking-v2" class="btn-cancel-simple" hidden>Oprește căutarea</button>
         </div>
 
         <div id="local-chat-view" class="chat-container hidden full-overlay">
-            
             <div class="chat-master-grid">
-                
-                <div class="chat-col-left">
-                    
-                    <div class="side-panel-section">
-                        <h4 class="section-title"><i class="fa-solid fa-bolt"></i> FUNCȚII RAPIDE</h4>
-                        <div class="quick-action-list">
-                            <button class="qa-btn qa-icebreak">
-                                <div class="qa-icon" style="color: #9b59b6;"><i class="fa-solid fa-heart-pulse"></i></div>
-                                <div class="qa-text"><span>Ice Break</span><small>Începeți cu ceva lejer</small></div>
-                            </button>
-                            <button class="qa-btn qa-mysterybox">
-                                <div class="qa-icon" style="color: #9c88ff;"><i class="fa-solid fa-gift"></i></div>
-                                <div class="qa-text"><span>Mystery Box</span><small>Alege ceva neașteptat</small></div>
-                            </button>
-                            <button class="qa-btn qa-superlike">
-                                <div class="qa-icon" style="color: #f1c40f;"><i class="fa-solid fa-star"></i></div>
-                                <div class="qa-text"><span>Super Like</span><small>Îi arăți că îți place</small></div>
-                            </button>
-                            <button class="qa-btn qa-detective" disabled title="Disponibil după implementarea jocurilor pe server">
-                                <div class="qa-icon" style="color: #34495e;"><i class="fa-solid fa-user-secret"></i></div>
-                                <div class="qa-text"><span>Detective Mode</span><small>Ghicește detalii</small></div>
-                            </button>
-                            <button class="qa-btn qa-reveal" disabled title="Disponibil după implementarea jocurilor pe server">
-                                <div class="qa-icon" style="color: #e67e22;"><i class="fa-solid fa-unlock-keyhole"></i></div>
-                                <div class="qa-text"><span>Reveal</span><small>Deblochează atribute</small></div>
-                            </button>
-                            
-                            <div style="position: relative;">
-                                <button class="qa-btn qa-react" id="btn-quick-react" style="width: 100%;">
-                                    <div class="qa-icon" style="color: #e74c3c;"><i class="fa-solid fa-face-smile"></i></div>
-                                    <div class="qa-text"><span>Quick React</span><small>Trimite instant</small></div>
-                                </button>
-                                <div id="quick-react-popover" class="hidden" style="position: absolute; left: 105%; top: 50%; transform: translateY(-50%); background: var(--card-bg); border: 1px solid rgba(128,128,128,0.1); border-radius: 20px; padding: 10px 15px; display: flex; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 100;">
-                                    <span class="q-emoji">❤️</span>
-                                    <span class="q-emoji">😂</span>
-                                    <span class="q-emoji">🔥</span>
-                                    <span class="q-emoji">😳</span>
-                                    <span class="q-emoji">👏</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="side-panel-section">
-                        <h4 class="section-title">DESCOPERIRE</h4>
-                        <div class="reveal-list" id="dynamic-reveal-list"></div>
-                        <button type="button" class="btn-details" data-app-page="discovery">Alegerile mele pentru jocuri</button>
-                    </div>
-
-                    <div class="side-panel-section heat-meter-card">
-                        <h4 class="section-title"><i class="fa-solid fa-fire"></i> ÎN RITMUL VOSTRU</h4>
-                        <div class="heat-content" id="dynamic-heat-content"></div>
-                    </div>
-
-                </div>
-
                 <div class="chat-col-main">
                     
                     <div class="chat-main-card">
                         <div class="chat-card-header">
                             <div class="chat-partner-mini">
-                                <div class="cp-avatar"><i class="fa-solid fa-user-secret"></i></div>
+                                <div class="cp-avatar" aria-hidden="true"><img src="../home/anonymous-partner-avatar.png" alt=""></div>
                                 <div class="cp-info">
-                                    <h4>Partener Anonim</h4>
-                                    <span><span class="status-dot online"></span> Online</span>
+                                    <h4 data-i18n="chat_anonymous_partner">Partener anonim</h4>
+                                    <span data-i18n="chat_active_conversation">Conversație activă</span>
                                 </div>
                             </div>
                             
-                            <div class="header-center-info">
-                                <div class="timer-display"><i class="fa-solid fa-hourglass-half"></i> <span id="active-timer">00:00</span></div>
-                                <div class="vibe-indicator"><i class="fa-solid fa-sparkles"></i> Vibe: <span id="vibe-text">Neutru</span></div>
-                            </div>
-
                             <div class="header-actions">
-                                <div class="header-encryption-badge" title="Conversație VibeLink"><i class="fa-solid fa-shield-halved"></i></div>
-                                
+                                <div class="timer-display"><i class="fa-solid fa-hourglass-half"></i> <span id="active-timer">00:00</span></div>
+                                <button type="button" id="chat-extend-trigger" class="chat-extend-trigger hidden" aria-controls="chat-extension-panel" aria-expanded="false" title="Prelungește conversația">+ <span>Timp</span></button>
+                                <span id="vibe-text" hidden></span>
                                 <div style="position: relative;">
                                     <button id="chat-options-btn" class="icon-btn-close"><i class="fa-solid fa-ellipsis-vertical"></i></button>
                                     
                                     <div id="chat-options-dropdown" class="hidden" style="position: absolute; right: 0; top: 120%; background: var(--card-bg); border: 1px solid rgba(128,128,128,0.1); border-radius: 12px; padding: 8px; min-width: 180px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); z-index: 100; display: flex; flex-direction: column; gap: 5px; max-height: 400px; overflow-y: auto;">
-                                        <button id="menu-premium" class="qa-btn" style="width: 100%;">
-                                            <div class="qa-icon" style="color: #f1c40f; background: rgba(241, 196, 15, 0.1);"><i class="fa-solid fa-crown"></i></div>
-                                            <div class="qa-text"><span style="color: #f1c40f; font-weight: 700;">Premium</span></div>
-                                        </button>
-                                        <button id="menu-ai" class="qa-btn" style="width: 100%;">
-                                            <div class="qa-icon" style="color: #3498db; background: rgba(52, 152, 219, 0.1);"><i class="fa-solid fa-robot"></i></div>
-                                            <div class="qa-text"><span>AI Coach</span></div>
-                                        </button>
-                                        <hr style="border: 0; border-top: 1px solid rgba(128,128,128,0.1); margin: 5px 0;">
-                                        <button id="menu-theme" class="qa-btn" style="width: 100%;">
-                                            <div class="qa-icon" style="color: #9b59b6;"><i class="fa-solid fa-palette"></i></div>
-                                            <div class="qa-text"><span>Change Theme</span></div>
-                                        </button>
-                                        <button id="menu-song" class="qa-btn" style="width: 100%;">
-                                            <div class="qa-icon" style="color: #1db954;"><i class="fa-brands fa-spotify"></i></div>
-                                            <div class="qa-text"><span>Share Song</span></div>
-                                        </button>
-                                        <button id="menu-gif" class="qa-btn" style="width: 100%;">
-                                            <div class="qa-icon" style="color: #2ecc71;"><i class="fa-solid fa-icons"></i></div>
-                                            <div class="qa-text"><span>Send GIF / Stickers</span></div>
-                                        </button>
-                                        <button id="menu-invite" class="qa-btn" style="width: 100%;">
-                                            <div class="qa-icon" style="color: #34495e;"><i class="fa-solid fa-user-plus"></i></div>
-                                            <div class="qa-text"><span>Invite Friend</span></div>
-                                        </button>
-                                        <hr style="border: 0; border-top: 1px solid rgba(128,128,128,0.1); margin: 5px 0;">
-                                        <button id="menu-mute" class="qa-btn" style="width: 100%;">
-                                            <div class="qa-icon" style="color: #7f8c8d;"><i class="fa-solid fa-bell-slash"></i></div>
-                                            <div class="qa-text"><span>Mute</span></div>
-                                        </button>
-                                        <button id="menu-block" class="qa-btn" style="width: 100%;">
+                                        <button id="menu-open-questions" class="qa-btn" type="button"><div class="qa-icon"><i class="fa-regular fa-comments"></i></div><div class="qa-text"><span data-i18n="chat_game_questions">Întrebări</span></div></button>
+                                        <button id="menu-open-together" class="qa-btn" type="button" hidden><div class="qa-icon"><i class="fa-solid fa-users"></i></div><div class="qa-text"><span data-i18n="chat_game_together">Răspundem amândoi</span></div></button>
+                                        <button id="menu-open-guess" class="qa-btn" type="button" hidden><div class="qa-icon"><i class="fa-solid fa-circle-question"></i></div><div class="qa-text"><span data-i18n="chat_game_guess">Descoperă-mă</span></div></button>
+                                        <button id="menu-analysis-consent" class="qa-btn" type="button" hidden disabled><div class="qa-icon"><i class="fa-solid fa-chart-line"></i></div><div class="qa-text"><span id="menu-analysis-consent-label">Analiză locală</span></div></button>
+                                        <button id="menu-block" class="qa-btn" style="width: 100%;" hidden>
                                             <div class="qa-icon" style="color: #e67e22;"><i class="fa-solid fa-ban"></i></div>
                                             <div class="qa-text"><span>Block</span></div>
                                         </button>
@@ -264,7 +184,35 @@
                             </div>
                         </div>
 
+                        <section id="chat-extension-panel" class="chat-extension-panel hidden" aria-label="Prelungirea conversației">
+                            <div class="chat-extension-heading"><strong>Prelungește conversația</strong><button type="button" id="chat-extension-close" aria-label="Închide">×</button></div>
+                            <p id="chat-extension-status" role="status"></p>
+                            <div id="chat-extension-form" class="chat-extension-form">
+                                <label for="chat-extension-minutes">Minute suplimentare</label>
+                                <input id="chat-extension-minutes" type="number" min="1" step="1" inputmode="numeric" value="5">
+                                <span id="chat-extension-balance"></span>
+                                <button type="button" id="chat-extension-offer">Cere acordul</button>
+                            </div>
+                            <div id="chat-extension-pending" class="chat-extension-actions hidden">
+                                <button type="button" id="chat-extension-accept">Acceptă</button>
+                                <button type="button" id="chat-extension-decline">Refuză</button>
+                                <button type="button" id="chat-extension-cancel">Anulează</button>
+                            </div>
+                        </section>
+
                         <div class="messages-area" id="messages-area" role="log" aria-label="Mesaje"></div>
+                        <section id="conversation-game-panel" class="chat-game-panel" hidden aria-label="Jocul conversației">
+                            <div class="chat-game-heading"><strong id="conversation-game-title">Întrebări</strong><button type="button" id="conversation-game-close" aria-label="Închide jocul">×</button></div>
+                            <section id="conversation-pulse-panel" class="conversation-pulse-panel" hidden aria-label="Răspundem amândoi">
+                                <p id="conversation-pulse-status" role="status">Alegeți o întrebare și răspundeți separat.</p>
+                                <div id="conversation-spark-content"></div>
+                                <div id="conversation-pulse-content"></div>
+                            </section>
+                            <section id="conversation-guess-panel" class="conversation-pulse-panel" hidden aria-label="Descoperă-mă">
+                                <p id="conversation-guess-status" role="status">Alege un răspuns despre tine. Partenerul va încerca să-l ghicească.</p>
+                                <div id="conversation-guess-content"></div>
+                            </section>
+                        </section>
                         <p id="chat-send-status" class="chat-send-status" role="status"></p>
                         
                         <div class="typing-indicator-container hidden" id="typing-indicator">
@@ -276,36 +224,59 @@
 
                         <div class="input-area">
                             <div id="emoji-picker-container"></div>
-                            <button class="icon-btn" id="emoji-trigger-btn"><i class="fa-regular fa-face-smile"></i></button>
+                            <button type="button" class="icon-btn" id="emoji-trigger-btn" aria-label="Alege emoji" aria-controls="emoji-picker-container" aria-expanded="false"><i class="fa-regular fa-face-smile"></i></button>
                             <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
                             <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
                         </div>
                     </div>
 
-                    <div class="action-drawer-panel">
-                        <div class="chat-library-banner">
-                            <div><h4>O întrebare. Un început.</h4><p>Alegeți atmosfera. Descoperiți ceva nou, în ritmul vostru.</p></div>
-                            <button type="button" class="home-library-open" data-open-conversation-library>Deschide biblioteca ↗</button>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="chat-col-right">
-                    
-                    <div class="analytics-card compatibility-card">
-                        <div class="card-header"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>COMPATIBILITATE</span></div>
+                    <div class="analytics-card e2ee-pilot-note" role="status">
+                        <h3 data-i18n="chat_e2ee_pilot_heading">Mesaje criptate</h3>
+                        <p data-i18n="chat_e2ee_pilot_note">Acest pilot permite doar conversații text. Jocurile și analiza semantică vor fi disponibile după testarea separată, fără a trimite mesajele în clar către server.</p>
+                    </div>
+                    <div class="analytics-card chat-activities-card">
+                        <h3 data-i18n="chat_activities_heading">Dați viață conversației</h3>
+                        <p data-i18n="chat_activities_subtitle">Descoperiți ceva nou împreună.</p>
+                        <div class="chat-activity-grid" role="group" aria-label="Activități pentru conversație">
+                            <button type="button" id="chat-activity-questions" class="chat-activity" data-chat-category="questions"><i class="fa-regular fa-comments"></i><span data-i18n="chat_game_questions">Întrebări</span></button>
+                            <button type="button" id="chat-activity-mini" class="chat-activity" data-chat-category="mini"><i class="fa-solid fa-gamepad"></i><span data-i18n="chat_game_mini">Mini-jocuri</span></button>
+                            <button type="button" id="chat-activity-challenges" class="chat-activity" data-chat-category="challenges"><i class="fa-solid fa-trophy"></i><span data-i18n="chat_game_challenges">Provocări</span></button>
+                            <button type="button" id="chat-activity-mystery" class="chat-activity" data-chat-category="mystery"><i class="fa-solid fa-gift"></i><span data-i18n="chat_game_mystery">Mystery Box</span></button>
+                            <button type="button" id="chat-activity-choices" class="chat-activity" data-chat-category="choices"><i class="fa-regular fa-heart"></i><span data-i18n="chat_game_choices">Ai prefera...</span></button>
+                            <button type="button" id="chat-activity-quick" class="chat-activity" data-chat-category="quick"><i class="fa-solid fa-bolt"></i><span data-i18n="chat_game_quick">Rapid Fire</span></button>
+                        </div>
+                        <div class="chat-activity-list-head"><i class="fa-solid fa-gamepad" aria-hidden="true"></i><div><strong id="chat-activity-list-title" data-i18n="chat_game_mini">Mini-jocuri</strong><span id="chat-activity-list-subtitle" data-i18n="chat_activity_pick">Alegeți o activitate</span></div><button type="button" id="chat-activity-next-page" aria-label="Mai multe activități" hidden><span id="chat-activity-page-count"></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>
+                        <div class="chat-activity-list" id="chat-activity-list">
+                            <button type="button" class="chat-activity-row" data-chat-pack="funny" data-chat-group="mini,challenges"><i class="fa-solid fa-masks-theater" aria-hidden="true"></i><span><strong data-i18n="chat_activity_funny">Un pic de absurd</strong><small data-i18n="chat_activity_funny_hint">Imaginație și răspunsuri neașteptate</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-pack="emoji" data-chat-group="mini"><i class="fa-regular fa-face-smile" aria-hidden="true"></i><span><strong data-i18n="chat_activity_emoji">Spune în emoji</strong><small data-i18n="chat_activity_emoji_hint">O invitație creativă</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-pack="stories" data-chat-group="mini"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span><strong data-i18n="chat_activity_stories">Povești de buzunar</strong><small data-i18n="chat_activity_stories_hint">Continuați pe rând</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-pack="icebreak" data-chat-group="questions,challenges"><i class="fa-regular fa-comments" aria-hidden="true"></i><span><strong data-i18n="chat_activity_icebreak">Primul pas</strong><small data-i18n="chat_activity_icebreak_hint">Începeți cu ceva lejer</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-pack="deeper" data-chat-group="questions"><i class="fa-solid fa-heart" aria-hidden="true"></i><span><strong data-i18n="chat_activity_deeper">Mai aproape</strong><small data-i18n="chat_activity_deeper_hint">Doar cât vă simțiți confortabil</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-pack="perspectives" data-chat-group="questions,challenges"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i><span><strong data-i18n="chat_activity_perspectives">Alt unghi</strong><small data-i18n="chat_activity_perspectives_hint">Explorați idei diferite</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-pack="choices" data-chat-group="choices,challenges"><i class="fa-regular fa-heart" aria-hidden="true"></i><span><strong data-i18n="chat_activity_choices">Tu ce alegi?</strong><small data-i18n="chat_activity_choices_hint">Două variante, o conversație</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-pack="quick" data-chat-group="quick"><i class="fa-solid fa-bolt" aria-hidden="true"></i><span><strong data-i18n="chat_activity_quick">Dintr-o suflare</strong><small data-i18n="chat_activity_quick_hint">Răspunsuri scurte</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-action="react" data-chat-group="mini,quick"><i class="fa-regular fa-face-laugh" aria-hidden="true"></i><span><strong data-i18n="chat_activity_react">Reacție rapidă</strong><small data-i18n="chat_activity_react_hint">Alege un emoji pentru mesaj</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-action="superlike" data-chat-group="challenges"><i class="fa-solid fa-star" aria-hidden="true"></i><span><strong data-i18n="chat_activity_superlike">Super Like</strong><small data-i18n="chat_activity_superlike_hint">Trimite o stea partenerului</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                            <button type="button" class="chat-activity-row" data-chat-surprise data-chat-group="mystery"><i class="fa-solid fa-gift" aria-hidden="true"></i><span><strong data-i18n="chat_activity_surprise">Surprinde-mă</strong><small data-i18n="chat_activity_surprise_hint">O întrebare aleasă la întâmplare</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="chat-mode-picker" hidden><strong data-i18n="chat_modes_heading">Cum vreți să jucați?</strong>
+                            <div><button type="button" id="chat-mode-together" disabled data-i18n="chat_game_together">Răspundem amândoi</button><button type="button" id="chat-mode-guess" disabled data-i18n="chat_game_guess">Descoperă-mă</button></div>
+                        </div>
+                    </div>
+                    <div class="analytics-card chat-interaction-card">
+                        <div class="chat-interaction-heading"><h3 data-i18n="chat_interaction_heading">Dinamica conversației</h3><span id="interaction-state">În formare</span></div>
+                        <div class="chat-interaction-track" id="chat-interaction-track" role="meter" aria-label="Indice structural exploratoriu al conversației" aria-valuemin="0" aria-valuemax="100"><span id="chat-interaction-fill"></span></div>
                         <div class="compatibility-content" id="dynamic-compatibility-container"></div>
-                    </div>
-
-                    <div class="analytics-card score-card">
-                        <div class="card-header"><i class="fa-solid fa-chart-pie"></i> <span>DESPRE ANALIZĂ</span></div>
                         <div class="score-content" id="dynamic-score-container"></div>
-                    </div>
-
-                    <div class="analytics-card stats-card">
-                        <div class="card-header"><i class="fa-solid fa-chart-simple"></i> <span>STATISTICI CHAT</span></div>
+                        <div class="chat-dynamics-indicators" aria-label="Semnale observate">
+                            <div data-dynamics-indicator="balance"><label>Participare</label><span><i></i></span><output>—</output></div>
+                            <div data-dynamics-indicator="continuity"><label>Continuitate literală</label><span><i></i></span><output>—</output></div>
+                            <div data-dynamics-indicator="followUp"><label>Întrebări continuate</label><span><i></i></span><output>—</output></div>
+                        </div>
                         <div class="stats-list" id="dynamic-stats-container"></div>
-                        <button type="button" class="btn-details" data-app-page="analytics">Vezi analiza</button>
                     </div>
 
                 </div>
@@ -352,7 +323,7 @@
         <div id="report-user-modal" class="match-overlay hidden" style="z-index: 10002;">
             <div class="time-card" style="max-width: 400px; padding: 25px;">
                 <h3 style="color: #e74c3c; font-size: 20px;"><i class="fa-solid fa-flag"></i> Raportează</h3>
-                <p style="margin-bottom: 20px; font-size: 12px;">Selectează motivul pentru raportare. Contul va fi analizat.</p>
+                <p style="margin-bottom: 20px; font-size: 12px;">Alege motivul. În chatul actual vei continua în formularul de suport; nimic nu se trimite automat.</p>
                 <div style="display: flex; flex-direction: column; gap: 12px; width: 100%; text-align: left; margin-bottom: 20px; background: rgba(128,128,128,0.05); padding: 15px; border-radius: 12px;">
                     <label style="font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="radio" name="report_reason" value="limbaj"> Limbaj trivial / Abuziv</label>
                     <label style="font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 10px; cursor: pointer;"><input type="radio" name="report_reason" value="spam"> Spam / Reclamă</label>
@@ -360,7 +331,7 @@
                 </div>
                 <div style="display: flex; gap: 10px; width: 100%;">
                     <button id="btn-cancel-report" class="btn-details" style="flex: 1; padding: 12px;">Anulează</button>
-                    <button id="btn-submit-report" class="btn-details" style="flex: 1; background: #e74c3c; color: white; border: none; padding: 12px;">Trimite Raport</button>
+                    <button id="btn-submit-report" class="btn-details" style="flex: 1; background: #e74c3c; color: white; border: none; padding: 12px;">Continuă la formular</button>
                 </div>
             </div>
         </div>

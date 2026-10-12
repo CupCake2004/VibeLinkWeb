@@ -1021,6 +1021,29 @@ export function initReportIssue() {
 
     translateReportPage();
 
+    // A legacy chat cannot claim direct moderation. It can only prepare a
+    // support draft; the user reviews and submits the existing form explicitly.
+    try {
+        const raw = sessionStorage.getItem('vibelink:pending-chat-support');
+        sessionStorage.removeItem('vibelink:pending-chat-support');
+        const context = raw ? JSON.parse(raw) : null;
+        if (/^[A-Za-z0-9_-]{16,80}$/.test(context?.roomId || '') &&
+            ['limbaj', 'spam', 'inadecvat'].includes(context?.reason)) {
+            getElement('issue-category').value = 'messages';
+            getElement('issue-frequency').value = 'once';
+            const english = window.LanguageProvider?.currentLang === 'en';
+            const labels = english
+                ? { limbaj: 'abusive language', spam: 'spam', inadecvat: 'inappropriate behaviour' }
+                : { limbaj: 'limbaj abuziv', spam: 'spam', inadecvat: 'comportament inadecvat' };
+            getElement('issue-description').value =
+                english
+                    ? `Report about conversation ${context.roomId}. Reason: ${labels[context.reason]}. Please review the conversation and the reported behaviour.`
+                    : `Raport privind conversația ${context.roomId}. Motiv: ${labels[context.reason]}. Vă rog să verificați conversația și comportamentul raportat.`;
+        }
+    } catch (error) {
+        // A malformed/stale draft never blocks the normal support form.
+    }
+
     updateCounter(
         getElement(
             'issue-description'

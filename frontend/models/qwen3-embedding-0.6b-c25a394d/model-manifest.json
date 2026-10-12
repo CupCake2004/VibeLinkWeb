@@ -1,0 +1,10 @@
+{
+  "model": "onnx-community/Qwen3-Embedding-0.6B-ONNX",
+  "sourceRevision": "c25a394dd583836952667c12f008335071b3f43d",
+  "variant": "q8",
+  "onnxFile": "onnx/model_quantized.onnx",
+  "onnxBytes": 613527631,
+  "onnxSha256": "87cd124e0ef1fd1f223ebc283efccbaeac386d0b08344701c46975d0657b591f",
+  "license": "Apache-2.0",
+  "usage": "Local pilot only. Browser-only feature extraction; not a validated conversation score."
+}

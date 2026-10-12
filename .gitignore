@@ -49,6 +49,10 @@ node_modules/
 
 # Optional npm cache directory
 .npm
+.semantic-build/
+
+# Downloaded, pinned on-device model weights (see the local model manifest).
+frontend/models/qwen3-embedding-0.6b-c25a394d/onnx/*.onnx
 
 # Optional eslint cache
 .eslintcache

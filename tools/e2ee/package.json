@@ -1,0 +1,13 @@
+{
+  "name": "vibelink-browser-e2ee-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@open-e2ee/signal-protocol-sdk": "10.1.0",
+    "esbuild": "0.25.10",
+    "idb": "8.0.3"
+  }
+}

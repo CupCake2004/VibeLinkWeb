@@ -409,8 +409,9 @@ service cloud.firestore {
     }
 
     match /app_data/{document=**} {
-      allow read, write:
-        if isAuthenticated();
+      allow read: if isAuthenticated();
+      // Trending and other shared projections are produced by trusted code.
+      allow write: if false;
     }
 
     match /users_profile/{userId} {
@@ -706,27 +707,108 @@ service cloud.firestore {
 
     // V2 is separate from legacy chat_rooms; clients can observe only their own
     // reservation/session/messages. All mutations and attributed events are server-only.
+    match /conversation_v2_pilots/{userId} {
+      allow read, write: if false;
+    }
+    // Public-key inventory and pilot grants are served only by authenticated
+    // App-Check callables. Direct client writes could replace a trusted key.
+    match /conversation_e2ee_accounts/{userId} {
+      allow read, write: if false;
+      match /{nested=**} {
+        allow read, write: if false;
+      }
+    }
+    match /conversation_e2ee_pilots/{userId} {
+      allow read, write: if false;
+    }
+    match /trending_daily/{day} {
+      allow read, write: if false;
+    }
+    match /trending_room_topics/{receiptId} {
+      allow read, write: if false;
+    }
+    match /trending_message_states/{messageId} {
+      allow read, write: if false;
+    }
     function isConversationParticipant(roomId) {
       return isAuthenticated()
         && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.participants.hasAny([request.auth.uid]);
+    }
+    function isPlaintextConversation(roomId) {
+      return get(/databases/$(database)/documents/conversation_sessions/$(roomId))
+        .data.get('encryptionMode', 'plaintext') == 'plaintext';
     }
 
     match /conversation_memberships/{userId} {
       allow read: if isOwner(userId);
       allow write: if false;
+      // Pagination generation is server-owned; clients use only the callable.
+      match /analysis_meta/{metaId} {
+        allow read, write: if false;
+      }
+    }
+    // V2 balances, reservations and streaks are written only by the service.
+    // The owner may view the balance, but not mint minutes or streak days.
+    match /conversation_wallets/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+      match /reservations/{requestId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+      match /daily_quests/{day} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
     }
     match /conversation_sessions/{roomId} {
       allow read: if isAuthenticated()
         && resource.data.participants is list
         && resource.data.participants.hasAny([request.auth.uid]);
       allow write: if false;
+      // Extension offers and billing receipts are server-owned. The room's
+      // participant-readable projection carries only the current offer.
+      match /extensions/{offerId} {
+        allow read, write: if false;
+      }
       match /messages/{messageId} {
-        allow read: if isConversationParticipant(roomId);
+        allow read: if isConversationParticipant(roomId) && isPlaintextConversation(roomId);
         allow write: if false;
+      }
+      // The SDK's room-scoped subscription must query targetUserId == auth.uid.
+      // Sender and unrelated accounts cannot inspect a recipient's mailbox.
+      match /e2ee_envelopes/{envelopeId} {
+        allow read: if isConversationParticipant(roomId)
+          && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.encryptionMode == 'e2ee-v1'
+          && resource.data.targetUserId == request.auth.uid;
+        allow write: if false;
+      }
+      match /e2ee_send_operations/{operationId} {
+        allow read, write: if false;
+      }
+      // Retry receipts and original-content digests are server-only.
+      match /message_operations/{operationId} {
+        allow read, write: if false;
       }
       match /events/{eventId} {
         allow read: if isConversationParticipant(roomId);
         allow write: if false;
+      }
+      match /pulses/{roundId} {
+        allow read: if isConversationParticipant(roomId) && isPlaintextConversation(roomId);
+        allow write: if false;
+      }
+      // Answers remain private even to the partner until the server publishes
+      // the completed round in /pulses. Clients have no direct access.
+      match /pulse_answers/{answerId} {
+        allow read, write: if false;
+      }
+      match /guess_games/{gameId} {
+        allow read: if isConversationParticipant(roomId) && isPlaintextConversation(roomId);
+        allow write: if false;
+      }
+      match /guess_answers/{answerId} {
+        allow read, write: if false;
       }
       match /moderation/{operationId} {
         allow read, write: if false;
@@ -741,15 +823,50 @@ service cloud.firestore {
     }
 
     match /chat_rooms/{roomId} {
-      allow read, create, update:
-        if isAuthenticated();
-
-      allow delete:
-        if false;
+      // Legacy matchmaking lists only waiting rooms. Active room contents are
+      // visible only to their two participants until the V2 cutover.
+      allow get: if isAuthenticated() && (
+        resource.data.status == 'waiting' ||
+        resource.data.user1 == request.auth.uid ||
+        resource.data.user2 == request.auth.uid);
+      allow list: if isAuthenticated() && resource.data.status == 'waiting';
+      allow create: if isAuthenticated()
+        && request.resource.data.user1 == request.auth.uid
+        && request.resource.data.user2 == null
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.duration in [15, 30, 45];
+      allow update: if isAuthenticated() && (
+        (resource.data.status == 'waiting' && resource.data.user2 == null
+          && resource.data.user1 != request.auth.uid
+          && request.resource.data.user1 == resource.data.user1
+          && request.resource.data.user2 == request.auth.uid
+          && request.resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['user2', 'status', 'startedAt']))
+        ||
+        (resource.data.status == 'active'
+          && (resource.data.user1 == request.auth.uid || resource.data.user2 == request.auth.uid)
+          && request.resource.data.user1 == resource.data.user1
+          && request.resource.data.user2 == resource.data.user2
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'leaveRequest', 'leaveRequester', 'promptIds'
+          ]))
+      );
+      allow delete: if false;
 
       match /messages/{messageId} {
-        allow read, create, update, delete:
-          if isAuthenticated();
+        allow read: if isAuthenticated()
+          && (get(/databases/$(database)/documents/chat_rooms/$(roomId)).data.user1 == request.auth.uid
+            || get(/databases/$(database)/documents/chat_rooms/$(roomId)).data.user2 == request.auth.uid);
+        allow create: if isAuthenticated()
+          && get(/databases/$(database)/documents/chat_rooms/$(roomId)).data.status == 'active'
+          && (get(/databases/$(database)/documents/chat_rooms/$(roomId)).data.user1 == request.auth.uid
+            || get(/databases/$(database)/documents/chat_rooms/$(roomId)).data.user2 == request.auth.uid)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000
+          && (request.resource.data.senderId == request.auth.uid
+            || (request.resource.data.senderId == 'system_' + request.auth.uid
+              && request.resource.data.isSystem == true));
+        allow update, delete: if false;
       }
     }
 

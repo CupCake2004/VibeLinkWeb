@@ -6,8 +6,10 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { logger } = require('firebase-functions');
 const { ConversationError, requireUid } = require('./conversation.logic');
 const { createConversationService } = require('./conversation.service');
+const { requireConversationAccess } = require('./conversation.pilot');
 
-// Not a production cutover: enable only after emulator + two-account acceptance tests.
+// Public cutover stays off until acceptance. Explicit, expiring server-only
+// pilot grants permit the two-account test without opening V2 to everyone.
 const CONVERSATION_V2_ENABLED = defineBoolean('CONVERSATION_V2_ENABLED', { default: false });
 const options = { region: 'us-central1', enforceAppCheck: true, timeoutSeconds: 30,
   memory: '256MiB', maxInstances: 10 };
@@ -16,10 +18,9 @@ function callable(action) {
   return onCall(options, async request => {
     try {
       const uid = requireUid(request.auth?.uid);
-      if (!CONVERSATION_V2_ENABLED.value()) {
-        throw new HttpsError('failed-precondition', 'Conversation v2 is not enabled.', { reason: 'conversation-v2-disabled' });
-      }
-      const service = createConversationService({ db: getFirestore() });
+      const db = getFirestore();
+      await requireConversationAccess(db, uid, CONVERSATION_V2_ENABLED.value());
+      const service = createConversationService({ db });
       // Never accept a user/author id or a clock from the client.
       return await service[action](uid, request.data || {});
     } catch (error) {
@@ -33,10 +34,22 @@ function callable(action) {
 
 module.exports = {
   getConversationOverviewV2: callable('overview'),
+  getConversationDailyQuestV2: callable('getDailyQuest'),
+  completeConversationDailyQuestV2: callable('completeDailyQuest'),
+  getConversationAnalysisPageV2: callable('analysisPage'),
+  setConversationAnalysisConsentV2: callable('setAnalysisConsent'),
   startConversationV2: callable('match'),
   resumeConversationV2: callable('resume'),
   cancelConversationV2: callable('cancel'),
   sendConversationMessageV2: callable('send'),
+  editConversationMessageV2: callable('editMessage'),
+  deleteConversationMessageV2: callable('deleteMessage'),
   endConversationV2: callable('end'),
+  extendConversationV2: callable('extend'),
   moderateConversationV2: callable('moderate'),
+  getConversationPulseV2: callable('pulseState'),
+  advanceConversationPulseV2: callable('pulse'),
+  sendConversationPromptV2: callable('sendPrompt'),
+  getConversationGuessV2: callable('guessState'),
+  advanceConversationGuessV2: callable('guess'),
 };

@@ -1012,8 +1012,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const pathBase =
             `${BASE_PATH}/${name}/${name}`;
-        const moduleVersion =
-            '20260928-integrated-analysis-v2';
+        const moduleVersion = name === 'home'
+            ? '20261010-timebank-extension-v2'
+            : name === 'analytics'
+                ? '20261010-analytics-module-recovery'
+                : '20260928-integrated-analysis-v2';
         const htmlPath =
             `${pathBase}.html?v=${moduleVersion}`;
         const stylePath =

@@ -89,7 +89,11 @@ const schedulerOptions = {
 };
 
 const DIRECT_USER_DOCUMENT_COLLECTIONS = Object.freeze([
+  "conversation_v2_pilots",
+  "conversation_e2ee_pilots",
+  "conversation_e2ee_accounts",
   "conversation_memberships",
+  "conversation_wallets",
   "subscription_entitlements",
   "users",
   "profiles",
@@ -653,6 +657,8 @@ async function collectOwnedReferences(uid) {
   for (const duration of require("./conversation.logic").DURATIONS) {
     const reference = database.doc(`conversation_match_pools/${duration}/members/${uid}`);
     references.set(reference.path, reference);
+    const e2eeReference = database.doc(`conversation_match_pools/${duration}/e2ee_members/${uid}`);
+    references.set(e2eeReference.path, e2eeReference);
   }
 
   for (const [collectionName, fields] of OWNED_DOCUMENT_QUERIES) {

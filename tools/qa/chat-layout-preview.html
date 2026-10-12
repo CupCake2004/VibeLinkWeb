@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VibeLink chat layout QA</title>
+  <link rel="stylesheet" href="/frontend/app/app.style.css">
+  <link rel="stylesheet" href="/frontend/home/home.css">
+  <link rel="stylesheet" href="/frontend/home/chat.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root { --text-main: #11172b; --card-bg: #aacbf4; --nav-icon-active: #cb29dc; --border-color: #6891c755; }
+    :root[data-theme="dark"] { --text-main: #fff; --card-bg: #182e49; --bg-gradient-start: #171237; --bg-gradient-end: #431554; }
+    .app-header { justify-content: flex-end; }
+    .sidebar-area { gap: 12px; padding: 24px; }
+    .sidebar-area > span { display: block; padding: 9px; color: var(--text-main); }
+  </style>
+</head>
+<body>
+  <div class="layout-container">
+    <header class="app-header"><span>VibeLink layout QA — fără mesaje demonstrative</span></header>
+    <nav class="sidebar-area" aria-label="Navigare"><span>VibeLink</span><span>Acasă</span><span>Analiză</span><span>Realizări</span></nav>
+    <main class="content-wrapper"><section id="home-view" class="view-section"></section></main>
+  </div>
+  <script type="module">
+    if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    const source = await (await fetch('/frontend/home/home.html')).text();
+    const fragment = new DOMParser().parseFromString(source, 'text/html');
+    const chat = fragment.querySelector('#local-chat-view');
+    chat.classList.remove('hidden', 'fade-in-up');
+    chat.querySelector('.cp-avatar img').src = '/frontend/home/anonymous-partner-avatar.png';
+    document.querySelector('#home-view').append(chat);
+    chat.querySelector('#dynamic-compatibility-container').textContent = 'Alegerile comune apar după runde complete.';
+    chat.querySelector('#dynamic-stats-container').innerHTML = '<div class="stat-item"><span class="stat-left">Mesaje schimbate</span><strong class="stat-right">0</strong></div><div class="stat-item"><span class="stat-left">Timp activ</span><strong class="stat-right">00:00</strong></div>';
+    const { bindChatActivityView, renderChatDynamics } = await import('/frontend/home/chat-activity-view.mjs');
+    bindChatActivityView();
+    renderChatDynamics([]);
+    if (new URLSearchParams(location.search).get('game') === '1') {
+      chat.querySelector('#conversation-game-panel').hidden = false;
+      chat.querySelector('#conversation-pulse-panel').hidden = false;
+      chat.querySelector('#conversation-pulse-status').textContent = 'Alege un răspuns. Rămâne privat până răspundeți amândoi.';
+      const content = chat.querySelector('#conversation-pulse-content');
+      const title = document.createElement('p');
+      title.className = 'pulse-question';
+      title.textContent = 'Ce te ajută să te simți în largul tău într-o conversație?';
+      const choices = document.createElement('div');
+      choices.className = 'pulse-choices';
+      for (const label of ['Umorul', 'Întrebările', 'Timpul de ascultare']) {
+        const choice = document.createElement('button');
+        choice.type = 'button'; choice.textContent = label; choices.append(choice);
+      }
+      content.append(title, choices);
+    }
+    const { toggleChatEmojiPicker } = await import('/frontend/home/chat-emoji-picker.mjs');
+    chat.querySelector('#emoji-trigger-btn').addEventListener('click', toggleChatEmojiPicker);
+  </script>
+</body>
+</html>

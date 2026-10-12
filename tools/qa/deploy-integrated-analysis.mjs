@@ -1,4 +1,5 @@
-// Publish only the integrated Discovery/Analytics/theme assets, preserving the live Hosting configuration.
+// Publish selected integrated assets, or all current runtime frontend assets with --all,
+// while preserving the live Hosting configuration and unrelated remote files.
 // The Firebase CLI path is supplied by the caller; credentials are never printed.
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -42,7 +43,23 @@ const previousVersion = await api(sourceVersion);
 console.log(JSON.stringify({ action: 'prepare', site, sourceVersion, existingFiles: previousFiles.size }));
 
 const source = resolve(root, 'frontend');
-const selected = [
+const allRuntimeAssets = process.argv.includes('--all');
+async function runtimeAssets(directory = source, prefix = '') {
+  const names = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    if (entry.isDirectory()) {
+      if (['node_modules', 'tests', 'tools'].includes(entry.name)) continue;
+      names.push(...await runtimeAssets(resolve(directory, entry.name), prefix + entry.name + '/'));
+    } else if (entry.isFile()) {
+      if (['package.json', 'package-lock.json'].includes(entry.name)) continue;
+      if (!/\.(?:html|css|js|mjs|json|png|webp|jpe?g|gif|svg|ico|woff2?|ttf|otf|txt|webmanifest|pdf|mp3|mp4)$/i.test(entry.name)) continue;
+      names.push(prefix + entry.name);
+    }
+  }
+  return names.sort();
+}
+const selected = allRuntimeAssets ? await runtimeAssets() : [
   'app/app.html', 'app/app.script.js', 'achievements/achievements.style.css',
   'home/home.html', 'home/home.css', 'home/home.script.js', 'home/chat.script.js',
   'conversation-flow.runtime.mjs',
@@ -59,7 +76,7 @@ const selected = [
 const dependencies = [
   'home/conversation-library.mjs', 'home/conversation-catalog.mjs', 'home/conversation-library.css',
 ];
-for (const name of dependencies) {
+for (const name of allRuntimeAssets ? [] : dependencies) {
   const hash = createHash('sha256').update(gzipSync(await readFile(resolve(source, name)), { level: 9 })).digest('hex');
   assert.equal(previousFiles.get('/' + name), hash, 'Required unchanged live dependency differs: ' + name);
 }
@@ -69,8 +86,11 @@ for (const name of selected) {
   const hash = createHash('sha256').update(compressed).digest('hex');
   files[`/${name}`] = hash; contents.set(hash, compressed);
 }
+const changed = selected.filter(name => previousFiles.get('/' + name) !== files['/' + name]);
 if (!process.argv.includes('--deploy')) {
-  console.log(JSON.stringify({ dryRun: true, newFiles: Object.keys(files), noRemoteChanges: true }, null, 2));
+  console.log(JSON.stringify({ dryRun: true, allRuntimeAssets, selectedFiles: selected.length,
+    changedFiles: changed, preservedRemoteFiles: [...previousFiles.keys()].filter(path => !(path in files)).length,
+    noRemoteChanges: true }, null, 2));
   process.exit(0);
 }
 let operation = await api(`sites/${site}/versions:clone`, 'POST', { sourceVersion, finalize: false });
@@ -102,11 +122,13 @@ await api(`${version}?updateMask=status`, 'PATCH', { status: 'FINALIZED' });
 const latest = await api(`sites/${site}/channels/live`);
 assert.equal(latest.release.name, current.release.name, 'Another deploy occurred; aborting to preserve it.');
 const release = await api(`sites/${site}/releases?versionName=${encodeURIComponent(version)}`, 'POST', {
-  message: 'Integrate eight-center neural Analytics, simplify private Discovery and connect Home navigation; match Achievements UI to app palette. Backend remains disabled. Preserve unrelated assets/configuration.',
+  message: allRuntimeAssets
+    ? 'Publish current VibeLink frontend runtime assets. Preserve live Hosting configuration and unrelated files; no functions or rules deployment.'
+    : 'Integrate eight-center neural Analytics, simplify private Discovery and connect Home navigation; match Achievements UI to app palette. Backend remains disabled. Preserve unrelated assets/configuration.',
 });
-console.log(JSON.stringify({ action: 'released', version, release: release.name, preservedFiles: previousFiles.size, uploadedFiles: selected.length }));
+console.log(JSON.stringify({ action: 'released', version, release: release.name, preservedFiles: previousFiles.size, selectedFiles: selected.length, changedFiles: changed.length }));
 
-for (const name of selected) {
+for (const name of allRuntimeAssets ? changed : selected) {
   const url = `https://${site}.web.app/${name}`;
   const response = await fetch(url, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(30000) });
   assert.equal(response.status, 200, url);
@@ -114,9 +136,12 @@ for (const name of selected) {
   assert.deepEqual(remote, await readFile(resolve(source, name)), `Published content differs: ${name}`);
 }
 const report = { checkedAt: new Date().toISOString(), site, sourceVersion, version, release: release.name,
-  preservedFiles: previousFiles.size, verifiedFiles: selected.length,
+  preservedFiles: previousFiles.size, selectedFiles: selected.length,
+  verifiedFiles: allRuntimeAssets ? changed.length : selected.length,
   url: `https://${site}.web.app/app/app.html`, remoteConfigPreserved: true,
-  files: selected, backendDeployed: false, rulesDeployed: false, analysisSourceEnabled: false,
-  visualVerification: 'Real local app: dark/light, contrast, desktop routes; responsive fixture and real local mobile navigation. Published asset bytes checked. App Check blocks local real saves; two-account acceptance not tested.' };
-await writeFile(resolve(root, 'artifacts/integrated-analysis-deploy-report.json'), JSON.stringify(report, null, 2) + '\n');
+  files: allRuntimeAssets ? changed : selected, backendDeployed: false, rulesDeployed: false, analysisSourceEnabled: false,
+  visualVerification: allRuntimeAssets
+    ? 'Published changed asset bytes checked. Browser-level signed-in journeys, dark/light and mobile visual acceptance were not run in this deployment.'
+    : 'Real local app: dark/light, contrast, desktop routes; responsive fixture and real local mobile navigation. Published asset bytes checked. App Check blocks local real saves; two-account acceptance not tested.' };
+await writeFile(resolve(root, allRuntimeAssets ? 'artifacts/current-hosting-deploy-report.json' : 'artifacts/integrated-analysis-deploy-report.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 2));

@@ -31,6 +31,19 @@ function textCommand(input = {}) {
   if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > MAX_TEXT_LENGTH || input.text.includes('\u0000')) fail('invalid-argument', 'invalid-text');
   return { messageId, roomId, text: input.text.trim(), kind: 'text' };
 }
+function messageMutationCommand(input = {}, action) {
+  if (!input || typeof input !== 'object') fail('invalid-argument', 'invalid-command');
+  const roomId = requireId(input.roomId), clientMessageId = requireId(input.clientMessageId);
+  const operationId = requireId(input.operationId);
+  if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 1)
+    fail('invalid-argument', 'invalid-message-revision');
+  if (action === 'edit') {
+    const parsed = textCommand({ roomId, messageId: clientMessageId, text: input.text, kind: input.kind });
+    return { roomId, clientMessageId, operationId, expectedRevision: input.expectedRevision, text: parsed.text };
+  }
+  if (action !== 'delete' || Object.hasOwn(input, 'text')) fail('invalid-argument', 'invalid-message-mutation');
+  return { roomId, clientMessageId, operationId, expectedRevision: input.expectedRevision };
+}
 function accountAllowed(lifecycle) { return !RESTRICTED_STATUSES.has(lifecycle?.status); }
 function requireParticipant(room, uid) {
   if (!room || room.schemaVersion !== 2 || !Array.isArray(room.participants) || !room.participants.includes(uid)) fail('permission-denied', 'not-participant');
@@ -38,11 +51,12 @@ function requireParticipant(room, uid) {
 function projectRoom(room, roomId) {
   if (!room) return null;
   return { roomId, schemaVersion: 2, participants: [...room.participants], status: room.status,
-    mode: room.mode, durationMinutes: room.durationMinutes, startedAtMs: room.startedAtMs,
+    mode: room.mode, encryptionMode: room.encryptionMode || 'plaintext',
+    durationMinutes: room.durationMinutes, startedAtMs: room.startedAtMs,
     endsAtMs: room.endsAtMs, endedAtMs: room.endedAtMs ?? null, endReason: room.endReason ?? null,
     messageCount: room.messageCount || 0 };
 }
 
 module.exports = { DURATIONS, QUEUE_LEASE_MS, MAX_TEXT_LENGTH, MAX_MESSAGES_PER_MINUTE,
-  ConversationError, fail, requireUid, requireId, matchCommand, textCommand,
+  ConversationError, fail, requireUid, requireId, matchCommand, textCommand, messageMutationCommand,
   accountAllowed, requireParticipant, projectRoom };
