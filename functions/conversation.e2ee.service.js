@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { accountAllowed, fail, requireId, requireParticipant, requireUid,
   MAX_MESSAGES_PER_MINUTE } = require('./conversation.logic');
 const { parseEncryptedEnvelope } = require('./conversation.e2ee-envelope');
+const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
 
 const ROOMS = 'conversation_sessions';
 const MEMBERS = 'conversation_memberships';
@@ -11,11 +12,11 @@ const ACCOUNTS = 'conversation_e2ee_accounts';
 const ENVELOPE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 
-// The relay is intentionally independent of the plaintext conversation service.
-// No callable exposes it until encrypted matching, key registration, retention,
-// and two-account tests are complete. Firebase Admin bypasses rules, so every
-// authorization below must be enforced here as well.
-function createE2eeMailboxService({ db, now = Date.now } = {}) {
+// The pilot relay is independent of the plaintext conversation service.
+// It is exposed only through separately gated callables for approved pilot
+// accounts; this is not a general E2EE release. Firebase Admin bypasses rules,
+// so every authorization below must be enforced here as well.
+function createE2eeMailboxService({ db, now = Date.now, authTimeSec = null } = {}) {
   if (!db?.runTransaction) throw new TypeError('Firestore required');
   const roomRef = roomId => db.doc(`${ROOMS}/${roomId}`);
   const memberRef = uid => db.doc(`${MEMBERS}/${uid}`);
@@ -31,7 +32,11 @@ function createE2eeMailboxService({ db, now = Date.now } = {}) {
     const roomId = requireId(input?.roomId);
     return db.runTransaction(async tx => {
       const time = now();
-      const room = (await tx.get(roomRef(roomId))).data();
+      const [roomSnapshot, senderDevice] = await Promise.all([
+        tx.get(roomRef(roomId)), tx.get(deviceRef(uid, 1)),
+      ]);
+      const room = roomSnapshot.data();
+      requireCurrentE2eeAuth(senderDevice.data(), authTimeSec);
       requireParticipant(room, uid);
       if (room.participants.length !== 2 || room.encryptionMode !== 'e2ee-v1')
         fail('failed-precondition', 'room-not-e2ee');
@@ -52,9 +57,8 @@ function createE2eeMailboxService({ db, now = Date.now } = {}) {
       if (room.status !== 'active' || room.endsAtMs <= time)
         return { accepted: false, reason: 'session-ended', serverTimestamp: time };
       const peerUid = envelope.targetUserId;
-      const [senderDevice, targetDevice, senderLifecycle, peerLifecycle, member,
+      const [targetDevice, senderLifecycle, peerLifecycle, member,
         outgoingBlocks, incomingBlocks] = await Promise.all([
-        tx.get(deviceRef(uid, envelope.senderDeviceId)),
         tx.get(deviceRef(peerUid, envelope.targetDeviceId)),
         tx.get(db.doc(`user_account_lifecycle/${uid}`)),
         tx.get(db.doc(`user_account_lifecycle/${peerUid}`)),
@@ -110,6 +114,7 @@ function createE2eeMailboxService({ db, now = Date.now } = {}) {
       ? input.messageId : fail('invalid-argument', 'invalid-e2ee-message-id');
     return db.runTransaction(async tx => {
       const room = (await tx.get(roomRef(roomId))).data();
+      requireCurrentE2eeAuth((await tx.get(deviceRef(uid, 1))).data(), authTimeSec);
       requireParticipant(room, uid);
       if (room.encryptionMode !== 'e2ee-v1') fail('failed-precondition', 'room-not-e2ee');
       const ref = envelopeRef(roomId, id), stored = (await tx.get(ref)).data();
@@ -117,6 +122,9 @@ function createE2eeMailboxService({ db, now = Date.now } = {}) {
       if (stored.targetUserId !== uid) fail('permission-denied', 'not-envelope-recipient');
       if (input.deviceId !== stored.targetDeviceId)
         fail('permission-denied', 'not-envelope-device');
+      const device = (await tx.get(deviceRef(uid, input.deviceId))).data();
+      if (!device?.registered || !device.enabled)
+        fail('failed-precondition', 'e2ee-device-unavailable');
       tx.delete(ref);
       return { acknowledged: true, duplicate: false };
     });

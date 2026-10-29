@@ -8,6 +8,7 @@ const { requireConversationAccess } = require('./conversation.pilot');
 const { requireE2eePilotAccess } = require('./conversation.e2ee.pilot');
 const { createE2eeKeyService } = require('./conversation.e2ee.keys');
 const { createE2eeMailboxService } = require('./conversation.e2ee.service');
+const { createE2eeRecoveryService } = require('./conversation.e2ee.recovery');
 const { createConversationService } = require('./conversation.service');
 
 const options = { region: 'us-central1', enforceAppCheck: true,
@@ -26,7 +27,12 @@ function callable(factory, action, peerUid) {
         requireUid(peer);
         await requireE2eePilotAccess(db, peer);
       }
-      return await factory(db)[action](uid, request.data || {});
+      const device = (await db.doc(`conversation_e2ee_accounts/${uid}/devices/1`).get()).data();
+      const authTimeSec = Number(request.auth?.token?.auth_time);
+      if (Number.isSafeInteger(device?.minimumAuthTimeSec) &&
+          (!Number.isSafeInteger(authTimeSec) || authTimeSec < device.minimumAuthTimeSec))
+        throw new ConversationError('failed-precondition', 'e2ee-device-generation-revoked');
+      return await factory(db, { authTimeSec })[action](uid, request.data || {});
     } catch (error) {
       if (error instanceof HttpsError) throw error;
       if (error instanceof ConversationError)
@@ -37,9 +43,36 @@ function callable(factory, action, peerUid) {
   });
 }
 
-const keys = db => createE2eeKeyService({ db });
-const mailbox = db => createE2eeMailboxService({ db });
-const matching = db => createConversationService({ db });
+// Recovery is deliberately separate from the ordinary device cutoff: an old
+// session needs to read its own generation to learn that reauthentication is
+// required. Replacement still requires a fresh Firebase auth_time, App Check,
+// both expiring pilot grants and an idle account in the transactional service.
+function recoveryCallable(action) {
+  return onCall(options, async request => {
+    try {
+      const uid = requireUid(request.auth?.uid);
+      const db = getFirestore();
+      await requireConversationAccess(db, uid, false);
+      await requireE2eePilotAccess(db, uid);
+      const authTimeSec = Number(request.auth?.token?.auth_time);
+      const service = createE2eeRecoveryService({ db });
+      return action === 'getState'
+        ? await service.getState(uid, authTimeSec)
+        : await service.replaceLostDevice(uid, request.data || {}, authTimeSec);
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof ConversationError)
+        throw new HttpsError(error.code, 'Encrypted identity recovery rejected.',
+          { reason: error.reason });
+      logger.error('Encrypted identity recovery failed.', { action, code: error?.code || 'unknown' });
+      throw new HttpsError('internal', 'Encrypted identity recovery could not be completed.');
+    }
+  });
+}
+
+const keys = (db, context) => createE2eeKeyService({ db, ...context });
+const mailbox = (db, context) => createE2eeMailboxService({ db, ...context });
+const matching = (db, context) => createConversationService({ db, ...context });
 const target = data => data.targetUid;
 const recipient = data => data.envelope?.targetUserId;
 
@@ -50,7 +83,10 @@ module.exports = {
   getConversationE2eePreKeyInventoryPilot: callable(keys, 'getInventory'),
   getConversationE2eeDevicesPilot: callable(keys, 'getDevices', target),
   getConversationE2eeIdentityPilot: callable(keys, 'getIdentity', target),
+  getConversationE2eeIdentityStatusPilot: callable(keys, 'getIdentityStatus', target),
   fetchConversationE2eePreKeyBundlePilot: callable(keys, 'fetchBundle', target),
   sendConversationE2eeEnvelopePilot: callable(mailbox, 'send', recipient),
   acknowledgeConversationE2eeEnvelopePilot: callable(mailbox, 'acknowledge'),
+  getConversationE2eeRecoveryStatePilot: recoveryCallable('getState'),
+  replaceConversationE2eeIdentityPilot: recoveryCallable('replaceLostDevice'),
 };

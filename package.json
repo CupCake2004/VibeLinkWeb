@@ -4,7 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" functions",
+    "test:deepinfra": "node --test functions/test/deepinfra_postanalysis.test.mjs tools/qa/deepinfra-postanalysis/test.mjs",
+    "qa:deepinfra": "node tools/qa/deepinfra-postanalysis/run.mjs",
+    "test:deepinfra:v2": "node --test tools/qa/deepinfra-postanalysis/test-v2.mjs",
+    "qa:deepinfra:v2": "node tools/qa/deepinfra-postanalysis/batch-v2.mjs"
   },
   "keywords": [],
   "author": "",

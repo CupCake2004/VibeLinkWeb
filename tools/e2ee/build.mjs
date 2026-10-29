@@ -16,7 +16,16 @@ for (const [source, output] of [
     new URL('conversation-e2ee.mjs', runtime)],
   [new URL('local/store/sqlite/web/worker.js', sdk), new URL('sqlite-worker.mjs', runtime)],
 ]) {
-  const result = await build({ ...settings, entryPoints: [fileURLToPath(source)], outfile: fileURLToPath(output) });
+  const result = await build({ ...settings,
+    plugins: [{ name: 'shared-application-content-store', setup(builder) {
+      // Keep one source module for application analysis/owner state and correct
+      // import.meta worker/model URLs. Only the SDK graph belongs in vendor.
+      // Relative to vendor/open-e2ee-* this resolves in both local /frontend/
+      // serving and Hosting's frontend public root.
+      builder.onResolve({ filter: /^\.\/local-conversation-store\.mjs$/ }, () =>
+        ({ path: '../../crypto/local-conversation-store.mjs', external: true }));
+    } }],
+    entryPoints: [fileURLToPath(source)], outfile: fileURLToPath(output) });
   if (Object.keys(result.metafile.inputs).some(path => /node_modules[/\\](?:better-sqlite3|expo|react-native)[/\\]/u.test(path)))
     throw new Error('Node/native dependency unexpectedly bundled into browser crypto.');
 }

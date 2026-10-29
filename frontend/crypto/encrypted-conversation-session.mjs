@@ -2,7 +2,8 @@
 // envelopes; decrypted bodies are committed to device storage before ACK.
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/u.test(value);
 
-export async function openEncryptedConversation({ uid, room, localCrypto, onMessages, onError }) {
+export async function openEncryptedConversation({ uid, room, localCrypto, onMessages,
+  onError, onReceiveError, onSecurity }) {
   const roomId = room?.roomId;
   const peerUid = room?.participants?.find(participant => participant !== uid);
   if (!validId(roomId) || room.encryptionMode !== 'e2ee-v1' ||
@@ -10,15 +11,44 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
       !localCrypto?.transportReady || typeof onMessages !== 'function')
     throw new Error('encrypted-conversation-not-ready');
   const { client, relay, contentStore } = localCrypto;
-  if (!client || !relay || !contentStore) throw new Error('encrypted-conversation-not-ready');
+  if (!client || !relay || !contentStore || typeof localCrypto.preparePeerIdentity !== 'function' ||
+      typeof localCrypto.pruneSentContent !== 'function' ||
+      typeof client.receiveIncomingEnvelopes !== 'function')
+    throw new Error('encrypted-conversation-not-ready');
   let closed = false;
+  let drain = null;
+  let unsubscribe = null;
+  const inFlight = new Set();
+  const track = operation => {
+    inFlight.add(operation);
+    void operation.then(() => inFlight.delete(operation), () => inFlight.delete(operation));
+    return operation;
+  };
   const publish = async () => {
     const messages = await contentStore.list(roomId);
     if (!closed) onMessages(messages);
   };
   relay.bindRoom(roomId);
   try {
-    client.registerHook('onMessageDecrypted', async envelope => {
+    const security = await localCrypto.preparePeerIdentity(peerUid, () => !closed);
+    const startInbox = () => {
+      if (closed || unsubscribe || security.state.needsConfirmation) return;
+      unsubscribe = relay.subscribe(uid, 1, envelope => track((async () => {
+        if (closed) throw new Error('encrypted-conversation-closed');
+        // Unlike startRelaySubscription(), this public SDK API reports failed
+        // decrypts and disables failure ACKs. The retrying mailbox can replay
+        // them; only saved/processed content is acknowledged here.
+        const result = await client.receiveIncomingEnvelopes([envelope]);
+        if (closed) throw new Error('encrypted-conversation-closed');
+        if (!result.processedMessageIds.includes(envelope.id) || result.failedMessageIds.length) {
+          const error = new Error('e2ee-decryption-failed');
+          onReceiveError?.(error);
+          throw error;
+        }
+        await relay.markDelivered(envelope.id);
+      })()));
+    };
+    client.registerHook('onMessageDecrypted', envelope => track((async () => {
       if (closed) throw new Error('encrypted-conversation-closed');
       if (!validId(envelope.messageId) || envelope.senderId !== peerUid ||
           typeof envelope.content !== 'string' || !envelope.content.trim() ||
@@ -28,30 +58,55 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
         senderUid: peerUid, body: envelope.content, sentAtMs: envelope.timestamp,
       });
       try { await publish(); } catch (error) { onError?.(error); }
-    });
+    })()));
     await publish();
-    client.startRelaySubscription();
+    onSecurity?.(security.state);
+    startInbox();
     return {
+      get security() { return security.state; },
+      async confirmPeer(comparedCode) {
+        return track((async () => {
+          await security.confirm(comparedCode);
+          if (closed) throw new Error('encrypted-conversation-closed');
+          onSecurity?.(security.state);
+          startInbox();
+        })());
+      },
       async send(text) {
-        if (closed || typeof text !== 'string' || !text.trim() || text.length > 4000)
-          throw new Error('invalid-encrypted-message');
-        const result = await client.send(peerUid, text);
-        if (!validId(result?.messageId)) throw new Error('encrypted-send-receipt-missing');
-        await contentStore.put(roomId, result.messageId, {
-          senderUid: uid, body: text, sentAtMs: result.clientTimestamp || result.timestamp,
-        });
-        await publish();
-        return result;
+        return track((async () => {
+          if (closed || typeof text !== 'string' || !text.trim() || text.length > 4000)
+            throw new Error('invalid-encrypted-message');
+          await security.assertReady();
+          if (closed) throw new Error('encrypted-conversation-closed');
+          let result;
+          try { result = await client.send(peerUid, text); }
+          finally {
+            // Do not retain a second plaintext copy for unsupported retry
+            // requests, including when the network receipt was uncertain.
+            await localCrypto.pruneSentContent();
+          }
+          if (closed) throw new Error('encrypted-conversation-closed');
+          if (!validId(result?.messageId)) throw new Error('encrypted-send-receipt-missing');
+          await contentStore.put(roomId, result.messageId, {
+            senderUid: uid, body: text, sentAtMs: result.clientTimestamp || result.timestamp,
+          });
+          await publish();
+          return result;
+        })());
       },
       close() {
-        if (closed) return;
+        if (closed) return drain || Promise.resolve();
         closed = true;
+        unsubscribe?.(); unsubscribe = null;
         client.stopRelaySubscription();
         relay.clearRoom();
+        drain = Promise.allSettled([...inFlight]).then(() => undefined);
+        return drain;
       },
     };
   } catch (error) {
     closed = true;
+    unsubscribe?.();
     client.stopRelaySubscription();
     relay.clearRoom();
     throw error;

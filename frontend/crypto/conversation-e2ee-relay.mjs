@@ -51,7 +51,9 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
       if (typeof onEnvelope !== 'function' || unsubscribeInbox) throw new Error('invalid-e2ee-subscription');
       setState('connecting');
       const stop = watchInbox(activeRoom(), uid, envelope => onEnvelope(envelope),
-        () => setState('connected'), () => setState('reconnecting'));
+        () => setState('connected'), error => setState(
+          ['permission-denied', 'unauthenticated', 'failed-precondition', 'invalid-argument']
+            .includes(error?.code) ? 'unavailable' : 'reconnecting'));
       if (typeof stop !== 'function') throw new TypeError('invalid-e2ee-unsubscribe');
       unsubscribeInbox = stop;
       return () => { if (unsubscribeInbox !== stop) return; stop(); unsubscribeInbox = null; setState('stopped'); };
@@ -68,8 +70,13 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
         for (const byte of ciphertext) binary += String.fromCharCode(byte);
         ciphertext = btoa(binary);
       }
+      // Firebase callable serializes `undefined` optional values as null. The
+      // server distinguishes omitted fields from null and rejects the latter.
+      const wireEnvelope = Object.fromEntries(Object.entries({
+        ...envelope, ciphertext, contentKind: 'message',
+      }).filter(([, value]) => value !== undefined));
       const result = await call('sendConversationE2eeEnvelopePilot', {
-        roomId: activeRoom(), envelope: { ...envelope, ciphertext, contentKind: 'message' },
+        roomId: activeRoom(), envelope: wireEnvelope,
       });
       if (!result?.accepted) throw new Error('e2ee-envelope-not-accepted');
       return result;

@@ -97,6 +97,20 @@
       ]
     },
     {
+      "collectionGroup": "security_alert_delivery_jobs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "remembered_device_credentials",
       "queryScope": "COLLECTION",
       "fields": [
@@ -303,6 +317,26 @@
     {
       "collectionGroup": "likes",
       "fieldPath": "uid",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "e2ee_envelopes",
+      "fieldPath": "expiresAtMs",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "e2ee_send_operations",
+      "fieldPath": "expiresAtMs",
       "indexes": [
         {
           "order": "ASCENDING",

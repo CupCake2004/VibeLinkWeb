@@ -20,7 +20,8 @@ function callable(action) {
       const uid = requireUid(request.auth?.uid);
       const db = getFirestore();
       await requireConversationAccess(db, uid, CONVERSATION_V2_ENABLED.value());
-      const service = createConversationService({ db });
+      const service = createConversationService({ db,
+        authTimeSec: Number(request.auth?.token?.auth_time) });
       // Never accept a user/author id or a clock from the client.
       return await service[action](uid, request.data || {});
     } catch (error) {
@@ -34,6 +35,7 @@ function callable(action) {
 
 module.exports = {
   getConversationOverviewV2: callable('overview'),
+  getConversationHistoryV2: callable('recentHistory'),
   getConversationDailyQuestV2: callable('getDailyQuest'),
   completeConversationDailyQuestV2: callable('completeDailyQuest'),
   getConversationAnalysisPageV2: callable('analysisPage'),

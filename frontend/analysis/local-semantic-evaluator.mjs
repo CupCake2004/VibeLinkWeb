@@ -3,10 +3,22 @@
 // a separately adjudicated evaluation passes the product acceptance gates.
 import { CENTER_IDS } from './dialogue-observations.mjs';
 
-export const LOCAL_SEMANTIC_VERSION = 'local-discourse-ro-en-1';
+export const LOCAL_SEMANTIC_VERSION = 'local-discourse-ro-en-2';
 const MAX_TURN_LENGTH = 4000;
-const fold = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const fold = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[’‘]/gu, "'").replace(/[\u2010-\u2011]/gu, '-').replace(/\s+/gu, ' ').toLowerCase();
 const words = value => fold(value).match(/[\p{L}\p{N}]+/gu) || [];
+
+function assertionText(value) {
+  // Surface markers inside quotes/code are not assertions by this speaker.
+  // This is a conservative guard, not a general quotation/negation parser.
+  const unquoted = value.replace(/```[\s\S]*?```/gu, ' ')
+    .replace(/^\s*>.*$/gmu, ' ')
+    .replace(/"[^"\n]*"|“[^”\n]*”|„[^”\n]*”|«[^»\n]*»|`[^`\n]*`/gu, ' ')
+    .replace(/(^|[\s:(])'[^'\n]+'(?=$|[\s.,;:!?])/gu, '$1 ');
+  // Unclosed/unsupported double quotation is ambiguous; do not guess its scope.
+  return /["“”„«»`]/u.test(unquoted) ? null : fold(unquoted);
+}
 
 const PACKS = Object.freeze({
   ro: {
@@ -21,6 +33,7 @@ const PACKS = Object.freeze({
     unread: /\b(?:nu am citit (?:ce ai spus|mesajul)|nici nu am citit)\b/u,
     feeling: /\b(?:ma simt|m-am simtit|simt ca|mi-a fost (?:teama|frica)|sunt (?:bucuros|trist|ingrijorat))\b/u,
     reconsider: /\b(?:m-am razgandit|mi-am schimbat parerea|vad acum altfel|nu m-am gandit la asta|ai dreptate.*(?:acum|cred))\b/u,
+    ambiguousAssertion: /\b(?:(?:el|ea|ei|ele|cineva|autorul|personajul)\s+(?:(?:mi|ti|ne)-a\s+|(?:a|au)\s+)?(?:spus|scris|zis|afirmat)|fraza|expresia|citatul|exemplul|nu (?:e|este|era) (?:adevarat|corect) ca|nu (?:spun|afirm|sustin) ca)\b/u,
   },
   en: {
     stop: new Set('a about all am an and are as at be because been but can could did do does for from had has have i if in is it like me more my of on or our so than that the their them there these this to was we were what when where which who why with would you your'.split(' ')),
@@ -34,6 +47,7 @@ const PACKS = Object.freeze({
     unread: /\b(?:i (?:did not|didn't|have not|haven't) read (?:your message|what you said)|i never read your message)\b/u,
     feeling: /\b(?:i feel|i felt|i am (?:happy|sad|worried|afraid)|i'm (?:happy|sad|worried|afraid))\b/u,
     reconsider: /\b(?:i changed my mind|i see it differently now|i had not thought of that|you are right.*(?:now|think))\b/u,
+    ambiguousAssertion: /\b(?:(?:he|she|they|someone|the (?:author|character))\s+(?:(?:had|has)\s+)?(?:said|wrote|says|writes|claimed|told (?:me|us|you))|phrase|quotation|example|(?:it|that|this) (?:is|was) (?:not|never) true|it (?:isn't|wasn't) true|i (?:do not|don't) (?:claim|say|mean))\b/u,
   },
 });
 
@@ -47,7 +61,11 @@ function classify(opportunity, dimensionId) {
   if (!pack || typeof opportunity.priorText !== 'string' || typeof opportunity.replyText !== 'string' ||
       opportunity.priorText.length > MAX_TURN_LENGTH || opportunity.replyText.length > MAX_TURN_LENGTH)
     return 'abstain';
-  const prior = fold(opportunity.priorText), reply = fold(opportunity.replyText);
+  const prior = assertionText(opportunity.priorText), reply = assertionText(opportunity.replyText);
+  if (prior === null || reply === null) return 'abstain';
+  // Reported speech and denied assertions can invert a marker's meaning.
+  // Keep these uncertain instead of treating a matched substring as evidence.
+  if (dimensionId !== 'continuity' && pack.ambiguousAssertion.test(reply)) return 'abstain';
   const priorTopics = content(prior, pack), replyTopics = content(reply, pack);
   const overlap = [...priorTopics].filter(word => replyTopics.has(word)).length;
   const enoughReply = words(reply).length >= 6;

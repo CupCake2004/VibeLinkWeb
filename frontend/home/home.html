@@ -49,6 +49,24 @@
                             <div class="btn-icon-box"><i class="fa-solid fa-bolt"></i></div>
                             <span id="connect-btn-text">ÎNCEPE CONVERSAȚIA</span>
                         </button>
+                        <div id="e2ee-pilot-recovery" class="e2ee-pilot-recovery" role="alert" hidden>
+                            <span id="e2ee-pilot-recovery-message"></span>
+                            <button id="e2ee-pilot-retry" type="button">Reîncearcă deschiderea</button>
+                        </div>
+                        <form id="e2ee-identity-recovery-form" class="e2ee-identity-recovery-form" hidden>
+                            <p id="e2ee-identity-recovery-copy"></p>
+                            <label id="e2ee-recovery-password-label" for="e2ee-recovery-password">Parola contului</label>
+                            <input id="e2ee-recovery-password" type="password" autocomplete="current-password" maxlength="256">
+                            <label class="e2ee-recovery-confirm">
+                                <input id="e2ee-recovery-ack" type="checkbox">
+                                <span id="e2ee-recovery-ack-copy"></span>
+                            </label>
+                            <div class="e2ee-recovery-actions">
+                                <button id="e2ee-recovery-submit" type="submit"></button>
+                                <button id="e2ee-recovery-cancel" type="button"></button>
+                            </div>
+                            <p id="e2ee-recovery-status" role="status"></p>
+                        </form>
                         
                         <div class="mode-mini-selector">
                             <span class="mode-mini active" data-mode="blind">Anonim</span> • 
@@ -59,6 +77,9 @@
                             Copiază ID test
                         </button>
                         <span id="conversation-v2-copy-test-id-status" class="conversation-v2-copy-test-id-status" hidden></span>
+                        <button id="e2ee-pilot-replace-identity" class="conversation-v2-copy-test-id" type="button" hidden>
+                            Test: înlocuiește identitatea E2EE
+                        </button>
                     </div>
                 </div>
 
@@ -158,6 +179,7 @@
                             <div class="header-actions">
                                 <div class="timer-display"><i class="fa-solid fa-hourglass-half"></i> <span id="active-timer">00:00</span></div>
                                 <button type="button" id="chat-extend-trigger" class="chat-extend-trigger hidden" aria-controls="chat-extension-panel" aria-expanded="false" title="Prelungește conversația">+ <span>Timp</span></button>
+                                <button type="button" id="e2ee-verify-open" class="chat-extend-trigger" aria-controls="e2ee-verify-panel" aria-expanded="false" hidden>Verifică cheia</button>
                                 <span id="vibe-text" hidden></span>
                                 <div style="position: relative;">
                                     <button id="chat-options-btn" class="icon-btn-close"><i class="fa-solid fa-ellipsis-vertical"></i></button>
@@ -200,6 +222,21 @@
                             </div>
                         </section>
 
+                        <p id="e2ee-partner-key-warning" class="e2ee-partner-key-warning" role="alert" hidden></p>
+                        <section id="e2ee-verify-panel" class="e2ee-verify-panel" aria-labelledby="e2ee-verify-title" hidden>
+                            <strong id="e2ee-verify-title">Verificarea cheii</strong>
+                            <p id="e2ee-verify-description"></p>
+                            <output id="e2ee-safety-number" aria-label="Codul de siguranță"></output>
+                            <form id="e2ee-verify-form">
+                                <label id="e2ee-verify-label" for="e2ee-partner-code">Codul afișat de partener</label>
+                                <input id="e2ee-partner-code" inputmode="numeric" autocomplete="off" maxlength="90" required aria-describedby="e2ee-verify-description">
+                                <div class="e2ee-recovery-actions">
+                                    <button type="submit" id="e2ee-verify-confirm">Confirmă codul</button>
+                                    <button type="button" id="e2ee-verify-close">Închide</button>
+                                </div>
+                            </form>
+                            <p id="e2ee-verify-status" role="status" aria-live="polite"></p>
+                        </section>
                         <div class="messages-area" id="messages-area" role="log" aria-label="Mesaje"></div>
                         <section id="conversation-game-panel" class="chat-game-panel" hidden aria-label="Jocul conversației">
                             <div class="chat-game-heading"><strong id="conversation-game-title">Întrebări</strong><button type="button" id="conversation-game-close" aria-label="Închide jocul">×</button></div>
@@ -235,7 +272,9 @@
                 <div class="chat-col-right">
                     <div class="analytics-card e2ee-pilot-note" role="status">
                         <h3 data-i18n="chat_e2ee_pilot_heading">Mesaje criptate</h3>
-                        <p data-i18n="chat_e2ee_pilot_note">Acest pilot permite doar conversații text. Jocurile și analiza semantică vor fi disponibile după testarea separată, fără a trimite mesajele în clar către server.</p>
+                        <p data-i18n="chat_e2ee_pilot_note">Mesajele sunt criptate între dispozitive. Analiza opțională rulează local după permisiunea ambilor participanți; textul nu este trimis unui server de analiză. Jocurile și scorurile validate nu sunt încă active.</p>
+                        <button type="button" id="e2ee-analysis-consent-toggle" aria-pressed="false">Permite analiza locală</button>
+                        <p id="e2ee-analysis-progress" role="status">Analiza se face pe dispozitiv numai după permisiunea ambilor participanți.</p>
                     </div>
                     <div class="analytics-card chat-activities-card">
                         <h3 data-i18n="chat_activities_heading">Dați viață conversației</h3>

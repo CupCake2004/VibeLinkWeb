@@ -54,7 +54,10 @@ function projectRoom(room, roomId) {
     mode: room.mode, encryptionMode: room.encryptionMode || 'plaintext',
     durationMinutes: room.durationMinutes, startedAtMs: room.startedAtMs,
     endsAtMs: room.endsAtMs, endedAtMs: room.endedAtMs ?? null, endReason: room.endReason ?? null,
-    messageCount: room.messageCount || 0 };
+    messageCount: room.messageCount || 0,
+    ...(room.encryptionMode === 'e2ee-v1' && room.analysisConsent?.schemaVersion === 1
+      ? { analysisConsent: { schemaVersion: 1, revision: room.analysisConsent.revision,
+        grants: { ...room.analysisConsent.grants } } } : {}) };
 }
 
 module.exports = { DURATIONS, QUEUE_LEASE_MS, MAX_TEXT_LENGTH, MAX_MESSAGES_PER_MINUTE,

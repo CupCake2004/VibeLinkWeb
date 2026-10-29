@@ -7,8 +7,8 @@
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test": "node --test test/*.test.js test/*.test.mjs",
-    "test:emulator": "node --test --test-concurrency=1 test/conversation_firestore.emulator.mjs test/conversation_rules.emulator.mjs test/conversation_e2ee_match.emulator.mjs test/conversation_e2ee_firestore.emulator.mjs test/conversation_e2ee_rules.emulator.mjs"
+    "test": "node \"../../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" functions",
+    "test:emulator": "node \"../../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" emulator"
   },
   "engines": {
     "node": "22"
@@ -27,5 +27,8 @@
   "private": true,
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.6"
   }
 }

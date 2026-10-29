@@ -296,8 +296,10 @@
 .e2ee-pilot-room .chat-interaction-card,
 .e2ee-pilot-room #menu-open-questions,
 .e2ee-pilot-room #menu-open-together,
-.e2ee-pilot-room #menu-open-guess,
-.e2ee-pilot-room #menu-analysis-consent { display: none !important; }
+.e2ee-pilot-room #menu-open-guess { display: none !important; }
+#e2ee-analysis-consent-toggle { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--nav-icon-active); color: inherit; background: transparent; cursor: pointer; }
+#e2ee-analysis-consent-toggle:disabled { opacity: .6; cursor: default; }
+#e2ee-analysis-progress { font-size: .85rem; line-height: 1.5; }
 
 /* The conversation lives inside the app content pane, below its real header. */
 .full-overlay {

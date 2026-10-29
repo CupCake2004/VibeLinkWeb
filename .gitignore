@@ -51,6 +51,11 @@ node_modules/
 .npm
 .semantic-build/
 
+# Human evaluation records and rendered returned forms stay on this device.
+/output/private-evaluation/
+/tmp/pdfs/returned-review-*/
+__pycache__/
+
 # Downloaded, pinned on-device model weights (see the local model manifest).
 frontend/models/qwen3-embedding-0.6b-c25a394d/onnx/*.onnx
 

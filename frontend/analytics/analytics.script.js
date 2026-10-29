@@ -10,25 +10,37 @@ import { emptyOverview } from './analytics.model.mjs';
 import { ANALYSIS_SOURCE_ENABLED } from './analytics.source.mjs';
 import { loadFactualOverview } from './analytics.factual.mjs';
 import { getOwnDialogueAggregate } from '../analysis/analysis-session.runtime.mjs';
+import { aggregateE2eeLocalFacts } from '../analysis/e2ee-local-coverage.mjs';
+import { aggregateE2eeEightCenterEstimates } from '../analysis/e2ee-eight-center-estimator.mjs';
+import { PACKAGED_TYPED_CONTEXTUAL_REPORTS } from '../analysis/contextual-validation-report.mjs';
+import { openLocalConversationStore } from '../crypto/local-conversation-store.mjs';
+import {aggregateEightCenterObservations} from '../analysis/eight-center-contract.mjs';
+import {formatEightCenterObservation,formatCenterAvailability} from './analytics.observations.mjs';
 
 const COPY = {
   ro: { title: 'Universul conversațiilor tale', subtitle: 'Opt direcții, construite din felul în care conversați.',
     home: 'Conversații', discovery: 'Descoperă-mă', selected: 'Direcția selectată',
     sessions: 'Conversații încheiate', messages: 'Mesaje confirmate', rounds: 'Runde împreună', discoveryRounds: 'Runde de descoperire', next: 'Următoarea direcție',
-    insufficient: 'Date insuficiente', note: 'Nu există încă dovezi evaluate pentru această direcție.',
+    insufficient: 'Date insuficiente', unvalidated: 'Scor nevalidat', note: 'Observațiile locale sunt separate de scorul numeric, care necesită validarea modelului.',
     hint: 'Trage pentru a explora · scroll pentru zoom', window: 'În ultimele 25 de cereri de conversație, nu totalul contului.',
     pending: 'Noua sursă de conversații nu este activată încă. Harta rămâne disponibilă, fără rezultate demonstrative.',
     loading: 'Se încarcă…', error: 'Datele nu au putut fi încărcate. Poți reîncerca.', login: 'Autentifică-te pentru rezultatele tale.',
     ready: 'Acoperire din conversații confirmate. Interpretarea celor opt direcții urmează separat.',
+    localFactual: 'Date factuale E2EE de pe acest dispozitiv. Cele opt scoruri nu sunt evaluate.',
+    localWindow: 'Doar conversațiile criptate încheiate pe acest dispozitiv; fără sincronizare între dispozitive.',
+    localNote: (rooms, messages, unavailable, candidates) => `${rooms} conversații E2EE încheiate; ${messages} mesaje observate local${unavailable ? `, ${unavailable} conversații fără observații complete` : ''}${candidates ? `; ${candidates} cu observații semantice candidate` : ''}. Fără scor validat.`,
     zoomIn: 'Mărește', zoomOut: 'Micșorează', reset: 'Recentrează', pause: 'Pauză animație', play: 'Reia animația', refresh: 'Reîncarcă' },
   en: { title: 'Your conversation universe', subtitle: 'Eight directions, shaped by how you communicate.',
     home: 'Conversations', discovery: 'Discover me', selected: 'Selected direction',
     sessions: 'Completed conversations', messages: 'Confirmed messages', rounds: 'Rounds together', discoveryRounds: 'Discovery rounds', next: 'Next direction',
-    insufficient: 'Not enough data', note: 'There is no evaluated evidence for this direction yet.',
+    insufficient: 'Not enough data', unvalidated: 'Score not validated', note: 'Local observations are separate from the numeric score, which requires model validation.',
     hint: 'Drag to explore · scroll to zoom', window: 'Within the latest 25 conversation requests, not a lifetime total.',
     pending: 'The new conversation source is not enabled yet. Explore the map without demonstration results.',
     loading: 'Loading…', error: 'Could not load your data. You can retry.', login: 'Sign in for your results.',
     ready: 'Coverage from confirmed conversations. Interpretation of the eight directions is a separate next step.',
+    localFactual: 'Factual E2EE data from this device. The eight scores are not evaluated.',
+    localWindow: 'Only encrypted conversations completed on this device; not synchronized across devices.',
+    localNote: (rooms, messages, unavailable, candidates) => `${rooms} completed E2EE conversations; ${messages} messages observed locally${unavailable ? `, ${unavailable} conversations without complete observations` : ''}${candidates ? `; ${candidates} with candidate semantic observations` : ''}. No validated score.`,
     zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Recenter', pause: 'Pause animation', play: 'Resume animation', refresh: 'Refresh' },
 };
 let cleanup = null;
@@ -43,6 +55,7 @@ export function initAnalytics() {
   const $ = selector => root.querySelector(selector);
   const scene = $('#analytics-neural-scene');
   let disposed = false, selected = CENTERS[0].id, renderer = null, resizeObserver = null;
+  let localE2eeCoverage = null, localE2eeEstimates = null, localEightObservations = null, latestState = null, localFactsGeneration = 0;
   let authUnsubscribe = null, beforeAuthUnsubscribe = null, drag = null;
   const listen = (target, event, fn, options = {}) => target.addEventListener(event, fn, { ...options, signal });
   $('#analytics-title').textContent = t.title; $('#analytics-subtitle').textContent = t.subtitle;
@@ -78,11 +91,27 @@ export function initAnalytics() {
   function localEvidenceNote() {
     const localTurns = ANALYSIS_SOURCE_ENABLED
       ? getOwnDialogueAggregate(auth.currentUser?.uid)?.coverage.turns || 0 : 0;
-    return localTurns
-      ? `${t.note} ${language === 'en'
+    const structural = localTurns
+      ? `${language === 'en'
         ? `${localTurns} turns observed locally in this browser; semantic evaluation is pending.`
         : `${localTurns} ture observate local în acest browser; evaluarea semantică urmează.`}`
-      : t.note;
+      : '';
+    const encrypted = localE2eeCoverage?.completedSessions
+      ? t.localNote(localE2eeCoverage.completedSessions, localE2eeCoverage.confirmedMessages,
+        localE2eeCoverage.unavailableSessions, localE2eeCoverage.candidateSessions) : '';
+    const ro = localE2eeEstimates?.byLanguage.ro[selected];
+    const en = localE2eeEstimates?.byLanguage.en[selected];
+    const languageCounts = ro?.observed || en?.observed || ro?.abstained || en?.abstained
+      ? language === 'en'
+        ? `Exchanges processed for this direction: RO ${ro.observed + ro.abstained}, EN ${en.observed + en.abstained}; ${ro.abstained + en.abstained} without a verdict. These are not validated scores.`
+        : `Schimburi procesate pentru această direcție: RO ${ro.observed + ro.abstained}, EN ${en.observed + en.abstained}; ${ro.abstained + en.abstained} fără verdict. Acestea nu sunt scoruri validate.`
+      : '';
+    const typed=localEightObservations?.centers.find(c=>c.id===selected);
+    return [t.note, typed?formatEightCenterObservation(typed,language):structural, encrypted,typed?'':languageCounts].filter(Boolean).join(' ');
+  }
+  function selectedCenterStatus() {
+    const estimate = localE2eeEstimates?.byLanguage[language]?.[selected];
+    return estimate?formatCenterAvailability(estimate,language):t.unvalidated;
   }
   function selectCenter(id) {
     const center = CENTERS.find(c => c.id === id); if (!center) return;
@@ -90,7 +119,7 @@ export function initAnalytics() {
     root.querySelectorAll('[data-center]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.center === id)));
     $('#analytics-center-title').textContent = center[language];
     $('#analytics-center-description').textContent = center[language + 'Detail'];
-    $('#analytics-center-status').textContent = t.insufficient;
+    $('#analytics-center-status').textContent = selectedCenterStatus();
     $('#analytics-center-note').textContent = localEvidenceNote();
     const nextLabel = `${t.next}: ${nextCenter(id)[language]}`;
     $('#analytics-next').setAttribute('aria-label', nextLabel);
@@ -162,32 +191,79 @@ export function initAnalytics() {
     },
     onChange(state) {
       if (disposed) return;
+      latestState = state;
+      renderData(state);
+    },
+  });
+  function renderData(state) {
+      if (disposed || !state) return;
       const labels = { loading: t.loading, 'signed-out': t.login, pending: t.pending, ready: t.ready, error: t.error };
-      $('#analytics-data-status').textContent = labels[state.phase];
-      const coverage = state.overview.coverage;
+      const localCoverage = state.phase !== 'signed-out' && localE2eeCoverage &&
+        (localE2eeCoverage.completedSessions || localE2eeCoverage.unavailableSessions)
+        ? localE2eeCoverage : null;
+      const coverage = state.overview.coverage || localCoverage;
+      $('#analytics-data-status').textContent = coverage?.window === 'local-e2ee'
+        ? t.localFactual : labels[state.phase];
       $('.analytics-coverage').hidden = !coverage;
       $('#analytics-coverage-values').hidden = !coverage; $('#analytics-window-note').hidden = !coverage;
-      $('#analytics-window-note').textContent = coverage?.window === 'confirmed-sessions'
+      $('#analytics-window-note').textContent = coverage?.window === 'local-e2ee' ? t.localWindow
+        : coverage?.window === 'confirmed-sessions'
         ? (language === 'en' ? 'Across all available completed v2 conversations.'
           : 'Din toate conversațiile v2 încheiate disponibile.') : t.window;
       $('#analytics-center-note').textContent = localEvidenceNote();
+      $('#analytics-center-status').textContent = selectedCenterStatus();
       $('#analytics-session-count').textContent = coverage?.completedSessions ?? '—';
-      $('#analytics-message-count').textContent = coverage?.confirmedMessages ?? '—';
-      $('#analytics-round-count').textContent = coverage?.completedPulseRounds ?? '—';
-      $('#analytics-discovery-count').textContent = coverage?.completedDiscoveryRounds ?? '—';
+      $('#analytics-message-count').textContent = coverage?.window === 'local-e2ee' && !coverage.factualSessions
+        ? '—' : coverage?.confirmedMessages ?? '—';
+      $('#analytics-round-count').textContent = coverage?.window === 'local-e2ee'
+        ? '—' : coverage?.completedPulseRounds ?? '—';
+      $('#analytics-discovery-count').textContent = coverage?.window === 'local-e2ee'
+        ? '—' : coverage?.completedDiscoveryRounds ?? '—';
       $('#analytics-refresh').disabled = state.phase === 'loading' || state.phase === 'signed-out';
-    },
-  });
-  listen($('#analytics-refresh'), 'click', () => { void session.refresh(); });
+  }
+  async function refreshLocalFacts() {
+    const uid = auth.currentUser?.uid, generation = ++localFactsGeneration;
+    if (!uid) { localE2eeCoverage = null; localE2eeEstimates = null; localEightObservations = null; renderData(latestState); return; }
+    try {
+      const store = await openLocalConversationStore(uid);
+      let facts;
+      try { facts = await store.listFacts(); } finally { store.close(); }
+      if (disposed || generation !== localFactsGeneration || auth.currentUser?.uid !== uid) return;
+      const coverage=aggregateE2eeLocalFacts(facts),observations=aggregateEightCenterObservations(facts);
+      const estimates=await aggregateE2eeEightCenterEstimates(facts,PACKAGED_TYPED_CONTEXTUAL_REPORTS);
+      if(disposed||generation!==localFactsGeneration||auth.currentUser?.uid!==uid)return;
+      localE2eeCoverage=coverage;localEightObservations=observations;localE2eeEstimates=estimates;
+    } catch (_) {
+      if (disposed || generation !== localFactsGeneration) return;
+      localE2eeCoverage = null;
+      localE2eeEstimates = null;
+      localEightObservations = null;
+    }
+    renderData(latestState);
+  }
+  listen($('#analytics-refresh'), 'click', () => { void session.refresh(); void refreshLocalFacts(); });
   listen(document, 'vibelink:conversation-changed', event => {
-    if (event.detail?.uid === auth.currentUser?.uid) void session.refresh();
+    if (event.detail?.uid === auth.currentUser?.uid) {
+      void session.refresh(); void refreshLocalFacts();
+    }
+  });
+  // Final analysis may complete after the chat view has already closed. The
+  // store emits this only after summary + transcript erasure commit together.
+  listen(window, 'vibelink:e2ee-facts-changed', event => {
+    if (event.detail?.uid === auth.currentUser?.uid) void refreshLocalFacts();
   });
   beforeAuthUnsubscribe = beforeAuthStateChanged(auth, next => {
     if (next?.uid !== auth.currentUser?.uid) void session.setOwner(null);
   });
-  authUnsubscribe = onAuthStateChanged(auth, user => { void session.setOwner(user?.uid || null); });
+  authUnsubscribe = onAuthStateChanged(auth, user => {
+    localE2eeCoverage = null;
+    localE2eeEstimates = null;
+    localEightObservations = null;
+    void session.setOwner(user?.uid || null);
+    void refreshLocalFacts();
+  });
   cleanup = () => {
-    disposed = true; abort.abort(); authUnsubscribe?.(); beforeAuthUnsubscribe?.();
+    disposed = true; localFactsGeneration += 1; abort.abort(); authUnsubscribe?.(); beforeAuthUnsubscribe?.();
     resizeObserver?.disconnect(); session.destroy(); renderer?.destroy();
   };
 }

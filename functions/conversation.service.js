@@ -16,6 +16,7 @@ const { QUESTIONS: GUESS_QUESTIONS, questionById: guessQuestionById,
 const { initialWallet, validWallet, migrateWallet, qualifiesForStreak, awardStreak } = require('./conversation.rewards');
 const { riddleForDay, publicRiddle, normalizeAnswer, answerIsCorrect } = require('./daily-riddle.logic');
 const { pilotAllowed } = require('./conversation.pilot');
+const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const PULSE_TIME_MS = 120000;
 const GUESS_TIME_MS = 180000;
@@ -23,7 +24,8 @@ const LIVE_GUESS_STATES = new Set(['offered', 'guessing', 'hintPending', 'second
 
 // The service is shared by Firebase callables and local transaction tests.
 // Queue candidates, reservations, account restrictions and blocks are read in one transaction.
-function createConversationService({ db, now = Date.now, newId = () => crypto.randomUUID() }) {
+function createConversationService({ db, now = Date.now, newId = () => crypto.randomUUID(),
+  authTimeSec = null }) {
   const E2EE_MATCH_AUTH = Symbol('server-only-e2ee-match');
   const memberRef = uid => db.doc(`${MEMBERS}/${uid}`);
   const roomRef = roomId => db.doc(`${ROOMS}/${roomId}`);
@@ -61,12 +63,18 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
     if (!pilotAllowed(v2Grant.data(), uid, time) ||
         !pilotAllowed(e2eeGrant.data(), uid, time)) return false;
     const value = deviceSnapshot.data();
-    if (!accountSnapshot.data()?.identity || !value?.registered || !value.enabled ||
+    const generation = value?.generation || 1;
+    if (!Number.isSafeInteger(generation) || generation < 1 || generation > 1_000_001 ||
+        !accountSnapshot.data()?.identity ||
+        (accountSnapshot.data().generation || 1) !== generation ||
+        !value?.registered || !value.enabled ||
         !Number.isInteger(value.registrationId) || !Number.isInteger(value.ecSignedPreKeyId) ||
         !Number.isInteger(value.kemLastResortPreKeyId)) return false;
+    const prekeys = generation === 1 ? `${device.path}/prekeys`
+      : `${device.path}/generations/${generation}/prekeys`;
     const [ecSigned, kemLast] = await Promise.all([
-      tx.get(db.doc(`${device.path}/prekeys/ecSignedPreKey_${value.ecSignedPreKeyId}`)),
-      tx.get(db.doc(`${device.path}/prekeys/kemLastResortPreKey_${value.kemLastResortPreKeyId}`)),
+      tx.get(db.doc(`${prekeys}/ecSignedPreKey_${value.ecSignedPreKeyId}`)),
+      tx.get(db.doc(`${prekeys}/kemLastResortPreKey_${value.kemLastResortPreKeyId}`)),
     ]);
     return ecSigned.data()?.status === 'active' && kemLast.data()?.status === 'active';
   }
@@ -117,7 +125,11 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
   async function command(uid, action) {
     requireUid(uid);
     return db.runTransaction(async tx => {
-      const lifecycle = await tx.get(db.doc(`user_account_lifecycle/${uid}`));
+      const [lifecycle, e2eeDevice] = await Promise.all([
+        tx.get(db.doc(`user_account_lifecycle/${uid}`)),
+        tx.get(db.doc(`conversation_e2ee_accounts/${uid}/devices/1`)),
+      ]);
+      requireCurrentE2eeAuth(e2eeDevice.data(), authTimeSec);
       if (!accountAllowed(lifecycle.data())) fail('failed-precondition', 'account-inactive');
       const writes = [];
       const put = (ref, value) => writes.push(() => tx.set(ref, value));
@@ -761,6 +773,30 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         const roomIds = [...new Set(recent.docs.map(s => s.data().roomId).filter(id => typeof id === 'string'))];
         const snapshots = await Promise.all(roomIds.map(id => ctx.tx.get(roomRef(id))));
         return buildConversationOverview(uid, snapshots.map(s => s.data()), recent.docs.length);
+      });
+    },
+    async recentHistory(uid) {
+      return command(uid, async ctx => {
+        // These owner-scoped receipts are written atomically when a room ends.
+        // Do not read messages or expose the partner's identity in Home history.
+        const page = await ctx.tx.get(db.collection(`${MEMBERS}/${uid}/analysis_sources`)
+          .orderBy('endedAtMs').limitToLast(10));
+        const receipts = [...page.docs].reverse();
+        const rooms = await Promise.all(receipts.map(snapshot => ctx.tx.get(roomRef(snapshot.id))));
+        const entries = [];
+        for (const [index, snapshot] of receipts.entries()) {
+          const source = snapshot.data(), room = rooms[index].data();
+          if (source?.schemaVersion !== 1 || source.source !== 'conversation-service-v2' ||
+              source.uid !== uid || source.roomId !== snapshot.id || source.status !== 'ended' ||
+              !Number.isSafeInteger(source.endedAtMs) || source.endedAtMs < 0 ||
+              room?.schemaVersion !== 2 || room.status !== 'ended' ||
+              !Array.isArray(room.participants) || !room.participants.includes(uid) ||
+              !Number.isSafeInteger(room.startedAtMs) || room.startedAtMs < 0 ||
+              !Number.isSafeInteger(room.endedAtMs) || room.endedAtMs < room.startedAtMs) continue;
+          entries.push({ endedAtMs: source.endedAtMs, startedAtMs: room.startedAtMs,
+            durationSeconds: Math.floor((room.endedAtMs - room.startedAtMs) / 1000) });
+        }
+        return { schemaVersion: 1, entries };
       });
     },
     async analysisPage(uid, input = {}) {

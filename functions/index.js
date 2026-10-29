@@ -144,6 +144,7 @@ const {
 
 const conversationFunctions = require("./conversation.functions");
 const conversationE2eeFunctions = require("./conversation.e2ee.functions");
+const conversationE2eeRetentionFunctions = require("./conversation.e2ee.retention.functions");
 const { DURATIONS: CONVERSATION_DURATIONS } = require("./conversation.logic");
 
 const {
@@ -901,6 +902,7 @@ exports.backfillPublicProfileSearchIndex =
 
 Object.assign(exports, conversationFunctions);
 Object.assign(exports, conversationE2eeFunctions);
+Object.assign(exports, conversationE2eeRetentionFunctions);
 const { updateTrendingOnLegacyMessage, updateTrendingOnV2Message } = require('./trending.functions');
 exports.updateTrendingOnLegacyMessage = updateTrendingOnLegacyMessage;
 exports.updateTrendingOnV2Message = updateTrendingOnV2Message;

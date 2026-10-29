@@ -1,4 +1,5 @@
 'use strict';
+const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
 
 const { accountAllowed, fail, requireId, requireUid } = require('./conversation.logic');
 
@@ -45,13 +46,20 @@ function parsePreKey(key) {
     ...(signed(key.type) ? { signature: key.signature } : {}) };
 }
 
-function createE2eeKeyService({ db, now = Date.now } = {}) {
+function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
   if (!db?.runTransaction) throw new TypeError('Firestore required');
   const accountRef = uid => db.doc(`${ACCOUNTS}/${uid}`);
   const deviceRef = uid => db.doc(`${ACCOUNTS}/${uid}/devices/1`);
-  const keyRef = (uid, type, keyId) => db.doc(`${ACCOUNTS}/${uid}/devices/1/prekeys/${type}_${keyId}`);
+  // Generation 1 keeps the deployed document layout. After a verified device
+  // replacement, fresh keys use a separate namespace so stale/consumed key
+  // IDs from the old installation cannot be reused or returned in a bundle.
+  const keyRef = (uid, type, keyId, generation = 1) => db.doc(generation === 1
+    ? `${ACCOUNTS}/${uid}/devices/1/prekeys/${type}_${keyId}`
+    : `${ACCOUNTS}/${uid}/devices/1/generations/${generation}/prekeys/${type}_${keyId}`);
 
   async function authorizeTarget(tx, requesterUid, targetUid, roomId) {
+    const requesterDevice = await tx.get(deviceRef(requesterUid));
+    requireCurrentE2eeAuth(requesterDevice.data(), authTimeSec);
     if (requesterUid === targetUid) return;
     const room = (await tx.get(db.doc(`conversation_sessions/${requireId(roomId)}`))).data();
     if (room?.schemaVersion !== 2 || room.encryptionMode !== 'e2ee-v1' ||
@@ -80,6 +88,7 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
         tx.get(accountRef(uid)), tx.get(deviceRef(uid)),
         tx.get(db.doc(`user_account_lifecycle/${uid}`)),
       ]);
+      requireCurrentE2eeAuth(device.data(), authTimeSec);
       if (!accountAllowed(lifecycle.data())) fail('failed-precondition', 'account-inactive');
       if (account.exists || device.exists) {
         if (!account.exists || !device.exists || !same(account.data().identity, identity) ||
@@ -107,14 +116,19 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
     const ids = keys.map(key => `${key.type}_${key.keyId}`);
     if (new Set(ids).size !== ids.length) fail('invalid-argument', 'duplicate-e2ee-prekey');
     return db.runTransaction(async tx => {
-      const [account, device, lifecycle, ...existing] = await Promise.all([
+      const [account, device, lifecycle] = await Promise.all([
         tx.get(accountRef(uid)), tx.get(deviceRef(uid)),
         tx.get(db.doc(`user_account_lifecycle/${uid}`)),
-        ...keys.map(key => tx.get(keyRef(uid, key.type, key.keyId))),
       ]);
+      requireCurrentE2eeAuth(device.data(), authTimeSec);
       if (!accountAllowed(lifecycle.data())) fail('failed-precondition', 'account-inactive');
       if (!account.exists || !device.data()?.registered || !device.data()?.enabled)
         fail('failed-precondition', 'e2ee-device-unavailable');
+      const generation = device.data().generation || 1;
+      if (!Number.isSafeInteger(generation) || generation < 1 || generation > 1_000_001)
+        fail('failed-precondition', 'invalid-e2ee-generation');
+      const existing = await Promise.all(keys.map(key =>
+        tx.get(keyRef(uid, key.type, key.keyId, generation))));
       const { verifyPreKeySignature, PREKEY_ALGORITHM_X25519,
         PREKEY_ALGORITHM_ML_KEM_1024 } = await keyVerifier;
       for (const key of keys.filter(item => signed(item.type))) {
@@ -141,8 +155,8 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
         if (key.type === 'kemOneTimePreKey') next.kemOneTimeIds.push(key.keyId);
         if (key.type === 'ecSignedPreKey') next.ecSignedPreKeyId = key.keyId;
         if (key.type === 'kemLastResortPreKey') next.kemLastResortPreKeyId = key.keyId;
-        writes.push([keyRef(uid, key.type, key.keyId), { schemaVersion: 1, uid,
-          deviceId: 1, ...key, status: 'active', createdAtMs: now() }]);
+        writes.push([keyRef(uid, key.type, key.keyId, generation), { schemaVersion: 1, uid,
+          deviceId: 1, generation, ...key, status: 'active', createdAtMs: now() }]);
       }
       if (next.ecOneTimeIds.length > MAX_ACTIVE_ONE_TIME ||
           next.kemOneTimeIds.length > MAX_ACTIVE_ONE_TIME)
@@ -162,6 +176,7 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
     const targetUid = requireUid(input.targetUid), roomId = requireId(input.roomId);
     if (targetUid === requesterUid) fail('invalid-argument', 'self-e2ee-bundle');
     return db.runTransaction(async tx => {
+      requireCurrentE2eeAuth((await tx.get(deviceRef(requesterUid))).data(), authTimeSec);
       const [room, account, device, requesterLifecycle, targetLifecycle,
         outgoingBlocks, incomingBlocks] = await Promise.all([
         tx.get(db.doc(`conversation_sessions/${roomId}`)), tx.get(accountRef(targetUid)),
@@ -191,11 +206,14 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
           !Array.isArray(details.ecOneTimeIds) || !Array.isArray(details.kemOneTimeIds))
         fail('failed-precondition', 'e2ee-prekeys-unavailable');
       const ecId = details.ecOneTimeIds[0], kemId = details.kemOneTimeIds[0];
+      const generation = details.generation || 1;
+      if (!Number.isSafeInteger(generation) || generation < 1 || generation > 1_000_001)
+        fail('failed-precondition', 'invalid-e2ee-generation');
       const [ecSigned, kemLast, ecOne, kemOne] = await Promise.all([
-        tx.get(keyRef(targetUid, 'ecSignedPreKey', details.ecSignedPreKeyId)),
-        tx.get(keyRef(targetUid, 'kemLastResortPreKey', details.kemLastResortPreKeyId)),
-        ecId === undefined ? null : tx.get(keyRef(targetUid, 'ecPreKey', ecId)),
-        kemId === undefined ? null : tx.get(keyRef(targetUid, 'kemOneTimePreKey', kemId)),
+        tx.get(keyRef(targetUid, 'ecSignedPreKey', details.ecSignedPreKeyId, generation)),
+        tx.get(keyRef(targetUid, 'kemLastResortPreKey', details.kemLastResortPreKeyId, generation)),
+        ecId === undefined ? null : tx.get(keyRef(targetUid, 'ecPreKey', ecId, generation)),
+        kemId === undefined ? null : tx.get(keyRef(targetUid, 'kemOneTimePreKey', kemId, generation)),
       ]);
       for (const snap of [ecSigned, kemLast, ecOne, kemOne])
         if (snap && snap.data()?.status !== 'active') fail('failed-precondition', 'e2ee-prekeys-unavailable');
@@ -246,10 +264,30 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
     });
   }
 
+  async function getIdentityStatus(requesterUid, input) {
+    requireUid(requesterUid);
+    if (!only(input, ['targetUid', 'roomId']))
+      fail('invalid-argument', 'invalid-e2ee-identity-request');
+    const targetUid = requireUid(input.targetUid);
+    return db.runTransaction(async tx => {
+      await authorizeTarget(tx, requesterUid, targetUid, input.roomId);
+      const [account, lifecycle] = await Promise.all([
+        tx.get(accountRef(targetUid)),
+        tx.get(db.doc(`user_account_lifecycle/${targetUid}`)),
+      ]);
+      if (!accountAllowed(lifecycle.data()) || !account.data()?.identity) return null;
+      const value = account.data();
+      return { generation: value.generation || 1,
+        identityChangedAtMs: Number.isSafeInteger(value.identityChangedAtMs)
+          ? value.identityChangedAtMs : null };
+    });
+  }
+
   async function getInventory(uid) {
     requireUid(uid);
     return db.runTransaction(async tx => {
       const device = (await tx.get(deviceRef(uid))).data();
+      requireCurrentE2eeAuth(device, authTimeSec);
       // The SDK reads inventory before provisioning its first device. An empty
       // inventory is not an error; it tells the client to publish fresh keys.
       if (!device) return { ecSignedPreKey: null, kemLastResortPreKey: null,
@@ -258,9 +296,11 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
         fail('failed-precondition', 'e2ee-device-unavailable');
       const [ecSigned, kemLast] = await Promise.all([
         Number.isInteger(device.ecSignedPreKeyId)
-          ? tx.get(keyRef(uid, 'ecSignedPreKey', device.ecSignedPreKeyId)) : null,
+          ? tx.get(keyRef(uid, 'ecSignedPreKey', device.ecSignedPreKeyId,
+            device.generation || 1)) : null,
         Number.isInteger(device.kemLastResortPreKeyId)
-          ? tx.get(keyRef(uid, 'kemLastResortPreKey', device.kemLastResortPreKeyId)) : null,
+          ? tx.get(keyRef(uid, 'kemLastResortPreKey', device.kemLastResortPreKeyId,
+            device.generation || 1)) : null,
       ]);
       const metadata = snapshot => snapshot?.data()?.status === 'active' ? {
         keyId: snapshot.data().keyId, publicKey: snapshot.data().publicKey,
@@ -273,7 +313,8 @@ function createE2eeKeyService({ db, now = Date.now } = {}) {
     });
   }
 
-  return { registerPrimary, uploadPreKeys, fetchBundle, getDevices, getIdentity, getInventory };
+  return { registerPrimary, uploadPreKeys, fetchBundle, getDevices,
+    getIdentity, getIdentityStatus, getInventory };
 }
 
 module.exports = { createE2eeKeyService, parseIdentity, parsePreKey };

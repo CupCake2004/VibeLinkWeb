@@ -11,6 +11,10 @@ export function clearDialogueOwner() {
   byRoom.clear();
 }
 
+export function clearDialogueRoom(uid, roomId) {
+  if (uid === currentOwner && typeof roomId === 'string') byRoom.delete(roomId);
+}
+
 export function publishConfirmedDialogue(input) {
   let snapshot;
   try { snapshot = observeConfirmedDialogue(input); }

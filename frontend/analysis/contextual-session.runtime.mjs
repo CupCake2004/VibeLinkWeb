@@ -23,7 +23,8 @@ export function clearContextualRoom(uid, roomId) {
   pending.delete(roomId);
 }
 
-export async function publishContextualCandidates(input) {
+export async function publishContextualCandidates(input, evaluator =
+  localQwenPilotRequested() ? qwenSemanticEvaluator : localSemanticEvaluator) {
   if (typeof input?.ownerUid !== 'string' || !input.ownerUid ||
       typeof input.roomId !== 'string' || !input.roomId)
     throw new TypeError('owned room required');
@@ -35,8 +36,13 @@ export async function publishContextualCandidates(input) {
   const requestGeneration = ++generation;
   pending.set(roomId, requestGeneration);
   results.delete(roomId);
-  const evaluator = localQwenPilotRequested() ? qwenSemanticEvaluator : localSemanticEvaluator;
-  const result = await evaluateContextualCandidates(input, evaluator);
+  let result;
+  try { result = await evaluateContextualCandidates(input, evaluator); }
+  catch (error) {
+    // A superseded/invalidated request must not clear a newer room result.
+    if (ownerUid !== input.ownerUid || pending.get(roomId) !== requestGeneration) return null;
+    pending.delete(roomId); throw error;
+  }
   if (ownerUid !== input.ownerUid || pending.get(roomId) !== requestGeneration) return null;
   pending.delete(roomId);
   if (result.status !== 'candidate-only') return null;

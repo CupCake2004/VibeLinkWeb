@@ -1,7 +1,5 @@
 // Offline acceptance report for human-adjudicated contextual predictions.
 // Input contains labels and evidence IDs, never raw conversation text.
-import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
 import { CENTER_IDS } from '../../frontend/analysis/dialogue-observations.mjs';
 
 const LABELS = ['support', 'counter'];
@@ -29,15 +27,17 @@ function validateCase(item, seen) {
   }
   if (item.gold.evidenceIds.some(id => !validIds.has(id)) ||
       (item.gold.label !== 'abstain' && !item.gold.evidenceIds.length) ||
-      (item.prediction.label !== 'abstain' && !item.prediction.evidenceIds.length))
+      (item.gold.label === 'abstain' && item.gold.evidenceIds.length) ||
+      (item.prediction.label !== 'abstain' && !item.prediction.evidenceIds.length) ||
+      (item.prediction.label === 'abstain' && item.prediction.evidenceIds.length))
     throw new TypeError('invalid gold or missing predicted evidence');
   seen.add(item.id);
 }
 
-function groupMetrics(items) {
+function groupMetrics(items, activeLabels = LABELS) {
   const evaluable = items.filter(item => item.gold.label !== 'abstain');
   const ambiguous = items.filter(item => item.gold.label === 'abstain');
-  const f1ByLabel = Object.fromEntries(LABELS.map(label => {
+  const f1ByLabel = Object.fromEntries(activeLabels.map(label => {
     const tp = items.filter(item => item.gold.label === label && item.prediction.label === label).length;
     const fp = items.filter(item => item.gold.label !== label && item.prediction.label === label).length;
     const fn = items.filter(item => item.gold.label === label && item.prediction.label !== label).length;
@@ -62,17 +62,48 @@ function groupMetrics(items) {
     independentlyAdjudicated: adjudicated.length,
     distinctConversations: new Set(adjudicated.map(item => item.gold.annotation.conversationGroupId)).size,
     abstentionRecall: ratio(ambiguous.filter(item => item.prediction.label === 'abstain').length, ambiguous.length),
-    macroF1: f1ByLabel.support.support && f1ByLabel.counter.support
-      ? mean(LABELS.map(label => f1ByLabel[label].f1)) : null,
+    macroF1: activeLabels.every(label=>f1ByLabel[label].support)
+      ? mean(activeLabels.map(label => f1ByLabel[label].f1)) : null,
     f1ByLabel,
     evidencePrecision: ratio(evidence.filter(ref => ref.gold).length, evidence.length),
     invalidEvidenceReferences: evidence.filter(ref => !ref.eligible).length };
+}
+
+// Typed v3 report reuses the same metrics/adjudication/evidence checks. It is
+// deliberately NOT an old v2 score-unlock report. Structural arithmetic and
+// construct validation are different receipts, not fictional S/C labels.
+export function evaluateTypedContextualOutput(cases){
+ const semantic=['clarity','continuity','listening','expression','repair','reflection'];
+ const seen=new Set();for(const c of cases){validateCase(c,seen);
+  if(!semantic.includes(c.dimension)||c.dimension==='expression'&&[c.gold.label,c.prediction.label].includes('counter'))throw new TypeError('typed-center-label');}
+ const legacy=evaluateContextualOutput(cases);
+ const byLanguage=Object.fromEntries(GATED_LANGUAGES.map(language=>{
+  const rows=cases.filter(c=>c.language===language),centers={};
+  for(const id of semantic){const subset=rows.filter(c=>c.dimension===id),labels=id==='expression'?['support','abstain']:LABELS,m=groupMetrics(subset,labels),reasons=[];
+   if(m.evaluable<MIN_EVALUABLE_PER_CENTER)reasons.push('insufficient-evaluable');
+   for(const label of labels)if(m.f1ByLabel[label].support<MIN_EACH_LABEL_PER_CENTER)reasons.push('insufficient-'+label);
+   if(m.macroF1===null||m.macroF1<.65)reasons.push('f1-below-gate');
+   if(m.independentlyAdjudicated!==m.cases)reasons.push('missing-independent-adjudication');
+   centers[id]={...m,activeLabels:labels,accepted:!reasons.length,reasons};
+  }
+  const reasons=legacy.byLanguage[language].reasons.filter(s=>!CENTER_IDS.some(c=>s.startsWith(c+':')));
+  for(const[id,c]of Object.entries(centers))if(!c.accepted)reasons.push(id+': blocked');
+  return[language,{centers,accepted:!reasons.length,reasons}];
+ }));
+ return{rubricVersion:'contextual-acceptance-typed-3',modelVersion:legacy.modelVersion,byLanguage,
+  readyForSemanticRoEnObservations:GATED_LANGUAGES.every(l=>byLanguage[l].accepted),
+  structural:{reciprocity:{arithmeticReport:null,interpretationReport:null},rhythm:{arithmeticReport:null,interpretationReport:null}},
+  readyForEightProductScores:false,analyticsMappingReport:null};
 }
 
 export function evaluateContextualOutput(cases) {
   if (!Array.isArray(cases)) throw new TypeError('evaluation cases must be an array');
   const seen = new Set();
   for (const item of cases) validateCase(item, seen);
+  const versions = new Set(cases.map(item => item.prediction.modelVersion));
+  const modelVersion = versions.size === 1 && typeof cases[0]?.prediction.modelVersion === 'string' &&
+    /^[a-z0-9._-]{3,100}$/iu.test(cases[0].prediction.modelVersion)
+    ? cases[0].prediction.modelVersion : null;
   const languages = [...new Set([...GATED_LANGUAGES, ...cases.map(item => item.language)])];
   const byLanguage = Object.fromEntries(languages.map(language => {
     const items = cases.filter(item => item.language === language);
@@ -81,6 +112,7 @@ export function evaluateContextualOutput(cases) {
     const overall = groupMetrics(items);
     const reasons = [];
     if (GATED_LANGUAGES.includes(language)) {
+      if (!modelVersion) reasons.push('missing-or-mixed-model-version');
       for (const [dimension, metrics] of Object.entries(centers)) {
         if (metrics.evaluable < MIN_EVALUABLE_PER_CENTER) reasons.push(`${dimension}: insufficient-evaluable`);
         else if (metrics.macroF1 === null || metrics.macroF1 < 0.65) reasons.push(`${dimension}: f1-below-gate`);
@@ -99,16 +131,27 @@ export function evaluateContextualOutput(cases) {
     } else reasons.push('language-not-yet-gated');
     return [language, { ...overall, centers, accepted: reasons.length === 0, reasons }];
   }));
-  return { rubricVersion: 'contextual-acceptance-1', totalCases: cases.length,
+  return { rubricVersion: 'contextual-acceptance-2', modelVersion, totalCases: cases.length,
     readyForRoEnScores: GATED_LANGUAGES.every(language => byLanguage[language].accepted),
     byLanguage };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const filename = process.argv[2];
-  if (!filename) throw new Error('Supply a private, consented JSONL evaluation file. No text is printed.');
-  const lines = (await readFile(filename, 'utf8')).split(/\r?\n/u).filter(Boolean);
-  const report = evaluateContextualOutput(lines.map(line => JSON.parse(line)));
-  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
-  if (!report.readyForRoEnScores) process.exitCode = 2;
+// The metrics are shared with the browser's device-only development screen.
+// Node filesystem APIs are loaded only when this module is the CLI entrypoint.
+if (typeof process !== 'undefined' && process.argv?.[1]) {
+  const { pathToFileURL } = await import('node:url');
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+    try {
+      const { readFile } = await import('node:fs/promises');
+      const filename = process.argv[2];
+      if (!filename) throw new Error('evaluation-input-required');
+      const lines = (await readFile(filename, 'utf8')).split(/\r?\n/u).filter(Boolean);
+      const report = evaluateContextualOutput(lines.map(line => JSON.parse(line)));
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      if (!report.readyForRoEnScores) process.exitCode = 2;
+    } catch (_) {
+      process.stderr.write('Contextual evaluation input was rejected. Private input and raw errors are not printed.\n');
+      process.exitCode = 1;
+    }
+  }
 }

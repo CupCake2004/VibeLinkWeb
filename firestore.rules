@@ -732,11 +732,18 @@ service cloud.firestore {
     }
     function isConversationParticipant(roomId) {
       return isAuthenticated()
-        && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.participants.hasAny([request.auth.uid]);
+        && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.participants.hasAny([request.auth.uid])
+        && (isPlaintextConversation(roomId) || hasActiveE2eeDevice());
     }
     function isPlaintextConversation(roomId) {
       return get(/databases/$(database)/documents/conversation_sessions/$(roomId))
         .data.get('encryptionMode', 'plaintext') == 'plaintext';
+    }
+    function hasActiveE2eeDevice() {
+      let device = get(/databases/$(database)/documents/conversation_e2ee_accounts/$(request.auth.uid)/devices/1);
+      return device.data.registered == true && device.data.enabled == true
+        && (!('minimumAuthTimeSec' in device.data)
+          || request.auth.token.auth_time >= device.data.minimumAuthTimeSec);
     }
 
     match /conversation_memberships/{userId} {
@@ -764,7 +771,8 @@ service cloud.firestore {
     match /conversation_sessions/{roomId} {
       allow read: if isAuthenticated()
         && resource.data.participants is list
-        && resource.data.participants.hasAny([request.auth.uid]);
+        && resource.data.participants.hasAny([request.auth.uid])
+        && (resource.data.get('encryptionMode', 'plaintext') != 'e2ee-v1' || hasActiveE2eeDevice());
       allow write: if false;
       // Extension offers and billing receipts are server-owned. The room's
       // participant-readable projection carries only the current offer.
@@ -780,6 +788,9 @@ service cloud.firestore {
       match /e2ee_envelopes/{envelopeId} {
         allow read: if isConversationParticipant(roomId)
           && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.encryptionMode == 'e2ee-v1'
+          && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.status == 'active'
+          && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.endsAtMs > request.time.toMillis()
+          && hasActiveE2eeDevice()
           && resource.data.targetUserId == request.auth.uid;
         allow write: if false;
       }

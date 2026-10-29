@@ -2,7 +2,12 @@
 // device-local protocol state; it does not turn plaintext V2 messages into E2EE.
 import { createSignalProtocolClient } from '@open-e2ee/signal-protocol-sdk/client/compose';
 import { webSqliteStore } from '@open-e2ee/signal-protocol-sdk/local/store/web-sqlite';
+import { compositeIdentitiesEqual, createCompositeIdentityV1,
+  evaluateContactIdentityCandidate } from '@open-e2ee/signal-protocol-sdk/keys';
+import { generateCompositeSafetyNumber } from '@open-e2ee/signal-protocol-sdk/safety';
 import { openLocalConversationStore } from './local-conversation-store.mjs';
+import { createPeerIdentityVerifier } from './e2ee-peer-identity.mjs';
+import { createProtocolRetention } from './e2ee-protocol-retention.mjs';
 
 const MAX_UID_LENGTH = 128;
 const sdkWorkerUrl = new URL('./sqlite-worker.mjs', import.meta.url);
@@ -14,10 +19,15 @@ function requireUid(uid) {
   return uid;
 }
 
-async function accountDatabaseName(uid) {
+async function accountDatabaseName(uid, generation = 1) {
+  if (!Number.isSafeInteger(generation) || generation < 1 || generation > 1_000_001)
+    throw new TypeError('invalid-e2ee-generation');
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(uid));
-  return `vibelink-e2ee-${Array.from(new Uint8Array(hash)).slice(0, 16)
-    .map(byte => byte.toString(16).padStart(2, '0')).join('')}.db`;
+  const suffix = Array.from(new Uint8Array(hash)).slice(0, 16)
+    .map(byte => byte.toString(16).padStart(2, '0')).join('');
+  // Generation one must retain its existing OPFS filename. New generations
+  // cannot import a lost device's private key or accidentally reuse its state.
+  return `vibelink-e2ee-${suffix}${generation === 1 ? '' : `-g${generation}`}.db`;
 }
 
 async function exclusiveAccountLock(uid) {
@@ -41,13 +51,21 @@ async function exclusiveAccountLock(uid) {
 // `relay` must be an authenticated, room-authorized transport implementing the
 // SDK contract. Until it exists, only local key/store readiness can be tested;
 // callers MUST NOT fall back to plaintext sending in an E2EE-requested room.
-export async function openLocalE2eeClient({ uid, relay = null } = {}) {
+export async function openLocalE2eeClient({ uid, relay = null, generation = 1,
+  identityCandidate = false } = {}) {
   requireUid(uid);
+  if (identityCandidate && relay) throw new TypeError('candidate-must-be-offline');
+  // esbuild's minified SDK graph can otherwise leave this lazy enum uninitialized
+  // until the first outbound handshake, where the SDK fails with an opaque
+  // INVALID_PREKEY_BUNDLE error before any encrypted envelope reaches the relay.
+  const { TrustDirection } = await import('@open-e2ee/signal-protocol-sdk/types');
+  if (TrustDirection?.SENDING !== 'sending' || TrustDirection.RECEIVING !== 'receiving')
+    throw new Error('e2ee-trust-direction-unavailable');
   const unlock = await exclusiveAccountLock(uid);
   let storage, contentStore, client;
   try {
     let syncErrorCode = null, syncErrorName = null;
-    storage = await webSqliteStore({ name: await accountDatabaseName(uid),
+    storage = await webSqliteStore({ name: await accountDatabaseName(uid, generation),
       workerUrl: sdkWorkerUrl, wasmUrl: sdkWasmUrl });
     client = await createSignalProtocolClient({
       identity: { userId: uid, deviceId: 1 }, adapters: { storage, ...(relay ? { relay } : {}) },
@@ -61,19 +79,36 @@ export async function openLocalE2eeClient({ uid, relay = null } = {}) {
         syncErrorName = typeof failure?.name === 'string' ? failure.name : null;
       } },
     });
+    const localIdentity = await storage.getIdentityKey('aci');
+    if (!localIdentity) throw new Error('e2ee-local-identity-unavailable');
+    const publicIdentity = createCompositeIdentityV1(localIdentity);
     if (relay && client.syncStatus !== 'synced')
       throw new Error('e2ee-key-sync-failed',
-        { cause: relay.lastFailureCode || syncErrorCode || syncErrorName || 'unknown' });
-    contentStore = await openLocalConversationStore(uid);
+        { cause: relay.lastFailureReason || relay.lastFailureCode ||
+          syncErrorCode || syncErrorName || 'unknown' });
+    if (relay) {
+      // The SDK rotates due EC/KEM signed prekeys and replenishes one-time
+      // prekeys using the server inventory. Never advertise readiness if a
+      // scheduled rotation failed; identity-key replacement is a separate flow.
+      const rotation = await client.rotatePreKeys();
+      if (rotation.errors?.length) throw new Error('e2ee-prekey-rotation-failed');
+    }
+    if (!identityCandidate) contentStore = await openLocalConversationStore(uid);
     let closed = false;
     return {
-      client, relay, contentStore,
+      client, relay, contentStore, publicIdentity,
+      ...(contentStore ? createProtocolRetention(storage, contentStore) : {}),
+      preparePeerIdentity: relay ? createPeerIdentityVerifier({ uid, publicIdentity,
+        storage, client, relay, sameIdentity: compositeIdentitiesEqual,
+        classifyIdentity: evaluateContactIdentityCandidate,
+        makeSafetyNumber: generateCompositeSafetyNumber }) : null,
+      registrationId: localIdentity.registrationId, generation,
       transportReady: Boolean(relay) && client.syncStatus === 'synced',
       async close() {
         if (closed) return;
         closed = true;
         try { await client.stop?.(); }
-        finally { try { contentStore.close(); await storage.close(); } finally { await unlock(); } }
+        finally { try { contentStore?.close(); await storage.close(); } finally { await unlock(); } }
       },
     };
   } catch (error) {

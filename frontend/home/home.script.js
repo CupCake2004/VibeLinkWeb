@@ -12,7 +12,7 @@ import { localConversationPilotRequested } from '../app/conversation-pilot.mjs?v
 const CHAT_V2_UI_ENABLED = localConversationPilotRequested();
 const conversationFunctions = CHAT_V2_UI_ENABLED ? getFunctions(app, 'us-central1') : null;
 const ActiveChatController = CHAT_V2_UI_ENABLED
-    ? (await import('./chat-v2.script.js?v=20261012-e2ee-text-pilot')).ChatV2Controller
+    ? (await import('./chat-v2.script.js?v=20261018-assisted-head1')).ChatV2Controller
     : ChatController;
 
 const AppConfig = {
@@ -86,6 +86,8 @@ const UserHomeLogic = {
     walletUnsubscribe: null,
     serverWalletAvailable: null,
     serverWalletStreak: 0,
+    serverHistory: null,
+    serverHistoryError: false,
     latestHomeData: null,
     previousTimeBank: null, 
     currentUserId: null, 
@@ -166,6 +168,7 @@ const UserHomeLogic = {
                 // Local pilot diagnostics only; never rendered or sent to the partner.
                 if (CHAT_V2_UI_ENABLED) document.body.dataset.conversationPilotUid = user.uid;
                 this.startUserListener(user);
+                if (CHAT_V2_UI_ENABLED) void this.loadConversationHistory(user.uid);
                 if (CHAT_V2_UI_ENABLED) await this.loadDailyRiddle();
                 await this.setupRealPresence(user);
                 return;
@@ -180,6 +183,8 @@ const UserHomeLogic = {
             this.serverWalletAvailable = null;
             this.serverWalletStreak = 0;
             this.latestHomeData = null;
+            this.serverHistory = null;
+            this.serverHistoryError = false;
             this.currentDailyRiddle = null;
         });
     },
@@ -265,6 +270,8 @@ const UserHomeLogic = {
         if(radar) radar.classList.add('hidden');
         if(timeOverlay) timeOverlay.classList.add('hidden');
         if(dashboard) dashboard.classList.remove('hidden');
+        if (CHAT_V2_UI_ENABLED && this.currentUserId)
+            void this.loadConversationHistory(this.currentUserId);
 
         setTimeout(() => {
             if(leftPanel) leftPanel.classList.remove('slide-out-left');
@@ -308,7 +315,10 @@ const UserHomeLogic = {
         } catch (error) {
             const topic = document.getElementById('daily-topic-text');
             if (topic) topic.textContent = 'Ghicitoarea nu este disponibilă momentan.';
-            console.warn('Daily riddle unavailable:', error?.code || 'unknown');
+            const reason = typeof error?.details?.reason === 'string' &&
+                /^[a-z0-9-]{1,64}$/u.test(error.details.reason) ? error.details.reason : 'unknown';
+            document.body.dataset.dailyRiddleFailure = `${error?.code || 'unknown'}:${reason}`;
+            console.warn('Daily riddle unavailable:', error?.code || 'unknown', reason);
         }
     },
 
@@ -415,6 +425,8 @@ const UserHomeLogic = {
         this.serverWalletAvailable = null;
         this.serverWalletStreak = 0;
         this.latestHomeData = null;
+        this.serverHistory = null;
+        this.serverHistoryError = false;
         if (CHAT_V2_UI_ENABLED) this.walletUnsubscribe = onSnapshot(
             doc(db, 'conversation_wallets', user.uid), snapshot => {
                 this.serverWalletAvailable = snapshot.exists() ? snapshot.data().availableMinutes : 30;
@@ -587,7 +599,7 @@ const UserHomeLogic = {
         if (greetingEl) {
             const name = data.displayName || "Utilizator";
             const cleanName = name.length > 15 ? name.split(' ')[0] : name;
-            greetingEl.innerHTML = `Salut, ${cleanName}! 👋`;
+            greetingEl.textContent = `Salut, ${cleanName}! 👋`;
         }
         
         const streakEl = document.getElementById('user-streak-value');
@@ -602,8 +614,7 @@ const UserHomeLogic = {
 
         this.previousTimeBank = currentTimeBank;
         
-        const history = (data.recentHistory || []).slice().reverse(); 
-        this.renderHistory(history);
+        this.renderCurrentHistory();
 
         const now = new Date();
         const lastQuest = data.lastDailyQuest ? data.lastDailyQuest.toDate() : null;
@@ -674,12 +685,48 @@ const UserHomeLogic = {
         const toast = document.createElement('div');
         toast.className = `toast-message ${type}`;
         let icon = type === 'reward' ? '<i class="fa-solid fa-gift"></i>' : (type === 'error' ? '<i class="fa-solid fa-circle-exclamation"></i>' : '<i class="fa-solid fa-circle-check"></i>');
-        toast.innerHTML = `${icon} <span>${message}</span>`;
+        toast.innerHTML = icon;
+        const label = document.createElement('span');
+        label.textContent = String(message);
+        toast.appendChild(label);
         container.appendChild(toast);
         setTimeout(() => {
             toast.classList.add('toast-out');
             toast.addEventListener('animationend', () => toast.remove());
         }, 4000);
+    },
+
+    loadConversationHistory: async function(uid) {
+        if (!CHAT_V2_UI_ENABLED || !uid) return;
+        try {
+            const result = (await httpsCallable(conversationFunctions,
+                'getConversationHistoryV2')({})).data;
+            if (this.currentUserId !== uid) return;
+            if (result?.schemaVersion !== 1 || !Array.isArray(result.entries))
+                throw new Error('invalid-conversation-history');
+            this.serverHistory = result.entries.filter(item =>
+                Number.isSafeInteger(item.startedAtMs) &&
+                Number.isSafeInteger(item.endedAtMs) &&
+                Number.isSafeInteger(item.durationSeconds) && item.durationSeconds >= 0
+            ).map(item => ({ date: item.startedAtMs, partnerName: 'Anonim',
+                duration: `${Math.floor(item.durationSeconds / 60)} min ${item.durationSeconds % 60} sec` }));
+            this.serverHistoryError = false;
+        } catch (error) {
+            if (this.currentUserId !== uid) return;
+            this.serverHistory = null;
+            this.serverHistoryError = true;
+            console.warn('Could not load V2 conversation history:', error?.code || 'unknown');
+        }
+        this.renderCurrentHistory();
+    },
+
+    renderCurrentHistory: function() {
+        const legacy = Array.isArray(this.latestHomeData?.recentHistory)
+            ? [...this.latestHomeData.recentHistory].reverse() : [];
+        const combined = CHAT_V2_UI_ENABLED && Array.isArray(this.serverHistory)
+            ? [...this.serverHistory, ...legacy] : legacy;
+        combined.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+        this.renderHistory(combined);
     },
 
     renderHistory: function(historyArray) {
@@ -688,12 +735,18 @@ const UserHomeLogic = {
         
         listContainer.innerHTML = ''; 
         
+        if (CHAT_V2_UI_ENABLED && this.serverHistoryError) {
+            const warning = document.createElement('p');
+            warning.className = 'history-load-error';
+            warning.textContent = 'Istoricul conversațiilor nu poate fi încărcat momentan.';
+            listContainer.appendChild(warning);
+        }
         if (!historyArray || historyArray.length === 0) {
-            listContainer.innerHTML = `
+            listContainer.insertAdjacentHTML('beforeend', `
                 <div class="empty-history" style="opacity:0.5; text-align:center; padding:20px;">
                     <i class="fa-regular fa-clock" style="font-size:20px; margin-bottom:5px;"></i>
                     <p style="font-size:12px; margin:0;">Istoricul apare aici.</p>
-                </div>`;
+                </div>`);
         } else {
             historyArray.slice(0, 10).forEach(item => {
                 let dateStr = "Recent";
@@ -718,17 +771,22 @@ const UserHomeLogic = {
                     }
                 }
 
-                listContainer.innerHTML += `
+                const row = document.createElement('div');
+                row.innerHTML = `
                     <div class="recent-item">
                         <div class="avatar-small chill"><i class="fa-solid fa-user-secret"></i></div>
                         <div class="recent-info">
-                            <span class="r-name">${item.partnerName || "Anonim"}</span>
+                            <span class="r-name"></span>
                             <span class="r-time" style="font-size:11px; opacity:0.7;">
-                                <i class="fa-regular fa-calendar"></i> ${dateStr} • 
-                                <i class="fa-solid fa-stopwatch"></i> ${item.duration || "0s"}
+                                <i class="fa-regular fa-calendar"></i> <span class="r-date"></span> •
+                                <i class="fa-solid fa-stopwatch"></i> <span class="r-duration"></span>
                             </span>
                         </div>
                     </div>`;
+                row.querySelector('.r-name').textContent = item.partnerName || 'Anonim';
+                row.querySelector('.r-date').textContent = dateStr;
+                row.querySelector('.r-duration').textContent = item.duration || '0 sec';
+                listContainer.appendChild(row.firstElementChild);
             });
         }
     },
