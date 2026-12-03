@@ -981,6 +981,7 @@ const ThemeProvider = {
 
         const root =
             document.documentElement;
+        const widthGrowth = 'var(--app-layout-width-growth, 0px)';
 
         root.style.setProperty(
             '--app-zoom',
@@ -999,9 +1000,7 @@ const ThemeProvider = {
 
         root.style.setProperty(
             '--dynamic-card-padding',
-            `${
-                dynamicPadding * 0.75
-            }px`
+            `calc(${dynamicPadding * 0.75}px + ${dynamicPadding} * ${widthGrowth})`
         );
 
         document.documentElement.dataset.fontSizeLevel =
@@ -1014,7 +1013,8 @@ const ThemeProvider = {
         root.style.width = '100%';
         root.style.height = '100%';
         root.style.minHeight = '100%';
-        root.style.fontSize = `${12 + sliderValue * 0.024}px`;
+        const referenceFontSize = 12 + sliderValue * 0.024;
+        root.style.fontSize = `calc(${referenceFontSize}px + ${referenceFontSize / 0.75} * ${widthGrowth})`;
 
         if (document.body) {
             document.body.style.transform = '';

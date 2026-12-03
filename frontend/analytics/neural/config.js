@@ -1,4 +1,6 @@
 export const WORLD = Object.freeze({ width: 1800, height: 760 });
+export const MAX_HUBS = 16;
+export const NEUTRAL_PULSE_WIDTH = 20;
 
 export const DEFAULTS = Object.freeze({
   seed: 281746481,
@@ -34,7 +36,7 @@ export function normalizeOptions(options = {}) {
 
 // Optional semantic anchors; decorative/demo consumers keep their original composition.
 export function normalizeHubs(input) {
-  if (!Array.isArray(input) || !input.length || input.length > 16 ||
+  if (!Array.isArray(input) || !input.length || input.length > MAX_HUBS ||
       input.some(h => !h || !Number.isFinite(h.x) || !Number.isFinite(h.y))) return HUBS;
   const clamp = (value, fallback, min, max) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
   const hubs = input.map(h => ({ x: clamp(h.x, .5, -.25, 1.25), y: clamp(h.y, .5, -.25, 1.25),

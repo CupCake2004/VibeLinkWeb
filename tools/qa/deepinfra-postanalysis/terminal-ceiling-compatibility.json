@@ -1,0 +1,35 @@
+{
+  "checkedDateBucharest": "2026-11-12",
+  "method": "Read-only official public documentation; no inference, API-key access or account operation",
+  "sources": [
+    {
+      "url": "https://docs.deepinfra.com/chat/overview#max-output-tokens",
+      "finding": "Provider documents max_tokens as an accepted chat-completions parameter. Maximum generation is model-dependent; its stated general hard cap is 16384 for most models. This is not a model-specific numeric guarantee."
+    },
+    {
+      "url": "https://deepinfra.com/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "finding": "Official page lists the exact Turbo model, JSON support, 131072 context, standard rates 0.10 USD input / 0.32 USD output per million tokens. It does not expose a model-specific max-output figure in the retrieved page text."
+    },
+    {
+      "url": "https://docs.deepinfra.com/chat/structured-outputs",
+      "finding": "Documents json_schema with strict and closed objects. The analysis string schema has no terminal-block constraint. Provider's structural-output description is not a promise of completion when max_tokens is reached."
+    }
+  ],
+  "conclusion": "8192 is consistent with the documented parameter, general limit and the context budget. Acceptance/completion at 8192 for this exact model/schema has not been observed here; this single probe will measure it. Do not claim model-specific 8192 acceptance as proven before the response.",
+  "modelSpecificMaximumOutputConfirmed": false,
+  "exact8192RequestPreviouslyExecuted": false,
+  "liveMetadataAvailability": "Public api.deepinfra.com model metadata URLs were not retrievable through the browsing tool; a direct public-page fetch in PowerShell also failed DNS resolution. No authentication, paid call or access bypass was attempted.",
+  "requestChanges": {"max_tokens": {"before": 2304, "after": 8192}},
+  "promptChange": false,
+  "schemaChange": false,
+  "transportProposal": {
+    "prepareMs": 10000,
+    "headersMs": 360000,
+    "bodyMs": 30000,
+    "saveMs": 10000,
+    "totalMs": 410000,
+    "beforeHeadersMs": 240000,
+    "beforeTotalMs": 290000,
+    "rationale": "The saved nonstream response took 92.736 seconds for 2304 output tokens. Simple proportional planning for 8192 is about 329.7 seconds; header wait 360 seconds and total 410 seconds allow a longer one-shot response. This ratio mixes unknown queue and generation time and is NOT a throughput measurement or guarantee. Sampling/prompt/schema are unchanged. The longer censoring window is an operational confound for availability, disclosed separately."
+  }
+}

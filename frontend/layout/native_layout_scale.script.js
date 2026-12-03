@@ -7,7 +7,12 @@
         return;
     }
 
-    const LAYOUT_SCALE = 0.75;
+    const REFERENCE_WIDTH = 1536;
+    const REFERENCE_SCALE = 0.75;
+    const FULL_HD_WIDTH = 1920;
+    const ULTRA_HD_WIDTH = 3840;
+    const MAX_SCALE = 1.25;
+    const widthGrowth = "var(--app-layout-width-growth, 0px)";
     const processedSheetVersions = new WeakMap();
     const pendingLinkLoads = new WeakSet();
     const preservedProperties = new Set([
@@ -28,7 +33,7 @@
 
     function scaleAbsoluteLengths(value) {
         return String(value || "").replace(
-            /(^|[^\w.-])(-?(?:\d+\.?\d*|\.\d+))(px|vh|vw|vmin|vmax)\b/gi,
+            /url\([^)]*\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(^|[^\w.-])(-?(?:\d+\.?\d*|\.\d+))(px|vh|vw|vmin|vmax)\b/gi,
             (match, prefix, numericValue, unit) => {
                 const parsedValue = Number(numericValue);
 
@@ -36,9 +41,17 @@
                     return match;
                 }
 
-                return `${prefix}${formatScaledNumber(
-                    parsedValue * LAYOUT_SCALE,
+                const referenceValue = `${formatScaledNumber(
+                    parsedValue * REFERENCE_SCALE,
                 )}${unit}`;
+
+                // Viewport units already track the window. Keep their reference
+                // conversion so viewport-relative offsets and heights stay correct.
+                if (unit.toLowerCase() !== "px") {
+                    return `${prefix}${referenceValue}`;
+                }
+
+                return `${prefix}calc(${referenceValue} + ${parsedValue} * ${widthGrowth})`;
             },
         );
     }
@@ -139,14 +152,14 @@
                 pendingLinkLoads.delete(link);
 
                 if (link.sheet) {
-                    scaleStylesheet(link.sheet, true);
+                    scaleStylesheet(link.sheet);
                 }
             },
             { once: true },
         );
     }
 
-    function scaleStylesheet(stylesheet, force = false) {
+    function scaleStylesheet(stylesheet) {
         if (
             !stylesheet ||
             !isApplicationStylesheet(stylesheet)
@@ -156,10 +169,7 @@
 
         const stylesheetVersion = getStylesheetVersion(stylesheet);
 
-        if (
-            !force &&
-            processedSheetVersions.get(stylesheet) === stylesheetVersion
-        ) {
+        if (processedSheetVersions.get(stylesheet) === stylesheetVersion) {
             return;
         }
 
@@ -189,8 +199,30 @@
         window.requestAnimationFrame(scaleLoadedStylesheets);
     }
 
-    root.style.setProperty("--app-layout-scale", String(LAYOUT_SCALE));
-    root.style.fontSize = `${16 * LAYOUT_SCALE}px`;
+    // Keep the 1536 CSS-pixel laptop layout and let larger viewports grow it.
+    // Above Full HD, grow more gradually up to the 4K viewport limit.
+    const fullHdGrowth = (FULL_HD_WIDTH / REFERENCE_WIDTH - 1) * REFERENCE_SCALE;
+    const remainingGrowth = MAX_SCALE - REFERENCE_SCALE - fullHdGrowth;
+    root.style.setProperty(
+        "--app-layout-width-growth",
+        `calc(
+            clamp(0px, (100vw - ${REFERENCE_WIDTH}px) * ${REFERENCE_SCALE} / ${REFERENCE_WIDTH}, ${fullHdGrowth}px)
+            + clamp(0px, (100vw - ${FULL_HD_WIDTH}px) * ${remainingGrowth} / ${ULTRA_HD_WIDTH - FULL_HD_WIDTH}, ${remainingGrowth}px)
+        )`,
+    );
+    // Search uses this factor to cancel the reference conversion of 100vw.
+    root.style.setProperty("--app-layout-scale", String(REFERENCE_SCALE));
+
+    for (const [property, fallback] of [
+        ["font-size", 12],
+        ["--dynamic-card-padding", 16.5],
+    ]) {
+        const referenceValue = parseFloat(root.style.getPropertyValue(property)) || fallback;
+        root.style.setProperty(
+            property,
+            `calc(${referenceValue}px + ${referenceValue / REFERENCE_SCALE} * ${widthGrowth})`,
+        );
+    }
 
     scaleLoadedStylesheets();
 

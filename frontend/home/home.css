@@ -138,6 +138,17 @@
 }
 
 .action-area-large { margin-top: auto; }
+#conversation-analysis-handoff { margin-block-start: 12px; }
+#conversation-analysis-status { margin-block: 0 6px; }
+#conversation-analysis-open {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-decoration: underline;
+    padding: 4px 0;
+    cursor: pointer;
+    font: inherit;
+}
 
 .connect-btn-large {
     width: 100%;

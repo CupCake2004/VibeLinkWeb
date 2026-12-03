@@ -143,6 +143,7 @@ const {
 } = require("./people_search.functions");
 
 const conversationFunctions = require("./conversation.functions");
+const reciprocityPilotFunctions = require("./conversation.reciprocity-pilot.functions");
 const conversationE2eeFunctions = require("./conversation.e2ee.functions");
 const conversationE2eeRetentionFunctions = require("./conversation.e2ee.retention.functions");
 const { DURATIONS: CONVERSATION_DURATIONS } = require("./conversation.logic");
@@ -901,7 +902,9 @@ exports.backfillPublicProfileSearchIndex =
     backfillPublicProfileSearchIndex;
 
 Object.assign(exports, conversationFunctions);
+Object.assign(exports, reciprocityPilotFunctions);
 Object.assign(exports, conversationE2eeFunctions);
+Object.assign(exports, require('./conversation.structural-web.functions'));
 Object.assign(exports, conversationE2eeRetentionFunctions);
 const { updateTrendingOnLegacyMessage, updateTrendingOnV2Message } = require('./trending.functions');
 exports.updateTrendingOnLegacyMessage = updateTrendingOnLegacyMessage;
@@ -4094,3 +4097,7 @@ Object.assign(exports, {
     billingWebhook: require('./billing.webhook').billingWebhook,
     processBillingWebhookEvent: require('./billing.webhook').processBillingWebhookEvent,
 });
+// Prepared QA-only endpoint. No deployment/activation is implied by this export.
+// The handler requires real App Check, both approved pilot UIDs and a complete
+// server-owned approval/budget/retention configuration; missing config is closed.
+exports.postanalyseDirectQaPilot = require('./postanalysis-direct/pilot.functions').postanalyseDirectQaPilot;

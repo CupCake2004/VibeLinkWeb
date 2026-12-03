@@ -5,14 +5,17 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { getDatabase, ref, get, onValue, onDisconnect, set, remove, push, serverTimestamp as rtdbTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
 
 import { ChatController } from './chat.script.js';
+import { wireStructuralHome } from './structural-web-gate.mjs';
 import { localConversationPilotRequested } from '../app/conversation-pilot.mjs?v=20261009-home-module-recovery';
+import { structuralQaOrigin, deviceObservationsCloudQaRequested } from '../app/structural-cloud-qa.mjs';
 
 // The live site stays on legacy chat. A local URL opt-in is only a UI selector;
 // the server independently enforces an expiring pilot grant and App Check.
 const CHAT_V2_UI_ENABLED = localConversationPilotRequested();
+const STRUCTURAL_CLOUD_QA = structuralQaOrigin();
 const conversationFunctions = CHAT_V2_UI_ENABLED ? getFunctions(app, 'us-central1') : null;
 const ActiveChatController = CHAT_V2_UI_ENABLED
-    ? (await import('./chat-v2.script.js?v=20261018-assisted-head1')).ChatV2Controller
+    ? (await import('./chat-v2.script.js?v=20261203-analysis-handoff')).ChatV2Controller
     : ChatController;
 
 const AppConfig = {
@@ -147,7 +150,7 @@ const UserHomeLogic = {
                 status.hidden = false;
             };
         }
-        this.startContentListeners();
+        if (!STRUCTURAL_CLOUD_QA) this.startContentListeners();
 
         this.beforeAuthUnsubscribe = beforeAuthStateChanged(
             auth,
@@ -169,8 +172,10 @@ const UserHomeLogic = {
                 if (CHAT_V2_UI_ENABLED) document.body.dataset.conversationPilotUid = user.uid;
                 this.startUserListener(user);
                 if (CHAT_V2_UI_ENABLED) void this.loadConversationHistory(user.uid);
-                if (CHAT_V2_UI_ENABLED) await this.loadDailyRiddle();
-                await this.setupRealPresence(user);
+                if (!STRUCTURAL_CLOUD_QA) {
+                    if (CHAT_V2_UI_ENABLED) await this.loadDailyRiddle();
+                    await this.setupRealPresence(user);
+                }
                 return;
             }
 
@@ -296,7 +301,7 @@ const UserHomeLogic = {
     },
 
     loadDailyRiddle: async function() {
-        if (!CHAT_V2_UI_ENABLED || !this.currentUserId) return;
+        if (STRUCTURAL_CLOUD_QA || !CHAT_V2_UI_ENABLED || !this.currentUserId) return;
         const ownerUid = this.currentUserId;
         const english = window.LanguageProvider?.currentLang === 'en';
         try {
@@ -434,6 +439,11 @@ const UserHomeLogic = {
                 if (this.latestHomeData && this.currentUserId === user.uid)
                     this.updatePersonalUI(this.latestHomeData);
             }, error => console.warn('Could not load V2 Time Bank:', error));
+        if (STRUCTURAL_CLOUD_QA) {
+            this.latestHomeData = {displayName: user.displayName || 'QA'};
+            this.updatePersonalUI(this.latestHomeData);
+            return;
+        }
         const userRef = doc(db, 'home', user.uid);
         const profileRef = doc(db, 'users_profile', user.uid);
 
@@ -697,7 +707,7 @@ const UserHomeLogic = {
     },
 
     loadConversationHistory: async function(uid) {
-        if (!CHAT_V2_UI_ENABLED || !uid) return;
+        if (!CHAT_V2_UI_ENABLED || !uid || deviceObservationsCloudQaRequested()) return;
         try {
             const result = (await httpsCallable(conversationFunctions,
                 'getConversationHistoryV2')({})).data;
@@ -1015,6 +1025,8 @@ const waitForDOM = () => {
     const btn = document.getElementById('connect-now-btn');
     if (btn) {
         UserHomeLogic.init();
+        // initButtons replaces the original node when it binds the legacy chat.
+        wireStructuralHome(document.getElementById('connect-now-btn'));
     } else {
         setTimeout(waitForDOM, 50);
     }

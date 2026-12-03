@@ -1,0 +1,27 @@
+{
+  "checkedOnBucharest": "2026-11-23",
+  "project": "vibelink-structural-qa-7c92",
+  "checks": "Authenticated administrative GETs only; no app-user sign-in, deployment, or message exports.",
+  "firebase": {
+    "state": "ACTIVE",
+    "billingEnabled": true,
+    "firestore": {"location": "us-central1", "type": "FIRESTORE_NATIVE", "edition": "STANDARD"},
+    "auth": {"emailPasswordEnabled": true, "publicSignupDisabled": true},
+    "appCheck": {"type": "reCAPTCHA Enterprise", "registrationConfirmed": true, "tokenTtl": "3600s", "browserAttestationMeasured": false},
+    "ruleset": "projects/vibelink-structural-qa-7c92/rulesets/791823e0-0a8c-492b-82a6-6a758d675688",
+    "rulesSha256": "10125f1ba3e52cdfe2fc61fc672de57721d0b70faa38338224bc3aa4635b0188",
+    "rulesMatchLocalBaseline": true,
+    "confirmedActiveCallablesInUsCentral1": ["getConversationAnalysisPageV2", "resumeConversationV2", "endConversationV2", "startConversationE2eePilot", "sendConversationE2eeEnvelopePilot", "acknowledgeConversationE2eeEnvelopePilot", "getConversationReciprocityPageV1"],
+    "notFoundInUsCentral1": ["getVerifiedConversationObservationsQaV1", "cleanupConversationE2eeExpiredPilot"],
+    "reciprocityRolloutEnabled": false
+  },
+  "access": {
+    "oldP1": {"disabled": true, "v2GrantEnabled": false, "e2eeGrantEnabled": false, "eligibleReceipts": 3},
+    "oldP2": {"disabled": true, "v2GrantEnabled": false, "e2eeGrantEnabled": false, "eligibleReceipts": 3},
+    "newP1": {"exists": false, "v2GrantExists": false, "e2eeGrantExists": false, "eligibleReceipts": 0},
+    "newP2": {"exists": false, "v2GrantExists": false, "e2eeGrantExists": false, "eligibleReceipts": 0},
+    "observationControlExists": false
+  },
+  "cloudWrites": 0,
+  "inferenceCalls": 0
+}

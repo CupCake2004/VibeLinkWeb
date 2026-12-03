@@ -1064,6 +1064,7 @@ const LanguageProvider = {
             "notif_searching": "Searching for notifications...",
             "notif_empty": "You have no new notifications at the moment.",
             "notif_error": "Error loading notifications.",
+            "notif_mark_read_error": "Notifications couldn’t be marked as read. Try again.",
 
             "tooltip_feed": "Live Vibe Feed",
             "tooltip_notif": "Notifications",
@@ -2172,6 +2173,8 @@ const LanguageProvider = {
 
             "login_visual_title": "Discover the Vibe.",
             "login_visual_subtitle": "Connect with your people.",
+            "login_startup_error": "Sign-in couldn’t start. Check your connection and reload this page.",
+            "app_module_load_error": "This screen couldn’t load.",
             "login_visual_kw1": "Community",
             "login_visual_kw2": "Energy",
             "login_visual_kw3": "Connection",
@@ -5015,6 +5018,7 @@ const LanguageProvider = {
             "notif_searching": "Se caută notificări...",
             "notif_empty": "Nu ai notificări noi momentan.",
             "notif_error": "Eroare la încărcarea notificărilor.",
+            "notif_mark_read_error": "Notificările nu au putut fi marcate ca citite. Încearcă din nou.",
 
             "tooltip_feed": "Live Vibe Feed",
             "tooltip_notif": "Notificări",
@@ -6304,6 +6308,8 @@ const LanguageProvider = {
 
             "login_visual_title": "Descoperă vibe-ul.",
             "login_visual_subtitle": "Conectează-te cu oamenii tăi.",
+            "login_startup_error": "Autentificarea nu a pornit. Verifică conexiunea și reîncarcă pagina.",
+            "app_module_load_error": "Acest ecran nu s-a putut încărca.",
             "login_visual_kw1": "Comunitate",
             "login_visual_kw2": "Energie",
             "login_visual_kw3": "Conexiune",

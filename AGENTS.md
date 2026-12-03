@@ -8,6 +8,8 @@
 
 # Workflow agreed with the owner
 
+- For every QA inference run, paid or free, prepare and verify offline first. The handoff must always end with the exact copyable PowerShell command, the manifest/hash, maximum new calls, the extra reserve and cumulative cap (or explicitly zero cost). Require fresh owner approval for that specific manifest before any inference call; the owner runs the command. Prior approvals do not transfer to a different run. Offline tests are preparation and do not grant inference approval. Never ask for a key in chat, auto-run, retry, or deploy as part of an offline QA handoff.
+- For an approved implementation, carry the agreed scope through coding, verification and handoff in one pass. Do not stop for routine substeps or small changes; give progress updates and bundle decisions that genuinely require the owner. Stop for a real blocker or new authorization (for example, a change outside the approved target or a new charge), and continue independent work where possible.
 - After implementing requested changes, run the relevant checks and deploy the ready changes to the configured Firebase project. The owner explicitly requested this workflow on 2026-09-05; routine deploys do not require asking again.
 - Verify the published result and report what was deployed, what remains blocked, and the next setup or launch steps.
 - Preserve unrelated work. Use targeted function deploys; do not delete unrelated cloud functions or overwrite unrelated remote configuration.

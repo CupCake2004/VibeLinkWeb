@@ -23,6 +23,7 @@ const DEFAULT_AVATAR = `${window.location.hostname === "localhost" || window.loc
 const searchPublicProfiles = httpsCallable(
   getFunctions(app, SEARCH_REGION),
   "searchPublicProfiles",
+  { timeout: 12000 },
 );
 
 const searchDrawer = document.getElementById("search-drawer");
@@ -163,6 +164,7 @@ function scheduleSearchHistoryWrite(term, category, resultCount) {
 
     try {
       const entryId = await createSearchHistoryId(scheduledUid, category, normalizedQuery);
+      if (searchRevision !== scheduledRevision || auth.currentUser?.uid !== scheduledUid) return;
       await setDoc(doc(db, SEARCH_HISTORY_COLLECTION, entryId), {
         uid: scheduledUid,
         query: displayQuery,
@@ -392,10 +394,18 @@ function canRenderPublicProfile(profile = {}) {
 }
 
 async function searchPeople(term, revision) {
-  renderLoading();
+  if (resultsContainer?.getAttribute("aria-busy") !== "true") renderLoading();
+  const uid = auth.currentUser?.uid;
   try {
+    if (!uid || auth.currentUser.isAnonymous) {
+      throw Object.assign(new Error("Sign-in required for people search."), { code: "unauthenticated" });
+    }
     const response = await searchPublicProfiles({ query: term });
     if (revision !== searchRevision || currentFilter !== "users") return null;
+    if (auth.currentUser?.uid !== uid) {
+      renderInitialState();
+      return null;
+    }
     const results = (Array.isArray(response.data?.results) ? response.data.results : [])
       .filter(canRenderPublicProfile);
     if (!results.length) {
@@ -428,6 +438,7 @@ async function searchPeople(term, revision) {
 }
 
 async function performSearch(rawTerm) {
+  window.clearTimeout(searchTimer);
   const term = normalizeSearchTerm(rawTerm).slice(0, SEARCH_INPUT_MAX_LENGTH);
   const revision = ++searchRevision;
   cancelPendingHistoryWrite();
@@ -454,9 +465,7 @@ function selectFilter(filter) {
     tab.tabIndex = selected ? 0 : -1;
   });
   resultsContainer?.setAttribute("aria-labelledby", currentFilter === "app" ? "search-tab-app" : "search-tab-users");
-  const term = normalizeSearchTerm(inputField?.value);
-  if (term.length >= SEARCH_HISTORY_MIN_LENGTH) void performSearch(term);
-  else renderInitialState();
+  void performSearch(inputField?.value);
 }
 
 function translateSearchChrome() {
@@ -465,9 +474,7 @@ function translateSearchChrome() {
     element.setAttribute("aria-label", text(key, element.getAttribute("aria-label") || key));
   });
   if (searchDrawer?.classList.contains("active")) {
-    const term = normalizeSearchTerm(inputField?.value);
-    if (term.length >= SEARCH_HISTORY_MIN_LENGTH) void performSearch(term);
-    else renderInitialState();
+    void performSearch(inputField?.value);
   }
 }
 
@@ -483,19 +490,15 @@ function closeSearch(restoreFocus = true) {
   cancelPendingHistoryWrite();
   searchDrawer.classList.remove("active");
   searchOverlay.classList.remove("active");
-  searchDrawer.setAttribute("aria-hidden", "true");
   searchOverlay.setAttribute("aria-hidden", "true");
   openButton?.setAttribute("aria-expanded", "false");
   sidebar?.classList.remove("narrow");
   document.body.classList.remove("search-active");
   setBackgroundInert(false);
-  window.setTimeout(() => {
-    if (inputField) inputField.value = "";
-    updateClearButton();
-    renderInitialState();
-    if (restoreFocus && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
-    previousFocus = null;
-  }, 330);
+  if (restoreFocus && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+  else if (searchDrawer.contains(document.activeElement)) document.activeElement.blur();
+  searchDrawer.setAttribute("aria-hidden", "true");
+  previousFocus = null;
 }
 
 window.openSearchDrawer = () => {
@@ -509,8 +512,12 @@ window.openSearchDrawer = () => {
   sidebar?.classList.add("narrow");
   document.body.classList.add("search-active");
   setBackgroundInert(true);
+  if (inputField) inputField.value = "";
+  updateClearButton();
   renderInitialState();
-  window.requestAnimationFrame(() => inputField?.focus({ preventScroll: true }));
+  window.requestAnimationFrame(() => {
+    if (searchDrawer.classList.contains("active")) inputField?.focus({ preventScroll: true });
+  });
 };
 
 window.closeSearchDrawer = () => closeSearch(true);
@@ -518,19 +525,21 @@ window.closeSearchDrawer = () => closeSearch(true);
 inputField?.addEventListener("input", () => {
   updateClearButton();
   window.clearTimeout(searchTimer);
+  searchRevision += 1;
+  cancelPendingHistoryWrite();
   const term = inputField.value;
   if (normalizeSearchTerm(term).length < SEARCH_HISTORY_MIN_LENGTH) {
-    searchRevision += 1;
-    cancelPendingHistoryWrite();
     renderInitialState();
     return;
   }
+  renderLoading();
   searchTimer = window.setTimeout(() => void performSearch(term), SEARCH_DEBOUNCE_MS);
 });
 
 clearButton?.addEventListener("click", () => {
   if (inputField) inputField.value = "";
   updateClearButton();
+  window.clearTimeout(searchTimer);
   searchRevision += 1;
   cancelPendingHistoryWrite();
   renderInitialState();

@@ -4,6 +4,7 @@ import {
 } from './vendor/dependencies.js';
 import { createFilamentGeometry, createHaloGeometry } from './geometry.js';
 import { viewBounds, projectAnchor } from './viewport.js';
+import { NEUTRAL_PULSE_WIDTH } from './config.js';
 
 export function createRenderer(canvas, materials, quality) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default' });
@@ -22,8 +23,27 @@ export function createRenderer(canvas, materials, quality) {
   composer.addPass(renderPass);
   composer.addPass(bloom);
   composer.addPass(output);
-  let objects = [], size = { width: 1, height: 1 }, profile = quality;
+  let objects = [], baseRadii = [], size = { width: 1, height: 1 }, profile = quality;
   let view = { fit: 'cover', zoom: 1, y: 0 }, bounds;
+  let highlight = {tones:[],selected:-1};
+  function applyHighlight(){
+    materials.uniforms.uSelectedHub.value=highlight.selected;
+    const geometry=objects[1]?.geometry;
+    if(!geometry)return;
+    const tone=geometry.getAttribute('aTone'),radius=geometry.getAttribute('aRadius');
+    const widths=materials.uniforms.uHubPulseWidths.value;
+    widths.fill(NEUTRAL_PULSE_WIDTH);
+    for(let i=0;i<tone.count;i++){
+      // Non-negative tones are the same normalized value as the meter.
+      // Both missing data and non-percent units keep a decorative baseline.
+      const value=highlight.tones[i]??-1;
+      const measured=value>=0;
+      tone.setX(i,value);
+      radius.setX(i,baseRadii[i]*(measured ? 0.8 + 0.5*value : 1));
+      if(measured)widths[i]=12+16*value;
+    }
+    tone.needsUpdate=true;radius.needsUpdate=true;
+  }
 
   function updateCamera() {
     bounds = viewBounds(size.width, size.height, view);
@@ -33,11 +53,13 @@ export function createRenderer(canvas, materials, quality) {
 
   function replaceNetwork(network) {
     for (const object of objects) { scene.remove(object); object.geometry.dispose(); }
+    baseRadii=network.hubs.map(hub=>hub.radius);
     objects = [
       new LineSegments(createFilamentGeometry(network), materials.filaments),
       new Mesh(createHaloGeometry(network.hubs), materials.halos),
     ];
     for (const object of objects) { object.frustumCulled = false; scene.add(object); }
+    applyHighlight();
   }
   function resize(width, height) {
     size = { width: Math.max(1, width), height: Math.max(1, height) };
@@ -49,6 +71,7 @@ export function createRenderer(canvas, materials, quality) {
   }
   return {
     replaceNetwork, resize,
+    setHighlight(next){highlight=next;applyHighlight();},
     setView(patch) { view = { ...view, ...patch }; updateCamera(); },
     getView() { return { ...bounds }; },
     project(anchor) { return projectAnchor(anchor, bounds); },

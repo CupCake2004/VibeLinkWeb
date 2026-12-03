@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "project": "vibelink3-888ba",
+  "version": "sites/vibelink3-888ba/versions/6a80d2a8275f4186",
+  "releaseManifestSha256": "17743154c90536436426775564059042bee04e9d043de838bb283832d07d58ea",
+  "callable": "conversationStructuralWebV1",
+  "callableRevision": "conversationstructuralwebv1-00001-vof",
+  "control": "conversation_structural_web/v1",
+  "accessChanges": ["conversation_structural_web/v1"],
+  "accessBaseline": "absent",
+  "accessAfterTrial": "disabled; exact scope retained, no grant changes",
+  "uidBinding": "two distinct owner-approved existing synthetic accounts, verified non-anonymous and already eligible for V2/E2EE",
+  "url": "https://vibelink3-888ba.web.app/app/app.html?structuralChat=1",
+  "windowMs": 1500000,
+  "roomMinutes": 15,
+  "maxRooms": 1,
+  "messages": [
+    {"from":"P1","text":"Pentru panoul fictiv, alegem verde sau albastru?"},
+    {"from":"P2","text":"Aleg verde pentru panou."},
+    {"from":"P1","text":"Am notat: verde pentru panou."}
+  ],
+  "expected": {"messages":3,"encryptedMessages":3,"turns":3,"P1OwnTurns":2,"P2OwnTurns":1,"localRawMessagesAfterEnd":0},
+  "timing": ["sender submit to optimistic DOM", "sender SDK and server receipt", "sender submit to peer DOM, same computer"],
+  "analyticsV1": false,
+  "deploy": false,
+  "modelCalls": 0,
+  "inferenceReserveUsd": 0,
+  "localFiles": {
+    "structural-web-live-trial.mjs": "ec354f7e8923180381dc7b3081475271274ff49ee4a92ad5db9f43fa3b0572a9",
+    "structural-web-live-browser.js": "6dfc96b50d83d101f904ec5772aee787b2b90b4ffffb2da692eb145e437af5ac"
+  }
+}

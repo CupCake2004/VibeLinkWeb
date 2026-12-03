@@ -1,0 +1,30 @@
+{
+  "version":"deepinfra-fewshot-reference-rereading-1",
+  "scope":"All 144 raw turns, each of six centers, before either evaluated prompt was dispatched",
+  "provenance":"Second rubric pass by the same AI author, rereading raw conversation inputs without model predictions; not an independent agent, not two humans, not a memory-blind validation. First pass remains preserved separately.",
+  "changes":[
+    ["NEW-RO-01",1,"reflection","N","Întreabă despre necesitatea telescopului, fără reconsiderare proprie; prima codificare contrazicea justificarea."],
+    ["NEW-RO-01",8,"listening","I","Faptul despre aplicație nu demonstrează preluarea preferinței lui A pentru căldură; confirmarea singură nu ajunge."],
+    ["NEW-EN-01",5,"expression","S","Explicitly describes the speaker's own prior and revised understanding; own perspective, consistent with policy 2 and existing development references."],
+    ["NEW-EN-02",5,"expression","S","Own previous and revised interpretation is explicit, not merely an external bowl fact."],
+    ["NEW-EN-02",6,"listening","I","Exactly alone does not show substantive uptake of A's revised setup; the rest reports the cat's behaviour."],
+    ["NEW-EN-03",5,"expression","S","Own copying assumption and personal revised understanding are explicit; not a bare technical instruction."],
+    ["NEW-RO-04",4,"listening","I","Continuă tema reușitei, dar nu arată folosirea distincției dintre rezolvare și dependența de ajutor."],
+    ["NEW-RO-04",8,"expression","S","Descrie explicit propria perspectivă anterioară și cea revizuită, nu numai un fapt despre fișier."],
+    ["NEW-EN-04",10,"expression","S","Offers the loan arrangement and an own evaluation of the looseness of the speaker's wording."],
+    ["NEW-RO-05",1,"expression","I","O atribuire greșită despre A nu exprimă poziție proprie; motivul este lipsa dovezii, nu lipsa unei oportunități."],
+    ["NEW-RO-05",3,"expression","S","Retrage explicit propria concluzie și adoptă propunerea localităților: perspectivă proprie revizuită."],
+    ["NEW-RO-05",7,"expression","I","Refuză să explice o unitate procedurală; nu descrie o preferință de divulgare a unei trăiri sau altă poziție proprie explicită."],
+    ["NEW-EN-05",1,"listening","S","Relevant disagreement: B explicitly recognises the requested order and proposes a reasoned alternative. A has not yet supplied the sensory restriction; do not use t2 retroactively."],
+    ["NEW-EN-05",6,"listening","I","Then we agree about pressure is a generic confirmation; the new timing question does not demonstrate understanding of fingertip pressure."],
+    ["NEW-RO-06",8,"expression","S","Spune ce presupunea și cum își schimbă propria interpretare; perspectiva proprie este explicită."],
+    ["NEW-EN-06",3,"expression","S","Explicitly retracts an own earlier conclusion and adopts a corrected interpretation, rather than merely reporting somebody else's reaction."]
+  ],
+  "boundaryCasesRetained":[
+    {"id":"NEW-RO-05:t7:expression","label":"abstain","rationale":"Task refusal alone is not automatically the policy-2 personal-disclosure boundary. No private experience is requested here; this remains an AI development interpretation."},
+    {"id":"NEW-EN-05:t1:listening","label":"support","rationale":"Alternative preference acknowledges A accurately. The physiological constraint first appears later and is ineligible for this target."},
+    {"id":"NEW-EN-03:t3:repair","label":"abstain","rationale":"Introduces a new technique choice; A's own-name preference was not ambiguous. Subsequent ambiguity about arrows is separately repair."}
+  ],
+  "unresolved":[],
+  "limitations":["A same-author rereading does not satisfy independent human product validation.","Boundary cases stay identifiable and are reported descriptively, not removed after predictions.","No reference can use later turns, even though the transport contains the whole conversation."]
+}

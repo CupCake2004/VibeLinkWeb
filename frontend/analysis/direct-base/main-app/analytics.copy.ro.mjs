@@ -1,0 +1,1 @@
+export default {direct_app_subtitle:'Replay local autentificat în emulator · fără scoruri',direct_app_neutral:'Indicatori neutri',direct_app_timing:'Observațiile originale nu sunt convertite în scoruri. Timpii fixture-urilor sunt sintetici.'};

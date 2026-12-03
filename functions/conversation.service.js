@@ -17,6 +17,7 @@ const { initialWallet, validWallet, migrateWallet, qualifiesForStreak, awardStre
 const { riddleForDay, publicRiddle, normalizeAnswer, answerIsCorrect } = require('./daily-riddle.logic');
 const { pilotAllowed } = require('./conversation.pilot');
 const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
+const { readStructuralWebScope, sameStructuralScope } = require('./conversation.structural-web.policy');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const PULSE_TIME_MS = 120000;
 const GUESS_TIME_MS = 180000;
@@ -27,10 +28,14 @@ const LIVE_GUESS_STATES = new Set(['offered', 'guessing', 'hintPending', 'second
 function createConversationService({ db, now = Date.now, newId = () => crypto.randomUUID(),
   authTimeSec = null }) {
   const E2EE_MATCH_AUTH = Symbol('server-only-e2ee-match');
+  const STRUCTURAL_WEB = Symbol('server-only-structural-web');
   const memberRef = uid => db.doc(`${MEMBERS}/${uid}`);
   const roomRef = roomId => db.doc(`${ROOMS}/${roomId}`);
-  const queueCollection = (duration, mode) => `${POOLS}/${duration}/${mode === 'e2ee-v1' ? 'e2ee_members' : 'members'}`;
-  const queueRef = (duration, uid, mode) => db.doc(`${queueCollection(duration, mode)}/${uid}`);
+  const poolPath = (duration, scope) => scope ? `${POOLS}/structural_${scope}_${duration}` : `${POOLS}/${duration}`;
+  const queueCollection = (duration, mode, scope) => `${poolPath(duration, scope)}/${mode === 'e2ee-v1' ? 'e2ee_members' : 'members'}`;
+  const queueRef = (duration, uid, mode, scope) => db.doc(`${queueCollection(duration, mode, scope)}/${uid}`);
+  const queuedRef = member => queueRef(member.durationMinutes, member.uid, member.encryptionMode, member.structuralScope);
+  const structuralScope = (ctx, uid, token) => token === STRUCTURAL_WEB ? readStructuralWebScope(db, ctx.tx, uid, ctx.time) : null;
   const requestRef = (uid, requestId) => db.doc(`${MEMBERS}/${uid}/requests/${requestId}`);
   const analysisSourceRef = (uid, roomId) => db.doc(`${MEMBERS}/${uid}/analysis_sources/${roomId}`);
   const analysisMetaRef = uid => db.doc(`${MEMBERS}/${uid}/analysis_meta/index`);
@@ -119,6 +124,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       schemaVersion: 2, uid: member.uid, requestId: member.requestId, status: member.status,
       durationMinutes: member.durationMinutes || null, encryptionMode: member.encryptionMode || 'plaintext',
       roomId: member.roomId || null, updatedAtMs: ctx.time,
+      ...(member.structuralScope ? { structuralScope: member.structuralScope } : {}),
     });
   }
 
@@ -144,6 +150,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
     return { schemaVersion: 2, status: member?.status || 'idle', requestId: member?.requestId || null,
       roomId: member?.roomId || null, durationMinutes: member?.durationMinutes || null,
       encryptionMode: member?.encryptionMode || room?.encryptionMode || 'plaintext',
+      ...(member?.structuralScope ? { structuralScope: member.structuralScope } : {}),
       leaseExpiresAtMs: member?.leaseExpiresAtMs || null, serverNowMs: time,
       room: projectRoom(room, member?.roomId) };
   }
@@ -799,7 +806,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         return { schemaVersion: 1, entries };
       });
     },
-    async analysisPage(uid, input = {}) {
+    async analysisPage(uid, input = {}, authorize = null) {
       const cursor = input?.cursor == null ? null : requireId(input.cursor);
       const expectedGeneration = input?.generation == null ? null : input.generation;
       if ((cursor && expectedGeneration === null) ||
@@ -807,6 +814,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         fail('invalid-argument', 'invalid-analysis-generation');
       const pageSize = 20;
       return command(uid, async ctx => {
+        if (authorize) await authorize(ctx);
         const meta = (await ctx.tx.get(analysisMetaRef(uid))).data();
         const generation = meta?.generation ?? 0;
         if (meta && (meta.schemaVersion !== 1 || meta.uid !== uid) ||
@@ -836,15 +844,21 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
     async match(uid, input, internalToken) {
       if (input?.encryptionMode !== undefined)
         fail('invalid-argument', 'encryption-mode-server-owned');
-      const encryptionMode = internalToken === E2EE_MATCH_AUTH ? 'e2ee-v1' : 'plaintext';
+      const encryptionMode = [E2EE_MATCH_AUTH, STRUCTURAL_WEB].includes(internalToken) ? 'e2ee-v1' : 'plaintext';
       const parsed = matchCommand(input), roomId = requireId(newId());
       return command(uid, async ctx => {
         const { tx, time } = ctx;
-        const own = (await tx.get(memberRef(uid))).data();
-        const receipt = (await tx.get(requestRef(uid, parsed.requestId))).data();
+        const [ownSnapshot, receiptSnapshot, scope] = await Promise.all([
+          tx.get(memberRef(uid)), tx.get(requestRef(uid, parsed.requestId)), structuralScope(ctx, uid, internalToken),
+        ]);
+        const own = ownSnapshot.data(), receipt = receiptSnapshot.data();
+        if (['active','queued'].includes(own?.status)) sameStructuralScope(own, scope);
+        if (receipt) sameStructuralScope(receipt, scope);
+        const scopeFields = scope ? { structuralScope: scope.scopeId } : {};
         if (own?.status === 'active') {
           const room = (await tx.get(roomRef(own.roomId))).data();
           requireParticipant(room, uid);
+          sameStructuralScope(room, scope);
           if (room.status === 'active' && room.endsAtMs > time) {
             if ((room.encryptionMode || 'plaintext') !== encryptionMode)
               fail('failed-precondition', 'session-mode-conflict');
@@ -862,6 +876,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         // The current membership is not an operation history. Keep terminal requests
         // separately so request A cannot resurrect after newer search B has finished.
         if (terminal(receipt)) return response(receipt, null, time);
+        if (scope?.record.roomId) fail('failed-precondition', 'structural-web-room-already-used');
         if (receipt && (receipt.durationMinutes !== parsed.durationMinutes ||
             (receipt.encryptionMode || 'plaintext') !== encryptionMode))
           fail('already-exists', 'request-id-reused');
@@ -870,29 +885,34 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         if (own?.status === 'queued' && (own.encryptionMode || 'plaintext') !== encryptionMode &&
             own.leaseExpiresAtMs > time) fail('failed-precondition', 'already-queued');
         if (own?.status === 'queued' && own.leaseExpiresAtMs <= time && own.requestId === parsed.requestId) {
-          ctx.remove(queueRef(own.durationMinutes, uid, own.encryptionMode));
+          ctx.remove(queuedRef(own));
           await refundTime(ctx, uid, own.requestId);
           const expired = { ...own, status: 'expired' };
           putMember(ctx, expired); return response(expired, null, time);
         }
         if (own?.status === 'queued' && own.leaseExpiresAtMs <= time) {
-          ctx.remove(queueRef(own.durationMinutes, uid, own.encryptionMode));
+          ctx.remove(queuedRef(own));
           await refundTime(ctx, uid, own.requestId);
           const expired = { ...own, status: 'expired' };
           putMember(ctx, expired); return response(expired, null, time);
         }
         if (encryptionMode === 'e2ee-v1' && !await requireE2eeReady(tx, uid, time))
           fail('failed-precondition', 'e2ee-device-not-ready');
-        const poolRef = db.doc(`${POOLS}/${parsed.durationMinutes}`);
+        const poolRef = db.doc(poolPath(parsed.durationMinutes, scope?.scopeId));
         const pool = (await tx.get(poolRef)).data();
-        const candidates = await tx.get(db.collection(queueCollection(parsed.durationMinutes, encryptionMode))
-          .orderBy('queuedAtMs').limit(encryptionMode === 'e2ee-v1' ? 10 : CANDIDATE_LIMIT));
+        const candidates = scope
+          ? await tx.get(queueRef(parsed.durationMinutes, scope.peerUid, encryptionMode, scope.scopeId)).then(peer => ({ docs: peer.exists ? [peer] : [] }))
+          : await tx.get(db.collection(queueCollection(parsed.durationMinutes, encryptionMode))
+            .orderBy('queuedAtMs').limit(encryptionMode === 'e2ee-v1' ? 10 : CANDIDATE_LIMIT));
         const blocked = await blockSet(tx, uid);
         let candidate = null;
         for (const snapshot of candidates.docs) {
           const queue = snapshot.data();
           if (queue.uid === uid) continue;
           const member = (await tx.get(memberRef(queue.uid))).data();
+          if ((queue.structuralScope ?? null) !== (scope?.scopeId ?? null) ||
+              (member?.structuralScope ?? null) !== (scope?.scopeId ?? null) ||
+              (scope && queue.uid !== scope.peerUid)) continue;
           if (!member || member.status !== 'queued' || member.requestId !== queue.requestId ||
               member.durationMinutes !== parsed.durationMinutes ||
               (member.encryptionMode || 'plaintext') !== encryptionMode ||
@@ -924,42 +944,50 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         if (own?.status === 'queued') await refundTime(ctx, uid, own.requestId);
         // Updating the shared pool serializes two arrivals that initially see an empty queue.
         ctx.put(poolRef, { schemaVersion: 2, revision: (pool?.revision || 0) + 1, updatedAtMs: time });
-        if (own?.status === 'queued') ctx.remove(queueRef(own.durationMinutes, uid, own.encryptionMode));
+        if (own?.status === 'queued') ctx.remove(queuedRef(own));
         if (candidate) {
           const room = { schemaVersion: 2, participants: [candidate.uid, uid], mode: 'anonymous', encryptionMode,
             status: 'active', billingMode: 'free_base_v2', durationMinutes: parsed.durationMinutes, startedAtMs: time,
             endsAtMs: time + parsed.durationMinutes * 60000, createdAtMs: time,
-            messageCount: 0, textMessageSenders: [] };
+            messageCount: 0, textMessageSenders: [], ...scopeFields };
           const self = { uid, schemaVersion: 2, status: 'active', requestId: parsed.requestId, encryptionMode,
-            baseIsFree: true, durationMinutes: parsed.durationMinutes, roomId, joinedAtMs: time };
+            baseIsFree: true, durationMinutes: parsed.durationMinutes, roomId, joinedAtMs: time, ...scopeFields };
           await refundTime(ctx, candidate.uid, candidate.requestId);
-          ctx.remove(queueRef(parsed.durationMinutes, candidate.uid, encryptionMode));
+          ctx.remove(queuedRef(candidate));
           putMember(ctx, self);
           putMember(ctx, { ...candidate, baseIsFree: true, status: 'active', roomId, joinedAtMs: time, leaseExpiresAtMs: null });
           ctx.put(roomRef(roomId), room);
+          if (scope) ctx.put(scope.ref, { ...scope.record, roomId });
           ctx.put(db.doc(`${ROOMS}/${roomId}/events/session_started`), {
             schemaVersion: 2, type: 'session_started', roomId, participants: room.participants, createdAtMs: time,
           });
           return response(self, room, time);
         }
         const self = { uid, schemaVersion: 2, status: 'queued', baseIsFree: true, requestId: parsed.requestId, encryptionMode,
-          durationMinutes: parsed.durationMinutes, roomId: null,
+          durationMinutes: parsed.durationMinutes, roomId: null, ...scopeFields,
           queuedAtMs: own?.status === 'queued' && own.leaseExpiresAtMs > time ? own.queuedAtMs : time,
           leaseExpiresAtMs: time + QUEUE_LEASE_MS };
-        putMember(ctx, self); ctx.put(queueRef(parsed.durationMinutes, uid, encryptionMode), self);
+        putMember(ctx, self); ctx.put(queuedRef(self), self);
         return response(self, null, time);
       });
     },
 
     matchE2ee(uid, input) { return this.match(uid, input, E2EE_MATCH_AUTH); },
+    matchStructuralWeb(uid, input) { return this.match(uid, input, STRUCTURAL_WEB); },
+    resumeStructuralWeb(uid) { return this.resume(uid, STRUCTURAL_WEB); },
+    cancelStructuralWeb(uid, input) { return this.cancel(uid, input, STRUCTURAL_WEB); },
+    endStructuralWeb(uid, input) { return this.end(uid, input, STRUCTURAL_WEB); },
 
-    async resume(uid) {
+    async resume(uid, internalToken) {
       return command(uid, async ctx => {
+        const scope = await structuralScope(ctx, uid, internalToken);
         const member = (await ctx.tx.get(memberRef(uid))).data();
+        if (scope && (!member || (member.structuralScope !== scope.scopeId && terminal(member)))) return response(null, null, ctx.time);
+        if (member) sameStructuralScope(member, scope);
         if (member?.status === 'queued' && member.leaseExpiresAtMs <= ctx.time) {
           const expired = { ...member, status: 'expired' };
           await refundTime(ctx, uid, member.requestId);
-          ctx.remove(queueRef(member.durationMinutes, uid, member.encryptionMode)); putMember(ctx, expired);
+          ctx.remove(queuedRef(member)); putMember(ctx, expired);
           return response(expired, null, ctx.time);
         }
         if (!member?.roomId) return response(member, null, ctx.time);
@@ -970,6 +998,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           return response(archived, null, ctx.time);
         }
         requireParticipant(room, uid);
+        sameStructuralScope(room, scope);
         const ended = room.status === 'ended' ? room : room.endsAtMs <= ctx.time ? await closeRoom(ctx, member.roomId, room, 'expired') : null;
         if (!ended && room.status === 'active') await awardActiveStreak(ctx, room);
         if (room.status === 'ended' && member.status === 'active') putMember(ctx, { ...member, status: 'ended', endedAtMs: room.endedAtMs, endReason: room.endReason });
@@ -977,11 +1006,15 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       });
     },
 
-    async cancel(uid, input) {
+    async cancel(uid, input, internalToken) {
       const requestId = requireId(input?.requestId);
       return command(uid, async ctx => {
+        const scope = await structuralScope(ctx, uid, internalToken);
         const member = (await ctx.tx.get(memberRef(uid))).data();
         const receipt = (await ctx.tx.get(requestRef(uid, requestId))).data();
+        if (scope && (!member || member.requestId !== requestId)) fail('failed-precondition', 'session-not-current');
+        if (member) sameStructuralScope(member, scope);
+        if (receipt) sameStructuralScope(receipt, scope);
         if (member && member.requestId !== requestId) {
           const room = member.roomId ? (await ctx.tx.get(roomRef(member.roomId))).data() : null;
           if (room) requireParticipant(room, uid);
@@ -999,7 +1032,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         }
         if (member?.status === 'queued') {
           await refundTime(ctx, uid, member.requestId);
-          ctx.remove(queueRef(member.durationMinutes, uid, member.encryptionMode));
+          ctx.remove(queuedRef(member));
         }
         const cancelled = { ...member, uid, schemaVersion: 2, status: 'cancelled', requestId, roomId: null };
         putMember(ctx, cancelled); return response(cancelled, null, ctx.time);
@@ -1061,10 +1094,12 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
     editMessage(uid, input) { return mutateMessage(uid, input, 'edit'); },
     deleteMessage(uid, input) { return mutateMessage(uid, input, 'delete'); },
 
-    async end(uid, input) {
+    async end(uid, input, internalToken) {
       const roomId = requireId(input?.roomId);
       return command(uid, async ctx => {
+        const scope = await structuralScope(ctx, uid, internalToken);
         const room = (await ctx.tx.get(roomRef(roomId))).data(); requireParticipant(room, uid);
+        sameStructuralScope(room, scope);
         const ended = await closeRoom(ctx, roomId, room, room.endsAtMs <= ctx.time ? 'expired' : 'left', uid);
         return { status: 'ended', room: projectRoom(ended, roomId), serverNowMs: ctx.time };
       });
@@ -1196,7 +1231,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           }
         } else if (member?.status === 'queued') {
           await refundTime(ctx, uid, member.requestId);
-          writes.push(() => tx.delete(queueRef(member.durationMinutes, uid, member.encryptionMode)));
+          writes.push(() => tx.delete(queuedRef(member)));
           putMember(ctx, { ...member, status: 'cancelled' });
         }
         for (const write of writes) write();

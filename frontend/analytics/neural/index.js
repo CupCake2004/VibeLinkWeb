@@ -19,6 +19,7 @@ export function mount(host, input = {}) {
   let playing = !motionQuery.matches;
   let network, engine, materials, animation, resizeObserver, visibilityObserver;
   let view = { fit: options.fit, zoom: 1, y: 0 };
+  let highlight = {tones:[],selected:-1};
   const layer = document.createElement('div');
   layer.className = 'neural-layer';
   layer.setAttribute('aria-hidden', 'true');
@@ -39,6 +40,7 @@ export function mount(host, input = {}) {
   const regenerate = () => {
     network = generateNetwork(options, quality);
     engine.replaceNetwork(network);
+    engine.setHighlight(highlight);
   };
   const monitor = createQualityMonitor(() => {
     if (destroyed || options.quality !== 'auto' || quality.name === 'low') return;
@@ -68,6 +70,11 @@ export function mount(host, input = {}) {
       notify();
     },
     pause() { if (!destroyed) { playing = false; sync(); notify(); } },
+    setHighlight({tones=[],selected=-1}={}) {
+      if(destroyed)return;
+      highlight={tones:tones.map(n=>Number.isFinite(n)?Math.min(1,Math.max(-2,n)):-1),selected:Number.isInteger(selected)?selected:-1};
+      if(engine&&!contextLost){engine.setHighlight(highlight);animation?.draw();}
+    },
     play() { if (!destroyed) { playing = true; sync(); notify(); } },
     setView(patch = {}) {
       if (destroyed) return;

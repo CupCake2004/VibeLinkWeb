@@ -5,6 +5,7 @@ const { accountAllowed, fail, requireId, requireParticipant, requireUid,
   MAX_MESSAGES_PER_MINUTE } = require('./conversation.logic');
 const { parseEncryptedEnvelope } = require('./conversation.e2ee-envelope');
 const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
+const { requireStructuralRelayOpen } = require('./conversation.structural-web.policy');
 
 const ROOMS = 'conversation_sessions';
 const MEMBERS = 'conversation_memberships';
@@ -47,7 +48,10 @@ function createE2eeMailboxService({ db, now = Date.now, authTimeSec = null } = {
       const target = envelopeRef(roomId, operationId);
       const receipt = receiptRef(roomId, operationId);
       const contentDigest = digest(JSON.stringify(envelope));
-      const existing = (await tx.get(receipt)).data();
+      const [receiptSnapshot] = await Promise.all([
+        tx.get(receipt), requireStructuralRelayOpen(db, tx, room, roomId, time),
+      ]);
+      const existing = receiptSnapshot.data();
       if (existing) {
         if (existing.senderUserId !== uid || existing.contentDigest !== contentDigest)
           fail('already-exists', 'e2ee-message-id-reused');

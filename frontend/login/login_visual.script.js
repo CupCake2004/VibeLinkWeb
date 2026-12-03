@@ -40,12 +40,35 @@
             return;
         }
 
-        const totalImages = 50;
+        // Asset filenames retain their source IDs: https://www.pexels.com/photo/{id}/
+        const pexelsPhotoIds = [
+            12886711, 5542906, 8841091, 6567219, 3811108, 6767004, 13335040,
+            7389054, 6539905, 10484496, 7243762, 8121667, 36652538, 35698629,
+            6147393, 15932088, 19711909, 16635604, 30774059, 10071284, 8910460,
+            5506091, 4989348, 8021127, 4639047, 36714241, 3491680, 18319034,
+            15571480, 3874005, 8936890, 34386005, 11968934,
+        ];
+        const images = [
+            "./connection-conversation.webp", // Vitaly Gariev, Unsplash (rioA77g2-XU)
+            "./connection-outdoor.webp", // Minn Koko, Unsplash (JTGp3ddbenM)
+            "./connection-together.webp", // Kenny, Unsplash (gDYM1mBf54Q)
+            ...pexelsPhotoIds.map((id) => `./photos/pexels-${id}.webp`),
+        ];
+        let remainingImages = [];
+        let previousImage;
 
-        const images = Array.from(
-            { length: totalImages },
-            (_, index) => `../assets/img_${index + 1}.jpg`,
-        );
+        function nextImage() {
+            if (!remainingImages.length) remainingImages = images.slice();
+
+            let index = randomInt(0, remainingImages.length - 1);
+            if (remainingImages[index] === previousImage) {
+                index = (index + 1) % remainingImages.length;
+            }
+
+            const [image] = remainingImages.splice(index, 1);
+            previousImage = image;
+            return image;
+        }
 
         const prefersReducedMotion = window.matchMedia(
             "(prefers-reduced-motion: reduce)",
@@ -57,10 +80,16 @@
                 return;
             }
 
+            // The animation runs inside the left panel, which is hidden on mobile.
+            const { clientWidth, clientHeight } = spawner;
+            if (!clientWidth || !clientHeight) return;
+
+            const position = (x, y, rotation) =>
+                `translate(${clientWidth * x / 100}px, ${clientHeight * y / 100}px) rotate(${rotation}deg)`;
+
             const image = document.createElement("img");
 
-            image.src =
-                images[randomInt(0, images.length - 1)];
+            image.src = nextImage();
 
             image.className = "spawned-image";
             image.alt = "";
@@ -120,8 +149,7 @@
                 : 0.15;
 
             if (prefersReducedMotion) {
-                image.style.transform =
-                    `translate(${startX}vw, ${startY}vh) rotate(${rotationStart}deg)`;
+                image.style.transform = position(startX, startY, rotationStart);
 
                 image.style.opacity = "0.25";
 
@@ -131,8 +159,7 @@
             const animation = image.animate(
                 [
                     {
-                        transform:
-                            `translate(${startX}vw, ${startY}vh) rotate(${rotationStart}deg)`,
+                        transform: position(startX, startY, rotationStart),
 
                         opacity: 0,
                     },
@@ -145,8 +172,7 @@
                         offset: 0.8,
                     },
                     {
-                        transform:
-                            `translate(${endX}vw, ${endY}vh) rotate(${rotationEnd}deg)`,
+                        transform: position(endX, endY, rotationEnd),
 
                         opacity: 0,
                     },

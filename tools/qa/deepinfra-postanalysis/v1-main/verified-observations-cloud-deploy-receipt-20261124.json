@@ -1,0 +1,42 @@
+{
+  "status": "partial-deploy-build-failed-no-qa-access-opened",
+  "dateBucharest": "2026-11-24",
+  "project": "vibelink-structural-qa-7c92",
+  "artifact": "verified-observations-firebase-qa-Kr6Vvf",
+  "approvedManifestSha256": "eddca929fb8c43cbc830b34d8dcf3a9e79f18c9e3fbf18f72d4e09e910f8a4e0",
+  "preflight": {
+    "artifactFilesChecked": 14,
+    "rulesetBefore": "791823e0-0a8c-492b-82a6-6a758d675688",
+    "rulesBeforeSha256": "10125f1ba3e52cdfe2fc61fc672de57721d0b70faa38338224bc3aa4635b0188",
+    "approvedPackageAndRulesMatched": true
+  },
+  "deployment": {
+    "attempts": 1,
+    "firebaseCliExit": 1,
+    "rulesetAfter": "e673313b-3ab2-44df-a4f7-d7d6cee66388",
+    "rulesAfterSha256": "78cc2d9684852bfd6e7b6bdc6fd99df14e8657eb97baa638b1b94fc0224aece5",
+    "publishedRulesMatchManifest": true,
+    "function": "getVerifiedConversationObservationsQaV1",
+    "functionStateReadBack": "FAILED",
+    "region": "us-central1",
+    "buildId": "4b2d9758-08ab-4196-94f2-4cdafd041dd3",
+    "buildFailure": "npm ci EUSAGE: Missing: vibelinkweb@1.0.0 from lock file",
+    "diagnosis": "The sealed package.json and lockfile both include the host-only vibelinkweb file:../../../.. dependency. Their hashes still match the manifest after the attempt. The local smoke test could resolve the parent project; the uploaded archive cannot.",
+    "cleanupPolicyChanged": false
+  },
+  "postFailureReadback": {
+    "newUsersPresent": 0,
+    "newGrantsPresent": 0,
+    "trialControlPresent": false,
+    "newEligibleReceipts": [0, 0],
+    "oldAccountsDisabledAndVerified": [true, true],
+    "oldEligibleReceipts": [3, 3],
+    "revocation": "not-applicable-no-access-opened"
+  },
+  "browserTrial": "not-run",
+  "cameraB": "not-measured-online",
+  "newRoomRetentionAudit": "not-applicable-no-rooms-created",
+  "modelCalls": 0,
+  "productionChanges": 0,
+  "nextGate": "Prepare a new standalone package with no local or extraneous dependencies, run npm ci on a copy outside the repository, and obtain fresh approval for its new hash. Do not redeploy this artifact."
+}

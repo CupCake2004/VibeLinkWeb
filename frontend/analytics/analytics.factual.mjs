@@ -1,4 +1,5 @@
 import { CENTER_IDS } from '../analysis/dialogue-observations.mjs';
+import { REQUIRED_CONVERSATIONS } from '../analysis/indicators/window.mjs';
 
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const FIELDS = Object.freeze(['messageCount', 'completedPulseRounds', 'sharedPulseChoices',
@@ -7,7 +8,7 @@ const IDENTITY_FIELDS = Object.freeze(['endedAtMs', ...FIELDS]);
 
 // Assemble only server-confirmed facts. This never computes the eight semantic
 // centers or treats game outcomes as interpersonal compatibility.
-async function scanFactualOverview(fetchPage, maxPages) {
+async function scanFactualOverview(fetchPage, maxPages, receiptScope) {
   const rooms = new Map(), cursors = new Set();
   let cursor = null, generation = null, examinedSources = 0, complete = false;
   for (let pageNumber = 0; pageNumber < maxPages; pageNumber++) {
@@ -40,9 +41,16 @@ async function scanFactualOverview(fetchPage, maxPages) {
     cursors.add(page.nextCursor); cursor = page.nextCursor;
   }
   if (!complete) throw new Error('incomplete-factual-history');
-  const values = [...rooms.values()];
+  const values = [...rooms.values()].filter(room=>!receiptScope||receiptScope(room));
+  const sources = values.map(({ roomId, endedAtMs, messageCount }) => ({ roomId, endedAtMs, messageCount }))
+    .sort((a, b) => a.endedAtMs - b.endedAtMs || (a.roomId < b.roomId ? -1 : a.roomId > b.roomId ? 1 : 0));
+  // Ended/owner-scoped is attested by the server's receipt page. The current
+  // window only requires confirmed text; absence of E2EE fields says nothing.
+  const roomIds = sources.filter(source => source.messageCount > 0)
+    .slice(0, REQUIRED_CONVERSATIONS).map(source => source.roomId);
   const sum = field => values.reduce((total, room) => total + room[field], 0);
   return { schemaVersion: 2, source: 'conversation-service-v2', reason: 'collecting',
+    sources, roomIds,
     coverage: { completedSessions: values.length, confirmedMessages: sum('messageCount'),
       completedPulseRounds: sum('completedPulseRounds'), sharedPulseChoices: sum('sharedPulseChoices'),
       completedDiscoveryRounds: sum('completedDiscoveryRounds'),
@@ -53,10 +61,10 @@ async function scanFactualOverview(fetchPage, maxPages) {
 
 // A concurrent room close may invalidate the first scan. Discard it entirely
 // and retry once; repeated churn remains an explicit error, not partial data.
-export async function loadFactualOverview(fetchPage, { maxPages = 100 } = {}) {
+export async function loadFactualOverview(fetchPage, { maxPages = 100, receiptScope } = {}) {
   if (typeof fetchPage !== 'function') throw new TypeError('fetchPage is required');
   for (let attempt = 0; attempt < 2; attempt++) {
-    try { return await scanFactualOverview(fetchPage, maxPages); }
+    try { return await scanFactualOverview(fetchPage, maxPages, receiptScope); }
     catch (error) {
       const changed = error?.message === 'factual-history-changed' ||
         error?.details?.reason === 'analysis-history-changed';

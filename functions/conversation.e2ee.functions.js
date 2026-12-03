@@ -20,14 +20,20 @@ function callable(factory, action, peerUid) {
       const uid = requireUid(request.auth?.uid);
       const db = getFirestore();
       // E2EE remains pilot-only even if plaintext V2 is later made public.
-      await requireConversationAccess(db, uid, false);
-      await requireE2eePilotAccess(db, uid);
       const peer = peerUid?.(request.data || {});
+      // These reads are independent. Wait for every own check before checking
+      // peer access or dispatching a service; no cached grant/no extra rights.
+      const authorization = await Promise.allSettled([
+        requireConversationAccess(db, uid, false),
+        requireE2eePilotAccess(db, uid),
+        db.doc(`conversation_e2ee_accounts/${uid}/devices/1`).get(),
+      ]);
+      for (const result of authorization) if (result.status === 'rejected') throw result.reason;
       if (peer && peer !== uid) {
         requireUid(peer);
         await requireE2eePilotAccess(db, peer);
       }
-      const device = (await db.doc(`conversation_e2ee_accounts/${uid}/devices/1`).get()).data();
+      const device = authorization[2].value.data();
       const authTimeSec = Number(request.auth?.token?.auth_time);
       if (Number.isSafeInteger(device?.minimumAuthTimeSec) &&
           (!Number.isSafeInteger(authTimeSec) || authTimeSec < device.minimumAuthTimeSec))

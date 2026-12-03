@@ -3,3 +3,11 @@
 .neural-canvas, .neural-poster { display: block; width: 100%; height: 100%; }
 .neural-poster { object-fit: cover; object-position: 65% center; }
 .neural-layer [hidden] { display: none !important; }
+.indicator-synapse .indicator-synapse-labels { position:absolute; inset:0; pointer-events:none; }
+.indicator-synapse .indicator-synapse-node { position:absolute; transform:translate(-50%, 12px); pointer-events:auto;
+  font:inherit; font-size:.75rem; white-space:nowrap; padding:.3rem .45rem; border:1px solid transparent; border-radius:.5rem;
+  background:#030c23e5; color:#d2e8ff; cursor:pointer; }
+.indicator-synapse .indicator-synapse-node[hidden] { display:none; }
+.indicator-synapse .indicator-synapse-node[aria-pressed="true"] { border-color:#91dafb; color:#fff; }
+.indicator-synapse .indicator-synapse-node:not([data-state="locked"]):not([data-state="measured"]):not([data-state="timing"]) { border-style:dashed; border-color:#8295af; color:#c0cbda; }
+.indicator-synapse .indicator-synapse-node[data-state="measured"] { background:#102e49; }

@@ -505,6 +505,24 @@ body {
 }
 
 /* 2. REZOLVAREA MAGICA: Daca dai click si meniul se deschide, tooltip-ul dispare INSTANT! */
+.app-module-error {
+    padding: 20px;
+    color: var(--text-main);
+}
+
+.app-module-error p {
+    margin: 0 0 10px;
+}
+
+.app-module-error button {
+    padding: 6px 12px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--nav-icon-active);
+    cursor: pointer;
+}
+
 .header-tooltip-wrapper:has(.header-dropdown-container:not(:empty)) .header-tooltip-text {
     opacity: 0 !important;
     visibility: hidden !important;

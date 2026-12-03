@@ -137,13 +137,13 @@
             document.write(
                 '<link rel="stylesheet" href="' +
                 base +
-                '/home/home.css?v=20261018-assisted-head1">'
+                '/home/home.css?v=20261203-analysis-handoff">'
             );
 
             document.write(
                 '<link rel="stylesheet" href="' +
                 base +
-                '/home/chat.css?v=20261018-assisted-head1">'
+                '/home/chat.css?v=20261203-analysis-handoff">'
             );
 
             /*
@@ -186,12 +186,12 @@
 
     <div class="layout-container">
         <header class="app-header">
-            <div class="top-bar-logo">
+            <a class="top-bar-logo" href="../prezentare/" target="_blank" rel="noopener" title="VibeLink website" aria-label="VibeLink website (opens in a new tab)">
                 <img
                     src="../assets/Vibe.png"
-                    alt="Vibe Logo"
+                    alt=""
                 >
-            </div>
+            </a>
 
             <div class="header-middle">
                 <div class="proverb-marquee-container">
@@ -731,6 +731,10 @@
         (function() {
             const base = new URL('../', window.location.href).pathname.replace(/\/$/, '');
 
+            // The explicit local emulator entry loads only its required modules.
+            // Do not initialize the production account/security bootstrap first.
+            if (['127.0.0.1', 'localhost'].includes(location.hostname) &&
+                new URLSearchParams(location.search).get('directEmulator') === '1') return;
             document.write(
                 '<script type="module" src="' +
                 base +
@@ -742,6 +746,8 @@
                 base +
                 '/themes/language_manager.script.js?v=20261018-assisted-head1"><\/script>'
             );
+
+            if (location.origin === 'http://127.0.0.1:5542') return;
 
             /*
              * AchievementEngine trebuie să existe în aplicația principală,
@@ -785,7 +791,7 @@
 
     <script
         type="module"
-        src="app.script.js?v=20261018-assisted-head1"
+        src="app.entry.mjs?v=20261116-direct-emulator-1"
     ></script>
 </body>
 </html>

@@ -1,0 +1,2 @@
+export function directEmulatorRequested(loc=globalThis.location){return Boolean(loc&&['127.0.0.1','localhost'].includes(loc.hostname)&&new URLSearchParams(loc.search).get('directEmulator')==='1');}
+export function directEmulatorConfig(){const c=globalThis.__VIBELINK_DIRECT_EMULATOR__;return directEmulatorRequested()&&c?.qaOnly===true&&c.projectId==='demo-vibelink-direct-v1'&&c.externalCallable===false?c:null;}

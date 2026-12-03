@@ -1,0 +1,121 @@
+{
+  "date": "2026-11-02",
+  "approvedRequests": 14,
+  "approvedNewReservationUSD": 0.11457,
+  "approvedPriorReservationUSD": 0.871549,
+  "commonCapUSD": 1,
+  "requests": [
+    {
+      "id": "NEW-RO-02-v3",
+      "bodyBytes": 13651,
+      "inputGuard": 17531,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008745,
+      "sha256": "006295c414e20a43794a6efb5669be969b7e436a18882f5cbbd8749a601f904c"
+    },
+    {
+      "id": "NEW-RO-02-clarity",
+      "bodyBytes": 8365,
+      "inputGuard": 12237,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008084,
+      "sha256": "9e7276277112cb467600b8f11307dc78c594909d4f8f107510f84c7c6b6cdc86"
+    },
+    {
+      "id": "NEW-RO-02-continuity",
+      "bodyBytes": 8196,
+      "inputGuard": 12065,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008062,
+      "sha256": "cee992ffc932a412b21ffd749f2d59292b28f39f531e07f52c28c606cb4dc357"
+    },
+    {
+      "id": "NEW-RO-02-listening",
+      "bodyBytes": 8331,
+      "inputGuard": 12201,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008079,
+      "sha256": "f358dc8c1ecf639a1f277a4a3285a6d77dfd24284c0f9165ff30c463a71f1394"
+    },
+    {
+      "id": "NEW-RO-02-expression",
+      "bodyBytes": 8744,
+      "inputGuard": 12613,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008131,
+      "sha256": "01b8de3c378cf07acc76b059db7b040f56ca49ca8fdda08a0dd2360e4fb547a7"
+    },
+    {
+      "id": "NEW-RO-02-repair",
+      "bodyBytes": 8291,
+      "inputGuard": 12164,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008075,
+      "sha256": "5b591604ec8d9f3c1c7650d29d8d457a37a5f6984c6cd8a7d63cc70cf539c10b"
+    },
+    {
+      "id": "NEW-RO-02-reflection",
+      "bodyBytes": 8361,
+      "inputGuard": 12230,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008083,
+      "sha256": "dbb8784d380e560a5a2d121588f10d822b49fb0a43f53f5c31b5b696d1f87517"
+    },
+    {
+      "id": "NEW-EN-03-v3",
+      "bodyBytes": 13774,
+      "inputGuard": 17654,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008761,
+      "sha256": "a998c31721b1cd2b4c58aced7ad09d70474b8c9bd09dab1231afd31460a5fc8e"
+    },
+    {
+      "id": "NEW-EN-03-clarity",
+      "bodyBytes": 8413,
+      "inputGuard": 12285,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.00809,
+      "sha256": "ae1f63684c57efbae5d3db558bb849e804dac0d833096c057bfc481738613736"
+    },
+    {
+      "id": "NEW-EN-03-continuity",
+      "bodyBytes": 8244,
+      "inputGuard": 12113,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008068,
+      "sha256": "c50c609c742c4b2dbee4c8219e364fe116e3a65ecb11a344e30a4e15ab0ecb9c"
+    },
+    {
+      "id": "NEW-EN-03-listening",
+      "bodyBytes": 8379,
+      "inputGuard": 12249,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008085,
+      "sha256": "c794e8b940d1b494ffc6796516059501e7ac6772b5944043b3283308f8488852"
+    },
+    {
+      "id": "NEW-EN-03-expression",
+      "bodyBytes": 8792,
+      "inputGuard": 12661,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008137,
+      "sha256": "2be288750b579450cd983acd7033b28cd541c5a751f0dfc2ff2119dd41cb5f4e"
+    },
+    {
+      "id": "NEW-EN-03-repair",
+      "bodyBytes": 8339,
+      "inputGuard": 12212,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008081,
+      "sha256": "bb63eb7592e5bb2a4386c353b1d4a4f966d7fd8da945a1e456e942b2f82fa6b9"
+    },
+    {
+      "id": "NEW-EN-03-reflection",
+      "bodyBytes": 8409,
+      "inputGuard": 12278,
+      "outputMaximum": 16384,
+      "reservedUSD": 0.008089,
+      "sha256": "4c59f6ff8c885ffc5f064ab90b6016017786c37a3c5f4c915b7bb83607633732"
+    }
+  ]
+}

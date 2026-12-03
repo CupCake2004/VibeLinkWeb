@@ -1,0 +1,4 @@
+body { color-scheme: dark; --text-main:#eee9f2; --card-bg:#202941; --nav-icon-active:#a6d6ff;
+  margin:0; color:var(--text-main); background:#1a142b; font:16px system-ui,sans-serif; }
+.read-qa-banner { width:min(1510px,calc(100% - 48px)); margin:1.25rem auto 0; line-height:1.6; }
+.read-qa-banner ol { font:13px ui-monospace,monospace; overflow-wrap:anywhere; }

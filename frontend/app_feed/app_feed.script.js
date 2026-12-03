@@ -31,10 +31,13 @@ const COMMENT_COOLDOWN_MS = 2500;
 const DEFAULT_AVATAR_URL = "../assets/default_avatar.png";
 const FEED_STATE_KEY = "__liveFeedRuntime";
 
+window.destroy_feed = function () {
+    window[FEED_STATE_KEY]?.cleanup?.();
+    delete window[FEED_STATE_KEY];
+};
+
 window.init_feed = function initFeed() {
-    if (window[FEED_STATE_KEY]?.cleanup) {
-        window[FEED_STATE_KEY].cleanup();
-    }
+    window.destroy_feed();
 
     const postBtn = document.getElementById("feed-post-btn");
     const inputArea = document.getElementById("feed-post-input");
@@ -51,7 +54,6 @@ window.init_feed = function initFeed() {
     const confirmDeleteBtn = document.getElementById('feed-confirm-delete-btn');
 
     if (!postBtn || !inputArea || !postsContainer) {
-        console.warn("Live Feed: required DOM nodes were not found.");
         return;
     }
 

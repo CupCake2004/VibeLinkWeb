@@ -26,6 +26,7 @@ export function generateNetwork(options, quality) {
   const brightness = new Float32Array(count * samples);
   const curveOffsets = new Uint32Array(count + 1);
   const phaseSpeed = new Float32Array(count * 2);
+  const filamentHubs = new Float32Array(count);
   const anchors = options.hubs || HUBS;
   const hubs = anchors.map((h) => ({ position: worldHub(h), radius: h.radius }));
 
@@ -51,14 +52,16 @@ export function generateNetwork(options, quality) {
     let y = origin.y + Math.sin(angle) * random() * 6;
     // Decorative free filaments and branches create the woven background.
     if (wanderer) {
+      filamentHubs[line] = -1;
       x = (random() - 0.5) * WORLD.width * 1.15;
       y = (random() - 0.5) * WORLD.height * 1.6;
     } else if (line > 8 && line % 7 === 0) {
       const parent = Math.floor(random() * line);
+      filamentHubs[line] = filamentHubs[parent];
       const sample = curveOffsets[parent] + Math.floor(samples * (0.2 + random() * 0.5));
       x = positions[sample * 3];
       y = positions[sample * 3 + 1];
-    }
+    } else filamentHubs[line] = hubIndex;
     let vx = Math.cos(angle), vy = Math.sin(angle);
     const controls = [new Vector3(x, y, depth)];
     const step = 8 + random() * 8;
@@ -97,5 +100,5 @@ export function generateNetwork(options, quality) {
     }
   }
   curveOffsets[count] = count * samples;
-  return { positions, arcLengths, brightness, curveOffsets, phaseSpeed, hubs, count, samples };
+  return { positions, arcLengths, brightness, curveOffsets, phaseSpeed, filamentHubs, hubs, count, samples };
 }

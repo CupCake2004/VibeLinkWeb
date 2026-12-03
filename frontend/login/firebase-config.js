@@ -1,9 +1,11 @@
 // 1. IMPORT SERVICES
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { getAuth, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { getFirestore, connectFirestoreEmulator, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-storage.js";
-import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app-check.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app-check.js";
+import {directEmulatorConfig} from '../analysis/direct-base/main-app/gate.mjs';
+import {loadStructuralQaConfig, structuralQaOrigin, structuralQaRequested} from '../app/structural-cloud-qa.mjs';
 
 // 2. YOUR CONFIGURATION
 const firebaseConfig = {
@@ -17,11 +19,16 @@ const firebaseConfig = {
 };
 
 // 3. APP INITIALIZATION
-const app = initializeApp(firebaseConfig);
+const directEmulator=directEmulatorConfig();
+const structuralQa = structuralQaOrigin() || structuralQaRequested() ||
+  ['reciprocityOnlineQa','verifiedObservationsOnlineQa','deviceObservationsOnlineQa'].some(k=>new URLSearchParams(globalThis.location?.search || '').has(k)) ? await loadStructuralQaConfig() : null;
+if (structuralQa?.firebase.apiKey === firebaseConfig.apiKey) throw new Error('structural-qa-production-api-key');
+const app = initializeApp(structuralQa?.firebase ?? (directEmulator ? {apiKey:'demo-only-not-a-secret',projectId:directEmulator.projectId,authDomain:'localhost'} : firebaseConfig));
 
 // 4. INITIALIZE APP CHECK (ANTI-BOT)
-const appCheck = initializeAppCheck(app, {
-  provider: new ReCaptchaV3Provider('6Leq6SYtAAAAAAYtgVPOLbqXRtMxRhyy2-aBitgB'),
+const appCheck = directEmulator ? null : initializeAppCheck(app, {
+  provider: structuralQa ? new ReCaptchaEnterpriseProvider(structuralQa.appCheckSiteKey)
+    : new ReCaptchaV3Provider('6Leq6SYtAAAAAAYtgVPOLbqXRtMxRhyy2-aBitgB'),
   isTokenAutoRefreshEnabled: true
 });
 
@@ -29,6 +36,10 @@ const appCheck = initializeAppCheck(app, {
 const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
+if(directEmulator){
+  connectAuthEmulator(auth,directEmulator.authOrigin,{disableWarnings:true});
+  connectFirestoreEmulator(db,'127.0.0.1',directEmulator.firestorePort);
+}
 
 // SDK initialization does not prove that the browser obtained a valid
 // attestation. A local token smoke test is kept under tools/qa/.
@@ -73,4 +84,4 @@ export async function saveItemToCollection(type, content) {
 window.saveItemToCollection = saveItemToCollection;
 
 // 8. EXPORT INSTANCES
-export { auth, db, app, storage, appCheck };
+export { auth, db, app, storage, appCheck, structuralQa };

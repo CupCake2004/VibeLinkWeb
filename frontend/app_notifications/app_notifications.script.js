@@ -1,95 +1,150 @@
-import { db, auth } from '../login/firebase-config.js';
-import { collection, query, where, orderBy, onSnapshot, writeBatch, doc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { auth, db } from '../login/firebase-config.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
+import { collection, onSnapshot, orderBy, query, where, writeBatch } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 
-window.init_notif = function() {
-    const notifContainer = document.getElementById('notifications-container');
-    const markReadBtn = document.getElementById('mark-all-read-btn');
-    
-    const currentUser = auth.currentUser;
-    if (!currentUser) return;
+const LOAD_TIMEOUT_MS = 10000;
+const WRITE_BATCH_LIMIT = 500;
+const icons = new Map([
+    ['like', 'fa-heart'],
+    ['comment', 'fa-comment'],
+    ['system', 'fa-circle-exclamation']
+]);
 
-    let unreadDocs = []; 
+let disposeNotifications;
 
-    const notifQuery = query(
-        collection(db, "notifications"), 
-        where("userId", "==", currentUser.uid),
-        orderBy("timestamp", "desc")
-    );
+function renderState(container, iconName, key, fallback) {
+    const state = document.createElement('div');
+    state.className = 'empty-state-dropdown';
+    const icon = document.createElement('i');
+    icon.className = `fa-solid ${iconName}`;
+    icon.setAttribute('aria-hidden', 'true');
+    const copy = document.createElement('p');
+    copy.dataset.i18n = key;
+    copy.textContent = window.LanguageProvider?.getText?.(key) || fallback;
+    state.append(icon, copy);
+    container.replaceChildren(state);
+}
 
-    onSnapshot(notifQuery, (snapshot) => {
-        unreadDocs = []; 
+function renderNotification(snapshot) {
+    const data = snapshot.data();
+    const row = document.createElement('article');
+    row.className = 'notification-dropdown-item';
+    row.classList.toggle('is-unread', !data.read);
+    const icon = document.createElement('i');
+    icon.className = `fa-solid ${icons.get(data.type) || 'fa-bell'}`;
+    icon.setAttribute('aria-hidden', 'true');
+    const copy = document.createElement('div');
+    const title = document.createElement('h4');
+    title.textContent = data.title ?? '';
+    const body = document.createElement('p');
+    body.textContent = data.body ?? '';
+    copy.append(title, body);
+    row.append(icon, copy);
+    return row;
+}
 
-        if (snapshot.empty) {
-            const emptyText = window.LanguageProvider ? window.LanguageProvider.getText('notif_empty') : "You have no new notifications at the moment.";
-            notifContainer.innerHTML = `
-                <div class="empty-state-dropdown">
-                    <i class="fa-solid fa-envelope-open"></i>
-                    <p data-i18n="notif_empty">${emptyText}</p>
-                </div>
-            `;
+window.destroy_notif = () => {
+    disposeNotifications?.();
+    disposeNotifications = null;
+};
+
+window.init_notif = () => {
+    window.destroy_notif();
+    const container = document.getElementById('notifications-container');
+    const markRead = document.getElementById('mark-all-read-btn');
+    const writeError = document.getElementById('notifications-write-error');
+    if (!container || !markRead || !writeError) return;
+
+    const events = new AbortController();
+    let stopSnapshot;
+    let waitTimer;
+    let unread = [];
+    let markingRead = false;
+    let revision = 0;
+
+    const updateButton = () => { markRead.disabled = markingRead || !unread.length; };
+    const showLoadError = () => {
+        container.setAttribute('aria-busy', 'false');
+        renderState(container, 'fa-triangle-exclamation', 'notif_error', 'Error loading notifications.');
+    };
+    const stopCurrentWatch = () => {
+        revision += 1;
+        window.clearTimeout(waitTimer);
+        stopSnapshot?.();
+        stopSnapshot = null;
+        unread = [];
+        markingRead = false;
+        writeError.hidden = true;
+        updateButton();
+    };
+
+    container.setAttribute('aria-busy', 'true');
+    waitTimer = window.setTimeout(showLoadError, LOAD_TIMEOUT_MS);
+
+    const stopAuth = onAuthStateChanged(auth, (user) => {
+        stopCurrentWatch();
+        if (!user) {
+            container.setAttribute('aria-busy', 'false');
+            renderState(container, 'fa-envelope-open', 'notif_empty', 'You have no new notifications at the moment.');
             return;
         }
 
-        let notifHtml = '';
-        snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            
-            if (!data.read) unreadDocs.push(docSnap.id);
-
-            let iconHtml = '<i class="fa-solid fa-bell"></i>';
-            if (data.type === 'like') iconHtml = '<i class="fa-solid fa-heart" style="color: #ff4757;"></i>';
-            if (data.type === 'comment') iconHtml = '<i class="fa-solid fa-comment" style="color: #3498db;"></i>';
-            if (data.type === 'system') iconHtml = '<i class="fa-solid fa-circle-exclamation" style="color: #f1c40f;"></i>';
-
-            const bgStyle = data.read ? 'background: transparent;' : 'background: rgba(128,128,128,0.05);';
-
-            notifHtml += `
-                <div style="padding: 12px 20px; border-bottom: 1px solid rgba(128,128,128,0.05); display: flex; gap: 15px; align-items: flex-start; ${bgStyle}">
-                    <div style="width: 30px; height: 30px; border-radius: 50%; background: rgba(128,128,128,0.1); display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;">
-                        ${iconHtml}
-                    </div>
-                    <div>
-                        <h4 style="margin: 0 0 5px 0; font-size: 13px; color: var(--text-main);">${data.title}</h4>
-                        <p style="margin: 0; font-size: 11px; color: var(--text-main); opacity: 0.7; line-height: 1.4;">${data.body}</p>
-                    </div>
-                </div>
-            `;
+        const watchRevision = revision;
+        container.setAttribute('aria-busy', 'true');
+        renderState(container, 'fa-circle-notch fa-spin', 'notif_searching', 'Searching for notifications…');
+        waitTimer = window.setTimeout(showLoadError, LOAD_TIMEOUT_MS);
+        const notifications = query(collection(db, 'notifications'), where('userId', '==', user.uid), orderBy('timestamp', 'desc'));
+        stopSnapshot = onSnapshot(notifications, { includeMetadataChanges: true }, (snapshot) => {
+            if (watchRevision !== revision) return;
+            if (snapshot.empty && snapshot.metadata.fromCache) return;
+            window.clearTimeout(waitTimer);
+            container.setAttribute('aria-busy', 'false');
+            unread = snapshot.docs.filter((item) => !item.data().read).map((item) => item.ref);
+            updateButton();
+            if (snapshot.empty) {
+                renderState(container, 'fa-envelope-open', 'notif_empty', 'You have no new notifications at the moment.');
+                return;
+            }
+            container.replaceChildren(...snapshot.docs.map(renderNotification));
+        }, (error) => {
+            if (watchRevision !== revision) return;
+            window.clearTimeout(waitTimer);
+            unread = [];
+            updateButton();
+            showLoadError();
+            console.error('Notifications could not be loaded:', error);
         });
-
-        notifContainer.innerHTML = notifHtml;
-        
-        if (unreadDocs.length === 0) {
-            markReadBtn.style.opacity = '0.3';
-            markReadBtn.style.pointerEvents = 'none';
-        } else {
-            markReadBtn.style.opacity = '1';
-            markReadBtn.style.pointerEvents = 'auto';
-        }
-
-    }, (error) => {
-        console.error("Error fetching notifications: ", error);
-        const errorText = window.LanguageProvider ? window.LanguageProvider.getText('notif_error') : "Error loading notifications.";
-        notifContainer.innerHTML = `<div style="text-align: center; color: #ff4757; font-size: 12px; padding: 20px;" data-i18n="notif_error">${errorText}</div>`;
     });
 
-    if (markReadBtn) {
-        markReadBtn.addEventListener('click', async () => {
-            if (unreadDocs.length === 0) return;
+    markRead.addEventListener('click', async () => {
+        if (markingRead || !unread.length) return;
+        const markingRevision = revision;
+        const pending = unread.slice();
+        markingRead = true;
+        writeError.hidden = true;
+        updateButton();
 
-            try {
+        try {
+            for (let start = 0; start < pending.length && markingRevision === revision; start += WRITE_BATCH_LIMIT) {
                 const batch = writeBatch(db);
-                unreadDocs.forEach(id => {
-                    const docRef = doc(db, "notifications", id);
-                    batch.update(docRef, { read: true });
-                });
-                
+                const next = pending.slice(start, start + WRITE_BATCH_LIMIT);
+                next.forEach((ref) => batch.update(ref, { read: true }));
                 await batch.commit();
-                console.log("Notifications marked as read.");
-            } catch (error) {
-                console.error("Error marking notifications: ", error);
             }
-        });
-    }
-};
+        } catch (error) {
+            console.error('Notifications could not be marked as read:', error);
+            if (markingRevision === revision) writeError.hidden = false;
+        } finally {
+            if (markingRevision === revision) {
+                markingRead = false;
+                updateButton();
+            }
+        }
+    }, { signal: events.signal });
 
-window.init_notif();
+    disposeNotifications = () => {
+        events.abort();
+        stopAuth();
+        stopCurrentWatch();
+    };
+};

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "mode": "isolated-firebase-structural-qa",
+  "trialId": "structural-window-qa-1",
+  "startsAtMs": 0,
+  "expiresAtMs": 0,
+  "firebase": {
+    "projectId": "vibelink-structural-qa-7c92",
+    "authDomain": "vibelink-structural-qa-7c92.firebaseapp.com",
+    "messagingSenderId": "825874147388",
+    "appId": "1:825874147388:web:8e188b7cae94b7fbf27b39",
+    "apiKey": "REPLACE_WITH_APPROVED_QA_PUBLIC_WEB_API_KEY",
+    "storageBucket": "vibelink-structural-qa-7c92.firebasestorage.app"
+  },
+  "appCheckProvider": "recaptcha-enterprise",
+  "appCheckSiteKey": "REPLACE_WITH_APPROVED_QA_PUBLIC_RECAPTCHA_SITE_KEY",
+  "accounts": [
+    { "role": "P1", "uid": "qa-structural-p1-7c92" },
+    { "role": "P2", "uid": "qa-structural-p2-7c92" }
+  ]
+}

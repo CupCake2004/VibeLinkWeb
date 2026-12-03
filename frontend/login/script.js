@@ -1427,9 +1427,12 @@ document.addEventListener(
         };
 
         accountLifecycleErrorHandler = () => {
+            isAuthenticating = false;
             showLoader(false);
 
-            void signOut(auth).finally(() => {
+            void signOut(auth).catch((error) => {
+                console.warn("The account session could not be closed:", error);
+            }).finally(() => {
                 showView("login");
                 showToast(
                     "reactivate_account_state_error",
@@ -1679,42 +1682,18 @@ document.addEventListener(
             });
 
         async function loadLoginVisual() {
-            const placeholder =
-                document.getElementById(
-                    "visual-placeholder",
-                );
-
-            if (!placeholder) {
-                return;
-            }
+            const placeholder = document.getElementById("visual-placeholder");
+            if (!placeholder) return;
 
             try {
-                const response = await fetch(
-                    "login_visual.html",
-                );
+                const response = await fetch("login_visual.html?v=20261128");
+                if (!response.ok) throw new Error(`Login visual HTTP ${response.status}`);
 
-                if (!response.ok) {
-                    throw new Error(
-                        "Login visual request failed.",
-                    );
-                }
-
-                placeholder.innerHTML =
-                    await response.text();
-
+                placeholder.innerHTML = await response.text();
                 translateCurrentPage();
-
-                if (
-                    typeof window.initLoginVisual ===
-                    "function"
-                ) {
-                    window.initLoginVisual();
-                }
+                window.initLoginVisual?.();
             } catch (error) {
-                console.error(
-                    "Login visual loading failed:",
-                    error,
-                );
+                console.error("Login visual loading failed:", error);
             }
         }
 
@@ -4165,12 +4144,8 @@ document.addEventListener(
         );
 
         window.setTimeout(() => {
-            document.body.classList.add(
-                "loaded",
-            );
-
-            document.documentElement.style.backgroundColor =
-                "";
+            document.body.classList.add("loaded");
+            document.documentElement.style.backgroundColor = "";
         }, 10);
 
         authObserverUnsubscribe =
@@ -4248,39 +4223,45 @@ document.addEventListener(
                         );
 
                         return;
-                        }
+                    }
 
-                        showLoader(true);
+                    showLoader(true);
 
-                        if (
-                            await openAccountReactivationIfNeeded(
-                                user,
-                            )
-                        ) {
+                    try {
+                        if (await openAccountReactivationIfNeeded(user)) {
                             return;
                         }
 
-                        await createOrUpdateUserProfile(
-                        user,
-                    );
+                        await createOrUpdateUserProfile(user);
 
-                    if (
-                        await accountRecoveryController
-                            .resumeAfterSignIn(
-                                user,
-                            )
-                    ) {
-                        showLoader(false);
-                        return;
+                        if (auth.currentUser?.uid !== user.uid) {
+                            showLoader(false);
+                            return;
+                        }
+
+                        if (await accountRecoveryController.resumeAfterSignIn(user)) {
+                            showLoader(false);
+                            return;
+                        }
+
+                        await redirectToApp();
+                    } catch (error) {
+                        console.error("The saved sign-in session could not be restored:", error);
+                        if (auth.currentUser?.uid === user.uid) {
+                            accountLifecycleErrorHandler();
+                        } else {
+                            showLoader(false);
+                        }
                     }
-
-                    redirectToApp();
                 },
             );
 
         window.addEventListener(
             "pagehide",
-            () => {
+            (event) => {
+                if (event.persisted) return;
+
+                window.destroyLoginVisual?.();
                 mfaChallengeController.destroy();
                 accountRecoveryController.destroy();
                 stopVerificationPolling();
@@ -4296,13 +4277,6 @@ document.addEventListener(
                         null;
                 }
 
-                if (
-                    typeof window.destroyLoginVisual ===
-                    "function"
-                ) {
-                    window.destroyLoginVisual();
-                }
-
                 window.removeEventListener(
                     "resize",
                     scheduleViewportFit,
@@ -4316,9 +4290,6 @@ document.addEventListener(
                     viewportResizeFrame =
                         null;
                 }
-            },
-            {
-                once: true,
             },
         );
     },

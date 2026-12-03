@@ -1,9 +1,11 @@
 // A deliberately small 1:1 text-only bridge. The server stores opaque
 // envelopes; decrypted bodies are committed to device storage before ACK.
+import {timedTextDataMessage,readTimedTextDataMessage} from './e2ee-timed-text.mjs';
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/u.test(value);
 
 export async function openEncryptedConversation({ uid, room, localCrypto, onMessages,
-  onError, onReceiveError, onSecurity }) {
+  onError, onReceiveError, onSecurity, onSendTiming, onSendReceipt, directPilotText = false }) {
+  if (typeof directPilotText !== 'boolean') throw new TypeError('invalid-direct-pilot-text-mode');
   const roomId = room?.roomId;
   const peerUid = room?.participants?.find(participant => participant !== uid);
   if (!validId(roomId) || room.encryptionMode !== 'e2ee-v1' ||
@@ -51,11 +53,14 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
     client.registerHook('onMessageDecrypted', envelope => track((async () => {
       if (closed) throw new Error('encrypted-conversation-closed');
       if (!validId(envelope.messageId) || envelope.senderId !== peerUid ||
-          typeof envelope.content !== 'string' || !envelope.content.trim() ||
-          envelope.content.length > 4000 || !Number.isSafeInteger(envelope.timestamp) ||
+          typeof envelope.content !== 'string' || !Number.isSafeInteger(envelope.timestamp) ||
           envelope.timestamp < 1) throw new Error('invalid-decrypted-message');
+      const message = directPilotText
+        ? readTimedTextDataMessage(envelope.content, envelope.timestamp)
+        : { body: envelope.content, sentAtMs: envelope.timestamp };
+      if (!message.body.trim() || message.body.length > 4000) throw new Error('invalid-decrypted-message');
       await contentStore.put(roomId, envelope.messageId, {
-        senderUid: peerUid, body: envelope.content, sentAtMs: envelope.timestamp,
+        senderUid: peerUid, ...message,
       });
       try { await publish(); } catch (error) { onError?.(error); }
     })()));
@@ -74,12 +79,23 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
       },
       async send(text) {
         return track((async () => {
+          const started = performance.now();
           if (closed || typeof text !== 'string' || !text.trim() || text.length > 4000)
             throw new Error('invalid-encrypted-message');
           await security.assertReady();
+          const peerChecked = performance.now();
           if (closed) throw new Error('encrypted-conversation-closed');
-          let result;
-          try { result = await client.send(peerUid, text); }
+          // A timestamp option alone does not timestamp decrypted string content:
+          // SDK 10.1.0 otherwise reports receive time. The timed path places
+          // body/time inside its authenticated DataMessage instead.
+          const clientTimestamp = Date.now();
+          let result, acceptedAt;
+          try {
+            result = directPilotText
+              ? await client.send(peerUid, timedTextDataMessage(text, clientTimestamp))
+              : await client.send(peerUid, text, { timestamp: clientTimestamp });
+            acceptedAt = performance.now();
+          }
           finally {
             // Do not retain a second plaintext copy for unsupported retry
             // requests, including when the network receipt was uncertain.
@@ -87,10 +103,17 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
           }
           if (closed) throw new Error('encrypted-conversation-closed');
           if (!validId(result?.messageId)) throw new Error('encrypted-send-receipt-missing');
+          if (directPilotText && result.clientTimestamp !== clientTimestamp)
+            throw new Error('direct-pilot-send-time-mismatch');
+          try { onSendReceipt?.(result.messageId); } catch { /* view callback */ }
+          const cleanupAt = performance.now();
           await contentStore.put(roomId, result.messageId, {
-            senderUid: uid, body: text, sentAtMs: result.clientTimestamp || result.timestamp,
+            senderUid: uid, body: text, sentAtMs: clientTimestamp,
           });
           await publish();
+          try { onSendTiming?.({ peerCheckMs: Math.round(peerChecked-started),
+            sdkAndServerMs: Math.round(acceptedAt-peerChecked), cleanupMs: Math.round(cleanupAt-acceptedAt),
+            localPublishMs: Math.round(performance.now()-cleanupAt) }); } catch { /* diagnostic not used as a receipt */ }
           return result;
         })());
       },

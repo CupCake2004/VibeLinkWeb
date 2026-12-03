@@ -1,4 +1,8 @@
 import { auth } from '../login/firebase-config.js';
+import {directEmulatorConfig} from '../analysis/direct-base/main-app/gate.mjs';
+import {mountAnalysisWindowView,mountMainDirectAnalytics} from '../analysis/direct-base/main-app/analytics.mjs';
+import {directPilotRequested,directQaOwner} from '../analysis/direct-base/pilot/gate.mjs';
+import {mountPilotResult} from '../analysis/direct-base/pilot/runtime.mjs';
 import { beforeAuthStateChanged, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 import { getApp } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js';
@@ -9,11 +13,17 @@ import { createAnalyticsSession } from './analytics.session.mjs';
 import { emptyOverview } from './analytics.model.mjs';
 import { ANALYSIS_SOURCE_ENABLED } from './analytics.source.mjs';
 import { loadFactualOverview } from './analytics.factual.mjs';
+import { createAccountAnalysisSession, onlineQaRequested } from './analytics.account-window.mjs';
+import { readCurrentObservationQaTrace, traceForVerifiedQaRoom } from '../analysis/indicators/verified-observations-trace.mjs';
+import { analyticsV1Mode, analyticsV1PilotEnabled, analyticsV1RhythmEnabled, analyticsV1IntegratedQa, createReciprocityAudience } from './analytics.v1.mjs';
+import { reciprocityCloudQaRequested, structuralQaChatRequested, structuralQaOrigin, structuralQaOwner, structuralQaRoomIds,
+  verifiedObservationQaReceiptScope,verifiedObservationsCloudQaRequested,VERIFIED_OBSERVATIONS_QA_PAIR } from '../app/structural-cloud-qa.mjs';
 import { getOwnDialogueAggregate } from '../analysis/analysis-session.runtime.mjs';
 import { aggregateE2eeLocalFacts } from '../analysis/e2ee-local-coverage.mjs';
 import { aggregateE2eeEightCenterEstimates } from '../analysis/e2ee-eight-center-estimator.mjs';
 import { PACKAGED_TYPED_CONTEXTUAL_REPORTS } from '../analysis/contextual-validation-report.mjs';
 import { openLocalConversationStore } from '../crypto/local-conversation-store.mjs';
+import { mainEncryptedAnalysisRequested } from '../crypto/e2ee-gate.mjs';
 import {aggregateEightCenterObservations} from '../analysis/eight-center-contract.mjs';
 import {formatEightCenterObservation,formatCenterAvailability} from './analytics.observations.mjs';
 
@@ -46,10 +56,184 @@ const COPY = {
 let cleanup = null;
 export function disposeAnalytics() { cleanup?.(); cleanup = null; }
 
+function mountAuthenticatedAccountAnalytics(root, { v1Mode = null, emulator = null, onPilotUnavailable = null } = {}) {
+  const stop = new AbortController();
+  const structuralTrial = !v1Mode && structuralQaOrigin();
+  const labels = COPY[window.LanguageProvider?.currentLang === 'en' ? 'en' : 'ro'];
+  root.querySelector('#analytics-title').textContent = labels.title;
+  root.querySelector('#analytics-map-hint').textContent = labels.hint;
+  root.querySelectorAll('[data-copy]').forEach(element => { element.textContent = labels[element.dataset.copy]; });
+  const mainFlow = v1Mode === 'main';
+  const pilot = Boolean(v1Mode && !mainFlow && analyticsV1PilotEnabled(globalThis.location, emulator));
+  const readCloudPage = v1Mode === 'emulator' ? null
+    : httpsCallable(getFunctions(getApp(), 'us-central1'), pilot ? 'getConversationReciprocityPageV1' : 'getConversationAnalysisPageV2', { timeout: 12000 });
+  const fetchPage = v1Mode === 'emulator'
+    ? payload => {
+      const runtime = globalThis.__VIBELINK_DIRECT_RUNTIME__;
+      const readPage = pilot ? runtime?.readAccountReciprocityPage : runtime?.readAccountFactsPage;
+      if (typeof readPage !== 'function') throw new Error('analytics-v1-emulator-transport-unavailable');
+      return readPage(payload);
+    }
+    : async payload => (await readCloudPage(payload)).data;
+  const ownerAllowed = v1Mode === 'emulator' ? uid => Boolean(emulator?.identities?.some(identity => identity.uid === uid))
+    : mainFlow || v1Mode === 'release' ? uid => auth.currentUser?.uid === uid && !auth.currentUser.isAnonymous
+    : structuralTrial ? uid => structuralQaChatRequested() && structuralQaOwner(uid) : directQaOwner;
+  const onlineObservations = structuralTrial&&verifiedObservationsCloudQaRequested();
+  // The closed Reciprocity-only QA path keeps its original scope. Release
+  // reads eligible local summaries; it doesn't enable any writer or evaluator.
+  const releasePresentation = mainFlow||(v1Mode==='release'&&!reciprocityCloudQaRequested());
+  const includeRhythm = releasePresentation||(!onlineObservations&&(!v1Mode || analyticsV1RhythmEnabled(globalThis.location, emulator)));
+  const integratedQa = !mainFlow&&analyticsV1IntegratedQa(globalThis.location,emulator);
+  const observationsQa = onlineObservations||(v1Mode==='emulator'&&emulator?.observationsOnly===true&&!pilot&&!integratedQa);
+  const view = mountAnalysisWindowView(root, { onlineQa: !v1Mode, v1Mode, includeRhythm, integratedQa, observationsQa,
+    releasePresentation, finalReflection:releasePresentation||(v1Mode==='emulator'&&emulator?.deviceObservations===true),
+    onRefresh: () => void session.refresh() });
+  const proof = structuralTrial ? root.ownerDocument.createElement('p') : null;
+  if (proof) { proof.id = 'structural-qa-window-proof'; root.append(proof); }
+  const deleteRoomB=onlineObservations?root.ownerDocument.createElement('button'):null;
+  const qaTraceView=onlineObservations?root.ownerDocument.createElement('pre'):null;
+  if(qaTraceView){
+    const panel=root.ownerDocument.createElement('details'), label=root.ownerDocument.createElement('summary');
+    label.textContent='QA · Traseul observațiilor (numai stări)';
+    qaTraceView.id='qa-verified-observation-trace';panel.append(label,qaTraceView);root.append(panel);
+  }
+  let roomForDeletion=null;
+  if(deleteRoomB){
+    deleteRoomB.id='qa-delete-own-room-b';deleteRoomB.type='button';deleteRoomB.hidden=true;
+    deleteRoomB.textContent=window.LanguageProvider?.currentLang==='en'?'QA P1: Delete my local summary for room B':'QA P1: Șterge rezumatul meu local pentru camera B';
+    root.append(deleteRoomB);
+  }
+  const session = createAccountAnalysisSession({
+    getCurrentOwner: () => auth.currentUser?.uid,
+    fetchPage,
+    openStore: openLocalConversationStore,
+    ownerAllowed,
+    includeRhythm,
+    includeDemonstrated: releasePresentation||observationsQa,
+    receiptScope:onlineObservations?verifiedObservationQaReceiptScope():undefined,
+    observationTrace:onlineObservations?(owner,id,stage,code)=>traceForVerifiedQaRoom(owner,id)?.(stage,code):null,
+    fetchSemanticRoom: integratedQa ? (payload,signal) => globalThis.__VIBELINK_DIRECT_RUNTIME__.readAccountSemanticQaRoom(payload,signal) : null,
+    checkPilotAccess: pilot ? () => fetchPage({mode:'access'}) : null,
+    inspectStoredCounts: structuralTrial,
+    onChange: ({phase, result}) => {
+      if(deleteRoomB){deleteRoomB.hidden=true;roomForDeletion=null;}
+      if (proof) {
+        proof.textContent = ''; delete proof.dataset.windowMatch; delete proof.dataset.localSummaries;
+        if (phase === 'ready' && result.view.unlocked) {
+          let matches = false;
+          try {
+            const ids = structuralQaRoomIds(auth.currentUser?.uid);
+            matches = result.eligible === 3 && ids.length === 3 && ids.every((id, i) => id === result.roomIds[i]);
+          } catch { /* A corrupt or unavailable ledger is not accepted as a match. */ }
+          if (!matches) {
+            proof.textContent = 'QA: cele trei camere selectate nu coincid cu registrul probei.';
+            view.render('error'); return;
+          }
+          proof.dataset.windowMatch = 'true';
+          proof.dataset.localSummaries = String(result.localSummaries);
+          const counts = result.localMessageRecords?.map(n => Number.isSafeInteger(n) ? n : '—').join(' / ') ?? '—';
+          proof.textContent = `QA · ${result.localSummaries}/3 rezumate · înregistrări locale de mesaj în A/B/C: ${counts}`;
+          if(deleteRoomB&&auth.currentUser?.uid===VERIFIED_OBSERVATIONS_QA_PAIR[0]&&result.view.demonstrated?.[1]?.status==='observed'){
+            roomForDeletion=result.roomIds[1];deleteRoomB.hidden=false;
+          }
+        }
+      }
+      view.render(phase, result?.view);
+      if(qaTraceView){
+        if(phase==='ready'&&result?.view.demonstrated){
+          const cards=[...root.querySelectorAll('#direct-demonstrated-summary article')];
+          result.roomIds.forEach((id,i)=>{
+            const status=result.view.demonstrated[i]?.status;
+            traceForVerifiedQaRoom(auth.currentUser?.uid,id)?.('render',status===cards[i]?.dataset.roomState?status:'mismatch');
+          });
+        }
+        qaTraceView.textContent=phase==='ready'?Object.entries(readCurrentObservationQaTrace(auth.currentUser?.uid))
+          .filter(([,rows])=>rows.length).map(([slot,rows])=>slot+'\n'+rows.map(r=>r.stage+': '+r.code).join('\n')).join('\n\n'):'';
+      }
+      if (onPilotUnavailable && ['denied','error'].includes(phase)) onPilotUnavailable();
+    },
+  });
+  deleteRoomB?.addEventListener('click',async()=>{
+    const uid=auth.currentUser?.uid, roomId=roomForDeletion;
+    if(uid!==VERIFIED_OBSERVATIONS_QA_PAIR[0]||!roomId||!verifiedObservationsCloudQaRequested())return;
+    deleteRoomB.disabled=true;
+    let store;
+    try {
+      store=await openLocalConversationStore(uid);
+      if(stop.signal.aborted||auth.currentUser?.uid!==uid||!verifiedObservationsCloudQaRequested()||roomForDeletion!==roomId)return;
+      await store.deleteRoomFacts(roomId);
+      if(!stop.signal.aborted)void session.refresh();
+    } catch { if(!stop.signal.aborted&&proof)proof.textContent='QA: ștergerea locală nu a fost confirmată.'; }
+    finally {store?.close();deleteRoomB.disabled=false;}
+  },{signal:stop.signal});
+  const beforeAuth = beforeAuthStateChanged(auth, next => {
+    if (next?.uid !== auth.currentUser?.uid) void session.setOwner(null);
+  }, () => { void session.setOwner(auth.currentUser?.uid); });
+  const onAuth = onAuthStateChanged(auth, user => { void session.setOwner(user?.uid); });
+  const update = event => {
+    const owner = auth.currentUser?.uid;
+    if (owner && event.detail?.uid === owner) void session.refresh({ afterCurrent: mainFlow });
+  };
+  document.addEventListener('vibelink:conversation-changed', update, {signal: stop.signal});
+  window.addEventListener('vibelink:e2ee-facts-changed', update, {signal: stop.signal});
+  if (pilot) {
+    window.addEventListener('focus', session.recheckAccess, {signal: stop.signal});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void session.recheckAccess();
+    }, {signal: stop.signal});
+  }
+  if(onlineObservations){
+    window.addEventListener('focus',()=>void session.refresh(),{signal:stop.signal});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void session.refresh();},{signal:stop.signal});
+  }
+  return () => { stop.abort(); beforeAuth(); onAuth(); session.destroy(); view.destroy(); proof?.remove();deleteRoomB?.remove(); };
+}
+
+function mountNormalAnalyticsWithReciprocityPilot(root) {
+  const check = httpsCallable(getFunctions(getApp(), 'us-central1'), 'getConversationReciprocityPageV1', { timeout: 12000 });
+  const audience = createReciprocityAudience({
+    getCurrentUid: () => auth.currentUser?.uid,
+    checkAccess: async () => (await check({mode:'access'})).data,
+    mountRegular: () => mountRegularAnalytics(root),
+    mountPilot: onPilotUnavailable => mountAuthenticatedAccountAnalytics(root, {v1Mode:'release',onPilotUnavailable}),
+  });
+  const removeBefore = beforeAuthStateChanged(auth, next => {
+    if (next?.uid !== auth.currentUser?.uid) audience.reset();
+  });
+  const removeAuth = onAuthStateChanged(auth, user => { void audience.setUser(user); });
+  return () => { removeBefore(); removeAuth(); audience.destroy(); };
+}
+
 export function initAnalytics() {
   const root = document.querySelector('#analytics-view #conversation-analytics');
   if (!root || root.closest('.view-section')?.classList.contains('hidden')) return;
+  if (reciprocityCloudQaRequested()) root.querySelectorAll('[data-app-page]').forEach(node => { node.hidden = true; });
   disposeAnalytics();
+  const emulator = directEmulatorConfig();
+  const v1Mode = analyticsV1Mode(globalThis.location, emulator);
+  if (v1Mode === 'release') {
+    cleanup = mountNormalAnalyticsWithReciprocityPilot(root);
+    return;
+  }
+  if (v1Mode) {
+    cleanup = mountAuthenticatedAccountAnalytics(root, { v1Mode, emulator });
+    return;
+  }
+  if(emulator){
+    cleanup=mountMainDirectAnalytics(root,globalThis.__VIBELINK_DIRECT_RUNTIME__);
+    return;
+  }
+  if (!structuralQaOrigin() && mainEncryptedAnalysisRequested()) {
+    cleanup = mountAuthenticatedAccountAnalytics(root, { v1Mode: 'main' });
+    return;
+  }
+  if (onlineQaRequested()) {
+    cleanup = mountAuthenticatedAccountAnalytics(root);
+    return;
+  }
+  cleanup = mountRegularAnalytics(root);
+}
+function mountRegularAnalytics(root) {
   const abort = new AbortController(), signal = abort.signal;
   const language = window.LanguageProvider?.currentLang === 'en' ? 'en' : 'ro', t = COPY[language];
   const $ = selector => root.querySelector(selector);
@@ -57,6 +241,7 @@ export function initAnalytics() {
   let disposed = false, selected = CENTERS[0].id, renderer = null, resizeObserver = null;
   let localE2eeCoverage = null, localE2eeEstimates = null, localEightObservations = null, latestState = null, localFactsGeneration = 0;
   let authUnsubscribe = null, beforeAuthUnsubscribe = null, drag = null;
+  let pilotStore=null,pilotDispose=null,pilotGeneration=0;
   const listen = (target, event, fn, options = {}) => target.addEventListener(event, fn, { ...options, signal });
   $('#analytics-title').textContent = t.title; $('#analytics-subtitle').textContent = t.subtitle;
   root.querySelectorAll('[data-copy]').forEach(el => { el.textContent = t[el.dataset.copy]; });
@@ -229,8 +414,9 @@ export function initAnalytics() {
       let facts;
       try { facts = await store.listFacts(); } finally { store.close(); }
       if (disposed || generation !== localFactsGeneration || auth.currentUser?.uid !== uid) return;
-      const coverage=aggregateE2eeLocalFacts(facts),observations=aggregateEightCenterObservations(facts);
-      const estimates=await aggregateE2eeEightCenterEstimates(facts,PACKAGED_TYPED_CONTEXTUAL_REPORTS);
+      const coverage=aggregateE2eeLocalFacts(facts),observations=directPilotRequested()?null:aggregateEightCenterObservations(facts);
+      // Do not mix archived classifier estimates into the new direct QA result.
+      const estimates=directPilotRequested()?null:await aggregateE2eeEightCenterEstimates(facts,PACKAGED_TYPED_CONTEXTUAL_REPORTS);
       if(disposed||generation!==localFactsGeneration||auth.currentUser?.uid!==uid)return;
       localE2eeCoverage=coverage;localEightObservations=observations;localE2eeEstimates=estimates;
     } catch (_) {
@@ -253,16 +439,25 @@ export function initAnalytics() {
     if (event.detail?.uid === auth.currentUser?.uid) void refreshLocalFacts();
   });
   beforeAuthUnsubscribe = beforeAuthStateChanged(auth, next => {
-    if (next?.uid !== auth.currentUser?.uid) void session.setOwner(null);
+    if (next?.uid !== auth.currentUser?.uid) {pilotGeneration++;pilotDispose?.();pilotDispose=null;pilotStore?.close();pilotStore=null;void session.setOwner(null);}
   });
   authUnsubscribe = onAuthStateChanged(auth, user => {
+    const pilotRequest=++pilotGeneration;pilotDispose?.();pilotDispose=null;pilotStore?.close();pilotStore=null;
+    if(directPilotRequested()&&directQaOwner(user?.uid)){
+      const owner=user.uid;
+      void openLocalConversationStore(owner).then(store=>{
+        if(disposed||pilotRequest!==pilotGeneration||auth.currentUser?.uid!==owner){store.close();return;}
+        pilotStore=store;pilotDispose=mountPilotResult(root,{uid:owner,contentStore:store,isCurrent:()=>!disposed&&pilotRequest===pilotGeneration&&auth.currentUser?.uid===owner});
+      }).catch(()=>{});
+    }
     localE2eeCoverage = null;
     localE2eeEstimates = null;
     localEightObservations = null;
     void session.setOwner(user?.uid || null);
     void refreshLocalFacts();
   });
-  cleanup = () => {
+  return () => {
+    pilotGeneration++;pilotDispose?.();pilotStore?.close();
     disposed = true; localFactsGeneration += 1; abort.abort(); authUnsubscribe?.(); beforeAuthUnsubscribe?.();
     resizeObserver?.disconnect(); session.destroy(); renderer?.destroy();
   };

@@ -1,0 +1,12 @@
+.structural-web-chat { display:grid; gap:.65rem; width:min(100%,36rem); margin:1rem auto; padding:1rem; text-align:left; border:1px solid #8398ba75; border-radius:1rem; background:var(--card-bg,#18223a); color:var(--text-main,#edf3ff); }
+.structural-web-chat [hidden] { display:none !important; }
+[data-structural-chat-active] > #connect-now-btn { display:none !important; }
+.structural-web-chat [data-structural="controls"], .structural-web-chat [data-structural="composer"] { display:flex; flex-wrap:wrap; gap:.5rem; }
+.structural-web-chat button, .structural-web-chat input { color:inherit; background:transparent; border:1px solid #8398ba80; border-radius:.6rem; padding:.45rem .7rem; }
+.structural-web-chat input { flex:1; min-width:8rem; }
+.structural-transcript { display:grid; gap:.4rem; overflow:auto; max-height:18rem; }
+.structural-transcript:empty { display:none; }
+.structural-transcript .message-bubble { margin:0; max-width:90%; overflow-wrap:anywhere; }
+.structural-transcript .msg-me { justify-self:end; }
+.structural-transcript .msg-partner { justify-self:start; }
+.structural-transcript [data-delivery] small { display:block; font-size:.75rem; opacity:.78; }

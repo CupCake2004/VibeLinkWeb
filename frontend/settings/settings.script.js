@@ -10,11 +10,13 @@ const SETTINGS_INIT_TIMEOUT_MS = 5000;
 
 const SETTINGS_SUBPAGE_TRANSITION_MS = 480;
 
-const settingsContainerRequests = new Map();
+const settingsContainerRequests = new WeakMap();
+const settingsStylesheetLoads = new WeakMap();
 
 let settingsSubpageState = null;
 
 let settingsSubpageCloseTimer = null;
+let resolveSettingsSubpageTransition = null;
 
 let settingsSubpageNavigationRevision = 0;
 
@@ -701,6 +703,7 @@ function closeOverlayVisualOnly() {
   const container = document.getElementById("settings-overlay-container");
 
   if (container) {
+    settingsContainerRequests.delete(container);
     removeSettingsPortaledToasts(container.id);
 
     container.style.display = "none";
@@ -732,13 +735,10 @@ function getSettingsSubpageTransitionDuration() {
 }
 
 function clearSettingsSubpageTimer() {
-  if (!settingsSubpageCloseTimer) {
-    return;
-  }
-
   window.clearTimeout(settingsSubpageCloseTimer);
-
   settingsSubpageCloseTimer = null;
+  resolveSettingsSubpageTransition?.(false);
+  resolveSettingsSubpageTransition = null;
 }
 
 function getCurrentSettingsSubpageEntry() {
@@ -963,8 +963,10 @@ function cleanupSettingsSubpage(restoreFocus = true) {
     ? [...settingsSubpageState.stack]
     : [];
 
+  const pendingEntry = settingsSubpageState?.pendingEntry;
   settingsSubpageState = null;
 
+  if (pendingEntry) destroySettingsSubpageEntry(pendingEntry);
   previousStack.reverse().forEach((entry) => {
     destroySettingsSubpageEntry(entry);
   });
@@ -981,6 +983,7 @@ function cleanupSettingsSubpage(restoreFocus = true) {
 
   if (mount) {
     mount.replaceChildren();
+    mount.style.removeProperty("height");
   }
 
   if (primaryContent) {
@@ -1003,6 +1006,11 @@ function cleanupSettingsSubpage(restoreFocus = true) {
     });
   }
 }
+
+window.closeSettingsScreens = () => {
+  closeOverlayVisualOnly();
+  cleanupSettingsSubpage(false);
+};
 
 window.openSettingsSubpage = async function (
   moduleName,
@@ -1062,6 +1070,9 @@ window.openSettingsSubpage = async function (
   const navigationRevision = ++settingsSubpageNavigationRevision;
 
   const previousEntry = getCurrentSettingsSubpageEntry();
+  const feedbackHost = previousEntry?.layer ||
+    document.getElementById(parentModuleName) || primaryContent;
+  feedbackHost.querySelector(":scope > .settings-route-error")?.remove();
 
   if (previousEntry) {
     previousEntry.scrollTop = drawer.scrollTop;
@@ -1080,30 +1091,22 @@ window.openSettingsSubpage = async function (
 
   mount.appendChild(layer);
 
+  settingsSubpageState.pendingEntry = { moduleName, layer };
   const loaded = await window.loadSettingsModule(moduleName, "subpage", layer);
+  if (navigationRevision !== settingsSubpageNavigationRevision || !settingsSubpageState) return false;
 
-  if (
-    !loaded ||
-    navigationRevision !== settingsSubpageNavigationRevision ||
-    !settingsSubpageState
-  ) {
-    runDestroyFunction(config.destroy, moduleName);
-
-    removeSettingsPortaledToasts(layer.id);
-
-    layer.remove();
-
-    if (
-      navigationRevision === settingsSubpageNavigationRevision &&
-      settingsSubpageState
-    ) {
-      settingsSubpageState.isTransitioning = false;
-
-      if (isFirstSubpage) {
-        cleanupSettingsSubpage(false);
-      }
-    }
-
+  settingsSubpageState.pendingEntry = null;
+  if (!loaded) {
+    destroySettingsSubpageEntry({ moduleName, layer });
+    settingsSubpageState.isTransitioning = false;
+    if (isFirstSubpage) cleanupSettingsSubpage(false);
+    const message = document.createElement("p");
+    message.className = "settings-route-error";
+    message.setAttribute("role", "status");
+    message.dataset.i18n = "app_module_load_error";
+    message.textContent = "This screen couldn’t load.";
+    feedbackHost.prepend(message);
+    window.LanguageProvider?.translatePage?.();
     return false;
   }
 
@@ -1133,6 +1136,7 @@ window.openSettingsSubpage = async function (
   drawer.setAttribute("aria-label", moduleName.replaceAll("_", " "));
 
   layer.style.visibility = "visible";
+  const transitionDuration = getSettingsSubpageTransitionDuration();
 
   if (!previousEntry) {
     layer.style.transform = "translateX(0)";
@@ -1141,24 +1145,19 @@ window.openSettingsSubpage = async function (
 
     void drawer.offsetWidth;
 
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (
-          navigationRevision !== settingsSubpageNavigationRevision ||
-          !settingsSubpageState
-        ) {
-          return;
-        }
+    const showDrawer = () => {
+      if (navigationRevision !== settingsSubpageNavigationRevision || !settingsSubpageState) return;
+      drawer.classList.add("is-open");
+      drawer.classList.remove("is-closing");
+      moveFocusIntoSettingsSubpage(layer, primaryContent);
+      setSettingsPrimaryContentOpen(primaryContent, true);
+    };
 
-        drawer.classList.add("is-open");
-
-        drawer.classList.remove("is-closing");
-
-        moveFocusIntoSettingsSubpage(layer, primaryContent);
-
-        setSettingsPrimaryContentOpen(primaryContent, true);
-      });
-    });
+    if (transitionDuration) {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(showDrawer));
+    } else {
+      showDrawer();
+    }
   } else {
     const oldHeight = previousEntry.layer.scrollHeight;
 
@@ -1192,7 +1191,7 @@ window.openSettingsSubpage = async function (
 
     void layer.offsetWidth;
 
-    window.requestAnimationFrame(() => {
+    if (transitionDuration) window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         if (
           navigationRevision !== settingsSubpageNavigationRevision ||
@@ -1208,16 +1207,17 @@ window.openSettingsSubpage = async function (
     });
   }
 
-  const transitionDuration = getSettingsSubpageTransitionDuration();
-
-  settingsSubpageCloseTimer = window.setTimeout(
-    () => {
+  return new Promise((resolve) => {
+    resolveSettingsSubpageTransition = resolve;
+    settingsSubpageCloseTimer = window.setTimeout(() => {
       settingsSubpageCloseTimer = null;
+      resolveSettingsSubpageTransition = null;
 
       if (
         navigationRevision !== settingsSubpageNavigationRevision ||
         !settingsSubpageState
       ) {
+        resolve(false);
         return;
       }
 
@@ -1240,12 +1240,9 @@ window.openSettingsSubpage = async function (
         ?.focus({
           preventScroll: true,
         });
-    },
-
-    transitionDuration,
-  );
-
-  return true;
+      resolve(true);
+    }, transitionDuration);
+  });
 };
 
 window.closeSettingsSubpage = function (parentModuleName = null) {
@@ -1528,11 +1525,8 @@ window.switchTab = function (event, tabId) {
 
   if (selectedTab) {
     selectedTab.style.display = "block";
-
-    window.loadSettingsModule(tabId, "tab");
-  } else {
-    window.loadSettingsModule(tabId, "tab");
   }
+  const loaded = window.loadSettingsModule(tabId, "tab");
 
   if (event && event.currentTarget) {
     event.currentTarget.classList.add("active");
@@ -1557,6 +1551,7 @@ window.switchTab = function (event, tabId) {
       );
     }
   }
+  return loaded;
 };
 
 window.loadContent = function (pageName) {
@@ -1714,17 +1709,18 @@ window.loadSettingsModule = async function (
 
   const requestKey = container;
 
-  const requestId = (settingsContainerRequests.get(requestKey) || 0) + 1;
+  const requestId = Symbol(moduleName);
 
   settingsContainerRequests.set(requestKey, requestId);
 
   const isCurrentRequest = () => {
-    return settingsContainerRequests.get(requestKey) === requestId;
+    return container.isConnected && settingsContainerRequests.get(requestKey) === requestId &&
+      (mode !== "tab" || container.style.display !== "none");
   };
 
   const shouldFetchHtml =
     Boolean(config.html) &&
-    (isLocalhost || usesOverlay || container.innerHTML.trim() === "");
+    (isLocalhost || usesOverlay || container.dataset.settingsLoadFailed === "true" || container.innerHTML.trim() === "");
 
   try {
     let pendingHtml = null;
@@ -1738,11 +1734,10 @@ window.loadSettingsModule = async function (
       const response = await fetch(
         htmlPath,
 
-        isLocalhost
-          ? {
-              cache: "no-store",
-            }
-          : undefined,
+        {
+          cache: isLocalhost ? "no-store" : "default",
+          signal: AbortSignal.timeout(12000),
+        },
       );
 
       if (!response.ok) {
@@ -1786,12 +1781,13 @@ window.loadSettingsModule = async function (
       return false;
     }
 
-    await runInitFunction(config.init, targetId, moduleName, config.autoInit);
+    await runInitFunction(config.init, targetId, moduleName, config.autoInit, isCurrentRequest);
 
     if (!isCurrentRequest()) {
       return false;
     }
 
+    delete container.dataset.settingsLoadFailed;
     portalSettingsToasts(container, targetId);
 
     window.LanguageProvider?.translatePage?.();
@@ -1804,6 +1800,21 @@ window.loadSettingsModule = async function (
 
     console.error(`[Settings] Module "${moduleName}" failed to load:`, error);
 
+    if (!usesSubpage && !usesOverlay) {
+      runDestroyFunction(config.destroy, moduleName);
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      status.dataset.i18n = "app_module_load_error";
+      status.textContent = "This screen couldn’t load.";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.dataset.i18n = "search_retry";
+      retry.textContent = "Try again";
+      retry.addEventListener("click", () => { void window.switchTab(null, moduleName); }, { once: true });
+      container.replaceChildren(status, retry);
+      container.dataset.settingsLoadFailed = "true";
+      window.LanguageProvider?.translatePage?.();
+    }
     return false;
   }
 };
@@ -1820,97 +1831,41 @@ function ensureSettingsAsset(
 
   if (type === "css") {
     const existingLink = findSettingsAsset("css", path);
+    const loading = existingLink && settingsStylesheetLoads.get(existingLink);
+    if (loading) return loading;
+    if (existingLink?.sheet && !forceReload) return Promise.resolve();
 
-    const cssPath = getVersionedSettingsPath(
-      path,
-
-      forceReload ? Date.now().toString() : SETTINGS_ASSET_SESSION_VERSION,
-    );
-
-    if (existingLink) {
-      existingLink.dataset.settingsAsset = path;
-
-      if (forceReload) {
-        existingLink.dataset.settingsStatus = "loading";
-
-        return new Promise((resolve, reject) => {
-          existingLink.addEventListener(
-            "load",
-            () => {
-              existingLink.dataset.settingsStatus = "loaded";
-              resolve();
-            },
-            { once: true },
-          );
-
-          existingLink.addEventListener(
-            "error",
-            () => {
-              existingLink.dataset.settingsStatus = "error";
-              reject(new Error(`Failed to load stylesheet: ${path}`));
-            },
-            { once: true },
-          );
-
-          existingLink.href = cssPath;
-        });
-      }
-
-      if (existingLink.dataset.settingsStatus === "error") {
-        return Promise.reject(
-          new Error(`Failed to load stylesheet: ${path}`),
-        );
-      }
-
-      if (
-        existingLink.dataset.settingsStatus === "loading" ||
-        !existingLink.sheet
-      ) {
-        return new Promise((resolve, reject) => {
-          existingLink.addEventListener("load", resolve, { once: true });
-          existingLink.addEventListener(
-            "error",
-            () => reject(new Error(`Failed to load stylesheet: ${path}`)),
-            { once: true },
-          );
-        });
-      }
-
-      existingLink.dataset.settingsStatus = "loaded";
-
-      return Promise.resolve();
-    }
-
-    const link = document.createElement("link");
-
+    const link = existingLink || document.createElement("link");
     link.rel = "stylesheet";
-
-    link.href = cssPath;
-
     link.dataset.settingsAsset = path;
-    link.dataset.settingsStatus = "loading";
+    const events = new AbortController();
 
-    return new Promise((resolve, reject) => {
-      link.addEventListener(
-        "load",
-        () => {
-          link.dataset.settingsStatus = "loaded";
+    const pending = new Promise((resolve, reject) => {
+      const finish = (error) => {
+        window.clearTimeout(timeout);
+        events.abort();
+        settingsStylesheetLoads.delete(link);
+        if (error) {
+          link.remove();
+          reject(error);
+        } else {
           resolve();
-        },
-        { once: true },
-      );
+        }
+      };
+      const fail = () => finish(new Error("Failed to load stylesheet: " + path));
+      const timeout = window.setTimeout(fail, 12000);
+      link.addEventListener("load", () => finish(), { signal: events.signal });
+      link.addEventListener("error", fail, { signal: events.signal });
 
-      link.addEventListener(
-        "error",
-        () => {
-          link.dataset.settingsStatus = "error";
-          reject(new Error(`Failed to load stylesheet: ${path}`));
-        },
-        { once: true },
-      );
-
-      document.head.appendChild(link);
+      if (!existingLink || forceReload) {
+        const version = forceReload ? Date.now().toString() : SETTINGS_ASSET_SESSION_VERSION;
+        link.href = getVersionedSettingsPath(path, version);
+      }
+      if (!existingLink) document.head.appendChild(link);
     });
+
+    settingsStylesheetLoads.set(link, pending);
+    return pending;
   }
 
   if (type !== "js") {
@@ -2036,6 +1991,7 @@ async function runInitFunction(
   elementId,
   moduleName,
   autoInit = false,
+  isCurrentRequest,
 ) {
   if (!funcName) {
     if (autoInit) {
@@ -2048,11 +2004,13 @@ async function runInitFunction(
   const deadline = Date.now() + SETTINGS_INIT_TIMEOUT_MS;
 
   while (typeof window[funcName] !== "function" && Date.now() < deadline) {
+    if (!isCurrentRequest()) return;
     await new Promise((resolve) => {
       window.setTimeout(resolve, 50);
     });
   }
 
+  if (!isCurrentRequest()) return;
   const initializer = window[funcName];
 
   if (typeof initializer !== "function") {
@@ -2066,7 +2024,7 @@ async function runInitFunction(
 
 document.addEventListener("click", handleSettingsSubpageNavigation, true);
 
-function initSettingsStartup() {
+window.initSettingsStartup = async function (initialTab) {
   if (window.location.hash === "#undefined") {
     history.replaceState(
       null,
@@ -2099,52 +2057,16 @@ function initSettingsStartup() {
     );
   }
 
-  const startCheck = setInterval(
-    () => {
-      const profileContainer = document.getElementById("edit-profile");
-
-      if (!profileContainer) {
-        return;
-      }
-
-      clearInterval(startCheck);
-
-      const requestedTab = sessionStorage.getItem("settings_initial_tab");
-      const requestedSubpage = sessionStorage.getItem(
-        "settings_initial_subpage",
-      );
-
-      if (requestedTab) {
-        window.switchTab(null, requestedTab);
-
-        sessionStorage.removeItem("settings_initial_tab");
-
-        if (requestedSubpage && settingsPaths[requestedSubpage]) {
-          sessionStorage.removeItem("settings_initial_subpage");
-
-          window.requestAnimationFrame(() => {
-            void window.openSettingsSubpage(
-              requestedSubpage,
-              requestedTab,
-              null,
-            );
-          });
-        }
-
-        return;
-      }
-
-      sessionStorage.removeItem("settings_initial_subpage");
-
-      window.switchTab(null, "edit-profile");
-    },
-
-    100,
-  );
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initSettingsStartup);
-} else {
-  initSettingsStartup();
-}
+  const requestedTab = initialTab || sessionStorage.getItem("settings_initial_tab");
+  const requestedSubpage = initialTab ? null : sessionStorage.getItem("settings_initial_subpage");
+  sessionStorage.removeItem("settings_initial_tab");
+  sessionStorage.removeItem("settings_initial_subpage");
+  const target = requestedTab && document.getElementById(requestedTab);
+  const tab = target?.classList.contains("tab-content") ? requestedTab : "edit-profile";
+  const loaded = await window.switchTab(null, tab);
+  if (!loaded || !document.getElementById("overlay-container")?.classList.contains("active")) return false;
+  if (requestedSubpage && settingsPaths[requestedSubpage]) {
+    return window.openSettingsSubpage(requestedSubpage, tab, null);
+  }
+  return true;
+};

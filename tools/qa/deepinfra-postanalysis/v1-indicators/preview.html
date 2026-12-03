@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VibeLink — Analiză locală</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="/frontend/analytics/neural/neural.css">
+</head>
+<body data-page="preview">
+  <main>
+    <header>
+      <p data-ui="badge">Previzualizare locală · conversații fictive</p>
+      <h1 data-ui="title">Analiză VibeLink</h1>
+      <p data-ui="scenario">Ada și Dan planifică montajul la atelier.</p>
+      <div class="controls">
+        <label><span data-ui="person">Participant</span> <select id="participant"><option>Ada</option><option>Dan</option></select></label>
+        <label><span data-ui="language">Limbă</span> <select id="language"><option value="ro">Română</option><option value="en">English</option></select></label>
+      </div>
+      <p id="selection" role="status" aria-live="polite"></p>
+    </header>
+    <section id="progress" class="progress-panel" aria-labelledby="progress-heading">
+      <h2 id="progress-heading" data-ui="progressTitle">Deblocarea analizei</h2>
+      <p id="progress-count" role="status" aria-live="polite"></p>
+      <p id="progress-message"></p>
+      <ol id="conversations"></ol>
+      <div class="controls">
+        <button id="finish-conversation" type="button" data-ui="finish">Încheie următoarea conversație fictivă</button>
+        <button id="reset-preview" class="secondary" type="button" data-ui="reset">Resetează demonstrația</button>
+      </div>
+      <p id="storage-status" role="status" hidden></p>
+    </section>
+    <section id="window-result" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading" data-ui="windowTitle">Analiza celor trei conversații</h2>
+      <p data-ui="summary">Rezultatele combină observațiile din cele trei conversații, nu procentele lor. Unele centre pot avea prea puține date.</p>
+      <section class="preview-synapse" aria-labelledby="synapse-heading">
+        <h3 id="synapse-heading">Sinapsa</h3>
+        <div id="preview-synapse-scene" class="neural-scene" aria-label="Sinapsa">
+          <div id="preview-synapse-labels"></div>
+          <div class="preview-synapse-tools">
+            <button id="synapse-zoom-out" type="button" data-ui="zoomOut">Micșorează</button>
+            <button id="synapse-zoom-in" type="button" data-ui="zoomIn">Mărește</button>
+            <button id="synapse-reset" type="button" data-ui="recenter">Recentrează</button>
+            <button id="synapse-motion" type="button" data-ui="motion">Pauză sau redare</button>
+          </div>
+        </div>
+        <p id="preview-synapse-detail" aria-live="polite"></p>
+      </section>
+      <div id="result" class="cards" role="group" aria-label="Centrele analizei"></div>
+    </section>
+  </main>
+  <script type="module" src="./screen.mjs"></script>
+</body>
+</html>

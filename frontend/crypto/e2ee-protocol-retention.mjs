@@ -18,13 +18,18 @@ export function createProtocolRetention(storage, contentStore) {
     // Caller MUST stop and drain the room first. Derive minimized local analysis
     // before erasing text. A failed finalization remains retryable, never a fake
     // success. Key material, trust pins and ratchet replay protection are kept.
-    async finishRoom(roomId, semanticContext) {
-      const result = await contentStore.finishRoom(roomId, semanticContext);
+    async finishRoom(roomId, semanticContext, trace) {
+      const result = await contentStore.finishRoom(roomId, semanticContext, null, trace);
       await purgeRetryContent();
       return result;
     },
-    async retainOnlyRoom(activeRoomId, semanticByRoom) {
-      const result = await contentStore.retainOnlyRoom(activeRoomId, semanticByRoom);
+    async finishConfirmedRoom(roomId, messageCount, options) {
+      const result = await contentStore.finishConfirmedRoom(roomId, messageCount, options);
+      await purgeRetryContent();
+      return result;
+    },
+    async retainOnlyRoom(activeRoomId, semanticByRoom, traceGeneric, options) {
+      const result = await contentStore.retainOnlyRoom(activeRoomId, semanticByRoom, traceGeneric, options);
       await pruneSentContent();
       // Failed inbox delivery may need its plaintext cache to resume the same
       // active room. Only a server-confirmed idle/ended state authorizes purge.

@@ -1,6 +1,7 @@
 import { auth, db } from '../login/firebase-config.js';
 import { handleBillingReturn } from '../billing/billing.navigation.js';
-import '../time_management/time_tracker.script.js';
+import { directPilotRequested } from '../analysis/direct-base/pilot/gate.mjs';
+import { reciprocityCloudQaRequested, structuralQaOrigin, structuralQaOwner } from './structural-cloud-qa.mjs';
 import {
     closeCurrentSecuritySession,
     startSecurityAlertsBootstrap
@@ -16,7 +17,10 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 console.log("App Logic Loaded & Ready");
 
-startSecurityAlertsBootstrap();
+if (!structuralQaOrigin()) {
+    await import('../time_management/time_tracker.script.js');
+    startSecurityAlertsBootstrap();
+}
 
 const BASE_PATH = new URL('../', import.meta.url).pathname.replace(/\/$/, '');
 const EMAIL_CHANGE_PENDING_KEY =
@@ -230,6 +234,12 @@ onAuthStateChanged(
             return;
         }
 
+        if (structuralQaOrigin() && (!user.emailVerified || !structuralQaOwner(user.uid))) {
+            try { await signOut(auth); }
+            finally { redirectToLogin(); }
+            return;
+        }
+
         if (
             pendingEmailChange &&
             user.uid !==
@@ -260,7 +270,7 @@ onAuthStateChanged(
         if (
             isSupportedAuthSession(user)
         ) {
-            startAccountLifecycleWatch(user);
+            if (!reciprocityCloudQaRequested()) startAccountLifecycleWatch(user);
             return;
         }
 
@@ -288,7 +298,7 @@ onAuthStateChanged(
     }
 );
 
-document.addEventListener('DOMContentLoaded', () => {
+const initializeApplication = () => {
     const rawProverbs = [
         {
             key: "prov_1",
@@ -403,6 +413,21 @@ document.addEventListener('DOMContentLoaded', () => {
             '.view-section'
         );
 
+    const pendingAppLoads = new WeakMap();
+    const appModuleScripts = new Map();
+    const failedAppScripts = new Set();
+    let retryScriptVersion = 0;
+
+    if (reciprocityCloudQaRequested()) {
+        // Same Analytics route, but no Home/matchmaking, overlays, games or billing.
+        for (const control of document.querySelectorAll('.nav-action:not([data-page="analytics"]), #more-menu-btn, #open-search-button, #btn-live-feed, #btn-notifications, #btn-profile-menu')) {
+            control.hidden = true;
+            control.inert = true;
+        }
+        switchPage('analytics');
+        return;
+    }
+
     if (moreBtn && dropdown) {
         moreBtn.addEventListener(
             'click',
@@ -454,107 +479,51 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    function toggleHeaderDropdown(
-        type,
-        containerId
-    ) {
-        const container =
-            document.getElementById(
-                containerId
-            );
+    let activeDropdown = null;
 
-        const allContainers =
-            document.querySelectorAll(
-                '.header-dropdown-container'
-            );
-
-        if (!container) {
-            return;
-        }
-
-        const isCurrentlyOpen =
-            container.innerHTML.trim() !== '';
-
+    function closeHeaderDropdowns() {
+        activeDropdown?.controller.abort();
+        activeDropdown = null;
+        window.destroy_feed?.();
+        window.destroy_notif?.();
         window.destroy_profile?.();
-        allContainers.forEach(
-            (currentContainer) => {
-                currentContainer.innerHTML = '';
-            }
-        );
+        document.querySelectorAll('.header-dropdown-container').forEach((container) => {
+            container.replaceChildren();
+            container.removeAttribute('aria-busy');
+        });
+    }
 
-        if (isCurrentlyOpen) {
-            return;
+    async function toggleHeaderDropdown(type, containerId) {
+        const container = document.getElementById(containerId);
+        const config = dropdownPaths[type];
+        const wasOpen = activeDropdown?.type === type &&
+            (container?.hasChildNodes() || container?.getAttribute('aria-busy') === 'true');
+        closeHeaderDropdowns();
+        if (!container || !config || wasOpen) return;
+
+        const controller = new AbortController();
+        const request = { type, controller };
+        activeDropdown = request;
+        container.setAttribute('aria-busy', 'true');
+        ensureAppStylesheet(config.css);
+
+        try {
+            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+            const [html] = await Promise.all([fetchAppHtml(config.html, signal), loadAppScript(config.js)]);
+            if (activeDropdown !== request) return;
+            container.innerHTML = html;
+            window.LanguageProvider?.translatePage?.();
+            window[`init_${type}`]();
+        } catch (error) {
+            if (activeDropdown !== request) return;
+            console.error(`Header dropdown "${type}" could not be loaded:`, error);
+            showAppLoadError(container, () => {
+                closeHeaderDropdowns();
+                void toggleHeaderDropdown(type, containerId);
+            }, true);
+        } finally {
+            if (activeDropdown === request) container.removeAttribute('aria-busy');
         }
-
-        const config =
-            dropdownPaths[type];
-
-        if (!config) {
-            return;
-        }
-
-        if (
-            !document.querySelector(
-                `link[href="${config.css}"]`
-            )
-        ) {
-            const link =
-                document.createElement('link');
-
-            link.rel = 'stylesheet';
-            link.href = config.css;
-
-            document.head.appendChild(link);
-        }
-
-        fetch(config.html)
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error(
-                        `Missing file: ${config.html}`
-                    );
-                }
-
-                return response.text();
-            })
-            .then((html) => {
-                container.innerHTML = html;
-
-                if (
-                    window.LanguageProvider &&
-                    typeof window.LanguageProvider
-                        .translatePage === 'function'
-                ) {
-                    window.LanguageProvider.translatePage();
-                }
-
-                if (
-                    !document.querySelector(
-                        `script[src="${config.js}"]`
-                    )
-                ) {
-                    const script =
-                        document.createElement(
-                            'script'
-                        );
-
-                    script.src = config.js;
-                    script.type = 'module';
-
-                    document.body.appendChild(script);
-                } else if (
-                    typeof window[`init_${type}`] ===
-                    'function'
-                ) {
-                    window[`init_${type}`]();
-                }
-            })
-            .catch((error) => {
-                console.error(
-                    `Header dropdown "${type}" could not be loaded:`,
-                    error
-                );
-            });
     }
 
     const btnFeed =
@@ -622,14 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     '.header-action-wrapper'
                 )
             ) {
-                window.destroy_profile?.();
-                document
-                    .querySelectorAll(
-                        '.header-dropdown-container'
-                    )
-                    .forEach((container) => {
-                        container.innerHTML = '';
-                    });
+                closeHeaderDropdowns();
             }
         }
     );
@@ -776,14 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     dropdown.classList.remove('show');
                 }
 
-                window.destroy_profile?.();
-                document
-                    .querySelectorAll(
-                        '.header-dropdown-container'
-                    )
-                    .forEach((container) => {
-                        container.innerHTML = '';
-                    });
+                closeHeaderDropdowns();
 
                 if (type === 'overlay') {
                     if (page === 'settings') {
@@ -813,6 +768,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnFeed.click();
             }, 500);
         }
+    }
+
+    let stopPilotDelivery = null;
+    let pilotDeliveryMount = 0;
+    function disposePilotDelivery() {
+        ++pilotDeliveryMount;
+        stopPilotDelivery?.();
+        stopPilotDelivery = null;
     }
 
     const startupParameters = new URLSearchParams(
@@ -876,7 +839,10 @@ document.addEventListener('DOMContentLoaded', () => {
             destroyAchievementsSafely();
         }
         if (pageId !== 'discovery') window.destroyDiscovery?.();
-        if (pageId !== 'analytics') window.disposeConversationAnalytics?.();
+        if (pageId !== 'analytics') {
+            disposePilotDelivery();
+            window.disposeConversationAnalytics?.();
+        }
 
         views.forEach((view) => {
             view.style.display = 'none';
@@ -886,75 +852,36 @@ document.addEventListener('DOMContentLoaded', () => {
         target.style.display = '';
         target.classList.remove('hidden');
 
-        loadModule(
-            pageId,
-            target
-        );
-
-        return true;
+        return loadModule(pageId, target);
     }
 
-    function openSettingsOverlay(
-        moduleName
-    ) {
+    async function openSettingsOverlay(moduleName, tab) {
         destroyAchievementsSafely();
         window.destroyDiscovery?.();
+        disposePilotDelivery();
         window.disposeConversationAnalytics?.();
-        if (
-            !overlayContainer ||
-            !overlayContent
-        ) {
-            return;
-        }
+        if (!overlayContainer || !overlayContent) return false;
 
         views.forEach((view) => {
             view.style.display = 'none';
             view.classList.add('hidden');
         });
-
         overlayContainer.style.display = 'flex';
         overlayContainer.classList.add('active');
 
-        if (
-            overlayContent.getAttribute(
-                'data-loaded'
-            ) === moduleName
-        ) {
-            if (moduleName === 'settings') {
-                const targetTab =
-                    sessionStorage.getItem(
-                        'settings_initial_tab'
-                    ) || 'edit-profile';
-
-                if (
-                    typeof window.switchTab ===
-                    'function'
-                ) {
-                    window.switchTab(
-                        null,
-                        targetTab
-                    );
-                }
-            }
-
-            return;
-        }
-
-        loadModule(
-            moduleName,
-            overlayContent
-        );
+        const loaded = await loadModule(moduleName, overlayContent);
+        if (!loaded || !overlayContainer.classList.contains('active')) return false;
+        if (moduleName === 'settings') return window.initSettingsStartup(tab);
+        return true;
     }
 
     function closeSettingsOverlay() {
-        if (!overlayContainer) {
-            return;
-        }
+        if (!overlayContainer) return;
 
-        overlayContainer.classList.remove(
-            'active'
-        );
-
+        pendingAppLoads.get(overlayContent)?.controller.abort();
+        pendingAppLoads.delete(overlayContent);
+        window.closeSettingsScreens?.();
+        overlayContainer.classList.remove('active');
         overlayContainer.style.display = 'none';
     }
 
@@ -995,157 +922,135 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function loadModule(
-        name,
-        container
-    ) {
-        if (
-            container.getAttribute(
-                'data-loaded'
-            ) === name
-        ) {
+    async function fetchAppHtml(path, signal) {
+        const response = await fetch(path, { signal });
+        if (!response.ok) throw new Error('HTTP ' + response.status + ' while loading ' + path);
+        return response.text();
+    }
+
+    function ensureAppStylesheet(path) {
+        if (document.querySelector('link[href="' + path + '"]')) return;
+
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = path;
+        link.addEventListener('error', () => link.remove(), { once: true });
+        document.head.appendChild(link);
+    }
+
+    function loadAppScript(path) {
+        if (appModuleScripts.has(path)) return appModuleScripts.get(path);
+
+        const request = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            const url = new URL(path, window.location.href);
+            if (failedAppScripts.has(path)) url.searchParams.set('retry', String(++retryScriptVersion));
+            script.src = url.href;
+            script.type = 'module';
+            const timeout = window.setTimeout(() => fail(), 12000);
+
+            function fail() {
+                window.clearTimeout(timeout);
+                failedAppScripts.add(path);
+                appModuleScripts.delete(path);
+                script.remove();
+                reject(new Error('Script could not be loaded: ' + path));
+            }
+
+            script.onload = () => {
+                window.clearTimeout(timeout);
+                failedAppScripts.delete(path);
+                resolve();
+            };
+            script.onerror = fail;
+            document.body.appendChild(script);
+        });
+
+        appModuleScripts.set(path, request);
+        return request;
+    }
+
+    function showAppLoadError(container, retry, isDropdown = false) {
+        const state = document.createElement('div');
+        state.className = isDropdown ? 'dropdown-panel app-module-error' : 'app-module-error';
+        const message = document.createElement('p');
+        message.setAttribute('role', 'status');
+        message.dataset.i18n = 'app_module_load_error';
+        message.textContent = 'This screen couldn’t load.';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.i18n = 'search_retry';
+        button.textContent = 'Try again';
+        button.addEventListener('click', retry, { once: true });
+        state.append(message, button);
+        container.replaceChildren(state);
+        window.LanguageProvider?.translatePage?.();
+    }
+
+    async function loadModule(name, container) {
+        if (container.dataset.loaded === name) {
             if (name === 'achievements') reInitializeModule(name);
             if (name === 'discovery') reInitializeModule(name);
             if (name === 'analytics') reInitializeModule(name);
-            return;
+            return true;
         }
 
-        const pathBase =
-            `${BASE_PATH}/${name}/${name}`;
-        const moduleVersion = name === 'home'
-            ? '20261018-assisted-head1'
-            : name === 'analytics'
-                ? '20261018-assisted-head1'
-                : '20260928-integrated-analysis-v2';
-        const htmlPath =
-            `${pathBase}.html?v=${moduleVersion}`;
-        const stylePath =
-            `${pathBase}.style.css?v=${moduleVersion}`;
-        const scriptPath =
-            `${pathBase}.script.js?v=${moduleVersion}`;
+        const pending = pendingAppLoads.get(container);
+        if (pending?.name === name) return pending.promise;
+        pending?.controller.abort();
 
-        fetch(htmlPath)
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error(
-                        `Missing file: ${pathBase}.html`
-                    );
-                }
+        const controller = new AbortController();
+        const request = { name, controller };
+        pendingAppLoads.set(container, request);
+        const isCurrent = () => pendingAppLoads.get(container) === request && container.isConnected &&
+            !container.classList.contains('hidden') &&
+            (container !== overlayContent || overlayContainer.classList.contains('active'));
 
-                return response.text();
-            })
-            .then((html) => {
-                const cleanHtml = html
-                    .replace(
-                        /<!--\s*Code injected by live-server\s*-->[\s\S]*?<\/script>/gi,
-                        ''
-                    )
+        const pathBase = BASE_PATH + '/' + name + '/' + name;
+        const version = ['home', 'analytics'].includes(name)
+            ? '20261203-analysis-handoff'
+            : '20260928-integrated-analysis-v2';
+        const htmlPath = pathBase + '.html?v=' + version;
+        const stylePath = pathBase + '.style.css?v=' + version;
+        const scriptPath = pathBase + '.script.js?v=' + version;
+        container.setAttribute('aria-busy', 'true');
+
+        request.promise = (async () => {
+            try {
+                const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+                const html = await fetchAppHtml(htmlPath, signal);
+                if (!isCurrent()) return false;
+
+                container.innerHTML = html
+                    .replace(/<!--\s*Code injected by live-server\s*-->[\s\S]*?<\/script>/gi, '')
                     .replace(/<link\b[^>]*>/gi, '');
-                container.innerHTML = cleanHtml;
+                if (name !== 'home') ensureAppStylesheet(stylePath);
+                window.LanguageProvider?.translatePage?.();
 
-                container.setAttribute(
-                    'data-loaded',
-                    name
-                );
-
-                if (
-                    window.LanguageProvider &&
-                    typeof window.LanguageProvider
-                        .translatePage === 'function'
-                ) {
-                    window.LanguageProvider.translatePage();
-                }
-
-                if (
-                    name !== 'home' &&
-                    !document.querySelector(
-                        `link[href="${stylePath}"]`
-                    )
-                ) {
-                        const link =
-                            document.createElement(
-                                'link'
-                            );
-
-                        link.rel = 'stylesheet';
-                        link.href = stylePath;
-
-                    document.head.appendChild(link);
-                }
-
-                if (
-                    !document.querySelector(
-                        `script[src="${scriptPath}"]`
-                    )
-                ) {
-                    const script =
-                        document.createElement(
-                            'script'
-                        );
-
-                    script.src = scriptPath;
-
-                    script.async = true;
-                    script.type = 'module';
-
-                    script.onload = () => {
-                        reInitializeModule(name);
-
-                        if (name === 'settings') {
-                            const targetTab =
-                                sessionStorage.getItem(
-                                    'settings_initial_tab'
-                                ) || 'edit-profile';
-
-                            if (
-                                typeof window.switchTab ===
-                                'function'
-                            ) {
-                                window.switchTab(
-                                    null,
-                                    targetTab
-                                );
-                            }
-                        }
-                    };
-
-                    script.onerror = () => {
-                        container.removeAttribute('data-loaded');
-                        script.remove();
-                        console.error(
-                            `Script could not be loaded: ${pathBase}.script.js`
-                        );
-                    };
-
-                    document.body.appendChild(script);
-                    return;
-                }
+                await loadAppScript(scriptPath);
+                if (!isCurrent()) return false;
 
                 reInitializeModule(name);
+                container.dataset.loaded = name;
+                return true;
+            } catch (error) {
+                if (!isCurrent()) return false;
 
-                if (name === 'settings') {
-                    const targetTab =
-                        sessionStorage.getItem(
-                            'settings_initial_tab'
-                        ) || 'edit-profile';
-
-                    if (
-                        typeof window.switchTab ===
-                        'function'
-                    ) {
-                        window.switchTab(
-                            null,
-                            targetTab
-                        );
-                    }
+                console.error('Module "' + name + '" could not be loaded:', error);
+                showAppLoadError(container, () => {
+                    if (container === overlayContent) void openSettingsOverlay(name);
+                    else void loadModule(name, container);
+                });
+                return false;
+            } finally {
+                if (pendingAppLoads.get(container) === request) {
+                    pendingAppLoads.delete(container);
+                    container.removeAttribute('aria-busy');
                 }
-            })
-            .catch((error) => {
-                console.error(
-                    `Module "${name}" could not be loaded:`,
-                    error
-                );
-            });
+            }
+        })();
+
+        return request.promise;
     }
 
     function reInitializeModule(name) {
@@ -1171,32 +1076,18 @@ document.addEventListener('DOMContentLoaded', () => {
             'function'
         ) {
             window[initFunctionName]();
+            if (name === 'analytics' && directPilotRequested()) {
+                disposePilotDelivery();
+                const mount = pilotDeliveryMount;
+                const root = document.querySelector('#analytics-view #conversation-analytics');
+                const routeActive = () => mount === pilotDeliveryMount && !!root?.isConnected
+                    && !root.closest('.view-section')?.classList.contains('hidden');
+                if (!routeActive()) return;
+                void import('../analysis/direct-base/pilot/delivery-view.mjs').then(({mountPilotDeliveryView}) => {
+                    if (routeActive()) stopPilotDelivery = mountPilotDeliveryView(root, routeActive);
+                }).catch(() => { /* Existing local result view stays available. */ });
+            }
         }
-    }
-
-    function waitForNavigationCondition(
-        predicate,
-        timeoutMs = 6000
-    ) {
-        const startedAt = Date.now();
-
-        return new Promise((resolve, reject) => {
-            const check = () => {
-                if (predicate()) {
-                    resolve(true);
-                    return;
-                }
-
-                if (Date.now() - startedAt >= timeoutMs) {
-                    reject(new Error('Navigation target did not become ready in time.'));
-                    return;
-                }
-
-                window.setTimeout(check, 40);
-            };
-
-            check();
-        });
     }
 
     async function openAppPageFromSearch(
@@ -1210,7 +1101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         closeSettingsOverlay();
-        switchPage(pageId);
+        const loaded = switchPage(pageId);
 
         const sidebarButton = document.querySelector(
             `.sidebar-area .nav-item[data-page="${pageId}"]`
@@ -1226,16 +1117,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        if (pageId === 'profil' && options.userId) {
-            await waitForNavigationCondition(
-                () =>
-                    target.getAttribute('data-loaded') === 'profil' &&
-                    typeof window.initProfileView === 'function'
-            );
-
-            window.initProfileView(options.userId);
-        }
-
+        if (!await loaded || target.classList.contains('hidden')) return false;
+        if (pageId === 'profil' && options.userId) await window.initProfileView(options.userId);
         return true;
     }
 
@@ -1243,56 +1126,15 @@ document.addEventListener('DOMContentLoaded', () => {
         tab = 'edit-profile',
         subpages = []
     } = {}) {
-        openSettingsOverlay('settings');
-
-        await waitForNavigationCondition(
-            () =>
-                typeof window.switchTab === 'function' &&
-                typeof window.openSettingsSubpage === 'function' &&
-                Boolean(document.getElementById('settings-primary-content'))
-        );
-
-        window.switchTab(null, tab);
-
-        if (!Array.isArray(subpages) || subpages.length === 0) {
-            return true;
-        }
+        if (!await openSettingsOverlay('settings', tab)) return false;
 
         let parentModuleName = tab;
-
         for (const moduleName of subpages) {
-            const opened = await window.openSettingsSubpage(
-                moduleName,
-                parentModuleName,
-                null
-            );
+            if (!overlayContainer.classList.contains('active')) return false;
 
-            if (!opened) {
-                throw new Error(`Settings route could not be opened: ${moduleName}`);
-            }
-
-            await waitForNavigationCondition(
-                () => {
-                    const layer = document.querySelector(
-                        `.settings-subpage-stage[data-settings-module="${moduleName}"]`
-                    );
-
-                    return Boolean(
-                        layer &&
-                        layer.style.visibility !== 'hidden' &&
-                        !layer.inert
-                    );
-                }
-            );
-
+            const opened = await window.openSettingsSubpage(moduleName, parentModuleName, null);
+            if (!opened) return false;
             parentModuleName = moduleName;
-
-            if (
-                !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-                !document.documentElement.classList.contains('reduce-motion')
-            ) {
-                await new Promise((resolve) => window.setTimeout(resolve, 500));
-            }
         }
 
         return true;
@@ -1309,4 +1151,9 @@ document.addEventListener('DOMContentLoaded', () => {
         void openAppPageFromSearch(link.dataset.appPage).catch(error => console.error('Page link failed.', error));
     });
     void handleBillingReturn();
-});
+};
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeApplication, {once:true});
+} else {
+    initializeApplication();
+}

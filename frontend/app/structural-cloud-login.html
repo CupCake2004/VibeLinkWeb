@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VibeLink · acces QA</title>
+  <style>
+    body { color-scheme: dark; background:#181327; color:#fff; font:1rem system-ui,sans-serif; margin:2rem; }
+    main { max-width:32rem; margin:0 auto; }
+    form { display:grid; gap:.65rem; }
+    input,button { font:inherit; padding:.6rem; }
+    p { line-height:1.5; }
+  </style>
+  <script type="module" src="./structural-cloud-login.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>VibeLink · acces QA</h1>
+    <p>Folosește numai contul de test P1 sau P2. Deschide fiecare cont în profilul lui de browser și păstrează același profil după reîncărcare.</p>
+    <form id="qa-login">
+      <label for="qa-email">Adresa contului QA</label>
+      <input id="qa-email" type="email" autocomplete="username" required disabled>
+      <label for="qa-password">Parola temporară</label>
+      <input id="qa-password" type="password" autocomplete="current-password" required disabled>
+      <button type="submit" disabled>Deschide aplicația QA</button>
+    </form>
+    <p id="qa-login-status" role="status">Se verifică fereastra de test…</p>
+  </main>
+</body>
+</html>

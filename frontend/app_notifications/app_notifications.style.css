@@ -1,5 +1,5 @@
 .notifications-panel {
-    width: 360px;
+    width: min(360px, calc(100vw - 24px));
     max-height: 80vh;
 }
 
@@ -32,8 +32,56 @@
     transition: 0.2s;
 }
 
-.mark-read-btn:hover {
+.mark-read-btn:not(:disabled):hover {
     opacity: 0.7;
+}
+
+.mark-read-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.notifications-write-error {
+    margin: 0;
+    padding: 10px 20px;
+    font-size: 12px;
+    color: var(--text-main);
+}
+
+.notification-dropdown-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+    overflow-wrap: anywhere;
+    color: var(--text-main);
+}
+
+.notification-dropdown-item.is-unread {
+    background: rgba(128, 128, 128, 0.08);
+}
+
+.notification-dropdown-item > i {
+    display: grid;
+    flex: 0 0 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(128, 128, 128, 0.12);
+    color: var(--nav-icon-active);
+    font-size: 12px;
+}
+
+.notification-dropdown-item h4 {
+    margin: 0 0 4px;
+    font-size: 13px;
+}
+
+.notification-dropdown-item p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .panel-content-scroll {

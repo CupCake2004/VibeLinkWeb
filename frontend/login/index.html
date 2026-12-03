@@ -51,8 +51,8 @@
         })();
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20260821-1">
-    <link rel="stylesheet" href="login_visual.style.css">
+    <link rel="stylesheet" href="style.css?v=20261128">
+    <link rel="stylesheet" href="login_visual.style.css?v=20261128">
     <link rel="stylesheet" href="account_recovery.style.css">
 
     <script
@@ -157,6 +157,10 @@
                             Choose how you want to continue.
                         </p>
                     </header>
+
+                    <p id="login-startup-error" role="alert" data-i18n="login_startup_error" hidden>
+                        Sign-in couldn’t start. Check your connection and reload this page.
+                    </p>
 
                     <div class="auth-choice-list">
                         <button
@@ -1244,10 +1248,14 @@
         aria-atomic="true"
     ></div>
 
-    <script src="login_visual.script.js"></script>
+    <script src="login_visual.script.js?v=20261128-photo-rotation"></script>
     <script type="module" src="../themes/theme_manager.script.js"></script>
     <script type="module" src="../themes/language_manager.script.js?v=20260830-mfa-recovery"></script>
-    <script type="module" src="script.js?v=20260912-human-usernames"></script>
+    <script
+        type="module"
+        src="script.js?v=20261128"
+        onerror="document.body.classList.add('loaded'); document.getElementById('login-startup-error').hidden = false"
+    ></script>
     <script type="module" src="../time_management/time_tracker.script.js"></script>
     <script type="module" src="../themes/achievement_engine.script.js"></script>
 </body>

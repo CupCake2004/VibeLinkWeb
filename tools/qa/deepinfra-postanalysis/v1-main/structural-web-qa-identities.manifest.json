@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "scope": "create-disabled-auth-identities-only",
+  "project": "vibelink3-888ba",
+  "version": "sites/vibelink3-888ba/versions/6a80d2a8275f4186",
+  "releaseManifestSha256": "17743154c90536436426775564059042bee04e9d043de838bb283832d07d58ea",
+  "runnerSha256": "5ba67f4c9f239138ac57ad418a9ca0f04de97281929acbfc0000d8079d2f6e56",
+  "maxNewAuthRecords": 2,
+  "accounts": [
+    {"role":"P1","uid":"qa-structural-web-p1-20261202","email":"qa.structural.web.p1@vibelink-release.example","disabled":true,"emailVerified":false},
+    {"role":"P2","uid":"qa-structural-web-p2-20261202","email":"qa.structural.web.p2@vibelink-release.example","disabled":true,"emailVerified":false}
+  ],
+  "passwordsAssigned": 0,
+  "emailsSent": 0,
+  "firestoreWrites": 0,
+  "deploy": false,
+  "modelCalls": 0,
+  "inferenceReserveUsd": 0
+}

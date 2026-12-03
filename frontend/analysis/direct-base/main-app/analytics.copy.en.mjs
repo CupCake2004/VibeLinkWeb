@@ -1,0 +1,1 @@
+export default {direct_app_subtitle:'Authenticated local emulator replay · no scores',direct_app_neutral:'Neutral indicators',direct_app_timing:'Original observations are not converted into scores. Fixture timings are synthetic.'};

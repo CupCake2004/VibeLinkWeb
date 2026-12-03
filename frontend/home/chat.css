@@ -198,6 +198,9 @@
 @keyframes typingBounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); opacity: 1; } }
 
 .input-area { padding: 12px 18px; background: rgba(128,128,128,0.05); display: flex; gap: 12px; align-items: center; border-top: 1px solid rgba(128,128,128,0.1); position: relative; }
+.e2ee-pilot-room .input-area { flex-shrink: 0; }
+.e2ee-pilot-room .messages-area { min-height: 0; }
+.chat-pending-message { display: block; font-size: .75em; }
 #message-input { flex: 1; background: rgba(128,128,128,0.1); border: 1px solid rgba(128,128,128,0.2); height: 42px; border-radius: 21px; padding: 0 18px; color: var(--text-main); outline: none; font-size: 14px; }
 #message-input::placeholder { color: var(--text-main); opacity: 0.5; }
 #send-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--nav-icon-active); color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; font-size: 16px; }
