@@ -55,6 +55,7 @@ function projectRoom(room, roomId) {
     durationMinutes: room.durationMinutes, startedAtMs: room.startedAtMs,
     endsAtMs: room.endsAtMs, endedAtMs: room.endedAtMs ?? null, endReason: room.endReason ?? null,
     messageCount: room.messageCount || 0,
+    ...(room.productEncrypted===true ? {productEncrypted:true} : {}),
     ...(room.structuralScope ? { structuralScope: room.structuralScope } : {}),
     ...(room.encryptionMode === 'e2ee-v1' && room.analysisConsent?.schemaVersion === 1
       ? { analysisConsent: { schemaVersion: 1, revision: room.analysisConsent.revision,

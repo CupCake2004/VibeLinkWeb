@@ -9,7 +9,9 @@ export const COPY=Object.freeze({
     turns:(own,total)=>`${own} din ${total} ture`,sent:(count,label)=>`${label} ${count===1?'mesaj trimis':'mesaje trimise'}.`,
     oneSpeaker:'Un singur participant a avut ture observabile.',
     intervals:n=>`${n} ${n===1?'interval comparabil':'intervale comparabile'}.`,fewIntervals:'Prea puține intervale pentru afișarea medianei.',
-    median:'Timp median între ture',adjusted:'ajustat',adjustedIndicator:'Indicator ajustat',raw:'Frecvență observată',participation:'Ponderea turelor'},
+    median:'Timp median între ture',adjusted:'ajustat',adjustedIndicator:'Indicator ajustat',raw:'Frecvență observată',participation:'Ponderea turelor',
+    coverage:(v,n)=>`${v} din ${n} situații eligibile verificate prin reguli.`,
+    limited:'Prea puține situații eligibile au putut fi verificate pentru a afișa un procent.'},
   en:{names:{clarity:'Clarity',continuity:'Continuity',listening:'Listening',expression:'Expression',repair:'Clarification',reflection:'Reflection',reciprocity:'Reciprocity',rhythm:'Rhythm'},
     incomplete:(a,n)=>`Analysis incomplete: ${a} of ${n} results available.`,
     unavailable:'Structural data is unavailable.',semanticUnavailable:'The semantic result is unavailable.',notValidated:'Semantic indicator is not validated yet.',noEvidence:'There is not enough evidence to draw a conclusion.',
@@ -18,7 +20,9 @@ export const COPY=Object.freeze({
     turns:(own,total)=>`${own} of ${total} turns`,sent:(count,label)=>`${label} ${count===1?'message':'messages'} sent.`,
     oneSpeaker:'Only one participant had observable turns.',
     intervals:n=>`${n} comparable ${n===1?'interval':'intervals'}.`,fewIntervals:'Too few intervals to show a median.',
-    median:'Median time between turns',adjusted:'adjusted',adjustedIndicator:'Adjusted indicator',raw:'Observed frequency',participation:'Share of turns'},
+    median:'Median time between turns',adjusted:'adjusted',adjustedIndicator:'Adjusted indicator',raw:'Observed frequency',participation:'Share of turns',
+    coverage:(v,n)=>`${v} of ${n} eligible situations verified by rules.`,
+    limited:'Too few eligible situations could be verified to show a percentage.'},
 });
 const formatting=lang=>new Intl.NumberFormat(lang==='en'?'en-US':'ro-RO',{maximumFractionDigits:1});
 export function presentIndicator(row,lang='ro',formula='laplace'){
@@ -50,6 +54,10 @@ export function presentIndicator(row,lang='ro',formula='laplace'){
     result.bar=value;result.label=`${f.format(value)}%${adjusted?' '+copy.adjusted:''}`;
     result.description=copy.counts(row.counts.support,row.denominator,expression);
     result.ariaLabel=`${result.name} — ${adjusted?copy.adjustedIndicator:copy.raw}`;
+  }
+  if(row.productCoverage?.eligible){
+    result.note=[result.note,copy.coverage(f.format(row.productCoverage.verified),f.format(row.productCoverage.eligible))].filter(Boolean).join(' ');
+    if(row.productCoverage.limited)result.description=copy.limited;
   }
   return result;
 }

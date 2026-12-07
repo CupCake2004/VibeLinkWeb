@@ -18,6 +18,7 @@ const { riddleForDay, publicRiddle, normalizeAnswer, answerIsCorrect } = require
 const { pilotAllowed } = require('./conversation.pilot');
 const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
 const { readStructuralWebScope, sameStructuralScope } = require('./conversation.structural-web.policy');
+const { requireProductOpen, sameProductLane } = require('./conversation.product');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const PULSE_TIME_MS = 120000;
 const GUESS_TIME_MS = 180000;
@@ -26,15 +27,16 @@ const LIVE_GUESS_STATES = new Set(['offered', 'guessing', 'hintPending', 'second
 // The service is shared by Firebase callables and local transaction tests.
 // Queue candidates, reservations, account restrictions and blocks are read in one transaction.
 function createConversationService({ db, now = Date.now, newId = () => crypto.randomUUID(),
-  authTimeSec = null }) {
+  authTimeSec = null, product = false, eligiblePeer = null }) {
   const E2EE_MATCH_AUTH = Symbol('server-only-e2ee-match');
   const STRUCTURAL_WEB = Symbol('server-only-structural-web');
   const memberRef = uid => db.doc(`${MEMBERS}/${uid}`);
   const roomRef = roomId => db.doc(`${ROOMS}/${roomId}`);
-  const poolPath = (duration, scope) => scope ? `${POOLS}/structural_${scope}_${duration}` : `${POOLS}/${duration}`;
-  const queueCollection = (duration, mode, scope) => `${poolPath(duration, scope)}/${mode === 'e2ee-v1' ? 'e2ee_members' : 'members'}`;
-  const queueRef = (duration, uid, mode, scope) => db.doc(`${queueCollection(duration, mode, scope)}/${uid}`);
-  const queuedRef = member => queueRef(member.durationMinutes, member.uid, member.encryptionMode, member.structuralScope);
+  const poolPath = (duration, scope, publicLane) => publicLane ? `${POOLS}/product_${duration}` :
+    scope ? `${POOLS}/structural_${scope}_${duration}` : `${POOLS}/${duration}`;
+  const queueCollection = (duration, mode, scope, publicLane) => `${poolPath(duration, scope,publicLane)}/${mode === 'e2ee-v1' ? 'e2ee_members' : 'members'}`;
+  const queueRef = (duration, uid, mode, scope, publicLane) => db.doc(`${queueCollection(duration, mode, scope,publicLane)}/${uid}`);
+  const queuedRef = member => queueRef(member.durationMinutes, member.uid, member.encryptionMode, member.structuralScope, member.productEncrypted===true);
   const structuralScope = (ctx, uid, token) => token === STRUCTURAL_WEB ? readStructuralWebScope(db, ctx.tx, uid, ctx.time) : null;
   const requestRef = (uid, requestId) => db.doc(`${MEMBERS}/${uid}/requests/${requestId}`);
   const analysisSourceRef = (uid, roomId) => db.doc(`${MEMBERS}/${uid}/analysis_sources/${roomId}`);
@@ -57,15 +59,17 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
     return date instanceof Date && !Number.isNaN(date.getTime()) &&
       date.toISOString().slice(0, 10) === day;
   };
-  async function requireE2eeReady(tx, uid, time) {
+  async function requireE2eeReady(tx, uid, time, self = false) {
     const account = db.doc(`conversation_e2ee_accounts/${uid}`);
     const device = db.doc(`conversation_e2ee_accounts/${uid}/devices/1`);
     const [v2Grant, e2eeGrant, accountSnapshot, deviceSnapshot] = await Promise.all([
-      tx.get(db.doc(`conversation_v2_pilots/${uid}`)),
-      tx.get(db.doc(`conversation_e2ee_pilots/${uid}`)),
+      product ? null : tx.get(db.doc(`conversation_v2_pilots/${uid}`)),
+      product ? null : tx.get(db.doc(`conversation_e2ee_pilots/${uid}`)),
       tx.get(account), tx.get(device),
     ]);
-    if (!pilotAllowed(v2Grant.data(), uid, time) ||
+    if(product){
+      if(!self&&(typeof eligiblePeer!=='function'||!await eligiblePeer(uid)))return false;
+    }else if (!pilotAllowed(v2Grant.data(), uid, time) ||
         !pilotAllowed(e2eeGrant.data(), uid, time)) return false;
     const value = deviceSnapshot.data();
     const generation = value?.generation || 1;
@@ -125,10 +129,11 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       durationMinutes: member.durationMinutes || null, encryptionMode: member.encryptionMode || 'plaintext',
       roomId: member.roomId || null, updatedAtMs: ctx.time,
       ...(member.structuralScope ? { structuralScope: member.structuralScope } : {}),
+      ...(member.productEncrypted===true ? {productEncrypted:true} : {}),
     });
   }
 
-  async function command(uid, action) {
+  async function command(uid, action, openingRoom = false) {
     requireUid(uid);
     return db.runTransaction(async tx => {
       const [lifecycle, e2eeDevice] = await Promise.all([
@@ -137,6 +142,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       ]);
       requireCurrentE2eeAuth(e2eeDevice.data(), authTimeSec);
       if (!accountAllowed(lifecycle.data())) fail('failed-precondition', 'account-inactive');
+      if(product)await requireProductOpen(db,tx,openingRoom);
       const writes = [];
       const put = (ref, value) => writes.push(() => tx.set(ref, value));
       const remove = ref => writes.push(() => tx.delete(ref));
@@ -151,6 +157,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       roomId: member?.roomId || null, durationMinutes: member?.durationMinutes || null,
       encryptionMode: member?.encryptionMode || room?.encryptionMode || 'plaintext',
       ...(member?.structuralScope ? { structuralScope: member.structuralScope } : {}),
+      ...(member?.productEncrypted===true ? {productEncrypted:true} : {}),
       leaseExpiresAtMs: member?.leaseExpiresAtMs || null, serverNowMs: time,
       room: projectRoom(room, member?.roomId) };
   }
@@ -250,6 +257,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       ctx.put(analysisSourceRef(uid, roomId), {
         schemaVersion: 1, source: 'conversation-service-v2', uid, roomId,
         status: 'ended', endedAtMs, messageCount: room.messageCount || 0,
+        ...(room.productEncrypted===true&&room.encryptionMode==='e2ee-v1'?{productEncrypted:true}:{}),
         contentRevision: room.contentRevision || 0,
         completedPulseCount: room.completedPulseCount || 0,
         sharedPulseChoiceCount: room.sharedPulseChoiceCount || 0,
@@ -740,6 +748,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       return command(uid, async ctx => {
         const room = (await ctx.tx.get(roomRef(roomId))).data();
         requireParticipant(room, uid);
+        if(room.productEncrypted===true)fail('permission-denied','product-analysis-is-device-only');
         // Consent is per room and per participant. Only the server writes this
         // state; a client-supplied partner UID or local checkbox is not proof.
         if (input.enabled && (room.status !== 'active' || room.endsAtMs <= ctx.time))
@@ -824,11 +833,13 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           fail('failed-precondition', 'analysis-history-changed');
         // Ordering by a receipt field would silently omit malformed documents
         // where that field is missing. Document ID ordering includes every receipt.
-        let sources = db.collection(`${MEMBERS}/${uid}/analysis_sources`).orderBy('__name__');
+        let sources = db.collection(`${MEMBERS}/${uid}/analysis_sources`);
+        if(product)sources=sources.where('productEncrypted','==',true);
+        sources=sources.orderBy('__name__');
         if (cursor) {
           const cursorSnapshot = await ctx.tx.get(analysisSourceRef(uid, cursor));
           if (!cursorSnapshot.exists || cursorSnapshot.data()?.uid !== uid ||
-              !Number.isSafeInteger(cursorSnapshot.data()?.endedAtMs))
+              !Number.isSafeInteger(cursorSnapshot.data()?.endedAtMs)||(product&&cursorSnapshot.data()?.productEncrypted!==true))
             fail('invalid-argument', 'invalid-analysis-cursor');
           sources = sources.startAfter(cursorSnapshot);
         }
@@ -845,6 +856,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       if (input?.encryptionMode !== undefined)
         fail('invalid-argument', 'encryption-mode-server-owned');
       const encryptionMode = [E2EE_MATCH_AUTH, STRUCTURAL_WEB].includes(internalToken) ? 'e2ee-v1' : 'plaintext';
+      if(product&&internalToken!==E2EE_MATCH_AUTH)fail('permission-denied','encrypted-product-match-required');
       const parsed = matchCommand(input), roomId = requireId(newId());
       return command(uid, async ctx => {
         const { tx, time } = ctx;
@@ -852,13 +864,14 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           tx.get(memberRef(uid)), tx.get(requestRef(uid, parsed.requestId)), structuralScope(ctx, uid, internalToken),
         ]);
         const own = ownSnapshot.data(), receipt = receiptSnapshot.data();
-        if (['active','queued'].includes(own?.status)) sameStructuralScope(own, scope);
-        if (receipt) sameStructuralScope(receipt, scope);
-        const scopeFields = scope ? { structuralScope: scope.scopeId } : {};
+        if (['active','queued'].includes(own?.status)){sameStructuralScope(own,scope);sameProductLane(own,product);}
+        if (receipt){sameStructuralScope(receipt,scope);sameProductLane(receipt,product);}
+        const scopeFields = product ? {productEncrypted:true} : scope ? { structuralScope: scope.scopeId } : {};
         if (own?.status === 'active') {
           const room = (await tx.get(roomRef(own.roomId))).data();
           requireParticipant(room, uid);
           sameStructuralScope(room, scope);
+          sameProductLane(room,product);
           if (room.status === 'active' && room.endsAtMs > time) {
             if ((room.encryptionMode || 'plaintext') !== encryptionMode)
               fail('failed-precondition', 'session-mode-conflict');
@@ -896,13 +909,13 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           const expired = { ...own, status: 'expired' };
           putMember(ctx, expired); return response(expired, null, time);
         }
-        if (encryptionMode === 'e2ee-v1' && !await requireE2eeReady(tx, uid, time))
+        if (encryptionMode === 'e2ee-v1' && !await requireE2eeReady(tx, uid, time, true))
           fail('failed-precondition', 'e2ee-device-not-ready');
-        const poolRef = db.doc(poolPath(parsed.durationMinutes, scope?.scopeId));
+        const poolRef = db.doc(poolPath(parsed.durationMinutes, scope?.scopeId,product));
         const pool = (await tx.get(poolRef)).data();
         const candidates = scope
           ? await tx.get(queueRef(parsed.durationMinutes, scope.peerUid, encryptionMode, scope.scopeId)).then(peer => ({ docs: peer.exists ? [peer] : [] }))
-          : await tx.get(db.collection(queueCollection(parsed.durationMinutes, encryptionMode))
+          : await tx.get(db.collection(queueCollection(parsed.durationMinutes, encryptionMode,null,product))
             .orderBy('queuedAtMs').limit(encryptionMode === 'e2ee-v1' ? 10 : CANDIDATE_LIMIT));
         const blocked = await blockSet(tx, uid);
         let candidate = null;
@@ -910,6 +923,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           const queue = snapshot.data();
           if (queue.uid === uid) continue;
           const member = (await tx.get(memberRef(queue.uid))).data();
+          if((queue.productEncrypted===true)!==product||(member?.productEncrypted===true)!==product)continue;
           if ((queue.structuralScope ?? null) !== (scope?.scopeId ?? null) ||
               (member?.structuralScope ?? null) !== (scope?.scopeId ?? null) ||
               (scope && queue.uid !== scope.peerUid)) continue;
@@ -969,7 +983,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           leaseExpiresAtMs: time + QUEUE_LEASE_MS };
         putMember(ctx, self); ctx.put(queuedRef(self), self);
         return response(self, null, time);
-      });
+      }, true);
     },
 
     matchE2ee(uid, input) { return this.match(uid, input, E2EE_MATCH_AUTH); },
@@ -983,6 +997,8 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         const scope = await structuralScope(ctx, uid, internalToken);
         const member = (await ctx.tx.get(memberRef(uid))).data();
         if (scope && (!member || (member.structuralScope !== scope.scopeId && terminal(member)))) return response(null, null, ctx.time);
+        if(product&&terminal(member)&&member.productEncrypted!==true)return response(null,null,ctx.time);
+        sameProductLane(member,product);
         if (member) sameStructuralScope(member, scope);
         if (member?.status === 'queued' && member.leaseExpiresAtMs <= ctx.time) {
           const expired = { ...member, status: 'expired' };
@@ -999,6 +1015,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         }
         requireParticipant(room, uid);
         sameStructuralScope(room, scope);
+        sameProductLane(room,product);
         const ended = room.status === 'ended' ? room : room.endsAtMs <= ctx.time ? await closeRoom(ctx, member.roomId, room, 'expired') : null;
         if (!ended && room.status === 'active') await awardActiveStreak(ctx, room);
         if (room.status === 'ended' && member.status === 'active') putMember(ctx, { ...member, status: 'ended', endedAtMs: room.endedAtMs, endReason: room.endReason });
@@ -1012,21 +1029,27 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         const scope = await structuralScope(ctx, uid, internalToken);
         const member = (await ctx.tx.get(memberRef(uid))).data();
         const receipt = (await ctx.tx.get(requestRef(uid, requestId))).data();
+        if (product && (!member || (terminal(member) && member.productEncrypted!==true)))
+          return response(null,null,ctx.time);
+        sameProductLane(member,product);
+        sameProductLane(receipt,product);
         if (scope && (!member || member.requestId !== requestId)) fail('failed-precondition', 'session-not-current');
         if (member) sameStructuralScope(member, scope);
         if (receipt) sameStructuralScope(receipt, scope);
         if (member && member.requestId !== requestId) {
           const room = member.roomId ? (await ctx.tx.get(roomRef(member.roomId))).data() : null;
-          if (room) requireParticipant(room, uid);
+          if (room) {requireParticipant(room,uid);sameProductLane(room,product);}
           if (!terminal(receipt)) ctx.put(requestRef(uid, requestId), {
             schemaVersion: 2, uid, requestId, status: 'cancelled', roomId: null,
             durationMinutes: receipt?.durationMinutes || null, updatedAtMs: ctx.time,
+            ...(product?{productEncrypted:true,encryptionMode:'e2ee-v1'}:{}),
           });
           return response(member, room, ctx.time);
         }
         if (terminal(receipt)) return response(member || receipt, null, ctx.time);
         if (member?.status === 'active') {
           const room = (await ctx.tx.get(roomRef(member.roomId))).data(); requireParticipant(room, uid);
+          sameProductLane(room,product);
           const ended = await closeRoom(ctx, member.roomId, room, 'cancelled', uid);
           return response({ ...member, status: 'ended' }, ended, ctx.time);
         }
@@ -1100,6 +1123,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         const scope = await structuralScope(ctx, uid, internalToken);
         const room = (await ctx.tx.get(roomRef(roomId))).data(); requireParticipant(room, uid);
         sameStructuralScope(room, scope);
+        sameProductLane(room,product);
         const ended = await closeRoom(ctx, roomId, room, room.endsAtMs <= ctx.time ? 'expired' : 'left', uid);
         return { status: 'ended', room: projectRoom(ended, roomId), serverNowMs: ctx.time };
       });
@@ -1114,6 +1138,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         fail('invalid-argument', 'invalid-extension-minutes');
       return command(uid, async ctx => {
         const room = (await ctx.tx.get(roomRef(roomId))).data(); requireParticipant(room, uid);
+        sameProductLane(room,product);
         const member = (await ctx.tx.get(memberRef(uid))).data();
         const ref = extensionRef(roomId, offerId);
         const previous = (await ctx.tx.get(ref)).data();
@@ -1196,6 +1221,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       const reason = input.action === 'report' ? input.reason : null;
       return command(uid, async ctx => {
         const room = (await ctx.tx.get(roomRef(roomId))).data(); requireParticipant(room, uid);
+        sameProductLane(room,product);
         const target = room.participants.find(value => value !== uid);
         const receipt = db.doc(`${ROOMS}/${roomId}/moderation/${digest(uid)}_${operationId}`);
         const previous = (await ctx.tx.get(receipt)).data();

@@ -6,6 +6,7 @@ const { accountAllowed, fail, requireId, requireParticipant, requireUid,
 const { parseEncryptedEnvelope } = require('./conversation.e2ee-envelope');
 const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
 const { requireStructuralRelayOpen } = require('./conversation.structural-web.policy');
+const { requireProductOpen, sameProductLane } = require('./conversation.product');
 
 const ROOMS = 'conversation_sessions';
 const MEMBERS = 'conversation_memberships';
@@ -13,11 +14,10 @@ const ACCOUNTS = 'conversation_e2ee_accounts';
 const ENVELOPE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 
-// The pilot relay is independent of the plaintext conversation service.
-// It is exposed only through separately gated callables for approved pilot
-// accounts; this is not a general E2EE release. Firebase Admin bypasses rules,
+// The encrypted relay is independent of the plaintext conversation service.
+// Product and pilot admission are checked in their callables. Admin bypasses rules,
 // so every authorization below must be enforced here as well.
-function createE2eeMailboxService({ db, now = Date.now, authTimeSec = null } = {}) {
+function createE2eeMailboxService({ db, now = Date.now, authTimeSec = null, product = false } = {}) {
   if (!db?.runTransaction) throw new TypeError('Firestore required');
   const roomRef = roomId => db.doc(`${ROOMS}/${roomId}`);
   const memberRef = uid => db.doc(`${MEMBERS}/${uid}`);
@@ -39,6 +39,8 @@ function createE2eeMailboxService({ db, now = Date.now, authTimeSec = null } = {
       const room = roomSnapshot.data();
       requireCurrentE2eeAuth(senderDevice.data(), authTimeSec);
       requireParticipant(room, uid);
+      sameProductLane(room,product);
+      if(product)await requireProductOpen(db,tx);
       if (room.participants.length !== 2 || room.encryptionMode !== 'e2ee-v1')
         fail('failed-precondition', 'room-not-e2ee');
       const envelope = parseEncryptedEnvelope(input.envelope, {
@@ -120,6 +122,8 @@ function createE2eeMailboxService({ db, now = Date.now, authTimeSec = null } = {
       const room = (await tx.get(roomRef(roomId))).data();
       requireCurrentE2eeAuth((await tx.get(deviceRef(uid, 1))).data(), authTimeSec);
       requireParticipant(room, uid);
+      sameProductLane(room,product);
+      if(product)await requireProductOpen(db,tx);
       if (room.encryptionMode !== 'e2ee-v1') fail('failed-precondition', 'room-not-e2ee');
       const ref = envelopeRef(roomId, id), stored = (await tx.get(ref)).data();
       if (!stored) return { acknowledged: true, duplicate: true };

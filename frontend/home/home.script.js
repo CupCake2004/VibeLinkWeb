@@ -8,15 +8,21 @@ import { ChatController } from './chat.script.js';
 import { wireStructuralHome } from './structural-web-gate.mjs';
 import { localConversationPilotRequested } from '../app/conversation-pilot.mjs?v=20261009-home-module-recovery';
 import { structuralQaOrigin, deviceObservationsCloudQaRequested } from '../app/structural-cloud-qa.mjs';
+import { HOME_ENCRYPTED_ANALYSIS_ENABLED, selectEncryptedHomeRoute } from './encrypted-home-route.mjs';
 
-// The live site stays on legacy chat. A local URL opt-in is only a UI selector;
-// the server independently enforces an expiring pilot grant and App Check.
+// Existing development routes are unchanged. Ordinary encrypted Home is a
+// single per-account choice made before either controller binds this DOM.
 const CHAT_V2_UI_ENABLED = localConversationPilotRequested();
 const STRUCTURAL_CLOUD_QA = structuralQaOrigin();
 const conversationFunctions = CHAT_V2_UI_ENABLED ? getFunctions(app, 'us-central1') : null;
-const ActiveChatController = CHAT_V2_UI_ENABLED
-    ? (await import('./chat-v2.script.js?v=20261203-analysis-handoff')).ChatV2Controller
-    : ChatController;
+const homeRoute = !CHAT_V2_UI_ENABLED && HOME_ENCRYPTED_ANALYSIS_ENABLED ? await selectEncryptedHomeRoute({
+    locationLike: location, authReady: () => auth.authStateReady(), currentUser: () => auth.currentUser,
+    readRecovery: async () => (await httpsCallable(getFunctions(app,'us-central1'),
+        'getConversationE2eeRecoveryStatePilot',{timeout:6000})({})).data,
+}) : {kind:'legacy'};
+const ActiveChatController = CHAT_V2_UI_ENABLED || homeRoute.kind==='encrypted'
+    ? (await import('./chat-v2.script.js?v=20261204-encrypted-home')).ChatV2Controller
+    : homeRoute.kind==='blocked' ? null : ChatController;
 
 const AppConfig = {
     APP_SEASON: "Season 1", 
@@ -133,7 +139,8 @@ const UserHomeLogic = {
         this.initButtons();
         this.initInlineQuest(); 
         
-        ActiveChatController.init(() => this.restoreDashboard());
+        ActiveChatController?.init(() => this.restoreDashboard(), homeRoute.kind==='encrypted'?{encryptedHome:homeRoute}:undefined);
+        if(homeRoute.kind==='blocked')this.showEncryptionUnavailable();
         const copyPilotId = document.getElementById('conversation-v2-copy-test-id');
         if (CHAT_V2_UI_ENABLED && copyPilotId) {
             copyPilotId.hidden = false;
@@ -237,6 +244,7 @@ const UserHomeLogic = {
             connectBtn.parentNode.replaceChild(newBtn, connectBtn);
             
             newBtn.onclick = () => {
+                if (!ActiveChatController) { this.showEncryptionUnavailable(); return; }
                 this.startCinematicExit();
                 ActiveChatController.openTimeSelection();
             };
@@ -251,6 +259,15 @@ const UserHomeLogic = {
                 };
             });
         }
+    },
+
+    showEncryptionUnavailable: function() {
+        const status=document.getElementById('home-encryption-status');
+        if(!status)return;
+        const en=window.LanguageProvider?.currentLang==='en';
+        status.textContent=en?'The encrypted conversation could not be verified. Reload the page to try again.':
+            'Conversația criptată nu a putut fi verificată. Reîncarcă pagina pentru a reîncerca.';
+        status.hidden=false;
     },
 
     startCinematicExit: function() {

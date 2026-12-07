@@ -16,6 +16,7 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
     throw new TypeError('e2ee-relay-adapters-required');
   let roomId = null, connectionState = 'stopped', unsubscribeInbox = null;
   const stateListeners = new Set();
+  const semanticReceipts = new Map();
   const setState = state => {
     connectionState = state;
     for (const listener of stateListeners) listener(state);
@@ -39,7 +40,13 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
     },
     clearRoom() {
       unsubscribeInbox?.(); unsubscribeInbox = null;
+      semanticReceipts.clear();
       roomId = null; setState('stopped');
+    },
+    takeSemanticReceipt(id) {
+      const time=semanticReceipts.get(id);
+      semanticReceipts.delete(id);
+      return time;
     },
     subscribeRelayConnectionState(listener) {
       if (typeof listener !== 'function') throw new TypeError('invalid-e2ee-listener');
@@ -75,10 +82,16 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
       const wireEnvelope = Object.fromEntries(Object.entries({
         ...envelope, ciphertext, contentKind: 'message',
       }).filter(([, value]) => value !== undefined));
+      const sendingRoom=activeRoom();
       const result = await call('sendConversationE2eeEnvelopePilot', {
-        roomId: activeRoom(), envelope: wireEnvelope,
+        roomId: sendingRoom, envelope: wireEnvelope,
       });
       if (!result?.accepted) throw new Error('e2ee-envelope-not-accepted');
+      if(sendingRoom===roomId&&/^[a-f0-9]{64}$/u.test(result.messageId??'')&&
+        Number.isSafeInteger(result.serverTimestamp)&&result.serverTimestamp>0){
+        semanticReceipts.set(result.messageId,result.serverTimestamp);
+        if(semanticReceipts.size>300)semanticReceipts.delete(semanticReceipts.keys().next().value);
+      }
       return result;
     },
     async markDelivered(messageId) {

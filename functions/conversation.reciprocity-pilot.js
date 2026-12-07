@@ -3,6 +3,7 @@
 const { accountAllowed, fail, requireUid } = require('./conversation.logic');
 const { pilotAllowed } = require('./conversation.pilot');
 const { createConversationService } = require('./conversation.service');
+const { productAdmission, requireProductOpen } = require('./conversation.product');
 
 const CONTROL = 'conversation_analytics_rollout/v1_reciprocity';
 const GRANTS = 'conversation_reciprocity_pilots';
@@ -30,6 +31,15 @@ async function readReciprocityPilot({ db, auth, data = {}, now = Date.now }) {
   const onlyAccess = data.mode === 'access';
   const allowed = onlyAccess ? ['mode'] : ['mode','cursor','generation'];
   if (Object.keys(data).some(key=>!allowed.includes(key))) fail('invalid-argument','invalid-reciprocity-pilot-request');
+  const product=await productAdmission(db,auth,'analysisPage');
+  if(product){
+    if(onlyAccess)return db.runTransaction(async tx=>{
+      await requireProductOpen(db,tx);
+      return {leaseMs:MAX_LEASE_MS,product:true};
+    });
+    const service=createConversationService({db,now,authTimeSec:Number(auth.token?.auth_time),product:true});
+    return service.analysisPage(uid,{cursor:data.cursor,generation:data.generation});
+  }
   if (onlyAccess) return db.runTransaction(async tx => {
     if (!accountAllowed((await tx.get(db.doc(`user_account_lifecycle/${uid}`))).data())) deny();
     return access(db, tx, uid, now());

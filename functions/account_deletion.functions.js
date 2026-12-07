@@ -659,6 +659,8 @@ async function collectOwnedReferences(uid) {
     references.set(reference.path, reference);
     const e2eeReference = database.doc(`conversation_match_pools/${duration}/e2ee_members/${uid}`);
     references.set(e2eeReference.path, e2eeReference);
+    const productReference = database.doc(`conversation_match_pools/product_${duration}/e2ee_members/${uid}`);
+    references.set(productReference.path, productReference);
   }
 
   for (const [collectionName, fields] of OWNED_DOCUMENT_QUERIES) {

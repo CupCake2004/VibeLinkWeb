@@ -1,0 +1,54 @@
+[
+  {
+    "source": "functions/postanalysis-direct/profile.mjs",
+    "engine": "engine/profile.mjs"
+  },
+  {
+    "source": "functions/postanalysis-direct/plan.mjs",
+    "engine": "engine/plan.mjs"
+  },
+  {
+    "source": "functions/postanalysis-adaptive/evidence.mjs",
+    "engine": "engine/evidence.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/full-v5/contract.mjs",
+    "engine": "engine/contract-v5.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v6/contract-v51.mjs",
+    "engine": "engine/contract-v51.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v7/contract-v52.mjs",
+    "engine": "engine/contract-v52.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v8/contract-v53.mjs",
+    "engine": "engine/contract-v53.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v9/centers-v6.mjs",
+    "engine": "engine/centers-v6.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v10/centers-v61.mjs",
+    "engine": "engine/centers-v61.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v10/flex-filter.mjs",
+    "engine": "engine/flex-filter.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v11/centers-v7.mjs",
+    "engine": "engine/centers-v7.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v14/flex-filter-v2.mjs",
+    "engine": "engine/flex-filter-v2.mjs"
+  },
+  {
+    "source": "tools/qa/deepinfra-postanalysis/v1-main/semantic-qa/blind-v14/flex-filter-v3.mjs",
+    "engine": "engine/flex-filter-v3.mjs"
+  }
+]

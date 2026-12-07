@@ -28,7 +28,7 @@ const {
 } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { logger } = require("firebase-functions");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 
 const {
     closeLoginActivitySession,
@@ -2591,6 +2591,12 @@ async function loadConversationData(
         } catch (error) {
             exportWarning(warnings, `conversation_match_pools/${duration}/e2ee_members`, error);
         }
+        try {
+            const snapshot = await db.doc(`conversation_match_pools/product_${duration}/e2ee_members/${uid}`).get();
+            if (snapshot.exists) queue.push(makeExportRecord(snapshot));
+        } catch (error) {
+            exportWarning(warnings, `conversation_match_pools/product_${duration}/e2ee_members`, error);
+        }
     }
     try {
         const snapshot = await db.collection(`conversation_memberships/${uid}/requests`).get();
@@ -2922,8 +2928,7 @@ async function createDataExportArchive(
             });
 
     const archive =
-        archiver(
-            "zip",
+        new ZipArchive(
             {
                 zlib: {
                     level: 9

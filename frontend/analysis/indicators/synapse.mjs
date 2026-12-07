@@ -5,9 +5,9 @@ import {COPY,presentIndicator} from './presentation.mjs';
 export function indicatorNode(row,lang='ro'){
   if(!row)return {tone:-1,value:null,status:'locked',label:null,description:null};
   const p=presentIndicator(row,lang);
-  if(p.bar!==null)return {tone:p.bar/100,value:p.bar,status:'measured',label:p.label,description:p.description};
+  if(p.bar!==null)return {tone:p.bar/100,value:p.bar,status:'measured',label:p.label,description:p.description,...(p.note?{note:p.note}:{})};
   if(row.center==='rhythm'&&row.status==='visible')return {tone:-1,value:null,status:'timing',label:p.label,description:p.description};
-  return {tone:-2,value:null,status:row.status,label:null,description:p.description};
+  return {tone:-2,value:null,status:row.status,label:null,description:p.description,...(p.note?{note:p.note}:{})};
 }
 
 // Uses the original network, center coordinates and viewport. Personal data

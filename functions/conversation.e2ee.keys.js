@@ -1,5 +1,6 @@
 'use strict';
 const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
+const { requireProductOpen, sameProductLane } = require('./conversation.product');
 
 const { accountAllowed, fail, requireId, requireUid } = require('./conversation.logic');
 
@@ -46,8 +47,12 @@ function parsePreKey(key) {
     ...(signed(key.type) ? { signature: key.signature } : {}) };
 }
 
-function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
+function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product = false } = {}) {
   if (!db?.runTransaction) throw new TypeError('Firestore required');
+  const command = action => db.runTransaction(async tx => {
+    if(product)await requireProductOpen(db,tx);
+    return action(tx);
+  });
   const accountRef = uid => db.doc(`${ACCOUNTS}/${uid}`);
   const deviceRef = uid => db.doc(`${ACCOUNTS}/${uid}/devices/1`);
   // Generation 1 keeps the deployed document layout. After a verified device
@@ -67,6 +72,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
         !Array.isArray(room.participants) || room.participants.length !== 2 ||
         !room.participants.includes(requesterUid) || !room.participants.includes(targetUid))
       fail('permission-denied', 'not-e2ee-participants');
+    sameProductLane(room,product);
     const [outgoing, incoming] = await Promise.all([
       tx.get(db.collection('user_blocks').where('blockerId', '==', requesterUid)),
       tx.get(db.collection('user_blocks').where('blockedId', '==', requesterUid)),
@@ -83,7 +89,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
         !Number.isInteger(input.registrationId) || input.registrationId < 1 ||
         input.registrationId > 16383) fail('invalid-argument', 'invalid-e2ee-registration');
     const identity = parseIdentity(input.identity);
-    return db.runTransaction(async tx => {
+    return command(async tx => {
       const [account, device, lifecycle] = await Promise.all([
         tx.get(accountRef(uid)), tx.get(deviceRef(uid)),
         tx.get(db.doc(`user_account_lifecycle/${uid}`)),
@@ -115,7 +121,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
     const keys = input.keys.map(parsePreKey);
     const ids = keys.map(key => `${key.type}_${key.keyId}`);
     if (new Set(ids).size !== ids.length) fail('invalid-argument', 'duplicate-e2ee-prekey');
-    return db.runTransaction(async tx => {
+    return command(async tx => {
       const [account, device, lifecycle] = await Promise.all([
         tx.get(accountRef(uid)), tx.get(deviceRef(uid)),
         tx.get(db.doc(`user_account_lifecycle/${uid}`)),
@@ -175,7 +181,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
       fail('invalid-argument', 'invalid-e2ee-bundle-request');
     const targetUid = requireUid(input.targetUid), roomId = requireId(input.roomId);
     if (targetUid === requesterUid) fail('invalid-argument', 'self-e2ee-bundle');
-    return db.runTransaction(async tx => {
+    return command(async tx => {
       requireCurrentE2eeAuth((await tx.get(deviceRef(requesterUid))).data(), authTimeSec);
       const [room, account, device, requesterLifecycle, targetLifecycle,
         outgoingBlocks, incomingBlocks] = await Promise.all([
@@ -192,6 +198,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
           !Array.isArray(session.participants) || session.participants.length !== 2 ||
           !session.participants.includes(requesterUid) || !session.participants.includes(targetUid))
         fail('permission-denied', 'not-e2ee-participants');
+      sameProductLane(session,product);
       if (!accountAllowed(requesterLifecycle.data()) || !accountAllowed(targetLifecycle.data()))
         fail('failed-precondition', 'account-inactive');
       if ([...outgoingBlocks.docs, ...incomingBlocks.docs].some(snapshot => {
@@ -237,7 +244,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
     requireUid(requesterUid);
     if (!only(input, ['targetUid', 'roomId'])) fail('invalid-argument', 'invalid-e2ee-device-request');
     const targetUid = requireUid(input.targetUid);
-    return db.runTransaction(async tx => {
+    return command(async tx => {
       await authorizeTarget(tx, requesterUid, targetUid, input.roomId);
       const [device, lifecycle] = await Promise.all([
         tx.get(deviceRef(targetUid)), tx.get(db.doc(`user_account_lifecycle/${targetUid}`)),
@@ -254,7 +261,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
     requireUid(requesterUid);
     if (!only(input, ['targetUid', 'roomId'])) fail('invalid-argument', 'invalid-e2ee-identity-request');
     const targetUid = requireUid(input.targetUid);
-    return db.runTransaction(async tx => {
+    return command(async tx => {
       await authorizeTarget(tx, requesterUid, targetUid, input.roomId);
       const [account, lifecycle] = await Promise.all([
         tx.get(accountRef(targetUid)), tx.get(db.doc(`user_account_lifecycle/${targetUid}`)),
@@ -269,7 +276,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
     if (!only(input, ['targetUid', 'roomId']))
       fail('invalid-argument', 'invalid-e2ee-identity-request');
     const targetUid = requireUid(input.targetUid);
-    return db.runTransaction(async tx => {
+    return command(async tx => {
       await authorizeTarget(tx, requesterUid, targetUid, input.roomId);
       const [account, lifecycle] = await Promise.all([
         tx.get(accountRef(targetUid)),
@@ -285,7 +292,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null } = {}) {
 
   async function getInventory(uid) {
     requireUid(uid);
-    return db.runTransaction(async tx => {
+    return command(async tx => {
       const device = (await tx.get(deviceRef(uid))).data();
       requireCurrentE2eeAuth(device, authTimeSec);
       // The SDK reads inventory before provisioning its first device. An empty

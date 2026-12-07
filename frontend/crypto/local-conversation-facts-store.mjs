@@ -2,6 +2,8 @@
 // the decrypted body. The key is non-extractable and persisted by IndexedDB.
 import { deriveE2eeFactualSummary, E2EE_FACTS_VERSION } from '../analysis/e2ee-factual-summary.mjs';
 import { resolveWithinLocalCodeBudget } from './confirmed-local-code-budget.mjs';
+import { readProductSemanticSummary } from '../analysis/indicators/product-semantic-summary.mjs';
+import { readSemanticV2Summary, SEMANTIC_V2_LIMITS } from '../analysis/indicators/semantic-v2-summary.mjs';
 const uidPattern = /^[A-Za-z0-9_-]{1,128}$/u;
 const idPattern = /^[A-Za-z0-9_-]{8,128}$/u;
 const MAX_BODY = 4000;
@@ -55,6 +57,8 @@ export async function sealLocalMessage({ uid, roomId, messageId, key, message, w
   const iv = webCrypto.getRandomValues(new Uint8Array(12));
   const payload = new TextEncoder().encode(JSON.stringify({
     body: message.body, senderUid: message.senderUid, sentAtMs: message.sentAtMs,
+    ...(Number.isSafeInteger(message.semanticRelayAtMs)&&message.semanticRelayAtMs>0?
+      {semanticRelayAtMs:message.semanticRelayAtMs}:{}),
   }));
   const ciphertext = new Uint8Array(await webCrypto.subtle.encrypt({ name: 'AES-GCM', iv,
     additionalData: associatedData(uid, roomId, messageId) }, key, payload));
@@ -108,7 +112,7 @@ export async function openLocalConversationFactsStore(uid, { enrichFacts = null,
       messageId: record.messageId, key, record })));
     return messages.sort((a, b) => a.sentAtMs - b.sentAtMs || a.id.localeCompare(b.id));
   }
-  async function sealFacts(roomId, messages, unavailable = false, semanticContext = null, demonstrated = null, deriveIntervals = null) {
+  async function sealFacts(roomId, messages, unavailable = false, semanticContext = null, demonstrated = null, deriveIntervals = null, productSemantic = null, remoteSemantic = null) {
     const facts = unavailable
       ? { schemaVersion: 1, algorithmVersion: E2EE_FACTS_VERSION, roomId,
         status: 'unavailable', coverage: null, dimensions: null }
@@ -123,6 +127,15 @@ export async function openLocalConversationFactsStore(uid, { enrichFacts = null,
           facts.windowTiming = { version:1, selfIntervalsMs:[...samples] };
       } catch { /* Optional timing cannot hold up encryption and erasure. */ }
     }
+    if (!unavailable && productSemantic) {
+      const verified = readProductSemanticSummary(productSemantic, {roomId,owner:uid,maxContributions:facts.coverage?.ownTurns});
+      if (verified) facts.productSemantic = verified;
+    }
+    if (!unavailable && remoteSemantic) {
+      const verified = readSemanticV2Summary(remoteSemantic, {roomId,owner:uid,maxMessages:messages.length});
+      if (verified) facts.productSemanticV2 = verified;
+      else if(remoteSemantic.pending===true)facts.productSemanticPendingV1=true;
+    }
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv,
       additionalData: factsAssociatedData(uid, roomId) }, key,
@@ -136,6 +149,31 @@ export async function openLocalConversationFactsStore(uid, { enrichFacts = null,
     if (facts.roomId !== record.roomId || !['factual-only', 'unavailable'].includes(facts.status) ||
         facts.schemaVersion !== 1) throw new Error('invalid-local-facts');
     return facts;
+  }
+  // A concurrent finalizer (for example a new conversation started while the AI analysis was
+  // running) may have sealed this room first. Attach the verified AI counts to that summary.
+  async function attachSemanticV2(roomId, summary) {
+    const record = await requestResult(database.transaction('facts').objectStore('facts').get(roomId));
+    if (!record) return false;
+    const facts = await openFacts(record);
+    if (facts.status !== 'factual-only' || facts.productSemanticV2 || !Number.isSafeInteger(facts.coverage?.messages)) return false;
+    const verified = readSemanticV2Summary(summary, {roomId,owner:uid,maxMessages:facts.coverage.messages});
+    if (!verified) return false;
+    facts.productSemanticV2 = verified;
+    delete facts.productSemanticPendingV1;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv,
+      additionalData: factsAssociatedData(uid, roomId) }, key, new TextEncoder().encode(JSON.stringify(facts))));
+    const tx = database.transaction('facts', 'readwrite'), done = completed(tx);
+    const store = tx.objectStore('facts'), current = store.get(roomId);
+    let updated=false;
+    current.onsuccess=()=>{
+      const active=current.result;
+      if(!active||active.iv.length!==record.iv.length||!active.iv.every((byte,i)=>byte===record.iv[i]))return;
+      store.put({roomId,iv,ciphertext});updated=true;
+    };
+    await done;
+    return updated;
   }
   async function removeMessages(shouldRemove) {
     const tx = database.transaction('messages', 'readwrite');
@@ -220,6 +258,13 @@ export async function openLocalConversationFactsStore(uid, { enrichFacts = null,
       try { demonstrated = acceptedObservation?.(proof,{roomId:explicitRoomId,owner:uid})??null; }
       catch { demonstrated = null; }
     }
+    const productSemantic = confirmedOptions?.resolveProductSemantic && !unreadable.has(explicitRoomId)
+      ? await resolveWithinLocalCodeBudget(confirmedOptions.resolveProductSemantic, grouped.get(explicitRoomId)) : null;
+    // Server AI analysis (both participants consented). Its own, longer budget; a failure or
+    // timeout only leaves the semantic part empty and never blocks sealing and erasure.
+    const remoteSemantic = confirmedOptions?.resolveRemoteSemantic && !unreadable.has(explicitRoomId)
+      ? await resolveWithinLocalCodeBudget(confirmedOptions.resolveRemoteSemantic, grouped.get(explicitRoomId),
+        {maxMessages:SEMANTIC_V2_LIMITS.maxMessages,maxCharacters:SEMANTIC_V2_LIMITS.maxTotalChars,timeoutMs:600000}) : null;
     if (resolver) {
       demonstrated=null;
       if(records.length>0&&!unreadable.has(explicitRoomId))try {
@@ -234,7 +279,8 @@ export async function openLocalConversationFactsStore(uid, { enrichFacts = null,
     try {
       sealed = await Promise.all([...grouped].map(([roomId, messages]) =>
         sealFacts(roomId, messages, unreadable.has(roomId), semanticByRoom.get(roomId),roomId===explicitRoomId?demonstrated:null,
-          roomId===explicitRoomId?confirmedOptions?.deriveIntervals:null)));
+          roomId===explicitRoomId?confirmedOptions?.deriveIntervals:null,roomId===explicitRoomId?productSemantic:null,
+          roomId===explicitRoomId?remoteSemantic:null)));
     } catch (error) {
       for(const report of traces.values())report?.('storage','write-failed');
       throw error;
@@ -275,6 +321,8 @@ export async function openLocalConversationFactsStore(uid, { enrichFacts = null,
       for(const report of traces.values())report?.('storage','write-failed');
       throw error;
     }
+    if (remoteSemantic && explicitRoomId && !written.has(explicitRoomId) && !unreadable.has(explicitRoomId))
+      await attachSemanticV2(explicitRoomId, remoteSemantic).catch(() => false);
     for(const [id,report] of traces){
       if(!report)continue;
       const accepted=id===explicitRoomId&&!unreadable.has(id)?acceptedObservation?.(demonstrated,{roomId:id,owner:uid}):null;
@@ -291,6 +339,7 @@ export async function openLocalConversationFactsStore(uid, { enrichFacts = null,
   catch (error) { database.close(); throw error; }
   return {
     ...extensions,
+    attachSemanticV2,
     async get(roomId, messageId) {
       assertId(roomId); assertId(messageId);
       if (await roomFinished(roomId)) return null;

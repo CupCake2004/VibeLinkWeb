@@ -4,6 +4,7 @@ import {semanticWindowSources} from './semantic-observations.mjs';
 import {aggregateE2eeStructuralFacts,STRUCTURAL_ACTIVE_GAP_MS} from '../structural-observations.mjs';
 import {medianAndIqr} from '../dialogue-observations.mjs';
 import {projectDemonstratedRooms} from './demonstrated-observations-v1.mjs';
+import {projectProductSemantics} from './product-semantic-summary.mjs';
 
 function allowedSamples(samples,summary){
   if(!Array.isArray(samples)||samples.length!==(summary?.samples??0)||
@@ -27,7 +28,7 @@ export function deriveAccountWindowTiming(messages,owner,structural){
   return allowedSamples(samples,structural.rhythm.selfReplyTiming)?{version:1,selfIntervalsMs:samples.sort((a,b)=>a-b)}:null;
 }
 
-export function projectAccountAnalysis(progress,localFacts,{includeRhythm=true,semantic=null,demonstratedOwner=null,observationTrace=null}={}){
+export function projectAccountAnalysis(progress,localFacts,{includeRhythm=true,semantic=null,demonstratedOwner=null,observationTrace=null,productSemantic=false}={}){
   const ids=progress?.roomIds;
   if(!Array.isArray(ids)||ids.length>REQUIRED_CONVERSATIONS||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!id)){
     throw TypeError('invalid-account-analysis-progress');
@@ -49,6 +50,7 @@ export function projectAccountAnalysis(progress,localFacts,{includeRhythm=true,s
   centers.reciprocity=unavailable('reciprocity');centers.rhythm=unavailable('rhythm');
   const view={completed,required,unlocked,result:{centers}};
   if(demonstratedOwner)view.demonstrated=projectDemonstratedRooms(demonstratedOwner,ids,localFacts,observationTrace);
+  if(productSemantic&&demonstratedOwner)Object.assign(centers,projectProductSemantics(ids,demonstratedOwner,localFacts));
   const selected=ids.map(id=>localFacts.find(f=>f?.roomId===id));
   if(selected.some(f=>!f))return view;
   let aggregate;

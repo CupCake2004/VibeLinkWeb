@@ -1,5 +1,7 @@
 import { resolveConfirmedDeviceCodes } from '../analysis/indicators/confirmed-device-codes.mjs';
 import { deriveAccountWindowTiming } from '../analysis/indicators/structural-window.mjs';
+import { resolveProductSemanticSummary } from '../analysis/indicators/product-semantic-summary.mjs';
+import { makeSharedSemanticTranscript } from '../analysis/indicators/semantic-v2-summary.mjs';
 
 // The caller supplies an ended snapshot from a successful, authenticated
 // server command or a non-cache server snapshot; a UI close is not that proof.
@@ -21,9 +23,19 @@ export async function finalizeStructuralConversation({ uid, room, serverConfirme
 // Main conversation handoff: only counts from the exact encrypted record.
 // Never expose a transcript, a partner ID, or a score from this surface.
 export async function finishConversationForAnalysis(options) {
-  const { uid, room, localCrypto, isCurrent, retainIntervals=false } = options;
+  const { uid, room, localCrypto, isCurrent, retainIntervals=false, semanticEnabled=false, remoteSemantic=null,
+    onSemanticUnavailable } = options;
   const localEvidence = {
     resolveCodes:(messages,signal)=>isCurrent()&&!signal.aborted?resolveConfirmedDeviceCodes({room,owner:uid,messages}):null,
+    ...(semanticEnabled?{resolveProductSemantic:(messages,signal)=>
+      isCurrent()&&!signal.aborted?resolveProductSemanticSummary({room,owner:uid,messages}):null}:{}),
+    // Both clients attest against their own decrypted, relay-confirmed messages.
+    ...(semanticEnabled&&typeof remoteSemantic==='function'?{resolveRemoteSemantic:async(messages,signal)=>{
+      if(!isCurrent()||signal.aborted)return null;
+      const transcript=await makeSharedSemanticTranscript(room,messages,uid);
+      if(!transcript&&room.messageCount>=2&&isCurrent()&&!signal.aborted)onSemanticUnavailable?.();
+      return transcript&&isCurrent()&&!signal.aborted?remoteSemantic({roomId:room.roomId,owner:uid,...transcript,signal}):null;
+    }}:{}),
     deriveIntervals:retainIntervals?({messages,owner,structural})=>
       isCurrent()&&owner===uid?deriveAccountWindowTiming(messages,owner,structural):null:null,
   };
@@ -38,6 +50,6 @@ export async function finishConversationForAnalysis(options) {
       c.turns > c.messages || (c.messages > 0 && c.turns === 0))
     return { status: 'unavailable' };
   if (!c.messages) return { status: 'empty' };
-  return { status: 'saved', messages: c.messages, ownTurns: c.ownTurns, turns: c.turns };
+  return { status: 'saved', messages: c.messages, ownTurns: c.ownTurns, turns: c.turns, semantic: Boolean(facts.productSemanticV2) };
 }
 

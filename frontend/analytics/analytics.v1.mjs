@@ -1,8 +1,8 @@
 import { directEmulatorConfig } from '../analysis/direct-base/main-app/gate.mjs';
 import { reciprocityCloudQaRequested } from '../app/structural-cloud-qa.mjs';
 
-// Production is off until rollout approval. When on, the existing server
-// gate still controls access per account; URL flags cannot enable release.
+// The published frontend stays off until release approval. A production
+// build also requires the server's admission decision, not a URL flag.
 export const ANALYTICS_V1_RELEASE_ENABLED = false;
 
 export function analyticsV1Mode(locationLike = globalThis.location, emulator = directEmulatorConfig()) {
@@ -56,15 +56,17 @@ export function createReciprocityAudience({getCurrentUid,checkAccess,mountRegula
       reset();
       const current = generation;
       if (!user?.uid || user.uid !== getCurrentUid() || user.isAnonymous || user.emailVerified !== true) return;
+      let access;
       try {
-        const start=performance.now(), {leaseMs}=await checkAccess();
+        const start=performance.now(); access=await checkAccess();
+        const {leaseMs}=access;
         if (disposed || current!==generation || user.uid!==getCurrentUid() || !Number.isSafeInteger(leaseMs) ||
           leaseMs<=0 || leaseMs>60_000 || performance.now()>=start+leaseMs) return;
       } catch { return; }
       const release = () => { if (!disposed && current===generation) reset(); };
       disposeView();
       showingPilot=true;
-      disposeView=mountPilot(release);
+      disposeView=mountPilot(release,access);
     },
     destroy() { if (!disposed) {disposed=true;generation++;disposeView();} },
   };

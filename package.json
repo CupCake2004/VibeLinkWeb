@@ -5,12 +5,14 @@
   "main": "index.js",
   "scripts": {
     "test": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" functions",
-    "test:deepinfra": "node --test functions/test/deepinfra_postanalysis.test.mjs tools/qa/deepinfra-postanalysis/test.mjs",
-    "qa:deepinfra": "node tools/qa/deepinfra-postanalysis/run.mjs",
-    "test:deepinfra:v2": "node --test tools/qa/deepinfra-postanalysis/test-v2.mjs",
-    "qa:deepinfra:v2": "node tools/qa/deepinfra-postanalysis/batch-v2.mjs",
-    "test:deepinfra:v3": "node --test tools/qa/deepinfra-postanalysis/test-v3.mjs",
-    "qa:deepinfra:v3": "node tools/qa/deepinfra-postanalysis/batch-v3.mjs"
+    "test:semantic": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" semantic",
+    "test:semantic:release": "node tools/semantic-release/verify-shared-analysis.mjs && node tools/semantic-release/verify-smoke-stop.mjs",
+    "test:deepinfra": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" qa-test functions/test/deepinfra_postanalysis.test.mjs tools/qa/deepinfra-postanalysis/test.mjs",
+    "qa:deepinfra": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" qa tools/qa/deepinfra-postanalysis/run.mjs",
+    "test:deepinfra:v2": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" qa-test tools/qa/deepinfra-postanalysis/test-v2.mjs",
+    "qa:deepinfra:v2": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" qa tools/qa/deepinfra-postanalysis/batch-v2.mjs",
+    "test:deepinfra:v3": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" qa-test tools/qa/deepinfra-postanalysis/test-v3.mjs",
+    "qa:deepinfra:v3": "node \"../Documentatii si teste/VibeLinkWeb/RUN-TESTS.mjs\" qa tools/qa/deepinfra-postanalysis/batch-v3.mjs"
   },
   "keywords": [],
   "author": "",

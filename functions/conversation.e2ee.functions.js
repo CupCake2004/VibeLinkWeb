@@ -2,6 +2,7 @@
 
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
 const { logger } = require('firebase-functions');
 const { ConversationError, requireUid } = require('./conversation.logic');
 const { requireConversationAccess } = require('./conversation.pilot');
@@ -10,6 +11,7 @@ const { createE2eeKeyService } = require('./conversation.e2ee.keys');
 const { createE2eeMailboxService } = require('./conversation.e2ee.service');
 const { createE2eeRecoveryService } = require('./conversation.e2ee.recovery');
 const { createConversationService } = require('./conversation.service');
+const { productAdmission, productPeerEligible } = require('./conversation.product');
 
 const options = { region: 'us-central1', enforceAppCheck: true,
   timeoutSeconds: 30, memory: '256MiB', maxInstances: 10 };
@@ -19,26 +21,30 @@ function callable(factory, action, peerUid) {
     try {
       const uid = requireUid(request.auth?.uid);
       const db = getFirestore();
-      // E2EE remains pilot-only even if plaintext V2 is later made public.
+      // Product admission is independent of the legacy V2 and E2EE pilots.
       const peer = peerUid?.(request.data || {});
+      const product = await productAdmission(db, request.auth);
+      const eligiblePeer = who => productPeerEligible(getAuth(), who);
       // These reads are independent. Wait for every own check before checking
       // peer access or dispatching a service; no cached grant/no extra rights.
       const authorization = await Promise.allSettled([
-        requireConversationAccess(db, uid, false),
-        requireE2eePilotAccess(db, uid),
+        product ? null : requireConversationAccess(db, uid, false),
+        product ? null : requireE2eePilotAccess(db, uid),
         db.doc(`conversation_e2ee_accounts/${uid}/devices/1`).get(),
       ]);
       for (const result of authorization) if (result.status === 'rejected') throw result.reason;
       if (peer && peer !== uid) {
         requireUid(peer);
-        await requireE2eePilotAccess(db, peer);
+        if (product) {
+          if (!await eligiblePeer(peer)) throw new ConversationError('permission-denied','conversation-product-peer-unavailable');
+        } else await requireE2eePilotAccess(db, peer);
       }
       const device = authorization[2].value.data();
       const authTimeSec = Number(request.auth?.token?.auth_time);
       if (Number.isSafeInteger(device?.minimumAuthTimeSec) &&
           (!Number.isSafeInteger(authTimeSec) || authTimeSec < device.minimumAuthTimeSec))
         throw new ConversationError('failed-precondition', 'e2ee-device-generation-revoked');
-      return await factory(db, { authTimeSec })[action](uid, request.data || {});
+      return await factory(db, { authTimeSec, product, eligiblePeer })[action](uid, request.data || {});
     } catch (error) {
       if (error instanceof HttpsError) throw error;
       if (error instanceof ConversationError)
@@ -52,18 +58,21 @@ function callable(factory, action, peerUid) {
 // Recovery is deliberately separate from the ordinary device cutoff: an old
 // session needs to read its own generation to learn that reauthentication is
 // required. Replacement still requires a fresh Firebase auth_time, App Check,
-// both expiring pilot grants and an idle account in the transactional service.
+// the applicable product or pilot authorization, and an idle account.
 function recoveryCallable(action) {
   return onCall(options, async request => {
     try {
       const uid = requireUid(request.auth?.uid);
       const db = getFirestore();
-      await requireConversationAccess(db, uid, false);
-      await requireE2eePilotAccess(db, uid);
+      const product = await productAdmission(db, request.auth);
+      if (!product) {
+        await requireConversationAccess(db, uid, false);
+        await requireE2eePilotAccess(db, uid);
+      }
       const authTimeSec = Number(request.auth?.token?.auth_time);
-      const service = createE2eeRecoveryService({ db });
+      const service = createE2eeRecoveryService({ db, product });
       return action === 'getState'
-        ? await service.getState(uid, authTimeSec)
+        ? { ...await service.getState(uid, authTimeSec), ...(product ? {product:true} : {}) }
         : await service.replaceLostDevice(uid, request.data || {}, authTimeSec);
     } catch (error) {
       if (error instanceof HttpsError) throw error;

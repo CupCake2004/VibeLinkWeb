@@ -474,3 +474,6 @@
     #emoji-picker-container.chat-emoji-picker.is-open { height: min(290px, calc(65dvh - 100px)); }
 }
 }
+
+/* Product chat: no technical encryption card (2026-12-07). */
+.e2ee-pilot-note { display: none !important; }

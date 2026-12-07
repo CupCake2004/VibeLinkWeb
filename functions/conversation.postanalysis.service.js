@@ -13,6 +13,7 @@ function createPostanalysisService({db,getSecret,now=Date.now,send=transport.sen
  const jobRef=id=>ref('postanalysis_jobs/'+createHash('sha256').update(id+'\0'+VERSION).digest('hex'));
  async function access(tx,uid,id,authTime,ended=true){
   const room=(await tx.get(ref('conversation_sessions/'+id))).data();requireParticipant(room,uid);
+  if(room.productEncrypted===true)fail('permission-denied','product-analysis-is-device-only');
   if(room.participants.length!==2||new Set(room.participants).size!==2||room.encryptionMode!=='e2ee-v1'||(ended?room.status!=='ended':!['active','ended'].includes(room.status)))fail('failed-precondition','postanalysis-room-not-ended-e2ee');
   let authorizationExpiresAtMs=Infinity;
   for(const who of room.participants){

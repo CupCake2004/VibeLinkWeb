@@ -4,19 +4,23 @@ const { accountAllowed, fail, requireUid } = require('./conversation.logic');
 const { parseIdentity } = require('./conversation.e2ee.keys');
 const { verifyGenerationProof } = require('./conversation.e2ee.generation-proof');
 const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
+const { requireProductOpen } = require('./conversation.product');
 
 const MAX_RECENT_AUTH_SECONDS = 5 * 60;
 
-function createE2eeRecoveryService({ db, now = Date.now } = {}) {
+function createE2eeRecoveryService({ db, now = Date.now, product = false } = {}) {
   if (!db?.runTransaction) throw new TypeError('Firestore required');
 
   async function getState(uid, authTimeSec) {
     requireUid(uid);
-    const [account, device, membership] = await db.runTransaction(tx => Promise.all([
-      tx.get(db.doc(`conversation_e2ee_accounts/${uid}`)),
-      tx.get(db.doc(`conversation_e2ee_accounts/${uid}/devices/1`)),
-      tx.get(db.doc(`conversation_memberships/${uid}`)),
-    ]));
+    const [account, device, membership] = await db.runTransaction(async tx => {
+      if(product)await requireProductOpen(db,tx);
+      return Promise.all([
+        tx.get(db.doc(`conversation_e2ee_accounts/${uid}`)),
+        tx.get(db.doc(`conversation_e2ee_accounts/${uid}/devices/1`)),
+        tx.get(db.doc(`conversation_memberships/${uid}`)),
+      ]);
+    });
     const current = account.data(), installation = device.data();
     if (!current && !installation)
       return { registered: false, generation: 1, identity: null,
@@ -34,7 +38,8 @@ function createE2eeRecoveryService({ db, now = Date.now } = {}) {
   async function replaceLostDevice(uid, input, authTimeSec) {
     requireUid(uid);
     if (!input || Object.keys(input).some(key => !['expectedGeneration', 'nextIdentity',
-      'registrationId', 'proof'].includes(key)) ||
+      'registrationId', 'proof', 'mode'].includes(key)) ||
+        (input.mode !== undefined && input.mode !== 'device-switch') ||
         !Number.isSafeInteger(input.expectedGeneration) || input.expectedGeneration < 1 ||
         !Number.isInteger(input.registrationId) || input.registrationId < 1 ||
         input.registrationId > 16383)
@@ -47,6 +52,7 @@ function createE2eeRecoveryService({ db, now = Date.now } = {}) {
     const accountRef = db.doc(`conversation_e2ee_accounts/${uid}`);
     const deviceRef = db.doc(`conversation_e2ee_accounts/${uid}/devices/1`);
     return db.runTransaction(async tx => {
+      if(product)await requireProductOpen(db,tx);
       const [account, device, member, lifecycle] = await Promise.all([
         tx.get(accountRef), tx.get(deviceRef),
         tx.get(db.doc(`conversation_memberships/${uid}`)),
@@ -72,17 +78,20 @@ function createE2eeRecoveryService({ db, now = Date.now } = {}) {
       tx.set(accountRef, { ...previous, identity: nextIdentity,
         generation: nextGeneration, identityChangedAtMs: time,
         lastRecoveryProofFingerprint: verified.fingerprint });
+      // device-switch: the session that just signed in (auth within 5 minutes) keeps
+      // working on the new device; every OLDER session, e.g. on the previous device,
+      // is blocked until it signs in again. Lost-device mode keeps the stricter cutoff.
+      const switching = input.mode === 'device-switch';
+      const minimumAuthTimeSec = switching ? authTimeSec : nowSec + 1;
       tx.set(deviceRef, { schemaVersion: 1, uid, deviceId: 1,
         generation: nextGeneration, registrationId: input.registrationId,
         registered: true, enabled: true, recoveryPublicKey: verified.publicKey,
-        // The old Firebase Auth session must never satisfy this cutoff. The
-        // owner must reauthenticate once more after replacement to provision.
-        minimumAuthTimeSec: nowSec + 1,
+        minimumAuthTimeSec,
         ecSignedPreKeyId: null, kemLastResortPreKeyId: null,
         ecOneTimeIds: [], kemOneTimeIds: [], createdAtMs: time });
       return { deviceId: 1, generation: nextGeneration,
-        reauthenticationRequired: true,
-        minimumAuthTimeSec: nowSec + 1 };
+        reauthenticationRequired: !switching,
+        minimumAuthTimeSec };
     });
   }
 

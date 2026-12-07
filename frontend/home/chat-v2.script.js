@@ -2,7 +2,7 @@ import { app, auth, db } from '../login/firebase-config.js';
 import {directEmulatorConfig} from '../analysis/direct-base/main-app/gate.mjs';
 import {directPilotRequested,directQaOwner} from '../analysis/direct-base/pilot/gate.mjs';
 import { EmailAuthProvider, GoogleAuthProvider, onAuthStateChanged,
-  reauthenticateWithCredential, reauthenticateWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
+  reauthenticateWithCredential, reauthenticateWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 import { collection, doc, getDocFromServer, onSnapshot, orderBy, query, where } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js';
 import { notifyConversationChanged } from '../conversation-flow.runtime.mjs';
@@ -12,7 +12,10 @@ import { clearDialogueOwner, clearDialogueRoom, publishConfirmedDialogue } from 
 import { clearContextualOwner, clearContextualRoom, publishContextualCandidates } from '../analysis/contextual-session.runtime.mjs';
 import { localE2eePilotRequested, mainEncryptedAnalysisRequested } from '../crypto/e2ee-gate.mjs';
 import { finishConversationForAnalysis } from '../crypto/finalize-structural-conversation.mjs';
+import { uploadAccountFacts } from '../analysis/account-facts-sync.mjs';
+import { SHARED_SEMANTIC_PROTOCOL,submitSharedSemanticTranscript,summaryFromServer } from '../analysis/indicators/semantic-v2-summary.mjs';
 import { createOptimisticStructuralSend } from './structural-web-optimistic.mjs';
+import { acceptsEncryptedHomeState } from './encrypted-home-route.mjs';
 import { stopLocalQwenModel } from '../analysis/qwen-semantic-evaluator.mjs';
 import { createIncrementalContextualEvaluator } from '../analysis/incremental-contextual-evaluator.mjs';
 import { e2eePilotSemanticEvaluator } from '../analysis/e2ee-semantic-candidates.mjs';
@@ -28,9 +31,9 @@ import { recordStructuralQaRoom, requireStructuralMatchHistory, structuralQaChat
 import {chooseVerifiedQaResumeEnd,finalizeBeforeGenericRetention,finishVerifiedQaRoom,matchingVerifiedQaDigest} from '../analysis/indicators/verified-observations-cloud-qa.mjs';
 import {traceForVerifiedQaRoom} from '../analysis/indicators/verified-observations-trace.mjs';
 
-// The general site stays on legacy chat. A localhost URL may select this
-// pilot UI, but every V2 server command still requires its own expiring UID
-// grant and App Check. Never fall back to legacy rooms when a V2 call fails.
+// The general site keeps legacy chat by default. Local development or the
+// admitted encrypted Home can select this UI. Server commands still enforce
+// grants and App Check. Never fall back to legacy rooms when a V2 call fails.
 const functions = getFunctions(app, 'us-central1');
 const call = async (name, data = {}) => {
   if(directEmulatorConfig()){
@@ -68,6 +71,7 @@ export const ChatV2Controller = {
   pendingRoomFinalization: null,
   pendingRoomDrain: null,
   encryptedSession: null, encryptedOpeningRoomId: null,
+  encryptedHome: null, initialHomeRecovery: null, encryptedHomeReady: false,
   mainEncryptedSend: null, mainSummaryRoomId: null,
   e2eeSecurity: null, e2eeVerificationBusy: false,
   qwenWarmRoomId: null,
@@ -95,8 +99,13 @@ export const ChatV2Controller = {
     show('local-chat-view',true);
   },
 
-  init(callback) {
+  init(callback, {encryptedHome=null} = {}) {
     this.exitCallback = callback;
+    // Pin the chosen mode even if Auth changes before this module loads.
+    // Losing the admitted UID must never switch this instance to plaintext.
+    this.encryptedHome = encryptedHome?.kind==='encrypted' ? encryptedHome : null;
+    this.initialHomeRecovery = this.encryptedHome?.recovery??null;
+    this.encryptedHomeReady = false;
     if(['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).get('structuralQa')==='1'){
       void import('../../tools/qa/structural-live-capture.mjs').then(({mountStructuralQaCapture,structuralQaRequested})=>{
         if(structuralQaRequested(location)&&!this.structuralQaCapture)
@@ -156,7 +165,10 @@ export const ChatV2Controller = {
     node('cancel-matchmaking-v2').onclick = () => this.cancelSearch();
     if (node('e2ee-pilot-retry')) node('e2ee-pilot-retry').onclick = () => {
       this.clearPilotRecovery();
-      if (this.localCrypto?.transportReady) void this.resume();
+      if (this.localCrypto?.transportReady) {
+        if(this.encryptedHome)void this.resumeEncryptedHome(this.uid,this.cryptoGeneration);
+        else void this.resume();
+      }
       else if (this.uid) void this.prepareLocalCrypto(this.uid, this.cryptoGeneration);
     };
     node('e2ee-identity-recovery-form').onsubmit = event => {
@@ -164,8 +176,10 @@ export const ChatV2Controller = {
     };
     node('e2ee-recovery-cancel').onclick = () => this.hideIdentityRecovery();
     const replaceIdentity = node('e2ee-pilot-replace-identity');
-    if (replaceIdentity && localE2eePilotRequested()) {
-      replaceIdentity.hidden = false;
+    if (replaceIdentity && this.encryptedChatRequested()) {
+      // Recovery is shown only when encrypted chat cannot start on this device (see showDeviceRecovery).
+      replaceIdentity.hidden = true;
+      replaceIdentity.textContent = local('Am schimbat dispozitivul: recuperează criptarea', 'I changed devices: recover encryption');
       replaceIdentity.onclick = () => {
         if (!this.uid || this.roomId || this.requestId) {
           this.setMatchStatus(local('Încheie conversația sau căutarea înainte de înlocuirea identității.',
@@ -206,10 +220,14 @@ export const ChatV2Controller = {
     });
     this.unsubAuth?.();
     this.unsubAuth = onAuthStateChanged(auth, user => {
-      if (user?.uid === this.uid) return;
+      const owner=user?.uid&&(!this.encryptedHome||(
+        user.uid===this.encryptedHome.uid&&user.emailVerified===true&&user.isAnonymous===false))?user.uid:null;
+      if (owner === this.uid) return;
+      this.encryptedHomeReady = false;
+      if(!owner)this.initialHomeRecovery=null;
       this.structuralQaCapture?.reset();
       this.directPilotClient?.detach();this.directPilotClient=null;
-      stopLocalQwenModel();
+      if(!this.encryptedHome)stopLocalQwenModel();
       clearDialogueOwner();
       clearContextualOwner();
       this.cryptoGeneration += 1;
@@ -223,32 +241,50 @@ export const ChatV2Controller = {
       const pendingDrain = this.pendingRoomDrain;
       if (priorCrypto) void Promise.allSettled([pendingFinalization, pendingDrain])
         .then(() => priorCrypto.close()).catch(() => null);
-      this.uid = user?.uid || null;
+      this.uid = owner;
       this.walletAvailable = 30; this.renderDurationChoices();
       if (this.uid) {
-        if (localE2eePilotRequested()) void this.prepareLocalCrypto(this.uid, this.cryptoGeneration);
+        if (this.encryptedChatRequested()) void this.prepareLocalCrypto(this.uid, this.cryptoGeneration);
         this.unsubWallet = onSnapshot(doc(db, 'conversation_wallets', this.uid), snapshot => {
           this.walletAvailable = snapshot.exists() ? snapshot.data().availableMinutes : 30;
           this.renderDurationChoices(); this.renderExtension();
         }, () => this.setMatchStatus(local('Time Bank nu poate fi verificat acum.', 'Time Bank cannot be checked now.')));
-        if (!localE2eePilotRequested()) this.resume();
+        if (!this.encryptedChatRequested()) this.resume();
       }
     });
   },
 
+  encryptedChatRequested() { return Boolean(this.encryptedHome) || localE2eePilotRequested(); },
+
+  async resumeEncryptedHome(uid,generation) {
+    if(!uid||this.polling||uid!==this.uid||auth.currentUser?.uid!==uid||generation!==this.cryptoGeneration)return;
+    const confirmed=await this.resume();
+    if(uid===this.uid&&auth.currentUser?.uid===uid&&generation===this.cryptoGeneration){
+      this.encryptedHomeReady=confirmed===true;this.encryptedReadyChanged();
+    }
+  },
+  encryptedReadyChanged() {
+    if(!this.encryptedHomeReady||!this.awaitingReady)return;
+    this.awaitingReady=false;clearTimeout(this.awaitingReadyTimer);this.renderDurationChoices();
+  },
+
   async prepareLocalCrypto(uid, generation) {
+    if(this.encryptedHome&&(this.encryptedHome.uid!==uid||auth.currentUser?.uid!==uid))return;
     if (structuralQaOrigin() && (!structuralQaChatRequested() || !structuralQaOwner(uid))) return;
     document.body.dataset.e2eePilotStatus = 'loading';
     try {
       const { openLocalE2eeClient } = await import('../vendor/open-e2ee-10.1.0/conversation-e2ee.mjs?v=20261203-analysis-handoff');
       const { createFirebaseConversationE2eeRelay } = await import('../crypto/firebase-conversation-e2ee-relay.mjs?v=20261013-omit-undefined');
       if (generation !== this.cryptoGeneration || uid !== this.uid) return;
-      const state = await call('getConversationE2eeRecoveryStatePilot');
+      const admission = this.encryptedHome?.uid===uid ? this.initialHomeRecovery : null;
+      this.initialHomeRecovery=null;
+      const state = admission ?? await call('getConversationE2eeRecoveryStatePilot');
       if (generation !== this.cryptoGeneration || uid !== this.uid) return;
       if (Number.isSafeInteger(state.generation))
         document.body.dataset.e2eePilotGeneration = String(state.generation);
       if (state.reauthenticationRequired) {
         document.body.dataset.e2eePilotStatus = 'reauthentication-required';
+        if (this.encryptedHome) { void this.restartSignIn(); return; }
         this.showIdentityRecovery('reauth');
         return;
       }
@@ -265,9 +301,10 @@ export const ChatV2Controller = {
         this.directPilotClient=installDirectPilot({uid,contentStore:localCrypto.contentStore,isCurrent:()=>uid===this.uid&&generation===this.cryptoGeneration&&auth.currentUser?.uid===uid});
       }
       document.body.dataset.e2eePilotStatus = 'relay-keys-ready';
-      this.setMatchStatus(local('Cheile sunt pregătite. Pilotul permite mesaje text criptate; jocurile și scorurile rămân inactive.',
-        'Keys are ready. This pilot supports encrypted text; games and scores remain disabled.'));
-      void this.resume();
+      // Ready silently: no technical status on the product Home.
+      this.setMatchStatus('');
+      if(this.encryptedHome)await this.resumeEncryptedHome(uid,generation);
+      else void this.resume();
     } catch (error) {
       if (generation !== this.cryptoGeneration || uid !== this.uid) return;
       document.body.dataset.e2eePilotStatus = 'unavailable';
@@ -283,15 +320,62 @@ export const ChatV2Controller = {
       document.body.dataset.e2eePilotFailureDetail = failureDetail;
       console.warn('E2EE pilot setup failed:', failureStage, failureDetail);
       this.setMatchStatus(code === 'e2ee-identity-change-requires-recovery'
-        ? local('Cheile acestui dispozitiv nu mai corespund identității E2EE înregistrate. Pilotul este oprit până la o recuperare verificată; nu vor fi trimise mesaje necriptate.',
-          'This device no longer matches its registered E2EE identity. The pilot is stopped until verified recovery; no plaintext messages will be sent.')
+        ? local('Pregătim conversațiile pe acest dispozitiv.',
+          'Preparing conversations on this device.')
         : failureStage === 'server-key-sync'
         ? local('Cheile E2EE nu s-au sincronizat cu serverul (' + code + '). Pilotul este oprit; nu trimite mesaje necriptate.',
           'E2EE keys did not sync with the server (' + code + '). The pilot is stopped and will not send plaintext messages.')
         : local('Criptarea locală nu a pornit (' + code + '). Pilotul nu trimite mesaje necriptate.',
           'Local encryption did not start (' + code + '). The pilot will not send plaintext messages.'));
-      if (code === 'e2ee-identity-change-requires-recovery') this.showIdentityRecovery('replace');
+      if (code === 'e2ee-identity-change-requires-recovery') void this.switchToThisDevice(uid, generation);
     }
+  },
+  // The account moved to another device since this browser signed in: like an expired session,
+  // go to the ordinary sign-in page. After signing in, the device switch happens automatically.
+  async restartSignIn() {
+    if (this.restartingSignIn) return;
+    this.restartingSignIn = true;
+    try { await signOut(auth); } catch { /* the sign-in page is shown anyway */ }
+    location.href = '/login/index.html';
+  },
+  // Product flow: conversations are temporary, so a new browser simply becomes the account's
+  // encrypted device. No form. The server requires a sign-in from the last 5 minutes and an
+  // idle account; older sessions (the previous device) must sign in again.
+  async switchToThisDevice(uid, generation) {
+    if (this.deviceSwitchBusy || generation !== this.cryptoGeneration || uid !== this.uid) return;
+    this.deviceSwitchBusy = true;
+    this.setMatchStatus('');
+    try {
+      const user = auth.currentUser;
+      if (user?.uid !== uid) return;
+      const authTime = Number((await user.getIdTokenResult()).claims.auth_time);
+      if (!Number.isSafeInteger(authTime) || Date.now() / 1000 - authTime > 240) {
+        await this.restartSignIn();
+        return;
+      }
+      if (this.localCrypto) { const active = this.localCrypto; this.localCrypto = null; await active.close(); }
+      const { replaceLostE2eeIdentity } = await import('../crypto/e2ee-identity-recovery.mjs');
+      const { openLocalE2eeClient } = await import('../vendor/open-e2ee-10.1.0/conversation-e2ee.mjs?v=20261203-analysis-handoff');
+      if (generation !== this.cryptoGeneration || uid !== this.uid) return;
+      await replaceLostE2eeIdentity({ uid, reauthenticate: async () => {},
+        getState: () => call('getConversationE2eeRecoveryStatePilot'),
+        openCandidate: next => openLocalE2eeClient({ uid, generation: next, identityCandidate: true }),
+        replace: input => call('replaceConversationE2eeIdentityPilot', { ...input, mode: 'device-switch' }) });
+      if (generation !== this.cryptoGeneration || uid !== this.uid) return;
+      this.deviceSwitchBusy = false;
+      await this.prepareLocalCrypto(uid, generation);
+    } catch (error) {
+      if (generation !== this.cryptoGeneration || uid !== this.uid) return;
+      const code = error?.details?.reason === 'e2ee-recovery-requires-idle-account' ? error.details.reason : 'device-switch-failed';
+      document.body.dataset.e2eeDeviceSwitchFailure = code;
+      // Only the one case the user can act on is shown; other failures retry on the next start.
+      if (code === 'e2ee-recovery-requires-idle-account') {
+        const panel = node('e2ee-pilot-recovery'), label = node('e2ee-pilot-recovery-message');
+        if (panel) panel.hidden = false;
+        if (label) label.textContent = local('Ai o conversație activă pe alt dispozitiv. Încheie-o acolo, apoi revino.',
+          'You have an active conversation on another device. End it there, then come back.');
+      }
+    } finally { this.deviceSwitchBusy = false; }
   },
 
   hideIdentityRecovery() {
@@ -301,7 +385,7 @@ export const ChatV2Controller = {
     if (node('e2ee-recovery-status')) node('e2ee-recovery-status').textContent = '';
   },
   showIdentityRecovery(mode) {
-    if (!['replace', 'reauth'].includes(mode) || !localE2eePilotRequested()) return;
+    if (!['replace', 'reauth'].includes(mode) || !this.encryptedChatRequested()) return;
     this.recoveryMode = mode;
     const form = node('e2ee-identity-recovery-form');
     const user = auth.currentUser;
@@ -313,17 +397,17 @@ export const ChatV2Controller = {
     node('e2ee-recovery-password').hidden = !hasPassword;
     node('e2ee-recovery-password').required = Boolean(hasPassword);
     node('e2ee-identity-recovery-copy').textContent = mode === 'replace'
-      ? local('Înlocuirea identității E2EE creează chei noi pentru acest cont. Folosește-o numai după pierderea dispozitivului sau pentru acest test pilot. Confirmă din nou contul; mesajele vechi nu vor putea fi recuperate, iar partenerii trebuie să reverifice identitatea.',
-        'Replacing the E2EE identity creates new keys for this account. Use it only after device loss or for this pilot test. Confirm the account again; old messages cannot be recovered and partners must verify the new identity.')
-      : local('Identitatea E2EE a fost înlocuită. Confirmă din nou contul pentru a activa cheile noii generații.',
-        'Your E2EE identity was replaced. Confirm your account again to activate the new generation of keys.');
+      ? local('Recuperarea creează chei de criptare noi pentru acest cont. Folosește-o doar dacă ai schimbat sau pierdut dispozitivul. Confirmă contul; conversațiile vechi nu mai pot fi citite pe noul dispozitiv.',
+        'Recovery creates new encryption keys for this account. Use it only if you changed or lost your device. Confirm your account; old conversations cannot be read on the new device.')
+      : local('Contul tău a fost folosit pe alt dispozitiv. Confirmă contul pentru a continua conversațiile aici.',
+        'Your account was used on another device. Confirm your account to continue your conversations here.');
     node('e2ee-recovery-ack-copy').textContent = mode === 'replace'
       ? local('Înțeleg că mesajele vechi nu pot fi recuperate și că sesiunile autentificate anterior vor fi blocate.',
         'I understand that old messages cannot be recovered and previously authenticated sessions will be blocked.')
-      : local('Confirm activarea noii identități E2EE.', 'I confirm activation of the new E2EE identity.');
+      : local('Confirm că vreau să folosesc conversațiile pe acest dispozitiv.', 'I confirm I want to use conversations on this device.');
     node('e2ee-recovery-submit').textContent = mode === 'replace'
-      ? local('Înlocuiește identitatea', 'Replace identity')
-      : local('Reautentifică-te', 'Reauthenticate');
+      ? local('Recuperează criptarea', 'Recover encryption')
+      : local('Continuă aici', 'Continue here');
     node('e2ee-recovery-cancel').textContent = local('Anulează', 'Cancel');
     node('e2ee-recovery-submit').disabled = !supported;
     node('e2ee-recovery-status').textContent = supported ? '' : local(
@@ -440,6 +524,11 @@ export const ChatV2Controller = {
   clearPilotRecovery() {
     const panel = node('e2ee-pilot-recovery');
     if (panel) panel.hidden = true;
+    this.showDeviceRecovery(false);
+  },
+  showDeviceRecovery(visible) {
+    const button = node('e2ee-pilot-replace-identity');
+    if (button) button.hidden = true; // device switching is automatic
   },
   failEncryptedRoom(message, error, stage = 'room-open') {
     // A room can be active on the server even when this device cannot open it.
@@ -454,6 +543,7 @@ export const ChatV2Controller = {
     if (panel) panel.hidden = false;
     const label = node('e2ee-pilot-recovery-message');
     if (label) label.textContent = message;
+    this.showDeviceRecovery(true);
   },
   setMatchStatus(message, searching = false) {
     const target = node(searching ? 'matchmaking-status' : 'chat-match-status');
@@ -479,7 +569,24 @@ export const ChatV2Controller = {
       item.title = local('Durata aleasă este gratuită.', 'The selected duration is free.');
     });
   },
-  openTimeSelection() { this.clearPilotRecovery(); this.setMatchStatus(''); this.renderDurationChoices(); show('time-selection-overlay', true); },
+  openTimeSelection() {
+    if(this.encryptedHome&&this.roomId)return;
+    if(this.encryptedHome&&(!this.uid||auth.currentUser?.uid!==this.uid)){this.exitCallback?.();return;}
+    if(this.encryptedHome&&!this.encryptedHomeReady){
+      // No message: open the picker, keep the durations disabled and finish preparing in the background.
+      this.clearPilotRecovery();this.setMatchStatus('');
+      document.querySelectorAll('.time-btn').forEach(item=>{item.disabled=true;});
+      show('time-selection-overlay',true);this.awaitingReady=true;
+      clearTimeout(this.awaitingReadyTimer);
+      this.awaitingReadyTimer=setTimeout(()=>{if(this.awaitingReady){this.awaitingReady=false;show('time-selection-overlay',false);this.exitCallback?.();}},25000);
+      if(document.body.dataset.e2eePilotStatus!=='loading'&&!this.deviceSwitchBusy){
+        if(this.localCrypto?.transportReady)void this.resumeEncryptedHome(this.uid,this.cryptoGeneration);
+        else void this.prepareLocalCrypto(this.uid,this.cryptoGeneration);
+      }
+      return;
+    }
+    this.clearPilotRecovery();this.setMatchStatus('');this.renderDurationChoices();show('time-selection-overlay',true);
+  },
 
   renderExtension() {
     const active = this.roomId && this.room?.status === 'active';
@@ -552,7 +659,14 @@ export const ChatV2Controller = {
 
   async startMatchmaking(durationMinutes) {
     if (!this.uid || ![15, 30, 45].includes(durationMinutes)) return;
-    const encrypted = localE2eePilotRequested();
+    const uid=this.uid,generation=this.cryptoGeneration;
+    if(this.encryptedHome&&(!this.encryptedHomeReady||this.polling||auth.currentUser?.uid!==uid||
+      this.encryptedHome.uid!==uid||this.roomId||this.pendingRoomFinalization)){
+      this.setMatchStatus(local('Așteaptă verificarea ultimei conversații înainte de a porni alta.',
+        'Wait for the last conversation to be checked before starting another.'));
+      return;
+    }
+    const encrypted = this.encryptedChatRequested();
     if (structuralQaOrigin()) {
       const owner = this.uid;
       if (this.structuralQaPreflightInFlight) return;
@@ -578,8 +692,8 @@ export const ChatV2Controller = {
       } finally { this.structuralQaPreflightInFlight = false; }
     }
     if (encrypted && !this.localCrypto?.transportReady) {
-      this.setMatchStatus(local('Criptarea nu este pregătită. Nu pornim o cameră necriptată.',
-        'Encryption is not ready. An unencrypted room will not be started.'));
+      this.setMatchStatus(local('Mai încearcă o dată în câteva secunde.',
+        'Try again in a few seconds.'));
       return;
     }
     this.setMatchStatus(''); this.setMatchStatus('', true);
@@ -588,8 +702,10 @@ export const ChatV2Controller = {
     try {
       const state = await call(encrypted ? 'startConversationE2eePilot' : 'startConversationV2',
         { requestId: this.requestId, durationMinutes, mode: 'anonymous' });
+      if(this.encryptedHome&&(uid!==this.uid||auth.currentUser?.uid!==uid||generation!==this.cryptoGeneration))return;
       this.applyState(state);
     } catch (error) {
+      if(this.encryptedHome&&(uid!==this.uid||auth.currentUser?.uid!==uid||generation!==this.cryptoGeneration))return;
       const code = typeof error?.code === 'string' &&
         /^functions\/[a-z-]{1,40}$/u.test(error.code) ? error.code : 'functions/unknown';
       const reason = typeof error?.details?.reason === 'string' &&
@@ -603,11 +719,12 @@ export const ChatV2Controller = {
   async resume() {
     if (!this.uid || this.polling) return false;
     if (structuralQaOrigin() && (!structuralQaChatRequested() || !structuralQaOwner(this.uid))) return false;
-    const uid = this.uid;
+    const uid = this.uid, authGeneration=this.cryptoGeneration;
     this.polling = true;
     try {
       const state = await call('resumeConversationV2');
-      if (uid !== this.uid) return false;
+      if (uid !== this.uid || (this.encryptedHome&&
+        (auth.currentUser?.uid!==uid||authGeneration!==this.cryptoGeneration)))return false;
       const qaEnd=chooseVerifiedQaResumeEnd(state,id=>this.observationQaContext(uid,id));
       const endedThroughView=Boolean(qaEnd&&this.roomId===qaEnd.roomId);
       // Do not let applyState's generic cleanup win over the opted-in
@@ -617,7 +734,7 @@ export const ChatV2Controller = {
         this.room=qaEnd.room;this.roomServerConfirmed=true;
         this.closeView(local('Conversația s-a încheiat.','Conversation ended.'),true,'resume');
       }else this.applyState(state);
-      if (localE2eePilotRequested() && this.localCrypto?.contentStore) {
+      if (this.encryptedChatRequested() && this.localCrypto?.contentStore) {
         const localCrypto=this.localCrypto,generation=this.cryptoGeneration;
         const activeRoomId = state.status === 'active' && state.room?.status === 'active' &&
           state.room.encryptionMode === 'e2ee-v1' ? state.room.roomId : null;
@@ -627,15 +744,21 @@ export const ChatV2Controller = {
         const semanticByRoom = semanticContext
           ? new Map([[endedRoom.roomId, semanticContext]]) : new Map();
         await this.pendingRoomDrain;
-        await this.pendingRoomFinalization;
+        const finalization=this.pendingRoomFinalization;
+        if(await finalization===false&&this.encryptedHome)return false;
         if(uid!==this.uid||generation!==this.cryptoGeneration||localCrypto!==this.localCrypto)return false;
         if (this.mainAnalysisEnabled()) {
-          if (endedRoom && this.mainSummaryRoomId !== endedRoom.roomId)
-            await this.finishMainAnalysis(endedRoom, localCrypto, uid, generation);
+          if (endedRoom && this.mainSummaryRoomId !== endedRoom.roomId){
+            const finished=await this.finishMainAnalysis(endedRoom, localCrypto, uid, generation);
+            if(!finished&&this.encryptedHome)return false;
+          }
           if (uid!==this.uid || auth.currentUser?.uid!==uid || generation!==this.cryptoGeneration || localCrypto!==this.localCrypto)
             return false;
           if (!activeRoomId && !this.roomId && !['queued','active'].includes(state.status))
             await localCrypto.retainOnlyRoom(null, undefined, undefined, { discardUnconfirmed:true });
+          if(this.encryptedHome&&uid===this.uid&&auth.currentUser?.uid===uid&&generation===this.cryptoGeneration){
+            this.encryptedHomeReady=true;this.encryptedReadyChanged();
+          }
           return true;
         }
         let directCaptured=null;
@@ -648,6 +771,8 @@ export const ChatV2Controller = {
       return true;
     }
     catch (error) {
+      if(this.encryptedHome&&(uid!==this.uid||auth.currentUser?.uid!==uid||authGeneration!==this.cryptoGeneration))
+        return false;
       const reason = typeof error?.details?.reason === 'string' &&
         /^[a-z0-9-]{1,64}$/u.test(error.details.reason) ? error.details.reason : 'unknown';
       const code = typeof error?.code === 'string' &&
@@ -656,18 +781,20 @@ export const ChatV2Controller = {
       console.warn('Conversation V2 resume rejected:', code, reason);
       this.setMatchStatus(local('Nu am putut verifica starea conversației. Reîncearcă.',
         'Could not verify the conversation state. Try again.'), true);
-      if (localE2eePilotRequested() && !this.roomId) {
+      if (this.encryptedChatRequested() && !this.roomId) {
         const panel = node('e2ee-pilot-recovery');
         if (panel) panel.hidden = false;
         const label = node('e2ee-pilot-recovery-message');
-        if (label) label.textContent = local('Conversația criptată nu poate fi reluată acum. Reîncearcă înainte să pornești o conversație nouă.',
-          'The encrypted conversation cannot be resumed now. Retry before starting another conversation.');
+        if (label) label.textContent = local('Conversația nu poate fi reluată acum. Reîncearcă.',
+          'The conversation cannot be resumed now. Try again.');
       }
       return false;
     }
     finally { this.polling = false; }
   },
   applyState(state) {
+    if(this.encryptedHome&&!acceptsEncryptedHomeState(state,this.uid,this.encryptedHome.product===true))
+      throw new Error('ordinary-encrypted-room-not-current');
     this.syncClock(state.serverNowMs);
     if (state.status === 'queued') {
       this.requestId = state.requestId;
@@ -678,14 +805,22 @@ export const ChatV2Controller = {
     }
     clearInterval(this.queueTimer); this.queueTimer = null;
     show('matchmaking-overlay', false);
+    if(this.encryptedHome&&state.room?.status==='ended'&&state.room.encryptionMode==='e2ee-v1'){
+      const room=state.room;
+      if(this.roomId&&this.roomId!==room.roomId)throw new Error('ended-room-id-mismatch');
+      if(this.mainSummaryRoomId===room.roomId||(!this.roomId&&this.pendingRoomFinalization))return;
+      this.roomId=room.roomId;this.room=room;this.roomServerConfirmed=true;
+      this.closeView(local('Conversația s-a încheiat.','Conversation ended.'),true,'resume');
+      return;
+    }
     if (state.status === 'active' && state.room?.status === 'active') {
-      if (localE2eePilotRequested() && state.room.encryptionMode === 'e2ee-v1' &&
+      if (this.encryptedChatRequested() && state.room.encryptionMode === 'e2ee-v1' &&
           this.localCrypto?.transportReady) {
         this.requestId = state.requestId;
         void this.openEncryptedRoom(state.room);
-      } else if (state.room.encryptionMode === 'e2ee-v1' || localE2eePilotRequested()) {
-        this.failEncryptedRoom(local('Camera există, dar cheile locale sau modul de criptare nu sunt pregătite. Reîncearcă deschiderea.',
-          'The room exists, but local keys or encryption mode are not ready. Try opening it again.'),
+      } else if (state.room.encryptionMode === 'e2ee-v1' || this.encryptedChatRequested()) {
+        this.failEncryptedRoom(local('Conversația nu s-a putut deschide. Reîncearcă.',
+          'The conversation could not open. Try again.'),
         new Error('encryption-mode-or-keys-not-ready'), 'room-preflight');
         return;
       } else { this.requestId = state.requestId; this.openRoom(state.room); }
@@ -697,7 +832,12 @@ export const ChatV2Controller = {
   },
   async cancelSearch() {
     if (!this.requestId) return;
-    try { this.applyState(await call('cancelConversationV2', { requestId: this.requestId })); }
+    const uid=this.uid,generation=this.cryptoGeneration;
+    try {
+      const state=await call('cancelConversationV2', { requestId: this.requestId });
+      if(this.encryptedHome&&(uid!==this.uid||uid!==auth.currentUser?.uid||generation!==this.cryptoGeneration))return;
+      this.applyState(state);
+    }
     catch (error) { this.setMatchStatus('Nu am putut opri căutarea. Reîncearcă.', true); }
   },
 
@@ -946,7 +1086,7 @@ export const ChatV2Controller = {
     node('message-input').disabled = true;
     node('send-btn').disabled = true;
     node('conversation-game-panel').hidden = true;
-    this.setStatus(main ? local('Conversație criptată.', 'Encrypted conversation.') :
+    this.setStatus(main ? '' :
       local('Conversație text criptată pe dispozitive. Jocurile și scorurile nu sunt active în acest pilot.',
         'Device-encrypted text chat. Games and scores are not active in this pilot.'));
     this.renderAnalysisConsent();
@@ -1002,8 +1142,8 @@ export const ChatV2Controller = {
         onReceiveError: () => {
           if (this.roomId !== roomId || this.uid !== uid) return;
           document.body.dataset.e2eePilotReceiveFailure = 'e2ee-decryption-failed';
-          this.setStatus(local('Un mesaj nu a putut fi decriptat. A rămas în așteptare; verifică cheia partenerului.',
-            'A message could not be decrypted. It remains pending; verify your partner’s key.'));
+          this.setStatus(local('Un mesaj nu a putut fi afișat încă.',
+            'A message could not be shown yet.'));
         } });
       if (!current()) { session.close(); return; }
       this.encryptedSession = session;
@@ -1038,8 +1178,8 @@ export const ChatV2Controller = {
             return;
           }
           if (data.encryptionMode !== 'e2ee-v1') {
-            this.closeView(local('Modul de criptare s-a schimbat; conversația a fost închisă.',
-              'Encryption mode changed; conversation closed.')); return;
+            this.closeView(local('Conversația a fost închisă.',
+              'The conversation was closed.')); return;
           }
           this.room = { ...data, roomId };
           this.roomServerConfirmed = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
@@ -1062,8 +1202,8 @@ export const ChatV2Controller = {
       }, 1000);
     } catch (error) {
       if (this.roomId === roomId) {
-        this.failEncryptedRoom(local('Camera criptată nu s-a deschis pe acest dispozitiv. Nu s-a trimis nimic necriptat. Poți reîncerca.',
-          'The encrypted room did not open on this device. Nothing was sent unencrypted. You can retry.'), error);
+        this.failEncryptedRoom(local('Conversația nu s-a putut deschide. Poți reîncerca.',
+          'The conversation could not open. You can try again.'), error);
       }
     }
   },
@@ -1090,10 +1230,11 @@ export const ChatV2Controller = {
     this.e2eeSecurity = state;
     const required = state.needsConfirmation;
     document.body.dataset.e2eePilotPeerTrust = required ? 'comparison-required' : 'ready';
-    node('e2ee-verify-open').hidden = false;
+    // Per-conversation trust: no manual key ceremony in the product.
+    node('e2ee-verify-open').hidden = true;
     node('e2ee-verify-open').textContent = local('Verifică cheia', 'Verify key');
     const warning = node('e2ee-partner-key-warning');
-    warning.hidden = !required;
+    warning.hidden = true;
     warning.textContent = required ? local(
       'Cheia partenerului s-a schimbat. Compară codurile de siguranță înainte să continuați conversația.',
       'Your partner’s key changed. Compare safety numbers before continuing the conversation.') : '';
@@ -1107,10 +1248,24 @@ export const ChatV2Controller = {
     node('e2ee-verify-close').textContent = local('Închide', 'Close');
     node('message-input').disabled = required;
     node('send-btn').disabled = required;
-    if (required && !wasRequired) {
-      node('e2ee-verify-panel').hidden = false;
-      node('e2ee-verify-open').setAttribute('aria-expanded', 'true');
-    }
+    // Per-conversation trust (owner decision 2026-12-07): the partner's current key is accepted at
+    // the start of the conversation through the same confirmation the user would have made, then
+    // stays pinned for the conversation (a change mid-conversation still blocks sending).
+    if (required && !wasRequired) void this.trustPeerForConversation(state);
+  },
+  async trustPeerForConversation(state) {
+    if (!this.encryptedSession || this.e2eeVerificationBusy) return;
+    const session = this.encryptedSession, roomId = this.roomId;
+    this.e2eeVerificationBusy = true;
+    try {
+      await session.confirmPeer(state.numeric);
+      if (this.roomId === roomId && this.encryptedSession === session && session.security)
+        this.renderPeerSecurity(session.security);
+    } catch {
+      if (this.roomId === roomId && this.encryptedSession === session)
+        this.setStatus(local('Conversația criptată nu a putut porni. Încearcă o conversație nouă.',
+          'The encrypted conversation could not start. Try a new conversation.'));
+    } finally { this.e2eeVerificationBusy = false; }
   },
 
   async confirmPeerIdentity() {
@@ -1466,7 +1621,8 @@ export const ChatV2Controller = {
 
   async sendMessage() {
     if (structuralQaOrigin() && (auth.currentUser?.uid !== this.uid || !structuralQaRoomAllowed(this.uid, this.roomId))) return;
-    if (localE2eePilotRequested()) {
+    if(this.encryptedHome&&(!this.uid||this.encryptedHome.uid!==this.uid||auth.currentUser?.uid!==this.uid))return;
+    if (this.encryptedChatRequested()) {
       const input = node('message-input'), text = input?.value.trim();
       if (!text || this.sending) return;
       if (this.mainAnalysisEnabled()) {
@@ -1475,7 +1631,7 @@ export const ChatV2Controller = {
         return;
       }
       if (!this.encryptedSession || !this.roomId) {
-        this.setStatus(local('Canalul criptat nu este pregătit.', 'Encrypted channel is not ready.'));
+        this.setStatus(local('Conversația nu este încă pregătită. Reîncearcă.', 'The conversation is not ready yet. Try again.'));
         return;
       }
       this.sending = true;
@@ -1519,7 +1675,7 @@ export const ChatV2Controller = {
          result?.room?.roomId===roomId&&result.room.status==='ended'&&result.room.encryptionMode==='e2ee-v1')
         this.room=result.room;
       if (roomId === this.roomId && this.uid === uid && auth.currentUser?.uid === uid) {
-        notifyConversationChanged(this.uid);
+        if(!this.encryptedHome)notifyConversationChanged(this.uid);
         const confirmed = !this.mainAnalysisEnabled() || this.room?.encryptionMode!=='e2ee-v1' || this.room.status==='ended';
         this.closeView('Ai părăsit conversația.', confirmed);
         if(!confirmed)void this.resume();
@@ -1584,7 +1740,7 @@ export const ChatV2Controller = {
       loadRules:()=>limited(import('/__device-observation-live/rules/postanalysis-adaptive/attributed-facts-qa.mjs'),null),
     });
   },
-  mainAnalysisEnabled() { return !structuralQaOrigin() && mainEncryptedAnalysisRequested(); },
+  mainAnalysisEnabled() { return Boolean(this.encryptedHome)||(!structuralQaOrigin() && mainEncryptedAnalysisRequested()); },
   clearMainAnalysisHandoff() {
     const root=node('conversation-analysis-handoff'), copy=node('conversation-analysis-status');
     if(root)root.hidden=true;
@@ -1593,29 +1749,80 @@ export const ChatV2Controller = {
   showMainAnalysisHandoff(status) {
     const root=node('conversation-analysis-handoff'), copy=node('conversation-analysis-status'), action=node('conversation-analysis-open');
     if(!root || !copy || !action)return;
+    // Product Home shows no technical notices; results appear in Analytics.
+    if(this.encryptedHome){root.hidden=true;return;}
     const labels={
       saving:local('Conversație încheiată. Se salvează rezumatul…','Conversation ended. Saving your summary…'),
       saved:local('Rezumatul conversației este salvat pe acest dispozitiv.','Conversation summary saved on this device.'),
       unavailable:local('Rezumatul acestei conversații nu este disponibil pe acest dispozitiv.','This conversation summary is unavailable on this device.'),
       empty:local('Conversația s-a încheiat fără mesaje confirmate.','The conversation ended without confirmed messages.'),
+      analyzing:local('Conversație încheiată. Analiza AI rulează (poate dura 1–3 minute); păstrează pagina deschisă…',
+        'Conversation ended. The AI analysis is running (it can take 1–3 minutes); keep this page open…'),
+      semantic:local('Rezumatul și analiza AI a conversației sunt salvate pe acest dispozitiv.','Your summary and the AI analysis are saved on this device.'),
+      pendingSemantic:local('Rezumatul este salvat. Dacă partenerul finalizează analiza mai târziu, poți prelua rezultatul din Analiză.',
+        'Summary saved. If your partner completes analysis later, you can retrieve the result from Analytics.'),
+      unverifiedSemantic:local('Rezumatul este salvat. Analiza AI nu a pornit: conversația nu a putut fi confirmată pe ambele dispozitive.',
+        'Summary saved. AI analysis did not start: the conversation could not be verified on both devices.'),
+      noConsent:local('Rezumatul este salvat. Analiza AI rulează doar când ambii participanți au activat-o în Analiză.',
+        'Summary saved. The AI analysis runs only when both participants have turned it on in Analytics.'),
     };
     copy.textContent=labels[status]??labels.unavailable;
-    action.textContent=local('Vezi analiza','View analysis'); action.hidden=status==='saving';
+    action.textContent=local('Vezi analiza','View analysis'); action.hidden=status==='saving'||status==='analyzing';
     root.hidden=false;
   },
   async finishMainAnalysis(room, localCrypto, uid, generation, drain) {
-    const isCurrent = () => this.uid===uid && auth.currentUser?.uid===uid && this.cryptoGeneration===generation &&
-      this.localCrypto===localCrypto && (!this.roomId || this.roomId===room.roomId);
-    if(!isCurrent())return;
+    // The analysis of an ended conversation belongs to the account, not to the screen: starting
+    // the next conversation must not abandon it. Only the on-screen notices follow the open room.
+    const accountCurrent = () => this.uid===uid && auth.currentUser?.uid===uid && this.cryptoGeneration===generation &&
+      this.localCrypto===localCrypto;
+    const isCurrent = () => accountCurrent() && (!this.roomId || this.roomId===room.roomId);
+    const notice = status => { if(isCurrent())this.showMainAnalysisHandoff(status); };
+    if(!isCurrent())return false;
     this.showMainAnalysisHandoff('saving');
+    const semanticEnabled=this.encryptedHome?.product===true&&room.productEncrypted===true;
+    let semanticReason=null;
+    const analyze=httpsCallable(functions,'analyzeProductConversationSemanticsV1',{timeout:550000});
+    const read=httpsCallable(functions,'analyzeProductConversationSemanticsV1',{timeout:8000});
+    const remoteSemantic=async({roomId,owner,messages,digest,signal})=>{
+      let attested=false;
+      try{
+        const status=await submitSharedSemanticTranscript({roomId,messages,digest,isCurrent:accountCurrent,signal,
+          onAttested:()=>{attested=true;},
+          call:async data=>{
+            if(data.op==='submit')notice('analyzing');
+            return (await (data.op==='submit'?analyze:read)(data)).data;
+          }});
+        if(!accountCurrent())return null;
+        if(status?.state==='completed')return summaryFromServer(status.result,{roomId,owner});
+        if(['waiting','claimed','running'].includes(status?.state)){semanticReason='pending';return {pending:true};}
+        if(['mismatch','expired'].includes(status?.state))semanticReason='verification-unavailable';
+        return null;
+      }catch(error){semanticReason=error?.details?.reason??'unavailable';return attested&&accountCurrent()?{pending:true}:null;}
+    };
     try {
-      const result=await finishConversationForAnalysis({uid,room,serverConfirmed:true,isCurrent,localCrypto,drain,
-        retainIntervals:this.mainAnalysisEnabled()}); // This entry point is loopback-only.
-      if(!isCurrent())return;
-      this.mainSummaryRoomId=room.roomId;
-      this.showMainAnalysisHandoff(result.status);
+      const result=await finishConversationForAnalysis({uid,room,serverConfirmed:true,isCurrent:accountCurrent,localCrypto,drain,
+        semanticEnabled,remoteSemantic:semanticEnabled?remoteSemantic:null,
+        onSemanticUnavailable:()=>{semanticReason='verification-unavailable';},
+        retainIntervals:this.encryptedHome ? this.encryptedHome.retainIntervals===true : this.mainAnalysisEnabled()});
+      if(!accountCurrent())return false;
+      if(result.status==='not-confirmed'||result.status==='wrong-owner'){
+        notice('unavailable');return false;
+      }
+      if(isCurrent())this.mainSummaryRoomId=room.roomId;
+      if(result.status==='saved'&&result.semantic)
+        void read({protocol:SHARED_SEMANTIC_PROTOCOL,roomId:room.roomId,op:'ack'}).catch(()=>{});
+      notice(result.status==='saved'&&result.semantic?'semantic':
+        result.status==='saved'&&semanticReason==='pending'?'pendingSemantic':
+        result.status==='saved'&&semanticReason==='verification-unavailable'?'unverifiedSemantic':
+        result.status==='saved'&&['own-consent-required','consent-missing'].includes(semanticReason)?'noConsent':result.status);
+      // Account copy of the summary (numbers only), so Analytics is the same on every device.
+      if(result.status==='saved'||result.status==='empty')void (async()=>{
+        try{const facts=await (localCrypto.contentStore??localCrypto).getFacts(room.roomId);
+          if(facts&&accountCurrent())await uploadAccountFacts(uid,facts);}catch{/* retried when Analytics opens */}
+      })();
       notifyConversationChanged(uid);
-    } catch { if(isCurrent())this.showMainAnalysisHandoff('unavailable'); }
+      return true;
+    } catch { notice('unavailable'); return false; }
   },
   closeView(message, confirmedEnd = false, source = 'live') {
     const endedEncryptedRoomId = confirmedEnd && this.room?.encryptionMode === 'e2ee-v1'
@@ -1642,8 +1849,14 @@ export const ChatV2Controller = {
     if (retainedEvaluator === this.e2eeAnalysisEvaluator) this.e2eeAnalysisEvaluator = null;
     this.cleanupRoom();
     if (mainAnalysis) {
+      if(this.encryptedHome)this.encryptedHomeReady=false;
       if (mainRoom && localCrypto?.contentStore) {
-        const finalization=this.finishMainAnalysis(mainRoom,localCrypto,observationOwner,observationGeneration,this.pendingRoomDrain);
+        const finalization=this.finishMainAnalysis(mainRoom,localCrypto,observationOwner,observationGeneration,this.pendingRoomDrain)
+          .then(done=>{
+            if(this.encryptedHome&&observationOwner===this.uid&&observationOwner===auth.currentUser?.uid&&
+              observationGeneration===this.cryptoGeneration&&!this.roomId)this.encryptedHomeReady=done;
+            return done;
+          });
         this.pendingRoomFinalization=finalization;
         void finalization.finally(()=>{if(this.pendingRoomFinalization===finalization)this.pendingRoomFinalization=null;});
       }
@@ -1668,8 +1881,8 @@ export const ChatV2Controller = {
             remainingMessages:(await localCrypto.contentStore.list(endedEncryptedRoomId)).length});
         }catch(_){this.structuralQaCapture?.failFor(structuralQaContext,'qa-finalization-read-failed');}}).catch(() => {
         this.structuralQaCapture?.failFor(structuralQaContext,'qa-finalization-failed');
-        this.setStatus(local('Finalizarea locală nu este completă. Reîncearcă pentru salvarea observațiilor și ștergerea textului criptat rămas pe dispozitiv.',
-          'Local finalization is incomplete. Retry to save observations and remove any remaining encrypted text from this device.'));
+        this.setStatus(local('Salvarea conversației nu s-a terminat. Reîncearcă.',
+          'Saving the conversation did not finish. Try again.'));
       });
       this.pendingRoomFinalization = finalization;
       void finalization.finally(() => {

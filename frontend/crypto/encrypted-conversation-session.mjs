@@ -61,6 +61,7 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
       if (!message.body.trim() || message.body.length > 4000) throw new Error('invalid-decrypted-message');
       await contentStore.put(roomId, envelope.messageId, {
         senderUid: peerUid, ...message,
+        ...(Number.isSafeInteger(envelope.serverTimestamp)&&envelope.serverTimestamp>0?{semanticRelayAtMs:envelope.serverTimestamp}:{}),
       });
       try { await publish(); } catch (error) { onError?.(error); }
     })()));
@@ -106,9 +107,11 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
           if (directPilotText && result.clientTimestamp !== clientTimestamp)
             throw new Error('direct-pilot-send-time-mismatch');
           try { onSendReceipt?.(result.messageId); } catch { /* view callback */ }
+          const relayAtMs=relay.takeSemanticReceipt?.(result.messageId);
           const cleanupAt = performance.now();
           await contentStore.put(roomId, result.messageId, {
             senderUid: uid, body: text, sentAtMs: clientTimestamp,
+            ...(Number.isSafeInteger(relayAtMs)&&relayAtMs>0?{semanticRelayAtMs:relayAtMs}:{}),
           });
           await publish();
           try { onSendTiming?.({ peerCheckMs: Math.round(peerChecked-started),

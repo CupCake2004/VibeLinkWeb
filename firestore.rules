@@ -727,6 +727,10 @@ service cloud.firestore {
     match /conversation_e2ee_pilots/{userId} {
       allow read, write: if false;
     }
+    // Product rollout is an admin control, never a client-written grant.
+    match /conversation_product_rollout/{document=**} {
+      allow read, write: if false;
+    }
     match /trending_daily/{day} {
       allow read, write: if false;
     }

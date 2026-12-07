@@ -7,6 +7,7 @@ const { logger } = require('firebase-functions');
 const { ConversationError, requireUid } = require('./conversation.logic');
 const { createConversationService } = require('./conversation.service');
 const { requireConversationAccess } = require('./conversation.pilot');
+const { productAdmission } = require('./conversation.product');
 
 // Public cutover stays off until acceptance. Explicit, expiring server-only
 // pilot grants permit the two-account test without opening V2 to everyone.
@@ -19,8 +20,9 @@ function callable(action) {
     try {
       const uid = requireUid(request.auth?.uid);
       const db = getFirestore();
-      await requireConversationAccess(db, uid, CONVERSATION_V2_ENABLED.value());
-      const service = createConversationService({ db,
+      const product = await productAdmission(db, request.auth, action);
+      if (!product) await requireConversationAccess(db, uid, CONVERSATION_V2_ENABLED.value());
+      const service = createConversationService({ db, product,
         authTimeSec: Number(request.auth?.token?.auth_time) });
       // Never accept a user/author id or a clock from the client.
       return await service[action](uid, request.data || {});
