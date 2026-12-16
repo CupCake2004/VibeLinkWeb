@@ -7,6 +7,7 @@ const { requireProductOpen, sameProductLane } = require('./conversation.product'
 const { REVEAL_ACTIONS, parseRevealCommand, handleDiscoveryReveal, choices: DISCOVERY_CHOICES, ageAt } =
   require('./conversation.discovery-reveal');
 const { decks, challenges, GUESS_FACTS, GUESS_LABELS, AGE_BUCKETS, ageBucket } = require('./conversation.activities.decks');
+const { requestConnection } = require('./connections.logic');
 
 const MODES = ['preferences', 'scenarios'];
 const KINDS = ['ab', 'truth-dare', 'mystery', 'story', 'guess'];
@@ -33,11 +34,12 @@ function command(input) {
     accept: ['action', 'roomId', 'roundId'], skip: ['action', 'roomId', 'roundId'],
     choose: ['action', 'roomId', 'roundId', 'choice'], done: ['action', 'roomId', 'roundId'],
     revealState: ['action', 'roomId'], revealConsent: ['action', 'roomId', 'profileStamp', 'revision', 'factIds'],
-    revealWithdraw: ['action', 'roomId', 'revision'] };
+    revealWithdraw: ['action', 'roomId', 'revision'], revealConnect: ['action', 'roomId'] };
   if (!Object.hasOwn(fields, action) || Object.keys(input).some(k => !fields[action].includes(k)))
     fail('invalid-argument', 'invalid-activity-command');
   requireId(roomId);
   if (REVEAL_ACTIONS.has(action)) return { action, roomId, ...parseRevealCommand(input) };
+  if (action === 'revealConnect') return { action, roomId };
   if (action !== 'state' && action !== 'discard') requireId(roundId);
   if (action === 'invite' &&
       (!KINDS.includes(kind) || (kind === 'ab' ? !MODES.includes(mode) : mode !== undefined)))
@@ -261,8 +263,16 @@ function createConversationActivityService({ db, now = Date.now, eligiblePeer = 
             return row.blockerId === peerUid || row.blockedId === peerUid;
           })) fail('permission-denied', 'activity-participant-unavailable');
       const state = stored.data() ?? initial(), slot = room.participants.indexOf(uid);
-      let next = state, discoveryView;
-      if (REVEAL_ACTIONS.has(op.action)) {
+      let next = state, discoveryView, connection;
+      if (op.action === 'revealConnect') {
+        // Only after both people chose to reveal who they are. The server knows
+        // the partner; no account id is ever sent to the browser.
+        const grants = state.discoveryReveal?.grants;
+        if (!projectRevealProgress(state.compatibility).reached || !Array.isArray(grants) ||
+            !grants.every(grant => Array.isArray(grant?.factIds) && grant.factIds.includes('identity')))
+          fail('failed-precondition', 'reveal-identity-required');
+        connection = await requestConnection(tx, db, uid, peerUid, time);
+      } else if (REVEAL_ACTIONS.has(op.action)) {
         if (!projectRevealProgress(state.compatibility).reached) fail('failed-precondition', 'reveal-not-ready');
         const memberships = await Promise.all(room.participants.map(participant =>
           tx.get(db.doc(`conversation_memberships/${participant}`))));
@@ -287,7 +297,8 @@ function createConversationActivityService({ db, now = Date.now, eligiblePeer = 
       // refresh an existing record only if the confirmed room deadline changed.
       if (next !== state || stored.exists && previousDeadline !== deadline)
         tx.set(ref, { ...next, expiresAt: new Date(deadline) });
-      return { ...project(next, slot, time), ...(discoveryView ? { discovery: discoveryView } : {}) };
+      return { ...project(next, slot, time), ...(discoveryView ? { discovery: discoveryView } : {}),
+        ...(connection ? { connection } : {}) };
     });
   };
 }

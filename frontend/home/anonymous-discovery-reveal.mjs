@@ -11,6 +11,8 @@ const text = {
     waiting: 'Ai confirmat. Așteptăm acordul partenerului.', shared: 'Ce a ales partenerul să împărtășească',
     withdraw: 'Retrage acordul', date: age => `${age} ${age === 1 ? 'an' : 'ani'}`,
     failed: 'Acțiunea nu a fost confirmată. Verifică starea înainte de a continua.',
+    connect: 'Conectează-te', connectSent: 'Cerere de conectare trimisă. Apare la partener în Profil.',
+    connected: 'Sunteți conectați. Vă găsiți în Profil › Conexiuni.', connectFailed: 'Conectarea nu a reușit. Încearcă din nou.',
     identity: 'Cine sunt (nume și username)', identityNote: 'Dacă bifezi „Cine sunt”, partenerul îți va vedea numele și username-ul. Poți căuta apoi persoana în aplicație.',
   },
   en: {
@@ -22,6 +24,8 @@ const text = {
     waiting: 'You confirmed. Waiting for your partner’s consent.', shared: 'What your partner chose to share',
     withdraw: 'Withdraw consent', date: age => `${age} ${age === 1 ? 'year' : 'years'} old`,
     failed: 'The action was not confirmed. Check the status before continuing.',
+    connect: 'Connect', connectSent: 'Connection request sent. Your partner sees it in Profile.',
+    connected: 'You are connected. Find each other in Profile › Connections.', connectFailed: 'Could not connect. Try again.',
     identity: 'Who I am (name and username)', identityNote: 'If you tick “Who I am”, your partner will see your name and username, so you can find each other in the app.',
   },
 };
@@ -49,7 +53,7 @@ function safeFacts(entries) {
 export function createDiscoveryRevealPanel(doc, { request, isCurrent, language }) {
   const element = doc.createElement('div'); element.className = 'anonymous-discovery-reveal';
   let open = false, epoch = 0, pendingRead = null, pendingMutation = false;
-  let snapshot = null, error = null, previousRender = '';
+  let snapshot = null, error = null, previousRender = '', connection = null, connecting = false;
   const draft = new Set();
   const t = () => text[language()];
   const live = (generation = epoch) => open && generation === epoch && isCurrent();
@@ -72,7 +76,7 @@ export function createDiscoveryRevealPanel(doc, { request, isCurrent, language }
     return list;
   }
   function render() {
-    const key = JSON.stringify([language(), snapshot, error, pendingMutation]);
+    const key = JSON.stringify([language(), snapshot, error, pendingMutation, connection, connecting]);
     if (key === previousRender) return;
     previousRender = key; element.replaceChildren();
     if (!snapshot) {
@@ -107,6 +111,16 @@ export function createDiscoveryRevealPanel(doc, { request, isCurrent, language }
     const status = node('p', snapshot.shared.length ? t().shared : t().waiting);
     status.setAttribute('role', 'status'); element.append(status);
     if (snapshot.shared.length) element.append(factList(snapshot.shared));
+    // Both revealed who they are: offer a real connection (sent by the server).
+    if (snapshot.selectedIds.includes('identity') && snapshot.shared.some(item => item.id === 'identity')) {
+      if (connection === 'outgoing' || connection === 'connected') {
+        const note = node('p', t()[connection === 'connected' ? 'connected' : 'connectSent'], 'anonymous-discovery-note');
+        note.setAttribute('role', 'status'); element.append(note);
+      } else {
+        if (connection === 'failed') element.append(node('p', t().connectFailed, 'anonymous-discovery-note'));
+        element.append(button(t().connect, () => { void connect(); }, connecting || pendingMutation));
+      }
+    }
     element.append(button(t().withdraw, () => { void mutate('revealWithdraw'); }, pendingMutation));
   }
   async function refresh() {
@@ -124,6 +138,15 @@ export function createDiscoveryRevealPanel(doc, { request, isCurrent, language }
       error = null;
     } catch { if (live(generation) && pendingRead === read) { snapshot = null; error = 'unavailable'; } }
     finally { if (pendingRead === read) { pendingRead = null; if (live(generation)) render(); } }
+  }
+  async function connect() {
+    if (!live() || connecting) return;
+    const generation = epoch; connecting = true; render();
+    try {
+      const reply = await request({ action: 'revealConnect' });
+      if (live(generation)) connection = ['outgoing', 'connected'].includes(reply?.connection) ? reply.connection : 'failed';
+    } catch { if (live(generation)) connection = 'failed'; }
+    finally { if (live(generation)) { connecting = false; render(); } }
   }
   async function mutate(action) {
     if (!live() || pendingMutation || !snapshot) return;
@@ -150,7 +173,7 @@ export function createDiscoveryRevealPanel(doc, { request, isCurrent, language }
     open() { if (open || !isCurrent()) return; open = true; render(); void refresh(); },
     close() {
       epoch++; open = false; pendingRead = null; pendingMutation = false;
-      snapshot = null; draft.clear(); error = null; previousRender = ''; element.replaceChildren();
+      snapshot = null; draft.clear(); error = null; previousRender = ''; connection = null; connecting = false; element.replaceChildren();
     },
   };
 }

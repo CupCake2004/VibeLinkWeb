@@ -907,15 +907,18 @@ service cloud.firestore {
         if isAuthenticated();
     }
 
+    // Connections are written only by the connectionsV1 callable, which
+    // checks both people, blocks and pending requests.
     match /connections/{userId} {
       allow read:
         if isAuthenticated();
 
-      allow create:
-        if isAuthenticated();
+      allow create, update, delete:
+        if false;
+    }
 
-      allow update, delete:
-        if isOwner(userId);
+    match /connection_requests/{requestId} {
+      allow read, write: if false;
     }
 
     match /chats/{chatId} {

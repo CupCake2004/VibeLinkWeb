@@ -74,10 +74,10 @@ const pageBases = {
   'time_management/time_tracker.script.js': 'git',
   'discovery/discovery.html': 'git',
   'discovery/discovery.script.js': 'git',
-  'profil/profil.script.js': 'git:99daa81f980b4a1868e1ffc49e76d9bcf2706c4d',
+  'profil/profil.script.js': 'git',
 };
-// 'git' = the last commit (b275561, published 2026-12-16); 'git:<rev>' = an older base.
-const gitHead = (path, rev = 'b275561') => execFileSync('git', ['show', `${rev}:frontend/${path}`], { cwd: root, encoding: 'utf8' });
+// 'git' = HEAD (must equal what is live before this release); 'git:<rev>' = an older base.
+const gitHead = (path, rev = 'HEAD') => execFileSync('git', ['show', `${rev}:frontend/${path}`], { cwd: root, encoding: 'utf8' });
 
 async function liveInventory() {
   const cli = createRequire(join(process.env.APPDATA, 'npm/node_modules/firebase-tools/lib/auth.js'));
@@ -102,7 +102,7 @@ const liveFile = async path => {
 const functionTargets = (process.env.CHAT_RELEASE_FUNCTIONS ?? 'conversationActivityV1,getConversationDailyQuestV2,completeConversationDailyQuestV2,getConversationHistoryV2,getConversationOverviewV2,startConversationE2eePilot,searchPublicProfiles').split(',');
 const updatedModules = ['conversation.service.js', 'conversation.logic.js', 'conversation.product.js', 'daily-riddle.logic.js',
   'conversation.activities.functions.js', 'conversation.activities.js', 'conversation.activities.decks.js', 'conversation.discovery-reveal.js',
-  'people_search.functions.js'];
+  'people_search.functions.js', 'connections.logic.js', 'connections.functions.js'];
 
 async function build() {
   const archive = resolve(archiveArg);
@@ -119,6 +119,7 @@ async function build() {
   assets.set('home/home.script.js', Buffer.from(patchHomeScript(liveHomeJs.toString())));
   assets.set('home/home.html', Buffer.from(patchHomeHtml(liveHomeHtml.toString())));
   assets.set('home/home-server.mjs', await readFile(join(root, 'frontend/home/home-server.mjs')));
+  assets.set('profil/profile-connections.mjs', await readFile(join(root, 'frontend/profil/profile-connections.mjs')));
   for (const [path, known] of Object.entries(pageBases)) {
     const live = norm(await liveFile(path));
     const rev = known.startsWith('git:') ? known.slice(4) : known === 'git' ? undefined : null;
@@ -129,13 +130,16 @@ async function build() {
   for (const [path, data] of [...assets].sort(([a], [b]) => a < b ? -1 : 1)) {
     const known = base.files[path];
     const live = known ? await liveFile(path) : null;
-    if (live && live.equals(data)) continue;
-    files.push({ path, sha256: sha(data), bytes: data.length, ...(live ? { liveSha256: sha(live), baseHostingHash: known } : {}) });
-    await put('overlay/' + path, data);
+    // Git may check text files out with CRLF; compare and publish in the live file's line-ending style.
+    const textual = /\.(?:m?js|css|html|json)$/u.test(path);
+    if (live && (live.equals(data) || textual && norm(live) === norm(data))) continue;
+    const out = textual ? Buffer.from(live?.includes('\r\n') ? norm(data).replaceAll('\n', '\r\n') : norm(data)) : data;
+    files.push({ path, sha256: sha(out), bytes: out.length, ...(live ? { liveSha256: sha(live), baseHostingHash: known } : {}) });
+    await put('overlay/' + path, out);
   }
   const allowed = new Set(['blocked_users/blocked_users.script.js', 'discovery/discovery.html', 'discovery/discovery.script.js',
     'home/encrypted-v1/chat.css', 'home/encrypted-v1/controller.mjs', 'home/home-server.mjs', 'home/home.html', 'home/home.script.js',
-    'time_management/time_tracker.script.js', 'profil/profil.script.js']);
+    'time_management/time_tracker.script.js', 'profil/profil.script.js', 'profil/profile-connections.mjs']);
   assert(files.length && files.every(f => allowed.has(f.path)), 'unexpected Hosting change set: ' + files.map(f => f.path));
   await save('home-overlay.json', { versionId: base.versionId, files });
   await save('analytics-overlay.json', { files: [] });

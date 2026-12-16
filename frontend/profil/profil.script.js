@@ -24,6 +24,7 @@ import {
 } from "../profile_identity.runtime.js?v=20260912-human-usernames";
 
 import { renderProfilePresence } from "../profile_presence.runtime.js?v=20260915-profile-dnd-v13";
+import { bindVisitorConnection, connectionStatus, mountConnectionInbox } from "./profile-connections.mjs?v=20261216-connections";
 import { setProfileAvatarSource } from "../profile_avatar.runtime.js?v=20260915-profile-status-v12";
 import { ACHIEVEMENT_DEFINITIONS } from "../themes/achievement_definitions.js?v=20260919-profile-achievements-v24";
 import {
@@ -358,7 +359,8 @@ function renderConnectionSummary(data = null) {
 
   const requestCount = Math.max(0, Number(source.pendingRequests || source.requestsCount) || 0);
   const requestPill = document.getElementById("profile-new-requests");
-  if (requestPill) {
+  // The pill is owned by the requests inbox unless an old summary carries a count.
+  if (requestPill && (source.pendingRequests !== undefined || source.requestsCount !== undefined)) {
     requestPill.hidden = requestCount === 0;
     requestPill.textContent = requestCount ? `${requestCount} new request${requestCount === 1 ? "" : "s"}` : "";
   }
@@ -821,11 +823,28 @@ function loadVisitorProfile(
 
   setupVisitorButtons(targetId);
 
+  // Real connection state drives the buttons and private-profile access.
+  const visitorConnection = connectionStatus(targetId);
+  void visitorConnection.then((status) => {
+    if (revision !== visitorRequestRevision || window.visitingProfileId !== targetId) return;
+    bindVisitorConnection({
+      primary: document.getElementById("btn-action-primary"),
+      secondary: document.getElementById("btn-action-secondary"),
+      targetUid: targetId,
+      setActionButton,
+      initialStatus: status,
+      isCurrent: () => revision === visitorRequestRevision && window.visitingProfileId === targetId,
+    });
+  });
+
   // Settings > Visibility: a private profile shows only its name and username
-  // to other people (there are no connections yet). Unknown = public, as before.
-  const privateProfile = getDoc(doc(db, "user_visibility", targetId))
-    .then((snapshot) => snapshot.exists() && snapshot.data()?.isPrivate === true)
-    .catch(() => false);
+  // to people who are not connected. Unknown = public, as before.
+  const privateProfile = Promise.all([
+    getDoc(doc(db, "user_visibility", targetId))
+      .then((snapshot) => snapshot.exists() && snapshot.data()?.isPrivate === true)
+      .catch(() => false),
+    visitorConnection,
+  ]).then(([isPrivate, status]) => isPrivate && status !== "connected");
 
   const profileReference = doc(db, "users_profile", targetId);
   profileUnsubscribe = onSnapshot(
@@ -903,6 +922,14 @@ function startRealTimeListener(user) {
   listenToConnections(user.uid);
 
   configureProfileOptions(false);
+
+  // Incoming connection requests (accept / decline) under "Recent connections".
+  if (!user.isAnonymous && user.emailVerified) mountConnectionInbox({
+    anchor: document.getElementById("profile-connections-preview"),
+    pill: document.getElementById("profile-new-requests"),
+    isCurrent: () => activeProfileUserId === user.uid && !window.visitingProfileId,
+    openProfile: (uid) => void window.VibeLinkNavigation?.openPage?.("profil", { userId: uid }),
+  });
 
   const profileReference = doc(
     db,
@@ -1116,19 +1143,8 @@ function setupVisitorButtons() {
       "action-btn-wide action-btn-wide--primary",
     );
 
-    primaryButton.onclick =
-      () => {
-        alert(
-          "Cerere de prietenie trimisă!",
-        );
-
-        setActionButton(
-          primaryButton,
-          "fa-solid fa-check",
-          "Request sent",
-          "action-btn-wide request-sent-mode",
-        );
-      };
+    // Replaced by the real connection state (profile-connections.mjs).
+    primaryButton.onclick = null;
   }
 
   if (secondaryButton) {
@@ -1139,15 +1155,11 @@ function setupVisitorButtons() {
       "action-btn-wide",
     );
 
+    // Direct messages do not exist yet: no placeholder button.
     secondaryButton.style.display =
-      "inline-flex";
+      "none";
 
-    secondaryButton.onclick =
-      () => {
-        alert(
-          "Mesaje (În curând)",
-        );
-      };
+    secondaryButton.onclick = null;
   }
 
   document.getElementById("profile-view-as-others")?.setAttribute("hidden", "");
