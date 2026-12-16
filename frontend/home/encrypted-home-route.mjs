@@ -30,8 +30,9 @@ export async function selectEncryptedHomeRoute({ locationLike, authReady, curren
   try { await bounded(authReady,timeoutMs); }
   catch { return blocked; }
   const user=currentUser(),uid=user?.uid;
-  if(!uid||user.isAnonymous||user.emailVerified!==true)return legacy;
-  const sameOwner=()=>currentUser()?.uid===uid&&currentUser()?.emailVerified===true&&currentUser()?.isAnonymous===false;
+  // Every signed-in user (confirmed or not, guest or not) gets the encrypted chat.
+  if(!uid)return legacy;
+  const sameOwner=()=>currentUser()?.uid===uid;
   try {
     const state=await bounded(readRecovery,timeoutMs);
     if(!sameOwner()||!Number.isSafeInteger(state?.generation)||state.generation<1||state.generation>1_000_001||

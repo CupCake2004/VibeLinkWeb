@@ -11,8 +11,8 @@ exports.conversationActivityV1 = onCall({ region: 'us-central1', enforceAppCheck
   try {
     const uid = requireUid(request.auth?.uid), token = request.auth?.token;
     if (!request.app) throw new HttpsError('unauthenticated', 'App Check required.');
-    if (token?.email_verified !== true || typeof token.firebase?.sign_in_provider !== 'string' ||
-        token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Verified account required.');
+    // Every signed-in user plays; the room itself was admitted by the product lane.
+    if (typeof token?.firebase?.sign_in_provider !== 'string') throw new HttpsError('permission-denied', 'Signed-in account required.');
     const eligiblePeer = peer => productPeerEligible(getAuth(), peer);
     return await createConversationActivityService({ db: getFirestore(), eligiblePeer })(uid, request.data, Number(token.auth_time));
   } catch (error) {

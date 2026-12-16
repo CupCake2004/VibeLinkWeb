@@ -230,7 +230,7 @@ export const ChatV2Controller = {
     this.unsubAuth?.();
     this.unsubAuth = onAuthStateChanged(auth, user => {
       const owner=user?.uid&&(!this.encryptedHome||(
-        user.uid===this.encryptedHome.uid&&user.emailVerified===true&&user.isAnonymous===false))?user.uid:null;
+        user.uid===this.encryptedHome.uid))?user.uid:null;
       if (owner === this.uid) return;
       this.encryptedHomeReady = false;
       if(!owner)this.initialHomeRecovery=null;

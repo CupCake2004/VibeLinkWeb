@@ -7,8 +7,9 @@ const CONTROL = 'conversation_product_rollout/v1';
 const PRODUCT_ACTIONS = new Set(['resume','cancel','end','extend','moderate','analysisPage',
   'getDailyQuest','completeDailyQuest','overview','recentHistory']);
 const isOpen = record => record?.schemaVersion === 1 && record.enabled === true;
-const verified = auth => auth?.token?.email_verified === true &&
-  typeof auth.token.firebase?.sign_in_provider === 'string' && auth.token.firebase.sign_in_provider !== 'anonymous';
+// Owner decision 2026-12-16: every signed-in user (also unconfirmed email and
+// guest accounts) uses the same encrypted chat; there is no separate legacy lane.
+const verified = auth => typeof auth?.uid === 'string' && typeof auth.token?.firebase?.sign_in_provider === 'string';
 
 // Missing/disabled control does not broaden the existing access paths.
 async function productAdmission(db, auth, action = null) {
@@ -28,9 +29,7 @@ async function requireProductOpen(db, reader, openingRoom = false) {
 async function productPeerEligible(authAdmin, uid) {
   try {
     const user = await authAdmin.getUser(uid);
-    return user.uid === uid && user.disabled === false && user.emailVerified === true &&
-      Array.isArray(user.providerData) && user.providerData.some(provider=>
-        typeof provider?.providerId==='string' && provider.providerId!=='anonymous');
+    return user.uid === uid && user.disabled === false;
   } catch (error) {
     if (error?.code === 'auth/user-not-found') return false;
     throw error;

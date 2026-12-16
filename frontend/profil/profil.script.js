@@ -924,7 +924,7 @@ function startRealTimeListener(user) {
   configureProfileOptions(false);
 
   // Incoming connection requests (accept / decline) under "Recent connections".
-  if (!user.isAnonymous && user.emailVerified) mountConnectionInbox({
+  if (!user.isAnonymous) mountConnectionInbox({
     anchor: document.getElementById("profile-connections-preview"),
     pill: document.getElementById("profile-new-requests"),
     isCurrent: () => activeProfileUserId === user.uid && !window.visitingProfileId,

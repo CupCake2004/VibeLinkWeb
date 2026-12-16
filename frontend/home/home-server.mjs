@@ -58,9 +58,8 @@ export function mountServerHome(home, { app, auth, db }) {
       if (quote) quote.textContent = text;
     };
     if (questState === 'unavailable') {
-      topic.textContent = t('Ghicitoarea zilei este disponibilă pentru conturile cu email confirmat.',
-        'The daily riddle is available for accounts with a confirmed email.');
-      finish(false, t('Indisponibil', 'Unavailable'), t('Confirmă emailul și revino.', 'Confirm your email and come back.'));
+      topic.textContent = t('Ghicitoarea zilei nu este disponibilă acum.', 'The daily riddle is not available right now.');
+      finish(false, t('Indisponibil', 'Unavailable'), t('Încearcă din nou mai târziu.', 'Please try again later.'));
       return;
     }
     if (!quest) { topic.textContent = t('Se încarcă ghicitoarea…', 'Loading the riddle…'); return; }
@@ -161,7 +160,7 @@ export function mountServerHome(home, { app, auth, db }) {
   }
 
   onAuthStateChanged(auth, user => {
-    const next = user && !user.isAnonymous ? user.uid : null;
+    const next = user ? user.uid : null;
     if (next === uid) return;
     epoch++; uid = next; wallet = null; quest = null; entries = null; questState = 'loading';
     unsubscribeWallet?.(); unsubscribeWallet = null;

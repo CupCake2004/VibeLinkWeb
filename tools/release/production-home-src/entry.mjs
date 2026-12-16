@@ -32,7 +32,7 @@ export async function prepareEncryptedHome({app,auth}) {
     const replacements=['time-selection-overlay','matchmaking-overlay','local-chat-view','leave-chat-modal','report-user-modal'];
     const additions=['home-encryption-status','conversation-analysis-handoff','e2ee-pilot-recovery','e2ee-identity-recovery-form',
       'e2ee-pilot-replace-identity'];
-    const ready=()=>auth.currentUser?.uid===route.uid&&auth.currentUser.emailVerified===true&&auth.currentUser.isAnonymous===false;
+    const ready=()=>auth.currentUser?.uid===route.uid;
     let active=false;
     return {
       init(onClosed){

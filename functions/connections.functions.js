@@ -9,8 +9,9 @@ exports.connectionsV1 = onCall({ region: 'us-central1', enforceAppCheck: true,
   timeoutSeconds: 15, memory: '256MiB', maxInstances: 10 }, async request => {
   try {
     const uid = requireUid(request.auth?.uid), token = request.auth?.token;
-    if (token?.email_verified !== true || typeof token.firebase?.sign_in_provider !== 'string' ||
-        token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Verified account required.');
+    // Connections need a profile, so guest (anonymous) sessions cannot connect.
+    if (typeof token?.firebase?.sign_in_provider !== 'string' || token.firebase.sign_in_provider === 'anonymous')
+      throw new HttpsError('permission-denied', 'Account required.');
     return await createConnectionsService({ db: getFirestore() })(uid, request.data);
   } catch (error) {
     if (error instanceof HttpsError) throw error;

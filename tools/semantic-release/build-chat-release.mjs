@@ -102,7 +102,9 @@ const liveFile = async path => {
 const functionTargets = (process.env.CHAT_RELEASE_FUNCTIONS ?? 'conversationActivityV1,getConversationDailyQuestV2,completeConversationDailyQuestV2,getConversationHistoryV2,getConversationOverviewV2,startConversationE2eePilot,searchPublicProfiles').split(',');
 const updatedModules = ['conversation.service.js', 'conversation.logic.js', 'conversation.product.js', 'daily-riddle.logic.js',
   'conversation.activities.functions.js', 'conversation.activities.js', 'conversation.activities.decks.js', 'conversation.discovery-reveal.js',
-  'people_search.functions.js', 'connections.logic.js', 'connections.functions.js'];
+  'people_search.functions.js', 'connections.logic.js', 'connections.functions.js',
+  // Local copy = newest deployed (device-switch, replaceConversationE2eeIdentityPilot 2026-12-07).
+  'conversation.e2ee.recovery.js'];
 
 async function build() {
   const archive = resolve(archiveArg);
@@ -139,7 +141,8 @@ async function build() {
   }
   const allowed = new Set(['blocked_users/blocked_users.script.js', 'discovery/discovery.html', 'discovery/discovery.script.js',
     'home/encrypted-v1/chat.css', 'home/encrypted-v1/controller.mjs', 'home/home-server.mjs', 'home/home.html', 'home/home.script.js',
-    'time_management/time_tracker.script.js', 'profil/profil.script.js', 'profil/profile-connections.mjs']);
+    'time_management/time_tracker.script.js', 'profil/profil.script.js', 'profil/profile-connections.mjs',
+    'home/encrypted-v1/route.mjs', 'home/encrypted-v1/entry.mjs']);
   assert(files.length && files.every(f => allowed.has(f.path)), 'unexpected Hosting change set: ' + files.map(f => f.path));
   await save('home-overlay.json', { versionId: base.versionId, files });
   await save('analytics-overlay.json', { files: [] });
