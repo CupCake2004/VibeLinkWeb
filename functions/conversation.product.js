@@ -2,7 +2,10 @@
 const { accountAllowed, fail } = require('./conversation.logic');
 
 const CONTROL = 'conversation_product_rollout/v1';
-const PRODUCT_ACTIONS = new Set(['resume','cancel','end','extend','moderate','analysisPage']);
+// Home reads (daily riddle, Time Bank history) are owner-scoped and never
+// expose partner data, so product users get them without a pilot grant.
+const PRODUCT_ACTIONS = new Set(['resume','cancel','end','extend','moderate','analysisPage',
+  'getDailyQuest','completeDailyQuest','overview','recentHistory']);
 const isOpen = record => record?.schemaVersion === 1 && record.enabled === true;
 const verified = auth => auth?.token?.email_verified === true &&
   typeof auth.token.firebase?.sign_in_provider === 'string' && auth.token.firebase.sign_in_provider !== 'anonymous';

@@ -174,7 +174,7 @@
                     <div class="chat-main-card">
                         <div class="chat-card-header">
                             <div class="chat-partner-mini">
-                                <div class="cp-avatar" aria-hidden="true"><img src="../home/anonymous-partner-avatar.png" alt=""></div>
+                                <div class="cp-avatar" aria-hidden="true"><img src="../home/anonymous-partner-avatar.png" alt=""><svg class="anonymous-chat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><path d="M5.5 19v-1a6.5 6.5 0 0 1 13 0v1"/></svg></div>
                                 <div class="cp-info">
                                     <h4 data-i18n="chat_anonymous_partner">Partener anonim</h4>
                                     <span data-i18n="chat_active_conversation">Conversație activă</span>
@@ -182,6 +182,8 @@
                             </div>
                             
                             <div class="header-actions">
+                                <button type="button" class="anonymous-tools-toggle" data-aa-toggle
+                                    aria-controls="anonymous-chat-tools" aria-expanded="false" hidden>Jocuri</button>
                                 <div class="timer-display"><i class="fa-solid fa-hourglass-half"></i> <span id="active-timer">00:00</span></div>
                                 <button type="button" id="chat-extend-trigger" class="chat-extend-trigger hidden" aria-controls="chat-extension-panel" aria-expanded="false" title="Prelungește conversația">+ <span>Timp</span></button>
                                 <button type="button" id="e2ee-verify-open" class="chat-extend-trigger" aria-controls="e2ee-verify-panel" aria-expanded="false" hidden>Verifică cheia</button>
@@ -266,13 +268,33 @@
 
                         <div class="input-area">
                             <div id="emoji-picker-container"></div>
-                            <button type="button" class="icon-btn" id="emoji-trigger-btn" aria-label="Alege emoji" aria-controls="emoji-picker-container" aria-expanded="false"><i class="fa-regular fa-face-smile"></i></button>
+                            <button type="button" class="icon-btn" id="emoji-trigger-btn" aria-label="Alege emoji" aria-controls="emoji-picker-container" aria-expanded="false"><i class="fa-regular fa-face-smile" aria-hidden="true"></i><svg class="anonymous-chat-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5a4.5 4.5 0 0 0 8 0M9 10h.01M15 10h.01"/></svg></button>
                             <input type="text" placeholder="Scrie un mesaj..." id="message-input" autocomplete="off">
-                            <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                            <button type="button" id="send-btn" aria-label="Trimite mesajul"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i><svg class="anonymous-chat-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 3-7.5 18-3.1-7.4L3 10.5 21 3ZM10.4 13.6 21 3"/></svg><span class="anonymous-send-label" data-aa-send-label>Trimite</span></button>
                         </div>
                     </div>
 
                 </div>
+
+                <aside id="anonymous-chat-tools" class="anonymous-chat-tools" data-aa-panel hidden aria-labelledby="anonymous-tools-title">
+                    <section class="anonymous-quick-tools" aria-labelledby="anonymous-tools-title">
+                        <div class="anonymous-tools-heading">
+                            <div><h3 id="anonymous-tools-title" data-aa-title>Funcții rapide</h3><p data-aa-tools-intro>Întrebări și jocuri, fără să ieșiți din chat.</p></div>
+                            <button type="button" class="anonymous-tools-close" data-aa-close aria-label="Închide jocurile">×</button>
+                        </div>
+                        <button type="button" class="anonymous-round-resume" data-aa-resume hidden></button>
+                        <div class="anonymous-tools-list" data-aa-menu></div>
+                        <div id="anonymous-chat-game" class="anonymous-game" data-aa-game hidden></div>
+                        <p class="anonymous-tools-status" data-aa-status role="status" aria-live="polite"></p>
+                    </section>
+                    <section class="anonymous-compatibility" aria-labelledby="anonymous-compatibility-title">
+                        <div class="anonymous-compat-heading">
+                            <h3 id="anonymous-compatibility-title" data-aa-compat-title>Compatibilitate</h3>
+                            <span class="anonymous-compat-percent" data-aa-compat-percent aria-live="polite">—</span>
+                        </div>
+                        <div class="anonymous-compat-content" data-aa-compat></div>
+                    </section>
+                </aside>
 
                 <div class="chat-col-right">
                     <div class="analytics-card e2ee-pilot-note" role="status">

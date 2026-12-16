@@ -48,6 +48,9 @@ function accountAllowed(lifecycle) { return !RESTRICTED_STATUSES.has(lifecycle?.
 function requireParticipant(room, uid) {
   if (!room || room.schemaVersion !== 2 || !Array.isArray(room.participants) || !room.participants.includes(uid)) fail('permission-denied', 'not-participant');
 }
+function conversationDiscoveryRoomBlock(room) {
+  return room.encryptionMode === 'e2ee-v1' ? 'plaintext-games-disabled-in-e2ee-room' : null;
+}
 function projectRoom(room, roomId) {
   if (!room) return null;
   return { roomId, schemaVersion: 2, participants: [...room.participants], status: room.status,
@@ -64,4 +67,4 @@ function projectRoom(room, roomId) {
 
 module.exports = { DURATIONS, QUEUE_LEASE_MS, MAX_TEXT_LENGTH, MAX_MESSAGES_PER_MINUTE,
   ConversationError, fail, requireUid, requireId, matchCommand, textCommand, messageMutationCommand,
-  accountAllowed, requireParticipant, projectRoom };
+  accountAllowed, requireParticipant, projectRoom, conversationDiscoveryRoomBlock };

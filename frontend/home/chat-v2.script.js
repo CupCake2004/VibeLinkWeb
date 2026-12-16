@@ -7,6 +7,8 @@ import { collection, doc, getDocFromServer, onSnapshot, orderBy, query, where } 
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js';
 import { notifyConversationChanged } from '../conversation-flow.runtime.mjs';
 import { bindChatActivityView, renderChatDynamics } from './chat-activity-view.mjs';
+import { mountAnonymousActivities } from './anonymous-activities.mjs';
+import { dailyLimitState, filterExplicit, loadChatPreferences } from './chat-preferences.mjs';
 import { toggleChatEmojiPicker, closeChatEmojiPicker } from './chat-emoji-picker.mjs';
 import { clearDialogueOwner, clearDialogueRoom, publishConfirmedDialogue } from '../analysis/analysis-session.runtime.mjs';
 import { clearContextualOwner, clearContextualRoom, publishContextualCandidates } from '../analysis/contextual-session.runtime.mjs';
@@ -143,9 +145,15 @@ export const ChatV2Controller = {
     });
     node('chat-mode-together').onclick = () => this.setGameMode('together', true);
     node('chat-mode-guess').onclick = () => this.setGameMode('guess', true);
-    node('menu-open-questions').onclick = () => { show('chat-options-dropdown', false); this.setGameMode('together', true); };
-    node('menu-open-together').onclick = () => { show('chat-options-dropdown', false); this.setGameMode('together', true); };
-    node('menu-open-guess').onclick = () => { show('chat-options-dropdown', false); this.setGameMode('guess', true); };
+    // In the encrypted product chat these open the server-verified games panel;
+    // the older plaintext games stay only for development rooms.
+    const openGames = (tool, legacy) => () => {
+      show('chat-options-dropdown', false);
+      if (this.anonymousActivities) this.anonymousActivities.show(tool); else this.setGameMode(legacy, true);
+    };
+    node('menu-open-questions').onclick = openGames('icebreak', 'together');
+    node('menu-open-together').onclick = openGames('ab', 'together');
+    node('menu-open-guess').onclick = openGames('guess', 'guess');
     node('menu-analysis-consent').onclick = () => this.updateAnalysisConsent();
     node('conversation-game-close').onclick = () => { node('conversation-game-panel').hidden = true; };
     node('chat-extend-trigger').onclick = () => {
@@ -586,6 +594,18 @@ export const ChatV2Controller = {
       return;
     }
     this.clearPilotRecovery();this.setMatchStatus('');this.renderDurationChoices();show('time-selection-overlay',true);
+    this.applyDailyLimit();
+  },
+  // Settings > Daily limit: a new conversation does not start once today's
+  // limit is reached. A conversation already in progress is never interrupted.
+  applyDailyLimit() {
+    const limit = dailyLimitState();
+    if (!limit.exceeded) return false;
+    document.querySelectorAll('.time-btn').forEach(item => { item.disabled = true; });
+    this.setMatchStatus(local(
+      `Ai atins limita zilnică de ${limit.limitMinutes} min pe care ai setat-o. O poți schimba din Setări › Limită zilnică.`,
+      `You reached the ${limit.limitMinutes}-minute daily limit you set. You can change it in Settings › Daily limit.`));
+    return true;
   },
 
   renderExtension() {
@@ -659,6 +679,7 @@ export const ChatV2Controller = {
 
   async startMatchmaking(durationMinutes) {
     if (!this.uid || ![15, 30, 45].includes(durationMinutes)) return;
+    if (this.encryptedHome && this.applyDailyLimit()) return;
     const uid=this.uid,generation=this.cryptoGeneration;
     if(this.encryptedHome&&(!this.encryptedHomeReady||this.polling||auth.currentUser?.uid!==uid||
       this.encryptedHome.uid!==uid||this.roomId||this.pendingRoomFinalization)){
@@ -1080,6 +1101,9 @@ export const ChatV2Controller = {
       { onInvalidate: () => { selectedSemanticEvaluator.clear?.(); stopLocalQwenModel(); } }):null;
     this.roomServerConfirmed = true; // The initial room came from the V2 callable.
     node('local-chat-view').classList.add('e2ee-pilot-room');
+    const showActivities = this.encryptedHome?.product === true && room.productEncrypted === true &&
+      Boolean(node('local-chat-view').querySelector('[data-aa-panel] [data-aa-compat-percent]'));
+    node('local-chat-view').classList.toggle('anonymous-workspace', showActivities);
     node('menu-analysis-consent')?.removeAttribute('hidden');
     show('local-chat-view', true);
     node('messages-area').replaceChildren();
@@ -1107,7 +1131,13 @@ export const ChatV2Controller = {
         for (const message of confirmed) {
           const bubble = document.createElement('div');
           bubble.className = `message-bubble ${message.senderUid === uid ? 'msg-me' : 'msg-partner'}`;
-          bubble.textContent = message.body;
+          const level = message.senderUid !== uid ? this.chatPrefs?.explicitFilter : null;
+          const shown = level ? filterExplicit(message.body, level) : { text: message.body, masked: 0 };
+          bubble.textContent = shown.text;
+          if (shown.masked) {
+            bubble.classList.add('msg-filtered');
+            bubble.title = local('Unele cuvinte au fost ascunse de filtrul tău de conținut.', 'Some words were hidden by your content filter.');
+          }
           area.append(bubble);
         }
         for (const pending of this.mainEncryptedSend?.rows() ?? []) {
@@ -1120,6 +1150,11 @@ export const ChatV2Controller = {
         }
         area.scrollTop = area.scrollHeight;
       };
+      // Settings > Explicit content applies to what this person reads.
+      void loadChatPreferences(db, uid).then(preferences => {
+        if (!current()) return;
+        this.chatPrefs = preferences; renderMessages();
+      });
       const session = await openEncryptedConversation({ uid, room, localCrypto: this.localCrypto,
         directPilotText: structural || (directPilotRequested() && directQaOwner(uid)),
         onMessages: messages => {
@@ -1147,6 +1182,22 @@ export const ChatV2Controller = {
         } });
       if (!current()) { session.close(); return; }
       this.encryptedSession = session;
+      if (showActivities) {
+        // Optional activities must not delay or prevent opening the E2EE chat.
+        try {
+          this.anonymousActivities = mountAnonymousActivities(node('local-chat-view'), {
+            isCurrent: current, language, roomViewKey: JSON.stringify([uid, roomId]),
+            request: input => call('conversationActivityV1', { ...input, roomId }),
+            toComposer: text => {
+              const input = node('message-input');
+              if (!current() || !input || input.disabled) return 'unavailable';
+              if (input.value.trim()) return 'draft';
+              input.value = text; input.focus();
+              return 'copied';
+            },
+          });
+        } catch { /* The encrypted conversation remains usable. */ }
+      }
       if (main) this.mainEncryptedSend = createOptimisticStructuralSend({ render:renderMessages,
         send:text=>{
           if(!current()||this.encryptedSession!==session||this.room?.status!=='active')throw Error('encrypted-room-not-current');
@@ -1829,6 +1880,8 @@ export const ChatV2Controller = {
       ? this.roomId : null;
     const mainAnalysis=this.mainAnalysisEnabled();
     const mainRoom=mainAnalysis&&endedEncryptedRoomId&&this.room.status==='ended'?this.room:null;
+    const discardActivityId = mainRoom?.productEncrypted === true && this.encryptedHome?.product === true &&
+      auth.currentUser?.uid === this.uid ? endedEncryptedRoomId : null;
     const semanticContext = endedEncryptedRoomId
       ? this.semanticContextForRoom(this.room, this.roomServerConfirmed) : null;
     const localCrypto = this.localCrypto;
@@ -1849,6 +1902,8 @@ export const ChatV2Controller = {
     if (retainedEvaluator === this.e2eeAnalysisEvaluator) this.e2eeAnalysisEvaluator = null;
     this.cleanupRoom();
     if (mainAnalysis) {
+      // Games have their own storage and cleanup; never block closing or analysis.
+      if (discardActivityId) void call('conversationActivityV1', { action: 'discard', roomId: discardActivityId }).catch(() => {});
       if(this.encryptedHome)this.encryptedHomeReady=false;
       if (mainRoom && localCrypto?.contentStore) {
         const finalization=this.finishMainAnalysis(mainRoom,localCrypto,observationOwner,observationGeneration,this.pendingRoomDrain)
@@ -1905,6 +1960,8 @@ export const ChatV2Controller = {
       analysisConsent: structuredClone(consent) } };
   },
   cleanupRoom() {
+    this.anonymousActivities?.destroy({ roomEnded: this.roomServerConfirmed && this.room?.status === 'ended' });
+    this.anonymousActivities = null;
     node('qa-verified-fixture-status')?.remove();
     if (this.room?.encryptionMode === 'e2ee-v1') clearDialogueRoom(this.uid, this.roomId);
     this.e2eeAnalysisEvaluator?.close(); this.e2eeAnalysisEvaluator = null;
@@ -1927,7 +1984,7 @@ export const ChatV2Controller = {
     this.encryptedSession = null;
     this.encryptedOpeningRoomId = null;
     this.qwenWarmRoomId = null;
-    node('local-chat-view')?.classList.remove('e2ee-pilot-room');
+    node('local-chat-view')?.classList.remove('e2ee-pilot-room', 'anonymous-workspace');
     if (node('e2ee-partner-key-warning')) node('e2ee-partner-key-warning').hidden = true;
     this.e2eeSecurity = null;
     for (const id of ['e2ee-verify-open', 'e2ee-verify-panel']) if (node(id)) node(id).hidden = true;

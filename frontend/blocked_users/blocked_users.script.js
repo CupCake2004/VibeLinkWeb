@@ -379,6 +379,27 @@
             const blockData = blockDocument.data();
             const blockedUserId = blockData.blockedId.trim();
 
+            // A block made from an anonymous conversation must never reveal
+            // who the partner was: no profile lookup, no name, no photo.
+            if (
+                blockData.source === "conversation-v2" ||
+                typeof blockData.roomId === "string"
+            ) {
+                const english =
+                    (window.LanguageProvider?.currentLang ||
+                        localStorage.getItem("appLang")) === "en";
+
+                return {
+                    blockId: blockDocument.id,
+                    blockedUserId,
+                    displayName: english
+                        ? "Anonymous partner (blocked in chat)"
+                        : "Partener anonim (blocat din chat)",
+                    username: "",
+                    photoUrl: ""
+                };
+            }
+
             let displayName = firstValidString(
                 blockData.blockedDisplayName,
                 blockData.blockedName

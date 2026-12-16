@@ -2,9 +2,18 @@
 
 const crypto = require('node:crypto');
 const { QUEUE_LEASE_MS, MAX_MESSAGES_PER_MINUTE, fail, requireUid, requireId,
-  matchCommand, textCommand, messageMutationCommand, accountAllowed, requireParticipant, projectRoom } = require('./conversation.logic');
+  matchCommand, textCommand, messageMutationCommand, accountAllowed, requireParticipant, projectRoom,
+  conversationDiscoveryRoomBlock } = require('./conversation.logic');
 
 const MEMBERS = 'conversation_memberships';
+// Settings > Preferred emotions: a soft preference. It only reorders the first
+// few waiting people; nobody is excluded and the queue order breaks ties.
+const EMOTION_CANDIDATES = 3;
+function preferredEmotions(record) {
+  if (record?.emotional_matching_enabled !== true || !Array.isArray(record.emotions)) return null;
+  const values = record.emotions.filter(value => typeof value === 'string' && value.length > 0 && value.length <= 64).slice(0, 5);
+  return values.length ? new Set(values) : null;
+}
 const ROOMS = 'conversation_sessions';
 const POOLS = 'conversation_match_pools';
 const REPORTS = 'conversation_reports';
@@ -549,7 +558,8 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       return command(uid, async ctx => {
         const room = (await ctx.tx.get(roomRef(roomId))).data();
         requireParticipant(room, uid);
-        if (room.encryptionMode === 'e2ee-v1') fail('failed-precondition', 'plaintext-games-disabled-in-e2ee-room');
+        const blocked = conversationDiscoveryRoomBlock(room);
+        if (blocked) fail('failed-precondition', blocked);
         const game = room.activeGuessId ? (await ctx.tx.get(guessRef(roomId, room.activeGuessId))).data() : null;
         const ownAnswer = game?.ownerUid === uid
           ? (await ctx.tx.get(guessAnswerRef(roomId, game.gameId, uid))).data() : null;
@@ -579,7 +589,8 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       return command(uid, async ctx => {
         const room = (await ctx.tx.get(roomRef(roomId))).data();
         requireParticipant(room, uid);
-        if (room.encryptionMode === 'e2ee-v1') fail('failed-precondition', 'plaintext-games-disabled-in-e2ee-room');
+        const blocked = conversationDiscoveryRoomBlock(room);
+        if (blocked) fail('failed-precondition', blocked);
         const current = room.activeGuessId ? (await ctx.tx.get(guessRef(roomId, room.activeGuessId))).data() : null;
         const game = room.activeGuessId === gameId ? current : (await ctx.tx.get(guessRef(roomId, gameId))).data();
         if (action === 'start') {
@@ -919,6 +930,9 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
             .orderBy('queuedAtMs').limit(encryptionMode === 'e2ee-v1' ? 10 : CANDIDATE_LIMIT));
         const blocked = await blockSet(tx, uid);
         let candidate = null;
+        const ownEmotions = candidates.docs.length > 1
+          ? preferredEmotions((await tx.get(db.doc(`user_emotions/${uid}`))).data()) : null;
+        const eligible = [];
         for (const snapshot of candidates.docs) {
           const queue = snapshot.data();
           if (queue.uid === uid) continue;
@@ -953,7 +967,18 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
             if (reservation?.status !== 'reserved' || reservation.reservedMinutes !== parsed.durationMinutes)
               fail('failed-precondition', 'invalid-time-reservation');
           }
-          candidate = member; break;
+          eligible.push(member);
+          if (!ownEmotions || eligible.length >= EMOTION_CANDIDATES) break;
+        }
+        candidate = eligible[0] ?? null;
+        if (ownEmotions && eligible.length > 1) {
+          const records = await Promise.all(eligible.map(member => tx.get(db.doc(`user_emotions/${member.uid}`))));
+          let best = -1;
+          for (const [index, member] of eligible.entries()) {
+            const theirs = preferredEmotions(records[index].data());
+            const shared = theirs ? [...theirs].filter(value => ownEmotions.has(value)).length : 0;
+            if (shared > best) { best = shared; candidate = member; }
+          }
         }
         if (own?.status === 'queued') await refundTime(ctx, uid, own.requestId);
         // Updating the shared pool serializes two arrivals that initially see an empty queue.

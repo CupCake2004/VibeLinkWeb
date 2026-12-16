@@ -22,6 +22,12 @@ const TRACKER_STORAGE_PREFIX =
 const TRACKER_VERSION =
     2;
 
+// Same keys as the Daily limit settings page (scoped first, then legacy).
+const DAILY_LIMIT_STORAGE_PREFIX =
+    'vibelink_daily_limit_';
+const LEGACY_DAILY_LIMIT_STORAGE_KEY =
+    'dailyLimit';
+
 const HEARTBEAT_INTERVAL_MS =
     15000;
 
@@ -79,6 +85,77 @@ const TimeTracker = {
 
     isFlushing: false,
     authRevision: 0,
+    limitNoticeKey: null,
+
+
+    // Minutes from the Daily limit page; 0 means no limit.
+    readDailyLimitMinutes() {
+        const uid =
+            this.currentUser?.uid;
+
+        for (const key of [uid ? DAILY_LIMIT_STORAGE_PREFIX + uid : null, LEGACY_DAILY_LIMIT_STORAGE_KEY]) {
+            if (!key) continue;
+            try {
+                const raw = localStorage.getItem(key);
+                const value = Number(raw);
+                if (raw !== null && Number.isSafeInteger(value) && value >= 0 && value <= 24 * 60) return value;
+            } catch (error) {
+                return 0;
+            }
+        }
+        return 0;
+    },
+
+
+    getDailyLimitState() {
+        const limitMinutes =
+            this.readDailyLimitMinutes();
+        const usedSeconds =
+            normalizeSeconds(this.localData.days[this.getLocalDateKey()]);
+        return {
+            limitMinutes,
+            usedMinutes: Math.floor(usedSeconds / 60),
+            exceeded: limitMinutes > 0 && usedSeconds >= limitMinutes * 60
+        };
+    },
+
+
+    checkDailyLimit() {
+        const state =
+            this.getDailyLimitState();
+        const key =
+            `${this.getLocalDateKey()}:${state.limitMinutes}`;
+        if (!state.exceeded || this.limitNoticeKey === key) return;
+        this.limitNoticeKey = key;
+        window.dispatchEvent(
+            new CustomEvent(
+                'vibelink:daily-limit-exceeded',
+                {
+                    detail: {
+                        limitMinutes: state.limitMinutes,
+                        usedMinutes: state.usedMinutes
+                    }
+                }
+            )
+        );
+    },
+
+
+    // The limit can be set on another device: keep the local copy in step.
+    async syncDailyLimit(user, revision) {
+        try {
+            const snapshot = await getDoc(doc(db, 'user_settings', user.uid));
+            if (revision !== this.authRevision || this.currentUser?.uid !== user.uid) return;
+            const data = snapshot.exists() ? snapshot.data() : null;
+            const minutes = Number(data?.dailyLimitMinutes);
+            if (data && Number.isSafeInteger(minutes) && minutes >= 0 && minutes <= 24 * 60) {
+                localStorage.setItem(DAILY_LIMIT_STORAGE_PREFIX + user.uid, String(data.dailyLimitEnabled === false ? 0 : minutes));
+                this.checkDailyLimit();
+            }
+        } catch (error) {
+            /* Offline or no settings yet: the local value stays in use. */
+        }
+    },
 
 
     getStorageKey(uid) {
@@ -346,6 +423,8 @@ const TimeTracker = {
                 }
             )
         );
+
+        this.checkDailyLimit();
     },
 
 
@@ -907,6 +986,11 @@ const TimeTracker = {
                         this.loadDataForUser(
                             user.uid
                         );
+
+                    void this.syncDailyLimit(
+                        user,
+                        revision
+                    );
 
                     this.beginVisibleSession();
 

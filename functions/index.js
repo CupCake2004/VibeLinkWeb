@@ -906,6 +906,7 @@ Object.assign(exports, reciprocityPilotFunctions);
 Object.assign(exports, conversationE2eeFunctions);
 Object.assign(exports, require('./conversation.structural-web.functions'));
 Object.assign(exports, conversationE2eeRetentionFunctions);
+Object.assign(exports, require('./conversation.activities.functions'));
 const { updateTrendingOnLegacyMessage, updateTrendingOnV2Message } = require('./trending.functions');
 exports.updateTrendingOnLegacyMessage = updateTrendingOnLegacyMessage;
 exports.updateTrendingOnV2Message = updateTrendingOnV2Message;

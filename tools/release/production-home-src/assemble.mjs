@@ -52,6 +52,7 @@ function applicationOnly(source){
   assert.deepEqual(drop,[],'Expected development imports changed');
   const allowed=['getConversationE2eeRecoveryStatePilot','replaceConversationE2eeIdentityPilot','startConversationE2eePilot',
    'resumeConversationV2','cancelConversationV2','endConversationV2','extendConversationV2','moderateConversationV2'];
+  if(s.includes("call('conversationActivityV1',"))allowed.push('conversationActivityV1');
   s=range(s,'const call = async (name','const node = id',
     `const permitted=new Set(${JSON.stringify(allowed)});\nconst call=async(name,data={})=>{\n`+
     ` if(!permitted.has(name))throw Error('encrypted-home-command-not-allowed');\n return (await httpsCallable(functions,name)(data)).data;\n};\n`);
@@ -114,10 +115,10 @@ function element(source,id){
   throw Error('Unclosed Home element '+id);
 }
 
-export async function buildHomeAssets(root,liveHomeJs,liveHomeHtml,{productRelease=false,bundler=null}={}){
+export async function buildHomeAssets(root,liveHomeJs,liveHomeHtml,{productRelease=false,bundler=null,referenceSources=null}={}){
   const {build}=bundler??await import('../../../../e2ee/node_modules/esbuild/lib/main.js');
   const put=(name,data)=>assets.set(name,bytes(data)),assets=new Map();
-  const runtime=applicationOnly(await readLocal(root,'home/chat-v2.script.js'));
+  const runtime=applicationOnly(referenceSources?.chatController??await readLocal(root,'home/chat-v2.script.js'));
   const front=join(root,'frontend');
   const firebaseExternal={name:'reuse-live-firebase',setup(builder){
     builder.onResolve({filter:/\/login\/firebase-config\.js$/},()=>({path:'/login/firebase-config.js',external:true}));
@@ -159,7 +160,7 @@ export async function buildHomeAssets(root,liveHomeJs,liveHomeHtml,{productRelea
       'HOME_ENCRYPTED_ANALYSIS_ENABLED = true;'),'HOME_ENCRYPTED_PRODUCT_ONLY = false;',
       'HOME_ENCRYPTED_PRODUCT_ONLY = true;'):route);
   put(namespace+'emoji-catalog.mjs',await readLocal(root,'home/emoji-catalog.generated.mjs'));
-  const localHtml=await readLocal(root,'home/home.html');
+  const localHtml=referenceSources?.homeHtml??await readLocal(root,'home/home.html');
   for(const id of [...replacements,'connect-now-btn'])element(liveHomeHtml,id);
   let shell=[...replacements,...insertions].map(id=>element(localHtml,id)).join('\n');
   shell=one(shell,'../home/anonymous-partner-avatar.png','/'+namespace+'anonymous-partner-avatar.png');
@@ -174,7 +175,7 @@ export async function buildHomeAssets(root,liveHomeJs,liveHomeHtml,{productRelea
     const a=homeStyle.indexOf(start),b=homeStyle.indexOf(end,a+start.length);
     assert(a>=0&&b>a);return homeStyle.slice(a,b);
   };
-  put(namespace+'chat.css',(await readLocal(root,'home/chat.css'))+'\n'+
+  put(namespace+'chat.css',(referenceSources?.chatCss??await readLocal(root,'home/chat.css'))+'\n'+
     styles('#conversation-analysis-handoff {','.connect-btn-large {')+
     styles('.e2ee-pilot-recovery[hidden]','.mode-mini-selector {')+
     'button#e2ee-pilot-replace-identity { font: inherit; margin: .5rem auto; }\n');
