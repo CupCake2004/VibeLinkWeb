@@ -116,7 +116,7 @@ export function mountAnonymousActivities(root, { request, toComposer, isCurrent,
   const life = new AbortController();
   const listKey = roomViewKey ? `vibelink.activity.list:${roomViewKey}` : null;
   let state = null, view = null, lastView = '', lastCompatibility = '', error = null, busy = false, reading = false, open = false, invite = false;
-  let mysteryTimer = null, mysteryRow = null, lastTool = null, packId = 'icebreak';
+  let mysteryTimer = null, mysteryRow = null, lastTool = null, packId = 'icebreak', notifiedInvite = null;
   const lang = () => language() === 'en' ? 'en' : 'ro';
   const t = () => labels[lang()];
   const live = () => !life.signal.aborted && isCurrent();
@@ -173,10 +173,25 @@ export function mountAnonymousActivities(root, { request, toComposer, isCurrent,
   }
   function apply(next) {
     if (!live() || !next || !Number.isSafeInteger(next.revision) || state && next.revision < state.revision) return;
-    const previous = state?.round?.id;
+    const previous = state?.round?.id, wasReached = state?.revealProgress?.reached === true;
     state = next;
+    // Achievement: reaching 100% towards Reveal, once per conversation.
+    if (!wasReached && state.revealProgress?.reached === true && win.AchievementEngine && listKey) {
+      try {
+        const key = `vibelink.activity.vibe:${roomViewKey}`;
+        if (win.localStorage.getItem(key) !== '1') { win.localStorage.setItem(key, '1'); win.AchievementEngine.increment('vibe_master', 1); }
+      } catch { /* storage unavailable */ }
+    }
     const r = state.round;
     invite = r?.phase === 'offered' && !r.initiatedByMe;
+    if (invite && r.id !== notifiedInvite) {
+      notifiedInvite = r.id;
+      if (doc.hidden) try {
+        win.VibeLinkNotifications?.notify?.({ category: 'messages', tag: `game-${r.id}`,
+          title: lang() === 'en' ? 'Game invitation' : 'Invitație la joc',
+          body: `${t()[r.kind] ?? ''}`.trim() || (lang() === 'en' ? 'Your partner invited you to play.' : 'Partenerul te invită să jucați.') });
+      } catch { /* optional */ }
+    }
     if (r?.id && r.id !== previous && active(r) && !restoreList(r.id) && view !== 'reveal') {
       cancelMystery(); view = 'round';
     }

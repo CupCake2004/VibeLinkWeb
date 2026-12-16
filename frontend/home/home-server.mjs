@@ -97,7 +97,10 @@ export function mountServerHome(home, { app, auth, db }) {
       if (generation !== epoch) return;
       quest = { ...quest, solved: result.correct === true, attemptsUsed: result.attemptsUsed, maxAttempts: result.maxAttempts,
         availableMinutes: result.availableMinutes };
-      if (result.awarded) home.showNotification(t('Corect! +5 minute în Time Bank.', 'Correct! +5 minutes in your Time Bank.'), 'reward');
+      if (result.awarded) {
+        home.showNotification(t('Corect! +5 minute în Time Bank.', 'Correct! +5 minutes in your Time Bank.'), 'reward');
+        window.AchievementEngine?.increment('journalist', 1);
+      }
       else if (result.reason === 'legacy-completed') home.showNotification(t('Ai completat deja provocarea de azi.', 'You already completed today’s challenge.'), 'error');
       else if (!result.correct && result.attemptsUsed < result.maxAttempts) home.showNotification(t('Greșit. Mai ai o încercare.', 'Wrong. You have one more try.'), 'error');
       else if (!result.correct) home.showNotification(t('Greșit. Nu ai primit minute azi.', 'Wrong. No minutes today.'), 'error');

@@ -5,6 +5,7 @@ import {
 
 import {
   doc,
+  getDoc,
   onSnapshot,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
@@ -820,14 +821,37 @@ function loadVisitorProfile(
 
   setupVisitorButtons(targetId);
 
+  // Settings > Visibility: a private profile shows only its name and username
+  // to other people (there are no connections yet). Unknown = public, as before.
+  const privateProfile = getDoc(doc(db, "user_visibility", targetId))
+    .then((snapshot) => snapshot.exists() && snapshot.data()?.isPrivate === true)
+    .catch(() => false);
+
   const profileReference = doc(db, "users_profile", targetId);
   profileUnsubscribe = onSnapshot(
     profileReference,
-    (snapshot) => {
+    async (snapshot) => {
+      const isPrivate = await privateProfile;
       if (
         revision !== visitorRequestRevision ||
         window.visitingProfileId !== targetId
       ) return;
+
+      if (snapshot.exists() && isPrivate) {
+        const profile = snapshot.data();
+        const english = window.LanguageProvider?.currentLang === "en";
+        updateUI({
+          name: profile.name || profile.displayName || "",
+          username: profile.username || "",
+          activeStatus: "offline",
+          bio: english
+            ? "This profile is private."
+            : "Acest profil este privat.",
+        });
+        renderAchievementSummary({});
+        window.setTimeout(forceProfileLayoutRefresh, 50);
+        return;
+      }
 
       if (snapshot.exists()) {
         const profile = snapshot.data();

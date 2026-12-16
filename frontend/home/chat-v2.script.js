@@ -9,6 +9,7 @@ import { notifyConversationChanged } from '../conversation-flow.runtime.mjs';
 import { bindChatActivityView, renderChatDynamics } from './chat-activity-view.mjs';
 import { mountAnonymousActivities } from './anonymous-activities.mjs';
 import { dailyLimitState, filterExplicit, loadChatPreferences } from './chat-preferences.mjs';
+import { countEmoji } from './conversation-catalog.mjs';
 import { toggleChatEmojiPicker, closeChatEmojiPicker } from './chat-emoji-picker.mjs';
 import { clearDialogueOwner, clearDialogueRoom, publishConfirmedDialogue } from '../analysis/analysis-session.runtime.mjs';
 import { clearContextualOwner, clearContextualRoom, publishContextualCandidates } from '../analysis/contextual-session.runtime.mjs';
@@ -596,6 +597,53 @@ export const ChatV2Controller = {
     this.clearPilotRecovery();this.setMatchStatus('');this.renderDurationChoices();show('time-selection-overlay',true);
     this.applyDailyLimit();
   },
+  // Achievements for the encrypted chat: each confirmed own message counts once,
+  // also after a reload (a per-account watermark of the last counted message).
+  recordMessageAchievements(uid, roomId, messages) {
+    const engine = window.AchievementEngine;
+    if (!engine || !uid || !roomId || !Array.isArray(messages)) return;
+    const key = `vibelink_ach_wm_${uid}`;
+    let mark = null;
+    try { mark = JSON.parse(localStorage.getItem(key) || 'null'); } catch { return; }
+    const since = mark?.roomId === roomId && Number.isFinite(mark.at) ? mark.at : 0;
+    let latest = since;
+    messages.forEach((message, index) => {
+      if (message?.senderUid !== uid || !Number.isFinite(message.sentAtMs) || message.sentAtMs <= since) return;
+      latest = Math.max(latest, message.sentAtMs);
+      engine.increment('msg_sent', 1);
+      const emoji = countEmoji(String(message.body ?? ''));
+      if (emoji) engine.increment('expressive', emoji);
+      const previous = messages[index - 1];
+      if (previous && previous.senderUid !== uid && message.sentAtMs - previous.sentAtMs <= 3000) engine.increment('lightning', 1);
+      const hour = new Date(message.sentAtMs).getHours();
+      if (hour >= 22 || hour < 5) engine.increment('night_owl', 1);
+      else if (hour < 9) engine.increment('early_bird', 1);
+    });
+    if (latest > since) try { localStorage.setItem(key, JSON.stringify({ roomId, at: latest })); } catch { /* counted once this session */ }
+  },
+  // In-app notifications respect Settings > Notifications (category and quiet hours).
+  // Never include message text: messages are end-to-end encrypted.
+  backgroundNotice(tag, title, body) {
+    try { window.VibeLinkNotifications?.notify?.({ category: 'messages', title, body, tag }); } catch { /* optional */ }
+  },
+  notifyPartnerMessages(uid, roomId, messages) {
+    if (!Array.isArray(messages)) return;
+    const partnerIds = messages.filter(message => message?.senderUid && message.senderUid !== uid).map(message => message.id);
+    if (this.partnerSeen?.roomId !== roomId) { this.partnerSeen = { roomId, ids: new Set(partnerIds) }; return; }
+    const fresh = partnerIds.filter(id => !this.partnerSeen.ids.has(id));
+    fresh.forEach(id => this.partnerSeen.ids.add(id));
+    if (fresh.length && document.hidden) this.backgroundNotice(`message-${roomId}`,
+      local('Mesaj nou', 'New message'), local('Partenerul anonim ți-a scris.', 'Your anonymous partner wrote to you.'));
+  },
+  recordRoomAchievements(uid, roomId, room) {
+    const engine = window.AchievementEngine;
+    if (!engine || !uid || !Number.isSafeInteger(room?.startedAtMs)) return;
+    const key = `vibelink_ach_room_${uid}`;
+    try { if (localStorage.getItem(key) === roomId) return; localStorage.setItem(key, roomId); } catch { return; }
+    const end = Number.isSafeInteger(room.endedAtMs) ? room.endedAtMs : Date.now() + this.serverOffsetMs;
+    const minutes = Math.floor(Math.max(0, end - room.startedAtMs) / 60000);
+    if (minutes > 0) { engine.increment('time_traveler', minutes); engine.recordMax?.('marathon', minutes); }
+  },
   // Settings > Daily limit: a new conversation does not start once today's
   // limit is reached. A conversation already in progress is never interrupted.
   applyDailyLimit() {
@@ -1150,6 +1198,10 @@ export const ChatV2Controller = {
         }
         area.scrollTop = area.scrollHeight;
       };
+      // Settings > Notifications: tell a person who is in another tab that the search ended.
+      if (document.hidden) this.backgroundNotice(`room-${roomId}`,
+        local('Ți-am găsit un partener', 'We found you a partner'),
+        local('Conversația ta anonimă a început.', 'Your anonymous conversation has started.'));
       // Settings > Explicit content applies to what this person reads.
       void loadChatPreferences(db, uid).then(preferences => {
         if (!current()) return;
@@ -1161,6 +1213,8 @@ export const ChatV2Controller = {
           if (!current()) return;
           delete document.body.dataset.e2eePilotReceiveFailure;
           confirmed = messages; renderMessages();
+          this.recordMessageAchievements(uid, roomId, messages);
+          this.notifyPartnerMessages(uid, roomId, messages);
           if (main) return; // Structural finalization reads the encrypted vault, not a semantic/QA stream.
           this.conversationMessages = messages.map(message => ({ schemaVersion: 2, kind: 'text',
             id: message.id, senderId: message.senderUid, text: message.body, createdAtMs: message.sentAtMs }));
@@ -1882,6 +1936,7 @@ export const ChatV2Controller = {
     const mainRoom=mainAnalysis&&endedEncryptedRoomId&&this.room.status==='ended'?this.room:null;
     const discardActivityId = mainRoom?.productEncrypted === true && this.encryptedHome?.product === true &&
       auth.currentUser?.uid === this.uid ? endedEncryptedRoomId : null;
+    if (endedEncryptedRoomId && this.room?.status === 'ended') this.recordRoomAchievements(this.uid, endedEncryptedRoomId, this.room);
     const semanticContext = endedEncryptedRoomId
       ? this.semanticContextForRoom(this.room, this.roomServerConfirmed) : null;
     const localCrypto = this.localCrypto;

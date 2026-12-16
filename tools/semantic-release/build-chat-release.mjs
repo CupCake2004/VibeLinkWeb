@@ -36,6 +36,7 @@ function one(text, from, to) {
 function patchHomeScript(source) {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   let s = norm(source);
+  if (s.includes('mountServerHome(this, { app: encryptedHomeApp, auth, db });')) return source; // already live
   s = one(s, "import { ChatController } from './chat.script.js';\n",
     "import { ChatController } from './chat.script.js';\nimport { mountServerHome } from './home-server.mjs?v=20261216-home-server';\n");
   s = one(s, '        this.initInlineQuest(); \n',
@@ -54,6 +55,7 @@ function patchHomeScript(source) {
 function patchHomeHtml(source) {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   let s = norm(source);
+  if (s.includes('Ghicitoarea zilei') && !s.includes('data-mode="squad"')) return source; // already live
   const modes = s.match(/<div class="mode-mini-selector">\n\s*<span class="mode-mini active" data-mode="blind">Anonim<\/span> • \n\s*<span class="mode-mini" data-mode="open">Public<\/span> • \n\s*<span class="mode-mini" data-mode="squad">Grup<\/span>\n/u);
   assert(modes, 'mode selector anchor');
   // Public and Group modes are not available yet.
@@ -70,10 +72,12 @@ function patchHomeHtml(source) {
 const pageBases = {
   'blocked_users/blocked_users.script.js': 'git',
   'time_management/time_tracker.script.js': 'git',
-  'discovery/discovery.html': 'd3997d46917396b2ac879db1eb9f13c4c097e4c572298a4fb3344e9b252cf0f0',
-  'discovery/discovery.script.js': '255af6480653e1582c7f19c68ad94b5d219b2c54b747b7e57786b590cbea0d70',
+  'discovery/discovery.html': 'git',
+  'discovery/discovery.script.js': 'git',
+  'profil/profil.script.js': 'git:99daa81f980b4a1868e1ffc49e76d9bcf2706c4d',
 };
-const gitHead = path => execFileSync('git', ['show', 'HEAD:frontend/' + path], { cwd: root, encoding: 'utf8' });
+// 'git' = the last commit (b275561, published 2026-12-16); 'git:<rev>' = an older base.
+const gitHead = (path, rev = 'b275561') => execFileSync('git', ['show', `${rev}:frontend/${path}`], { cwd: root, encoding: 'utf8' });
 
 async function liveInventory() {
   const cli = createRequire(join(process.env.APPDATA, 'npm/node_modules/firebase-tools/lib/auth.js'));
@@ -95,10 +99,10 @@ const liveFile = async path => {
   return Buffer.from(await r.arrayBuffer());
 };
 
-const functionTargets = ['conversationActivityV1', 'getConversationDailyQuestV2', 'completeConversationDailyQuestV2',
-  'getConversationHistoryV2', 'getConversationOverviewV2', 'startConversationE2eePilot'];
+const functionTargets = (process.env.CHAT_RELEASE_FUNCTIONS ?? 'conversationActivityV1,getConversationDailyQuestV2,completeConversationDailyQuestV2,getConversationHistoryV2,getConversationOverviewV2,startConversationE2eePilot,searchPublicProfiles').split(',');
 const updatedModules = ['conversation.service.js', 'conversation.logic.js', 'conversation.product.js', 'daily-riddle.logic.js',
-  'conversation.activities.functions.js', 'conversation.activities.js', 'conversation.activities.decks.js', 'conversation.discovery-reveal.js'];
+  'conversation.activities.functions.js', 'conversation.activities.js', 'conversation.activities.decks.js', 'conversation.discovery-reveal.js',
+  'people_search.functions.js'];
 
 async function build() {
   const archive = resolve(archiveArg);
@@ -117,7 +121,8 @@ async function build() {
   assets.set('home/home-server.mjs', await readFile(join(root, 'frontend/home/home-server.mjs')));
   for (const [path, known] of Object.entries(pageBases)) {
     const live = norm(await liveFile(path));
-    assert(known === 'git' ? live === norm(gitHead(path)) : sha(live) === known, 'live page changed since its known base: ' + path);
+    const rev = known.startsWith('git:') ? known.slice(4) : known === 'git' ? undefined : null;
+    assert(rev !== null ? live === norm(gitHead(path, rev)) : sha(live) === known, 'live page changed since its known base: ' + path);
     assets.set(path, await readFile(join(root, 'frontend', path)));
   }
   const files = [];
@@ -128,10 +133,10 @@ async function build() {
     files.push({ path, sha256: sha(data), bytes: data.length, ...(live ? { liveSha256: sha(live), baseHostingHash: known } : {}) });
     await put('overlay/' + path, data);
   }
-  const expected = ['blocked_users/blocked_users.script.js', 'discovery/discovery.html', 'discovery/discovery.script.js',
+  const allowed = new Set(['blocked_users/blocked_users.script.js', 'discovery/discovery.html', 'discovery/discovery.script.js',
     'home/encrypted-v1/chat.css', 'home/encrypted-v1/controller.mjs', 'home/home-server.mjs', 'home/home.html', 'home/home.script.js',
-    'time_management/time_tracker.script.js'];
-  assert.deepEqual(files.map(f => f.path), expected, 'unexpected Hosting change set');
+    'time_management/time_tracker.script.js', 'profil/profil.script.js']);
+  assert(files.length && files.every(f => allowed.has(f.path)), 'unexpected Hosting change set: ' + files.map(f => f.path));
   await save('home-overlay.json', { versionId: base.versionId, files });
   await save('analytics-overlay.json', { files: [] });
 

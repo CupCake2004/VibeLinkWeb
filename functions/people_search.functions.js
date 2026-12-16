@@ -268,7 +268,19 @@ const searchPublicProfiles = onCall(callableOptions, async (request) => {
     .slice(0, MAX_RESULTS)
     .map((entry) => entry.profile);
 
-  return { results, query: normalizedQuery };
+  // Settings > Visibility: private profiles keep name and username in search
+  // (so people can still be found) but never show their photo.
+  const visibility = results.length
+    ? await database.getAll(...results.map((profile) => database.collection("user_visibility").doc(profile.uid)))
+    : [];
+  const privateIds = new Set(visibility
+    .filter((snapshot) => snapshot.exists && snapshot.data()?.isPrivate === true)
+    .map((snapshot) => snapshot.id));
+  const visibleResults = results.map((profile) => privateIds.has(profile.uid)
+    ? { ...profile, photoUrl: "", private: true }
+    : profile);
+
+  return { results: visibleResults, query: normalizedQuery };
 });
 
 const backfillPublicProfileSearchIndex = onSchedule(
