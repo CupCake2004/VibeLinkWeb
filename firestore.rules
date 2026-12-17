@@ -1246,9 +1246,11 @@ service cloud.firestore {
     // 8. LIVE FEED & NOTIFICATIONS
     // =========================================================
 
+    // The Feed is set aside (owner decision 2026-12-17). Posts stay stored for export,
+    // deletion and a future version, but browsers can no longer read or change them
+    // (the old rule let any signed-in account edit or delete anyone's post).
     match /live_feed/{document=**} {
-      allow read, write:
-        if isAuthenticated();
+      allow read, write: if false;
     }
 
     // Publisher moderation for advertising is separate from author-editable posts.
@@ -1258,11 +1260,13 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Browsers create only their own notices (the welcome message); everything sent
+    // to another person is written by trusted server code.
     match /notifications/{notificationId} {
       allow create:
         if isAuthenticated()
         && request.resource.data.userId
-          is string
+          == request.auth.uid
         && isAccountActive(
           request.resource.data.userId
         );
@@ -1281,8 +1285,9 @@ service cloud.firestore {
     }
 
     match /live_feed_reports/{reportId} {
+      // Feed set aside: no new reports from browsers.
       allow create:
-        if isAuthenticated();
+        if false;
 
       allow read, update, delete:
         if false;
