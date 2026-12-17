@@ -7,6 +7,8 @@ import {
   doc,
   getDoc,
   onSnapshot,
+  serverTimestamp,
+  setDoc,
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
 import {
@@ -1194,6 +1196,37 @@ async function openProfileEditor(panel = "identity") {
   document.querySelector('[data-page="settings"]')?.click();
 }
 
+// A block made from a profile: stored in user_blocks (owner-only rules). Blocked people are
+// never matched again and cannot connect; the block is listed in Settings > Blocked users.
+async function blockVisitedProfile(targetId) {
+  const user = auth.currentUser;
+  const english = window.LanguageProvider?.currentLang === "en";
+  const notify = (type, title) => window.VibeLinkNotifications?.showToast?.({ type, title });
+  if (!user || !targetId || targetId === user.uid || !/^[A-Za-z0-9_-]{1,128}$/.test(targetId)) return;
+  const question = english
+    ? "Block this person? You will not be matched again and they cannot connect with you."
+    : "Blochezi această persoană? Nu veți mai fi potriviți, iar ea nu se mai poate conecta cu tine.";
+  if (!window.confirm(question)) return;
+  const name = document.getElementById("display-name")?.textContent?.trim() || "";
+  const username = (document.getElementById("display-username")?.textContent?.trim() || "").replace(/^@/, "");
+  try {
+    await setDoc(doc(db, "user_blocks", `${user.uid}_${targetId}`), {
+      blockerId: user.uid,
+      blockedId: targetId,
+      blockedDisplayName: name.slice(0, 80),
+      blockedUsername: username.slice(0, 40),
+      blockedAt: serverTimestamp(),
+    });
+    notify("success", english ? "Blocked. You can undo it in Settings > Blocked users."
+      : "Persoana a fost blocată. Poți anula din Setări > Conturi blocate.");
+  } catch (error) {
+    // The rules refuse a second write to an existing block: it is already in place.
+    notify(error?.code === "permission-denied" ? "success" : "error", error?.code === "permission-denied"
+      ? (english ? "This person is already blocked." : "Persoana este deja blocată.")
+      : (english ? "The block could not be saved. Try again." : "Blocarea nu a putut fi salvată. Încearcă din nou."));
+  }
+}
+
 async function shareVisibleProfile() {
   const name = document.getElementById("display-name")?.textContent?.trim() || "VibeLink profile";
   const username = document.getElementById("display-username")?.textContent?.trim() || "";
@@ -1357,17 +1390,8 @@ function openSettingsModal(type) {
   let options = [];
 
   if (type === "owner") {
+    // "Apps and websites" was a placeholder alert (no such feature): removed.
     options = [
-      {
-        text:
-          "Apps and websites",
-
-        action: () => {
-          alert(
-            "Aplicații și site-uri web (În curând)",
-          );
-        },
-      },
       {
         text: "QR code",
 
@@ -1634,51 +1658,23 @@ function openSettingsModal(type) {
       },
     ];
   } else {
+    // Real actions on another person's profile (they used to show placeholder alerts).
+    const targetId = window.visitingProfileId;
+    const english = window.LanguageProvider?.currentLang === "en";
     options = [
       {
-        text: "Block",
+        text: english ? "Block" : "Blochează",
         isDanger: true,
-
-        action: () => {
-          alert(
-            "Blocare utilizator...",
-          );
-        },
+        action: () => void blockVisitedProfile(targetId),
       },
       {
-        text: "Restrict",
+        text: english ? "Report" : "Raportează",
         isDanger: true,
-
-        action: () => {
-          alert(
-            "Restricționare...",
-          );
-        },
+        action: () => void window.VibeLinkNavigation?.openSettings?.({ tab: "report_issue" }),
       },
       {
-        text: "Report",
-        isDanger: true,
-
-        action: () => {
-          alert(
-            "Raportare...",
-          );
-        },
-      },
-      {
-        text: "Share to...",
-
-        action: () => {
-          alert("Share clicked");
-        },
-      },
-      {
-        text:
-          "About this account",
-
-        action: () => {
-          alert("About clicked");
-        },
+        text: english ? "Share profile" : "Distribuie profilul",
+        action: () => void shareVisibleProfile(),
       },
     ];
   }
