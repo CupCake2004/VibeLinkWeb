@@ -387,6 +387,14 @@ function listenToProfileStats(uid) {
   );
 }
 
+function showPrivateConnectionSummary() {
+  profileConnectionsUnsubscribe?.();
+  profileConnectionsUnsubscribe = null;
+  renderConnectionSummary(null);
+  const metricCount = document.getElementById("val-friends");
+  if (metricCount) metricCount.textContent = "–";
+}
+
 function listenToConnections(uid) {
   profileConnectionsUnsubscribe?.();
   profileConnectionsUnsubscribe = onSnapshot(
@@ -819,7 +827,8 @@ function loadVisitorProfile(
     ++visitorRequestRevision;
 
   activeProfileUserId = targetId;
-  listenToConnections(targetId);
+  // Another person's connection list is private (rules: owner-only read).
+  showPrivateConnectionSummary();
 
   configureProfileOptions(true);
 

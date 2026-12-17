@@ -924,9 +924,11 @@ service cloud.firestore {
 
     // Connections are written only by the connectionsV1 callable, which
     // checks both people, blocks and pending requests.
+    // Each person reads only their own connections; who is connected with whom is not
+    // public (the profile page shows another person's list as private).
     match /connections/{userId} {
       allow read:
-        if isAuthenticated();
+        if isOwner(userId);
 
       allow create, update, delete:
         if false;
