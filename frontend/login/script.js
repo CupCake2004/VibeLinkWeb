@@ -695,8 +695,6 @@ async function createOrUpdateUserProfile(
                 newProfileData.lastName =
                     registrationData.lastName;
 
-                newProfileData.dateOfBirth =
-                    registrationData.dateOfBirth;
             }
 
             await setDoc(
@@ -775,9 +773,6 @@ async function createOrUpdateUserProfile(
 
                     profileRepairData.lastName =
                         registrationData.lastName;
-
-                    profileRepairData.dateOfBirth =
-                        registrationData.dateOfBirth;
 
                     profileRepairData.gender =
                         registrationData.gender;
@@ -862,6 +857,21 @@ async function createOrUpdateUserProfile(
                     );
                 }
             }
+        }
+
+        // The exact birth date is private: users_profile can be read by any signed-in
+        // account, so it is kept in the owner-only users/{uid}/private/identity document.
+        if (registrationData?.dateOfBirth) {
+            await setDoc(
+                doc(db, "users", user.uid, "private", "identity"),
+                {
+                    dateOfBirth: registrationData.dateOfBirth,
+                    updatedAt: serverTimestamp(),
+                },
+                { merge: true },
+            ).catch((error) => {
+                console.warn("Private identity could not be saved:", error);
+            });
         }
 
         const settingsSnapshot =
