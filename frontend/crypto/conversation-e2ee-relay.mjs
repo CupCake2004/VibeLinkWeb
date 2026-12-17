@@ -10,8 +10,14 @@ const own = (value, uid, deviceId = 1) => {
   if (value !== uid || deviceId !== 1) throw new Error('e2ee-device-not-owned');
 };
 
-export function createConversationE2eeRelay({ uid, call, watchInbox }) {
+// uid = the SDK address this relay serves. In a room with pseudonyms it is the
+// person's own room alias, and `account` is their real uid: it is used only for
+// the inbox query (the rules check targetUserId == auth.uid), never sent elsewhere.
+export function createConversationE2eeRelay({ uid, account = null, call, watchInbox }) {
   requireUid(uid);
+  if (account !== null) requireUid(account);
+  // Requests about the own alias carry the room, so the server can resolve it.
+  const scope = userId => userId === uid && !account ? {} : { roomId: activeRoom() };
   if (typeof call !== 'function' || typeof watchInbox !== 'function')
     throw new TypeError('e2ee-relay-adapters-required');
   let roomId = null, connectionState = 'stopped', unsubscribeInbox = null;
@@ -57,7 +63,7 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
       own(userId, uid, deviceId);
       if (typeof onEnvelope !== 'function' || unsubscribeInbox) throw new Error('invalid-e2ee-subscription');
       setState('connecting');
-      const stop = watchInbox(activeRoom(), uid, envelope => onEnvelope(envelope),
+      const stop = watchInbox(activeRoom(), account ?? uid, envelope => onEnvelope(envelope),
         () => setState('connected'), error => setState(
           ['permission-denied', 'unauthenticated', 'failed-precondition', 'invalid-argument']
             .includes(error?.code) ? 'unavailable' : 'reconnecting'));
@@ -102,7 +108,7 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
     async getDevices(userId) {
       requireUid(userId);
       return call('getConversationE2eeDevicesPilot', {
-        targetUid: userId, ...(userId === uid ? {} : { roomId: activeRoom() }),
+        targetUid: userId, ...scope(userId),
       });
     },
     // Primary-device creation is performed by provisionIdentityKey. A separate
@@ -121,7 +127,7 @@ export function createConversationE2eeRelay({ uid, call, watchInbox }) {
       requireUid(userId);
       if (identityType !== 'aci') unsupported();
       return call('getConversationE2eeIdentityPilot', {
-        targetUid: userId, ...(userId === uid ? {} : { roomId: activeRoom() }),
+        targetUid: userId, ...scope(userId),
       });
     },
     async uploadPreKeys(userId, deviceId, keys, identityType = 'aci') {

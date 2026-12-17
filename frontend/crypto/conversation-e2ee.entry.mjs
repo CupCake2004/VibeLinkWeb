@@ -104,6 +104,27 @@ export async function openLocalE2eeClient({ uid, relay = null, generation = 1,
         makeSafetyNumber: generateCompositeSafetyNumber }) : null,
       registrationId: localIdentity.registrationId, generation,
       transportReady: Boolean(relay) && client.syncStatus === 'synced',
+      // Room with pseudonyms: a second SDK client on the same keys and storage whose
+      // own address is the room alias. The SDK binds both addresses into every
+      // message, so each side must use its alias as its own address.
+      async openRoomClient({ address, relay: roomRelay }) {
+        if (closed) throw new Error('e2ee-client-closed');
+        requireUid(address);
+        if (!roomRelay) throw new TypeError('e2ee-room-relay-required');
+        const roomClient = await createSignalProtocolClient({
+          identity: { userId: address, deviceId: 1 }, adapters: { storage, relay: roomRelay },
+          protocol: { postQuantum: 'required', braid: 'required' }, deliveryReceipts: 'off',
+        });
+        if (roomClient.syncStatus !== 'synced') { await roomClient.stop?.(); throw new Error('e2ee-key-sync-failed'); }
+        let stopped = false;
+        return {
+          client: roomClient, relay: roomRelay,
+          preparePeerIdentity: createPeerIdentityVerifier({ uid: address, publicIdentity,
+            storage, client: roomClient, relay: roomRelay, sameIdentity: compositeIdentitiesEqual,
+            classifyIdentity: evaluateContactIdentityCandidate, makeSafetyNumber: generateCompositeSafetyNumber }),
+          async close() { if (stopped) return; stopped = true; await roomClient.stop?.(); },
+        };
+      },
       async close() {
         if (closed) return;
         closed = true;

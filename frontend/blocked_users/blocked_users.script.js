@@ -311,11 +311,6 @@
                     return;
                 }
 
-                if (snapshot.empty) {
-                    showView("empty");
-                    return;
-                }
-
                 const validDocuments = snapshot.docs.filter(
                     (blockDocument) => {
                         const blockData = blockDocument.data();
@@ -329,11 +324,15 @@
                     }
                 );
 
-                const loadedRecords = await mapWithConcurrency(
-                    validDocuments,
-                    PROFILE_REQUEST_CONCURRENCY,
-                    resolveBlockedUserRecord
-                );
+                const [loadedProfiles, chatRecords] = await Promise.all([
+                    mapWithConcurrency(
+                        validDocuments,
+                        PROFILE_REQUEST_CONCURRENCY,
+                        resolveBlockedUserRecord
+                    ),
+                    loadChatBlocks()
+                ]);
+                const loadedRecords = [...loadedProfiles, ...chatRecords];
 
                 if (
                     destroyed ||
@@ -372,6 +371,45 @@
                 );
 
                 showView("error");
+            }
+        }
+
+        // Blocks made in an anonymous chat are server-only: the callable returns
+        // only an opaque id and a date, never who the partner was.
+        async function callChatBlocks(data) {
+            const functionsApi = await import(
+                `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-functions.js`
+            );
+            const callable = functionsApi.httpsCallable(
+                functionsApi.getFunctions(database.app, "us-central1"),
+                "chatBlocksV1"
+            );
+            return (await callable(data)).data;
+        }
+
+        async function loadChatBlocks() {
+            try {
+                const result = await callChatBlocks({ action: "list" });
+                const english =
+                    (window.LanguageProvider?.currentLang ||
+                        localStorage.getItem("appLang")) === "en";
+                return (result?.blocks || [])
+                    .filter((entry) => typeof entry?.blockId === "string")
+                    .map((entry) => ({
+                        blockId: `chat:${entry.blockId}`,
+                        chatBlockId: entry.blockId,
+                        kind: "chat",
+                        blockedUserId: "",
+                        displayName: english
+                            ? "Anonymous partner (blocked in chat)"
+                            : "Partener anonim (blocat din chat)",
+                        username: "",
+                        photoUrl: "",
+                        blockedAt: Number(entry.blockedAtMs) || 0
+                    }));
+            } catch (error) {
+                console.warn("[BlockedUsers] Chat blocks are unavailable.", error?.code || error);
+                return [];
             }
         }
 
@@ -661,13 +699,17 @@
             hideFeedback();
 
             try {
-                const blockReference = firestoreApi.doc(
-                    database,
-                    BLOCKS_COLLECTION,
-                    blockId
-                );
+                if (record.kind === "chat") {
+                    await callChatBlocks({ action: "unblock", blockId: record.chatBlockId });
+                } else {
+                    const blockReference = firestoreApi.doc(
+                        database,
+                        BLOCKS_COLLECTION,
+                        blockId
+                    );
 
-                await firestoreApi.deleteDoc(blockReference);
+                    await firestoreApi.deleteDoc(blockReference);
+                }
 
                 if (destroyed) {
                     return;

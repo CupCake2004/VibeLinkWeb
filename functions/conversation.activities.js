@@ -8,6 +8,7 @@ const { REVEAL_ACTIONS, parseRevealCommand, handleDiscoveryReveal, choices: DISC
   require('./conversation.discovery-reveal');
 const { decks, challenges, GUESS_FACTS, GUESS_LABELS, AGE_BUCKETS, ageBucket } = require('./conversation.activities.decks');
 const { requestConnection } = require('./connections.logic');
+const { blockedPeers } = require('./conversation.blocks');
 
 const MODES = ['preferences', 'scenarios'];
 const KINDS = ['ab', 'truth-dare', 'mystery', 'story', 'guess'];
@@ -246,22 +247,18 @@ function createConversationActivityService({ db, now = Date.now, eligiblePeer = 
         fail('failed-precondition', 'activity-room-ended');
       await requireProductOpen(db, tx);
       const guessInvite = op.action === 'invite' && op.kind === 'guess';
-      const [device, own, peer, outgoing, incoming, stored, discovery] = await Promise.all([
+      const [device, own, peer, blocked, stored, discovery] = await Promise.all([
         tx.get(deviceRef),
         tx.get(db.doc(`user_account_lifecycle/${uid}`)),
         tx.get(db.doc(`user_account_lifecycle/${room.participants.find(p => p !== uid)}`)),
-        tx.get(db.collection('user_blocks').where('blockerId', '==', uid)),
-        tx.get(db.collection('user_blocks').where('blockedId', '==', uid)),
+        blockedPeers(tx, db, uid),
         tx.get(ref),
         guessInvite ? tx.get(db.doc(`users/${uid}/private/discovery`)) : null,
       ]);
       const peerUid = room.participants.find(p => p !== uid);
       verifyDevice(device);
-      if (!accountAllowed(own.data()) || !accountAllowed(peer.data()) ||
-          [...outgoing.docs, ...incoming.docs].some(doc => {
-            const row = doc.data();
-            return row.blockerId === peerUid || row.blockedId === peerUid;
-          })) fail('permission-denied', 'activity-participant-unavailable');
+      if (!accountAllowed(own.data()) || !accountAllowed(peer.data()) || blocked.has(peerUid))
+        fail('permission-denied', 'activity-participant-unavailable');
       const state = stored.data() ?? initial(), slot = room.participants.indexOf(uid);
       let next = state, discoveryView, connection;
       if (op.action === 'revealConnect') {

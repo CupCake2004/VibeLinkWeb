@@ -26,8 +26,9 @@ function watchInbox(roomId, uid, onEnvelope, ready, failed) {
   });
 }
 
-export function createFirebaseConversationE2eeRelay(uid) {
-  const relay = createConversationE2eeRelay({ uid, watchInbox,
+// address: the SDK address served by this relay (the room alias in a private room).
+export function createFirebaseConversationE2eeRelay(uid, address = uid) {
+  const relay = createConversationE2eeRelay({ uid: address, ...(address === uid ? {} : { account: uid }), watchInbox,
     async call(name, data) {
       try { return await call(name, data); }
       catch (error) {

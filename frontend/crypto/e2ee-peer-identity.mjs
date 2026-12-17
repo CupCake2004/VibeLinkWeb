@@ -5,15 +5,18 @@ export function createPeerIdentityVerifier({ uid, publicIdentity, storage, clien
   if (!uid || !publicIdentity || !storage || !client || !relay ||
       [sameIdentity, classifyIdentity, makeSafetyNumber].some(fn => typeof fn !== 'function'))
     throw new TypeError('e2ee-peer-verifier-unavailable');
-  return async (peerUid, isActive = () => true) => {
-    if (!peerUid || peerUid === uid) throw new TypeError('invalid-e2ee-peer');
+  // selfId: in a room with pseudonyms both sides compute the safety number from
+  // the two room aliases (own alias, partner alias), never from account ids.
+  return async (peerUid, isActive = () => true, selfId = uid) => {
+    if (!peerUid || peerUid === uid || peerUid === selfId || typeof selfId !== 'string' || !selfId)
+      throw new TypeError('invalid-e2ee-peer');
     const active = () => { if (!isActive()) throw new Error('encrypted-conversation-closed'); };
     active();
     const address = { userId: peerUid, deviceId: 1 };
     const candidate = await relay.getIdentityKey(peerUid);
     active();
     // The SDK validates the canonical composite identity when computing this.
-    const numeric = makeSafetyNumber(publicIdentity, candidate, uid, peerUid).numeric;
+    const numeric = makeSafetyNumber(publicIdentity, candidate, selfId, peerUid).numeric;
     const previous = await storage.getContactIdentity(address, 'aci');
     active();
     if (classifyIdentity(previous, candidate) === 'ROLLBACK')

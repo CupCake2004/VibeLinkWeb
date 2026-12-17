@@ -104,7 +104,10 @@ const updatedModules = ['conversation.service.js', 'conversation.logic.js', 'con
   'conversation.activities.functions.js', 'conversation.activities.js', 'conversation.activities.decks.js', 'conversation.discovery-reveal.js',
   'people_search.functions.js', 'connections.logic.js', 'connections.functions.js',
   // Local copy = newest deployed (device-switch, replaceConversationE2eeIdentityPilot 2026-12-07).
-  'conversation.e2ee.recovery.js'];
+  'conversation.e2ee.recovery.js',
+  // Room-scoped pseudonyms (design doc "Anonimat real în chat", stage 1).
+  'conversation.privacy.js', 'conversation.blocks.js', 'conversation.blocks.functions.js',
+  'conversation.e2ee.service.js', 'conversation.e2ee.keys.js'];
 
 async function build() {
   const archive = resolve(archiveArg);
@@ -142,7 +145,8 @@ async function build() {
   const allowed = new Set(['blocked_users/blocked_users.script.js', 'discovery/discovery.html', 'discovery/discovery.script.js',
     'home/encrypted-v1/chat.css', 'home/encrypted-v1/controller.mjs', 'home/home-server.mjs', 'home/home.html', 'home/home.script.js',
     'time_management/time_tracker.script.js', 'profil/profil.script.js', 'profil/profile-connections.mjs',
-    'home/encrypted-v1/route.mjs', 'home/encrypted-v1/entry.mjs']);
+    'home/encrypted-v1/route.mjs', 'home/encrypted-v1/entry.mjs', 'home/encrypted-v1/e2ee/conversation-e2ee.mjs',
+    'home/encrypted-v1/vault.mjs']);
   assert(files.length && files.every(f => allowed.has(f.path)), 'unexpected Hosting change set: ' + files.map(f => f.path));
   await save('home-overlay.json', { versionId: base.versionId, files });
   await save('analytics-overlay.json', { files: [] });

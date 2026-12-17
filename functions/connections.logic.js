@@ -3,6 +3,7 @@
 // Connections (people you know on VibeLink). Server-owned: clients read
 // `connections/{uid}` but every change goes through these transactions.
 const { accountAllowed, fail, requireUid } = require('./conversation.logic');
+const { blockedPeers } = require('./conversation.blocks');
 
 const ACTIONS = ['state', 'request', 'accept', 'decline', 'cancel', 'remove', 'inbox'];
 const MAX_PENDING_OUTGOING = 50, MAX_CONNECTIONS = 500, INBOX_LIMIT = 50;
@@ -27,18 +28,14 @@ function parse(input) {
 
 // Reads everything a pair decision needs; must run before any write in the transaction.
 async function readPair(tx, db, me, other) {
-  const [out, inc, mine, theirs, myProfile, theirProfile, myLife, theirLife, outBlocks, inBlocks] = await Promise.all([
+  const [out, inc, mine, theirs, myProfile, theirProfile, myLife, theirLife, blockedSet] = await Promise.all([
     tx.get(requestRef(db, me, other)), tx.get(requestRef(db, other, me)),
     tx.get(listRef(db, me)), tx.get(listRef(db, other)),
     tx.get(db.doc(`users_profile/${me}`)), tx.get(db.doc(`users_profile/${other}`)),
     tx.get(db.doc(`user_account_lifecycle/${me}`)), tx.get(db.doc(`user_account_lifecycle/${other}`)),
-    tx.get(db.collection('user_blocks').where('blockerId', '==', me)),
-    tx.get(db.collection('user_blocks').where('blockedId', '==', me)),
+    blockedPeers(tx, db, me),
   ]);
-  const blocked = [...outBlocks.docs, ...inBlocks.docs].some(snapshot => {
-    const row = snapshot.data();
-    return row.blockerId === other || row.blockedId === other;
-  });
+  const blocked = blockedSet.has(other);
   const mineData = mine.data(), theirsData = theirs.data();
   return { out: out.data(), inc: inc.data(), mine: mineData, theirs: theirsData,
     myCard: card(me, myProfile.data()), theirCard: card(other, theirProfile.data()), theirExists: theirProfile.exists !== false && theirProfile.data() !== undefined,

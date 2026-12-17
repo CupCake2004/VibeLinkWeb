@@ -302,6 +302,8 @@ export const ChatV2Controller = {
         generation: state.generation });
       if (generation !== this.cryptoGeneration || uid !== this.uid) { await localCrypto.close(); return; }
       if (!localCrypto.transportReady) { await localCrypto.close(); throw new Error('e2ee-key-sync-failed'); }
+      // Rooms with pseudonyms use a relay whose SDK address is the room alias.
+      localCrypto.roomRelay = address => createFirebaseConversationE2eeRelay(uid, address);
       this.localCrypto = localCrypto;
       if(directPilotRequested()&&directQaOwner(uid)){
         const {installDirectPilot}=await import('../analysis/direct-base/pilot/runtime.mjs');
@@ -1264,7 +1266,11 @@ export const ChatV2Controller = {
             'Send was not confirmed. The message is not resent automatically.'));
         } });
       this.encryptedOpeningRoomId = null;
-      this.unsubRoom = onSnapshot(doc(db, 'conversation_sessions', roomId),
+      // A room with pseudonyms is read only through this person's own view: the
+      // room document itself holds both accounts and is closed to browsers.
+      const roomSource = room.privacy === 'alias-v1'
+        ? doc(db, 'conversation_sessions', roomId, 'views', uid) : doc(db, 'conversation_sessions', roomId);
+      this.unsubRoom = onSnapshot(roomSource,
         { includeMetadataChanges: true }, snapshot => {
           if (main && !current()) return;
           const data = snapshot.data();

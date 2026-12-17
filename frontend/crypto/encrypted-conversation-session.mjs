@@ -3,7 +3,10 @@
 import {timedTextDataMessage,readTimedTextDataMessage} from './e2ee-timed-text.mjs';
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/u.test(value);
 
-export async function openEncryptedConversation({ uid, room, localCrypto, onMessages,
+// sdkAddress: the SDK client's own address. In a room with pseudonyms it is the
+// person's room alias (the SDK binds both addresses into every message); the
+// account uid stays local (own messages, inbox).
+export async function openEncryptedConversation({ uid, room, localCrypto, onMessages, sdkAddress = uid,
   onError, onReceiveError, onSecurity, onSendTiming, onSendReceipt, directPilotText = false }) {
   if (typeof directPilotText !== 'boolean') throw new TypeError('invalid-direct-pilot-text-mode');
   const roomId = room?.roomId;
@@ -12,7 +15,8 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
       room.participants?.length !== 2 || !peerUid ||
       !localCrypto?.transportReady || typeof onMessages !== 'function')
     throw new Error('encrypted-conversation-not-ready');
-  const { client, relay, contentStore } = localCrypto;
+  let { client, relay } = localCrypto;
+  const { contentStore } = localCrypto;
   if (!client || !relay || !contentStore || typeof localCrypto.preparePeerIdentity !== 'function' ||
       typeof localCrypto.pruneSentContent !== 'function' ||
       typeof client.receiveIncomingEnvelopes !== 'function')
@@ -30,12 +34,23 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
     const messages = await contentStore.list(roomId);
     if (!closed) onMessages(messages);
   };
+  // Private room: talk through a room-scoped SDK client whose address is our alias.
+  let roomClient = null, preparePeerIdentity = localCrypto.preparePeerIdentity;
+  if (room.privacy === 'alias-v1') {
+    if (!validId(room.selfAlias) || typeof localCrypto.openRoomClient !== 'function' || typeof localCrypto.roomRelay !== 'function')
+      throw new Error('encrypted-conversation-not-ready');
+    roomClient = await localCrypto.openRoomClient({ address: room.selfAlias, relay: localCrypto.roomRelay(room.selfAlias) });
+    ({ client, relay } = roomClient); preparePeerIdentity = roomClient.preparePeerIdentity; sdkAddress = room.selfAlias;
+  }
   relay.bindRoom(roomId);
   try {
-    const security = await localCrypto.preparePeerIdentity(peerUid, () => !closed);
+    // Private rooms: the partner is an alias and the safety number uses both aliases.
+    const selfId = room.privacy === 'alias-v1' ? room.selfAlias : uid;
+    if (room.privacy === 'alias-v1' && !validId(selfId)) throw new Error('encrypted-conversation-not-ready');
+    const security = await preparePeerIdentity(peerUid, () => !closed, selfId);
     const startInbox = () => {
       if (closed || unsubscribe || security.state.needsConfirmation) return;
-      unsubscribe = relay.subscribe(uid, 1, envelope => track((async () => {
+      unsubscribe = relay.subscribe(sdkAddress, 1, envelope => track((async () => {
         if (closed) throw new Error('encrypted-conversation-closed');
         // Unlike startRelaySubscription(), this public SDK API reports failed
         // decrypts and disables failure ACKs. The retrying mailbox can replay
@@ -126,7 +141,8 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
         unsubscribe?.(); unsubscribe = null;
         client.stopRelaySubscription();
         relay.clearRoom();
-        drain = Promise.allSettled([...inFlight]).then(() => undefined);
+        // The room client stops after in-flight work; the shared storage stays open.
+        drain = Promise.allSettled([...inFlight]).then(() => roomClient?.close()).then(() => undefined, () => undefined);
         return drain;
       },
     };
@@ -135,6 +151,7 @@ export async function openEncryptedConversation({ uid, room, localCrypto, onMess
     unsubscribe?.();
     client.stopRelaySubscription();
     relay.clearRoom();
+    try { await roomClient?.close(); } catch { /* keep the original failure */ }
     throw error;
   }
 }

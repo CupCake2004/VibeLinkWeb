@@ -51,9 +51,16 @@ function requireParticipant(room, uid) {
 function conversationDiscoveryRoomBlock(room) {
   return room.encryptionMode === 'e2ee-v1' ? 'plaintext-games-disabled-in-e2ee-room' : null;
 }
-function projectRoom(room, roomId) {
+// viewerUid: who receives the projection. In a private room the partner appears
+// only as their room alias (conversation.privacy.js); without a viewer it fails closed.
+function projectRoom(room, roomId, viewerUid = null) {
   if (!room) return null;
-  return { roomId, schemaVersion: 2, participants: [...room.participants], status: room.status,
+  const privacy = require('./conversation.privacy');
+  const hidden = privacy.isPrivate(room);
+  if (hidden && !viewerUid) fail('internal', 'room-viewer-required');
+  const map = privacy.viewerMapper(room, viewerUid);
+  return { roomId, schemaVersion: 2, participants: room.participants.map(map), status: room.status,
+    ...(hidden ? { privacy: room.privacy, selfAlias: privacy.selfAlias(room, viewerUid) } : {}),
     mode: room.mode, encryptionMode: room.encryptionMode || 'plaintext',
     durationMinutes: room.durationMinutes, startedAtMs: room.startedAtMs,
     endsAtMs: room.endsAtMs, endedAtMs: room.endedAtMs ?? null, endReason: room.endReason ?? null,
@@ -62,7 +69,7 @@ function projectRoom(room, roomId) {
     ...(room.structuralScope ? { structuralScope: room.structuralScope } : {}),
     ...(room.encryptionMode === 'e2ee-v1' && room.analysisConsent?.schemaVersion === 1
       ? { analysisConsent: { schemaVersion: 1, revision: room.analysisConsent.revision,
-        grants: { ...room.analysisConsent.grants } } } : {}) };
+        grants: privacy.mapGrants(room.analysisConsent.grants, map) } } : {}) };
 }
 
 module.exports = { DURATIONS, QUEUE_LEASE_MS, MAX_TEXT_LENGTH, MAX_MESSAGES_PER_MINUTE,

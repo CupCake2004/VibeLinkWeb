@@ -1,5 +1,7 @@
 'use strict';
 const { requireCurrentE2eeAuth } = require('./conversation.e2ee.authorization');
+const { resolvePartner } = require('./conversation.privacy');
+const { blockedPeers } = require('./conversation.blocks');
 const { requireProductOpen, sameProductLane } = require('./conversation.product');
 
 const { accountAllowed, fail, requireId, requireUid } = require('./conversation.logic');
@@ -62,6 +64,14 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product 
     ? `${ACCOUNTS}/${uid}/devices/1/prekeys/${type}_${keyId}`
     : `${ACCOUNTS}/${uid}/devices/1/generations/${generation}/prekeys/${type}_${keyId}`);
 
+  // A private room's partner is addressed by alias; resolve it to the account
+  // inside the transaction. Legacy rooms and the requester's own keys keep the uid.
+  async function partnerFor(tx, requesterUid, requestedUid, roomId) {
+    if (requestedUid === requesterUid || roomId === undefined) return requestedUid;
+    const room = (await tx.get(db.doc(`conversation_sessions/${requireId(roomId)}`))).data();
+    return resolvePartner(room, requesterUid, requestedUid);
+  }
+
   async function authorizeTarget(tx, requesterUid, targetUid, roomId) {
     const requesterDevice = await tx.get(deviceRef(requesterUid));
     requireCurrentE2eeAuth(requesterDevice.data(), authTimeSec);
@@ -73,14 +83,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product 
         !room.participants.includes(requesterUid) || !room.participants.includes(targetUid))
       fail('permission-denied', 'not-e2ee-participants');
     sameProductLane(room,product);
-    const [outgoing, incoming] = await Promise.all([
-      tx.get(db.collection('user_blocks').where('blockerId', '==', requesterUid)),
-      tx.get(db.collection('user_blocks').where('blockedId', '==', requesterUid)),
-    ]);
-    if ([...outgoing.docs, ...incoming.docs].some(snapshot => {
-      const block = snapshot.data();
-      return block.blockerId === targetUid || block.blockedId === targetUid;
-    })) fail('permission-denied', 'participant-blocked');
+    if ((await blockedPeers(tx, db, requesterUid)).has(targetUid)) fail('permission-denied', 'participant-blocked');
   }
 
   async function registerPrimary(uid, input) {
@@ -179,18 +182,17 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product 
     requireUid(requesterUid);
     if (!only(input, ['targetUid', 'roomId', 'deviceId']) || input.deviceId !== 1)
       fail('invalid-argument', 'invalid-e2ee-bundle-request');
-    const targetUid = requireUid(input.targetUid), roomId = requireId(input.roomId);
-    if (targetUid === requesterUid) fail('invalid-argument', 'self-e2ee-bundle');
+    const requestedUid = requireUid(input.targetUid), roomId = requireId(input.roomId);
+    if (requestedUid === requesterUid) fail('invalid-argument', 'self-e2ee-bundle');
     return command(async tx => {
       requireCurrentE2eeAuth((await tx.get(deviceRef(requesterUid))).data(), authTimeSec);
-      const [room, account, device, requesterLifecycle, targetLifecycle,
-        outgoingBlocks, incomingBlocks] = await Promise.all([
+      const targetUid = await partnerFor(tx, requesterUid, requestedUid, roomId);
+      const [room, account, device, requesterLifecycle, targetLifecycle, blocked] = await Promise.all([
         tx.get(db.doc(`conversation_sessions/${roomId}`)), tx.get(accountRef(targetUid)),
         tx.get(deviceRef(targetUid)),
         tx.get(db.doc(`user_account_lifecycle/${requesterUid}`)),
         tx.get(db.doc(`user_account_lifecycle/${targetUid}`)),
-        tx.get(db.collection('user_blocks').where('blockerId', '==', requesterUid)),
-        tx.get(db.collection('user_blocks').where('blockedId', '==', requesterUid)),
+        blockedPeers(tx, db, requesterUid),
       ]);
       const session = room.data();
       if (session?.schemaVersion !== 2 || session.encryptionMode !== 'e2ee-v1' ||
@@ -201,10 +203,7 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product 
       sameProductLane(session,product);
       if (!accountAllowed(requesterLifecycle.data()) || !accountAllowed(targetLifecycle.data()))
         fail('failed-precondition', 'account-inactive');
-      if ([...outgoingBlocks.docs, ...incomingBlocks.docs].some(snapshot => {
-        const block = snapshot.data();
-        return block.blockerId === targetUid || block.blockedId === targetUid;
-      })) fail('permission-denied', 'participant-blocked');
+      if (blocked.has(targetUid)) fail('permission-denied', 'participant-blocked');
       const details = device.data();
       if (!account.exists || !details?.registered || !details.enabled ||
           !Number.isInteger(details.registrationId) ||
@@ -243,8 +242,9 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product 
   async function getDevices(requesterUid, input) {
     requireUid(requesterUid);
     if (!only(input, ['targetUid', 'roomId'])) fail('invalid-argument', 'invalid-e2ee-device-request');
-    const targetUid = requireUid(input.targetUid);
+    const requestedUid = requireUid(input.targetUid);
     return command(async tx => {
+      const targetUid = await partnerFor(tx, requesterUid, requestedUid, input.roomId);
       await authorizeTarget(tx, requesterUid, targetUid, input.roomId);
       const [device, lifecycle] = await Promise.all([
         tx.get(deviceRef(targetUid)), tx.get(db.doc(`user_account_lifecycle/${targetUid}`)),
@@ -260,8 +260,9 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product 
   async function getIdentity(requesterUid, input) {
     requireUid(requesterUid);
     if (!only(input, ['targetUid', 'roomId'])) fail('invalid-argument', 'invalid-e2ee-identity-request');
-    const targetUid = requireUid(input.targetUid);
+    const requestedUid = requireUid(input.targetUid);
     return command(async tx => {
+      const targetUid = await partnerFor(tx, requesterUid, requestedUid, input.roomId);
       await authorizeTarget(tx, requesterUid, targetUid, input.roomId);
       const [account, lifecycle] = await Promise.all([
         tx.get(accountRef(targetUid)), tx.get(db.doc(`user_account_lifecycle/${targetUid}`)),
@@ -275,8 +276,9 @@ function createE2eeKeyService({ db, now = Date.now, authTimeSec = null, product 
     requireUid(requesterUid);
     if (!only(input, ['targetUid', 'roomId']))
       fail('invalid-argument', 'invalid-e2ee-identity-request');
-    const targetUid = requireUid(input.targetUid);
+    const requestedUid = requireUid(input.targetUid);
     return command(async tx => {
+      const targetUid = await partnerFor(tx, requesterUid, requestedUid, input.roomId);
       await authorizeTarget(tx, requesterUid, targetUid, input.roomId);
       const [account, lifecycle] = await Promise.all([
         tx.get(accountRef(targetUid)),

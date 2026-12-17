@@ -414,9 +414,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Single profiles can be read (profile pages, Reveal, connections); listing
+    // the whole collection is not allowed, so profiles cannot be harvested in bulk.
     match /users_profile/{userId} {
-      allow read:
+      allow get:
         if isAuthenticated();
+
+      allow list:
+        if false;
 
       allow create:
         if isOwner(userId)
@@ -779,11 +784,20 @@ service cloud.firestore {
       }
     }
     match /conversation_sessions/{roomId} {
+      // A private room (room-scoped pseudonyms) is never readable directly: it
+      // holds both accounts. Each participant reads only views/{their uid}.
       allow read: if isAuthenticated()
+        && resource.data.get('privacy', null) == null
         && resource.data.participants is list
         && resource.data.participants.hasAny([request.auth.uid])
         && (resource.data.get('encryptionMode', 'plaintext') != 'e2ee-v1' || hasActiveE2eeDevice());
       allow write: if false;
+      match /views/{viewerId} {
+        allow read: if isAuthenticated()
+          && request.auth.uid == viewerId
+          && hasActiveE2eeDevice();
+        allow write: if false;
+      }
       // Extension offers and billing receipts are server-owned. The room's
       // participant-readable projection carries only the current offer.
       match /extensions/{offerId} {
@@ -812,7 +826,8 @@ service cloud.firestore {
         allow read, write: if false;
       }
       match /events/{eventId} {
-        allow read: if isConversationParticipant(roomId);
+        allow read: if isConversationParticipant(roomId)
+          && get(/databases/$(database)/documents/conversation_sessions/$(roomId)).data.get('privacy', null) == null;
         allow write: if false;
       }
       match /pulses/{roundId} {
@@ -918,6 +933,11 @@ service cloud.firestore {
     }
 
     match /connection_requests/{requestId} {
+      allow read, write: if false;
+    }
+
+    // Blocks made in an anonymous chat: server-only (chatBlocksV1 lists them without ids).
+    match /conversation_blocks/{blockId} {
       allow read, write: if false;
     }
 

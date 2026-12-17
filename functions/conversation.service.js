@@ -1,6 +1,8 @@
 "use strict";
 
 const crypto = require('node:crypto');
+const { newAliases, PRIVACY, isPrivate, viewerMapper, mapOffer, putRoomViews } = require('./conversation.privacy');
+const { blockedPeers } = require('./conversation.blocks');
 const { QUEUE_LEASE_MS, MAX_MESSAGES_PER_MINUTE, fail, requireUid, requireId,
   matchCommand, textCommand, messageMutationCommand, accountAllowed, requireParticipant, projectRoom,
   conversationDiscoveryRoomBlock } = require('./conversation.logic');
@@ -41,6 +43,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
   const STRUCTURAL_WEB = Symbol('server-only-structural-web');
   const memberRef = uid => db.doc(`${MEMBERS}/${uid}`);
   const roomRef = roomId => db.doc(`${ROOMS}/${roomId}`);
+  const isRoomRef = ref => typeof ref?.path === 'string' && /^conversation_sessions\/[^/]+$/u.test(ref.path);
   const poolPath = (duration, scope, publicLane) => publicLane ? `${POOLS}/product_${duration}` :
     scope ? `${POOLS}/structural_${scope}_${duration}` : `${POOLS}/${duration}`;
   const queueCollection = (duration, mode, scope, publicLane) => `${poolPath(duration, scope,publicLane)}/${mode === 'e2ee-v1' ? 'e2ee_members' : 'members'}`;
@@ -153,7 +156,9 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       if (!accountAllowed(lifecycle.data())) fail('failed-precondition', 'account-inactive');
       if(product)await requireProductOpen(db,tx,openingRoom);
       const writes = [];
-      const put = (ref, value) => writes.push(() => tx.set(ref, value));
+      const set = (ref, value) => writes.push(() => tx.set(ref, value));
+      // A private room's per-participant views are written in the same transaction.
+      const put = (ref, value) => { set(ref, value); if (isRoomRef(ref)) putRoomViews(set, db, ref.id, value); };
       const remove = ref => writes.push(() => tx.delete(ref));
       const result = await action({ tx, put, remove, time: now() });
       // All reads precede all writes, including when a candidate is skipped or a room expires.
@@ -168,22 +173,16 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       ...(member?.structuralScope ? { structuralScope: member.structuralScope } : {}),
       ...(member?.productEncrypted===true ? {productEncrypted:true} : {}),
       leaseExpiresAtMs: member?.leaseExpiresAtMs || null, serverNowMs: time,
-      room: projectRoom(room, member?.roomId) };
+      room: projectRoom(room, member?.roomId, member?.uid) };
   }
-  async function blockSet(tx, uid) {
-    const [outgoing, incoming] = await Promise.all([
-      tx.get(db.collection('user_blocks').where('blockerId', '==', uid)),
-      tx.get(db.collection('user_blocks').where('blockedId', '==', uid)),
-    ]);
-    return new Set([...outgoing.docs.map(s => s.data().blockedId), ...incoming.docs.map(s => s.data().blockerId)]);
-  }
+  const blockSet = (tx, uid) => blockedPeers(tx, db, uid);
   async function stopIfPartnerUnavailable(ctx, roomId, room, uid) {
     const partner = room.participants.find(value => value !== uid);
     const partnerLifecycle = (await ctx.tx.get(db.doc(`user_account_lifecycle/${partner}`))).data();
     const blocked = (await blockSet(ctx.tx, uid)).has(partner);
     if (accountAllowed(partnerLifecycle) && !blocked) return null;
     const ended = await closeRoom(ctx, roomId, room, blocked ? 'blocked' : 'account-inactive');
-    return { accepted: false, reason: 'session-ended', room: projectRoom(ended, roomId), serverNowMs: ctx.time };
+    return { accepted: false, reason: 'session-ended', room: projectRoom(ended, roomId, uid), serverNowMs: ctx.time };
   }
   async function closeRoom(ctx, roomId, room, reason, actorUid = null) {
     if (room.status === 'ended') return room;
@@ -308,7 +307,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       if (room.status !== 'active') return { accepted: false, reason: 'session-ended', serverNowMs: ctx.time };
       if (room.endsAtMs <= ctx.time) {
         room = await closeRoom(ctx, parsed.roomId, room, 'expired');
-        return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId), serverNowMs: ctx.time };
+        return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId, uid), serverNowMs: ctx.time };
       }
       const member = (await ctx.tx.get(memberRef(uid))).data();
       if (member?.roomId !== parsed.roomId || member.status !== 'active') fail('failed-precondition', 'session-not-current');
@@ -415,7 +414,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         const previous = await Promise.all(previousIds.map(id => ctx.tx.get(pulseRef(roomId, id))));
         const revealed = [pulse, ...previous.map(snapshot => snapshot.data())].filter(round => round?.status === 'revealed');
         const ownAnswer = pulse ? (await ctx.tx.get(pulseAnswerRef(roomId, pulse.roundId, uid))).data() : null;
-        return { room: projectRoom(room, roomId), interaction: buildInteractionSummary([room]), pulse: pulse || null,
+        return { room: projectRoom(room, roomId, uid), interaction: buildInteractionSummary([room]), pulse: pulse || null,
           answered: Boolean(ownAnswer), usedQuestionIds: room.pulseQuestionIds || [],
           sparks: SPARKS.map(item => ({ id: item.id, text: { ...item.text } })),
           usedSparkIds: room.promptIds || [],
@@ -563,7 +562,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         const game = room.activeGuessId ? (await ctx.tx.get(guessRef(roomId, room.activeGuessId))).data() : null;
         const ownAnswer = game?.ownerUid === uid
           ? (await ctx.tx.get(guessAnswerRef(roomId, game.gameId, uid))).data() : null;
-        return { room: projectRoom(room, roomId), interaction: buildInteractionSummary([room]), game: game || null,
+        return { room: projectRoom(room, roomId, uid), interaction: buildInteractionSummary([room]), game: game || null,
           myAnswerId: ownAnswer?.answerId || null, catalog: publicGuessCatalog(),
           usedQuestionIds: (room.guessUsedQuestions || [])
             .filter(value => value.startsWith(`${digest(uid)}:`)).map(value => value.split(':')[1]),
@@ -985,10 +984,12 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         ctx.put(poolRef, { schemaVersion: 2, revision: (pool?.revision || 0) + 1, updatedAtMs: time });
         if (own?.status === 'queued') ctx.remove(queuedRef(own));
         if (candidate) {
+          // Product rooms get room-scoped pseudonyms: browsers never see the partner's account.
+          const privacy = product ? { privacy: PRIVACY, aliases: newAliases([candidate.uid, uid]) } : {};
           const room = { schemaVersion: 2, participants: [candidate.uid, uid], mode: 'anonymous', encryptionMode,
             status: 'active', billingMode: 'free_base_v2', durationMinutes: parsed.durationMinutes, startedAtMs: time,
             endsAtMs: time + parsed.durationMinutes * 60000, createdAtMs: time,
-            messageCount: 0, textMessageSenders: [], ...scopeFields };
+            messageCount: 0, textMessageSenders: [], ...scopeFields, ...privacy };
           const self = { uid, schemaVersion: 2, status: 'active', requestId: parsed.requestId, encryptionMode,
             baseIsFree: true, durationMinutes: parsed.durationMinutes, roomId, joinedAtMs: time, ...scopeFields };
           await refundTime(ctx, candidate.uid, candidate.requestId);
@@ -998,7 +999,8 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           ctx.put(roomRef(roomId), room);
           if (scope) ctx.put(scope.ref, { ...scope.record, roomId });
           ctx.put(db.doc(`${ROOMS}/${roomId}/events/session_started`), {
-            schemaVersion: 2, type: 'session_started', roomId, participants: room.participants, createdAtMs: time,
+            schemaVersion: 2, type: 'session_started', roomId, createdAtMs: time,
+            ...(isPrivate(room) ? {} : { participants: room.participants }),
           });
           return response(self, room, time);
         }
@@ -1103,17 +1105,17 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
             fail('already-exists', 'message-id-reused');
           return { accepted: true, duplicate: true, message: existing, serverNowMs: ctx.time };
         }
-        if (room.status !== 'active') return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId), serverNowMs: ctx.time };
+        if (room.status !== 'active') return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId, uid), serverNowMs: ctx.time };
         if (room.endsAtMs <= ctx.time) {
           room = await closeRoom(ctx, parsed.roomId, room, 'expired');
-          return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId), serverNowMs: ctx.time };
+          return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId, uid), serverNowMs: ctx.time };
         }
         const partner = room.participants.find(value => value !== uid);
         const partnerLifecycle = (await ctx.tx.get(db.doc(`user_account_lifecycle/${partner}`))).data();
         const blocked = await blockSet(ctx.tx, uid);
         if (!accountAllowed(partnerLifecycle) || blocked.has(partner)) {
           room = await closeRoom(ctx, parsed.roomId, room, blocked.has(partner) ? 'blocked' : 'account-inactive');
-          return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId), serverNowMs: ctx.time };
+          return { accepted: false, reason: 'session-ended', room: projectRoom(room, parsed.roomId, uid), serverNowMs: ctx.time };
         }
         const member = (await ctx.tx.get(memberRef(uid))).data();
         if (member?.roomId !== parsed.roomId || member.status !== 'active') fail('failed-precondition', 'session-not-current');
@@ -1150,7 +1152,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
         sameStructuralScope(room, scope);
         sameProductLane(room,product);
         const ended = await closeRoom(ctx, roomId, room, room.endsAtMs <= ctx.time ? 'expired' : 'left', uid);
-        return { status: 'ended', room: projectRoom(ended, roomId), serverNowMs: ctx.time };
+        return { status: 'ended', room: projectRoom(ended, roomId, uid), serverNowMs: ctx.time };
       });
     },
 
@@ -1172,10 +1174,10 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           fail('permission-denied', 'wrong-extension-participant');
         if (previous) {
           if (action === 'offer' && previous.initiatorUid === uid && previous.minutes === input.minutes)
-            return { offer: previous, duplicate: true, room: projectRoom(room, roomId), serverNowMs: ctx.time };
+            return { offer: mapOffer(previous, viewerMapper(room, uid)), duplicate: true, room: projectRoom(room, roomId, uid), serverNowMs: ctx.time };
           if (action !== 'offer' && (previous.status === ({ accept: 'accepted', decline: 'declined', cancel: 'cancelled' })[action] ||
               action === 'accept' && previous.status === 'settled'))
-            return { offer: previous, duplicate: true, room: projectRoom(room, roomId), serverNowMs: ctx.time };
+            return { offer: mapOffer(previous, viewerMapper(room, uid)), duplicate: true, room: projectRoom(room, roomId, uid), serverNowMs: ctx.time };
         }
         if (room.status !== 'active' || room.endsAtMs <= ctx.time || member?.roomId !== roomId || member.status !== 'active')
           fail('failed-precondition', 'session-not-active');
@@ -1200,7 +1202,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           }
           ctx.put(ref, offer);
           ctx.put(roomRef(roomId), { ...room, extensionOffer: offer });
-          return { offer, duplicate: false, room: projectRoom(room, roomId), serverNowMs: ctx.time };
+          return { offer: mapOffer(offer, viewerMapper(room, uid)), duplicate: false, room: projectRoom(room, roomId, uid), serverNowMs: ctx.time };
         }
         if (!previous || previous.status !== 'offered' || active?.offerId !== offerId)
           fail('failed-precondition', 'extension-not-pending');
@@ -1229,13 +1231,13 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
             actorUid: uid, initiatorUid: previous.initiatorUid,
             minutes: previous.minutes, createdAtMs: ctx.time,
           });
-          return { offer: accepted, duplicate: false, endsAtMs, serverNowMs: ctx.time };
+          return { offer: mapOffer(accepted, viewerMapper(room, uid)), duplicate: false, endsAtMs, serverNowMs: ctx.time };
         }
         const resolved = { ...previous, status: action === 'decline' ? 'declined' : 'cancelled',
           resolvedAtMs: ctx.time, resolvedBy: uid };
         ctx.put(ref, resolved);
         ctx.put(roomRef(roomId), { ...room, extensionOffer: resolved });
-        return { offer: resolved, duplicate: false, room: projectRoom(room, roomId), serverNowMs: ctx.time };
+        return { offer: mapOffer(resolved, viewerMapper(room, uid)), duplicate: false, room: projectRoom(room, roomId, uid), serverNowMs: ctx.time };
       });
     },
 
@@ -1255,7 +1257,8 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           return { recorded: true, duplicate: true, status: 'ended' };
         }
         const ended = await closeRoom(ctx, roomId, room, input.action === 'block' ? 'blocked' : 'reported', uid);
-        if (input.action === 'block') ctx.put(db.doc(`user_blocks/${digest(`${uid}:${target}`)}`), {
+        // A block made in an anonymous chat is stored where the blocker cannot read the partner's account.
+        if (input.action === 'block') ctx.put(db.doc(`${room.productEncrypted === true ? 'conversation_blocks' : 'user_blocks'}/${digest(`${uid}:${target}`)}`), {
           blockerId: uid, blockedId: target, roomId, blockedAt: ctx.time, blockedAtMs: ctx.time, source: 'conversation-v2',
         });
         else ctx.put(db.doc(`${REPORTS}/${digest(`${uid}:${roomId}:${operationId}`)}`), {
@@ -1263,7 +1266,7 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
           createdAtMs: ctx.time, status: 'pending',
         });
         ctx.put(receipt, { actorUid: uid, action: input.action, reason, createdAtMs: ctx.time });
-        return { recorded: true, duplicate: false, status: 'ended', room: projectRoom(ended, roomId) };
+        return { recorded: true, duplicate: false, status: 'ended', room: projectRoom(ended, roomId, uid) };
       });
     },
 
@@ -1272,7 +1275,8 @@ function createConversationService({ db, now = Date.now, newId = () => crypto.ra
       requireUid(uid);
       return db.runTransaction(async tx => {
         const member = (await tx.get(memberRef(uid))).data();
-        const writes = [], ctx = { tx, time: now(), put: (ref, value) => writes.push(() => tx.set(ref, value)) };
+        const writes = [], set = (ref, value) => writes.push(() => tx.set(ref, value));
+        const ctx = { tx, time: now(), put: (ref, value) => { set(ref, value); if (isRoomRef(ref)) putRoomViews(set, db, ref.id, value); } };
         let closedCount = 0;
         if (member?.roomId) {
           const room = (await tx.get(roomRef(member.roomId))).data();
