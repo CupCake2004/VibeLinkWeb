@@ -213,9 +213,12 @@
             </div>
 
             <div class="header-right">
+                <!-- Feed is set aside (owner decision 2026-12-17): button hidden; code and data kept. -->
                 <div
                     class="header-action-wrapper header-tooltip-wrapper"
-                    style="position: relative;"
+                    style="position: relative; display: none;"
+                    hidden
+                    data-set-aside="feed"
                 >
                     <button
                         class="icon-btn"
@@ -338,10 +341,14 @@
                     </span>
                 </button>
 
+                <!-- Premium is set aside until payments are configured: hidden from the menu. -->
                 <button
                     class="nav-item nav-action"
                     data-page="premium"
                     type="button"
+                    hidden
+                    style="display: none;"
+                    data-set-aside="premium"
                 >
                     <i class="fa-solid fa-gem"></i>
 
@@ -442,9 +449,13 @@
                     </div>
 
                     <!-- Saved Content Routing -->
+                    <!-- Saved content has no source yet (future direction): hidden. -->
                     <div
                         class="dropdown-item"
                         id="dropdown-saved-content"
+                        hidden
+                        style="display: none;"
+                        data-set-aside="saved_content"
                         onclick="
                             document
                                 .querySelector(

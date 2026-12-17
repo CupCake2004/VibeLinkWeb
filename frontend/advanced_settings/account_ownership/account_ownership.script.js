@@ -7,9 +7,27 @@ const ACCOUNT_OWNERSHIP_PARENT =
 
 const ACCOUNT_OWNERSHIP_TARGETS =
     new Set([
+        "account_status",
         "deactivation",
         "deletion"
     ]);
+
+// Labels of the Account status entry, registered here so the shared language file is unchanged.
+const ACCOUNT_STATUS_ENTRY_LABELS = {
+    en: {
+        account_ownership_status_title: "Account status",
+        account_ownership_status_desc: "See whether your account is active, verified or scheduled for deletion."
+    },
+    ro: {
+        account_ownership_status_title: "Starea contului",
+        account_ownership_status_desc: "Vezi dacă contul este activ, verificat sau programat pentru ștergere."
+    }
+};
+
+for (const [language, labels] of Object.entries(ACCOUNT_STATUS_ENTRY_LABELS)) {
+    const table = window.LanguageProvider?.translations?.[language];
+    if (table) Object.assign(table, labels);
+}
 
 const AccountOwnershipPage = {
     root:

@@ -69,6 +69,42 @@
         <button
             class="account-ownership__item"
             type="button"
+            data-account-ownership-target="account_status"
+        >
+            <span class="account-ownership__left">
+                <span
+                    class="account-ownership__icon account-ownership__icon--status"
+                    aria-hidden="true"
+                >
+                    <i class="fa-solid fa-circle-info"></i>
+                </span>
+
+                <span class="account-ownership__text">
+                    <span
+                        class="account-ownership__item-title"
+                        data-i18n="account_ownership_status_title"
+                    >
+                        Account status
+                    </span>
+
+                    <span
+                        class="account-ownership__item-description"
+                        data-i18n="account_ownership_status_desc"
+                    >
+                        See whether your account is active, verified or scheduled for deletion.
+                    </span>
+                </span>
+            </span>
+
+            <i
+                class="fa-solid fa-chevron-right account-ownership__arrow"
+                aria-hidden="true"
+            ></i>
+        </button>
+
+        <button
+            class="account-ownership__item"
+            type="button"
             data-account-ownership-target="deactivation"
         >
             <span class="account-ownership__left">

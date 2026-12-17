@@ -70,6 +70,7 @@ const ADVANCED_SETTINGS_ROUTE_TREE = Object.freeze({
     "advertiser_activity",
   ]),
   account_ownership: Object.freeze([
+    "account_status",
     "deactivation",
     "deletion",
   ]),
@@ -173,6 +174,10 @@ const ADVANCED_SETTINGS_LIFECYCLE = Object.freeze({
   advertiser_activity: Object.freeze({
     init: "initAdvertiserActivity",
     destroy: "destroyAdvertiserActivity",
+  }),
+  account_status: Object.freeze({
+    init: "initAccountStatus",
+    destroy: "destroyAccountStatus",
   }),
   deactivation: Object.freeze({
     init: "initAccountDeactivation",

@@ -1,10 +1,52 @@
-<section id="account-status" class="advanced-settings-placeholder" aria-labelledby="account-status-title">
-  <header class="advanced-navigation-header advanced-settings-placeholder__header">
-    <button class="advanced-settings-placeholder__back" type="button" data-settings-back aria-label="Back to Account Ownership"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-    <div><span class="advanced-settings-placeholder__eyebrow">Account Ownership</span><h2 id="account-status-title">Account Status</h2></div>
+<section class="account-status" aria-labelledby="account-status-title">
+  <header class="advanced-navigation-header account-status__header">
+    <button class="account-status__back" type="button" data-settings-back data-account-status-aria="back" aria-label="Back to Account Ownership">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <div class="account-status__heading">
+      <span class="account-status__eyebrow" data-account-status-text="eyebrow">ACCOUNT OWNERSHIP</span>
+      <h2 id="account-status-title" data-account-status-text="title">Account status</h2>
+      <p data-account-status-text="intro">The current state of your VibeLink account, read from the server.</p>
+    </div>
   </header>
-  <article class="advanced-settings-placeholder__card">
-    <span class="advanced-settings-placeholder__test-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-    <div><span class="advanced-settings-placeholder__test-label">Test</span><strong>Route connected</strong><p>This screen opens correctly and is ready for implementation.</p></div>
-  </article>
+
+  <div class="account-status__card">
+    <p class="account-status__message" data-account-status-message role="status" aria-live="polite">Loading…</p>
+
+    <dl class="account-status__list" data-account-status-list hidden>
+      <div class="account-status__row">
+        <dt data-account-status-text="stateLabel">Account</dt>
+        <dd><span class="account-status__badge" data-account-status-field="state"></span></dd>
+      </div>
+      <div class="account-status__row">
+        <dt data-account-status-text="typeLabel">Sign-in</dt>
+        <dd data-account-status-field="type"></dd>
+      </div>
+      <div class="account-status__row">
+        <dt data-account-status-text="emailLabel">E-mail</dt>
+        <dd data-account-status-field="email"></dd>
+      </div>
+      <div class="account-status__row">
+        <dt data-account-status-text="createdLabel">Created</dt>
+        <dd data-account-status-field="created"></dd>
+      </div>
+      <div class="account-status__row">
+        <dt data-account-status-text="lastSignInLabel">Last sign-in</dt>
+        <dd data-account-status-field="lastSignIn"></dd>
+      </div>
+      <div class="account-status__row" data-account-status-deletion hidden>
+        <dt data-account-status-text="deletionLabel">Deletion</dt>
+        <dd data-account-status-field="deletion"></dd>
+      </div>
+    </dl>
+
+    <div class="account-status__actions" data-account-status-actions hidden>
+      <button class="account-status__action" type="button" data-account-status-open="deletion" hidden
+        data-account-status-text="manageDeletion">Manage deletion</button>
+      <button class="account-status__action" type="button" data-account-status-open="email_address" hidden
+        data-account-status-text="verifyEmail">Manage e-mail</button>
+      <button class="account-status__action account-status__action--quiet" type="button" data-account-status-retry hidden
+        data-account-status-text="retry">Try again</button>
+    </div>
+  </div>
 </section>

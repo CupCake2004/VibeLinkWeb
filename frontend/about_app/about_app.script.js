@@ -1,6 +1,6 @@
 /*
  * Completezi linkurile când creezi conturile oficiale.
- * Până atunci, butoanele afișează „Disponibil în curând”.
+ * Până atunci, butoanele fără link sunt ascunse (hideMissingSocialLinks).
  */
 const ABOUT_SOCIAL_URLS = {
     instagram: '',
@@ -128,6 +128,23 @@ function destroyAboutApp() {
     aboutRoot = null;
 }
 
+// A social button is shown only once its official link exists: no "coming soon" buttons.
+function hideMissingSocialLinks(root) {
+    let visible = 0;
+
+    root.querySelectorAll('[data-social]').forEach((button) => {
+        const hasLink = Boolean(ABOUT_SOCIAL_URLS[button.dataset.social]);
+        button.hidden = !hasLink;
+        button.style.display = hasLink ? '' : 'none';
+        visible += hasLink ? 1 : 0;
+    });
+
+    root.querySelectorAll('.about-links, #about-social-status').forEach((element) => {
+        element.hidden = visible === 0;
+        element.style.display = visible === 0 ? 'none' : '';
+    });
+}
+
 function initAboutApp() {
     const root = document.getElementById(
         'about-app'
@@ -147,6 +164,7 @@ function initAboutApp() {
         new AbortController();
 
     translateAboutPage();
+    hideMissingSocialLinks(aboutRoot);
 
     aboutRoot.addEventListener(
         'click',
