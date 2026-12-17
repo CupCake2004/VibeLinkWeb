@@ -280,6 +280,11 @@ const LANGUAGES = Object.freeze([
     }
 ]);
 
+// Only the languages the app is translated into are offered (no list of "coming soon" options).
+const OFFERED_LANGUAGES = Object.freeze(
+    LANGUAGES.filter((language) => language.enabled)
+);
+
 
 function findLanguage(code) {
     return LANGUAGES.find(
@@ -500,10 +505,10 @@ const LanguagePage = {
 
     getFilteredLanguages() {
         if (!this.searchTerm) {
-            return LANGUAGES;
+            return OFFERED_LANGUAGES;
         }
 
-        return LANGUAGES.filter(
+        return OFFERED_LANGUAGES.filter(
             (language) => {
                 const nativeName =
                     language.nativeName

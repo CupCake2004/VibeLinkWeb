@@ -63,7 +63,6 @@ const APP_DESTINATIONS = Object.freeze([
   { id: "country", titleKey: "link_country", fallback: "Country & Region", icon: "fa-globe", kind: "settings", tab: "country_region", keywords: "country region tara regiune location locatie" },
   { id: "time", titleKey: "link_time", fallback: "Manage time", icon: "fa-clock", kind: "settings", tab: "time_management", keywords: "time timp daily limit sleep mode" },
   { id: "language", titleKey: "link_language", fallback: "Language", icon: "fa-language", kind: "settings", tab: "language", keywords: "language limba romana english" },
-  { id: "currency", titleKey: "link_currency", fallback: "Currency", icon: "fa-coins", kind: "settings", tab: "currency", keywords: "currency moneda bani ron euro usd" },
   { id: "accessibility", titleKey: "link_access", fallback: "Accessibility", icon: "fa-universal-access", kind: "settings", tab: "accessibility", keywords: "accessibility accesibilitate theme tema font contrast" },
   { id: "blocked", titleKey: "link_blocked", fallback: "Blocked accounts", icon: "fa-user-slash", kind: "settings", tab: "blocked_users", keywords: "blocked users conturi blocate" },
   { id: "report", titleKey: "link_report", fallback: "Report a problem", icon: "fa-triangle-exclamation", kind: "settings", tab: "report_issue", keywords: "report problem raporteaza problema support suport" },

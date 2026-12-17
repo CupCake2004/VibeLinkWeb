@@ -53,8 +53,8 @@
         "E-mail address and password (the password is handled by Firebase Authentication; we never see it), or a guest account without e-mail."
     ],
     "privacy_test_7": [
-        "Numele afișat, numele de utilizator, poza sau avatarul, descrierea și alegerea unui profil privat.",
-        "Display name, username, photo or avatar, description and the choice of a private profile."
+        "Prenumele, numele, data nașterii și genul cerute la înregistrare; numele afișat, numele de utilizator, poza sau avatarul, descrierea și alegerea unui profil privat.",
+        "First name, last name, date of birth and gender asked at sign-up; display name, username, photo or avatar, description and the choice of a private profile."
     ],
     "privacy_test_8": [
         "Răspunsurile din „Descoperă-mă” (de exemplu muzica preferată sau data nașterii), indiciile permise în jocuri și preferințele tale: limbă, temă, emoții preferate, limită zilnică, filtru de conținut.",
@@ -81,8 +81,8 @@
         "Technical and security information:"
     ],
     "privacy_test_14": [
-        "Identificatori de dispozitiv și de sesiune, tipul de browser și de sistem, adresa IP și ora autentificărilor (pentru Activitatea de conectare și alertele de securitate).",
-        "Device and session identifiers, browser and system type, IP address and sign-in times (for Login activity and security alerts)."
+        "Identificatori de dispozitiv și de sesiune, tipul de browser și de sistem, adresa IP și ora autentificărilor (pentru Activitatea de conectare și alertele de securitate); la înregistrare, țara aproximativă după IP, pentru limba și moneda implicite.",
+        "Device and session identifiers, browser and system type, IP address and sign-in times (for Login activity and security alerts); at sign-up, the approximate country from the IP, for the default language and currency."
     ],
     "privacy_test_15": [
         "Cheile publice de criptare ale dispozitivului; cheile private rămân în browserul tău.",
@@ -145,8 +145,8 @@
         "Data reaches others only in the cases below."
     ],
     "privacy_test_30": [
-        "Furnizori care prelucrează date în numele nostru: Google (Firebase: autentificare, bază de date, funcții, găzduire, notificări, App Check/reCAPTCHA; Vertex AI Gemini pentru jurnal; Cloud Translation pentru întrebările din FAQ), DeepInfra (modelul Qwen pentru analiza AI, doar cu acordul ambilor) și Brevo (e-mailuri de cont și securitate). Unii furnizori pot prelucra date în afara Spațiului Economic European, pe baza garanțiilor contractuale ale furnizorului.",
-        "Providers processing data on our behalf: Google (Firebase: authentication, database, functions, hosting, notifications, App Check/reCAPTCHA; Vertex AI Gemini for the journal; Cloud Translation for FAQ questions), DeepInfra (the Qwen model for the AI analysis, only with both participants’ consent) and Brevo (account and security e-mails). Some providers may process data outside the European Economic Area under the provider’s contractual safeguards."
+        "Furnizori care prelucrează date în numele nostru: Google (Firebase: autentificare, bază de date, funcții, găzduire, notificări, App Check/reCAPTCHA; Vertex AI Gemini pentru jurnal; Cloud Translation pentru întrebările din FAQ), ipapi.co și ipify (țara și adresa IP la înregistrare), DeepInfra (modelul Qwen pentru analiza AI, doar cu acordul ambilor) și Brevo (e-mailuri de cont și securitate). Unii furnizori pot prelucra date în afara Spațiului Economic European, pe baza garanțiilor contractuale ale furnizorului.",
+        "Providers processing data on our behalf: Google (Firebase: authentication, database, functions, hosting, notifications, App Check/reCAPTCHA; Vertex AI Gemini for the journal; Cloud Translation for FAQ questions), ipapi.co and ipify (country and IP address at sign-up), DeepInfra (the Qwen model for the AI analysis, only with both participants’ consent) and Brevo (account and security e-mails). Some providers may process data outside the European Economic Area under the provider’s contractual safeguards."
     ],
     "privacy_test_31": [
         "Putem dezvălui date dacă legea ne obligă (de exemplu la cererea unei instanțe sau autorități) ori pentru a proteja siguranța unei persoane. Mesajele criptate nu le putem citi, deci nu le putem dezvălui în clar.",

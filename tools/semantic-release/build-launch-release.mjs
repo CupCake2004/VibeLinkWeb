@@ -1,4 +1,4 @@
-// Launch-preparation release (2026-12-17): Feed, Premium, Saved and Payments set aside
+// Launch-preparation releases (2026-12-17/18): Feed, Premium, Saved and Payments set aside
 // (hidden, code and data kept), real Account status page, About without empty social
 // buttons, real legal texts (privacy, terms, cookies), VibeLink index and 404 pages.
 // Hosting only. Builds an offline overlay against the LIVE Hosting version:
@@ -43,6 +43,19 @@ const SHELL_EDITS = [
   ['                    <div\n                        class="dropdown-item"\n                        id="dropdown-saved-content"',
    '                    <!-- Saved content has no source yet (future direction): hidden. -->\n                    <div\n                        class="dropdown-item"\n                        id="dropdown-saved-content"\n                        hidden\n                        style="display: none;"\n                        data-set-aside="saved_content"'],
 ];
+// Live Home (Codex): the Trending card showed a seeded value ("Chill Vibe 1.2k") and is no
+// longer fed by the encrypted chat; the History arrow had no action.
+const HOME_EDITS = [
+  ['<div class="dash-card trend-card">', '<div class="dash-card trend-card" hidden style="display: none;" data-set-aside="trending">'],
+  ['<button class="icon-btn-small"><i class="fa-solid fa-arrow-right"></i></button>', ''],
+];
+function patchHome(source) {
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  let s = norm(source);
+  if (s.includes('data-set-aside="trending"')) return source; // already live
+  for (const [from, to] of HOME_EDITS) s = one(s, from, to);
+  return s.replaceAll('\n', eol);
+}
 function patchShell(source) {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   let s = norm(source);
@@ -53,6 +66,7 @@ function patchShell(source) {
 
 // Whole files: live must equal Git HEAD before this release.
 const WHOLE_FILES = [
+  'login/script.js', 'activity_log/activity_log.html', 'language/language.script.js',
   '404.html', 'index.html', 'community/community.html',
   'about_app/about_app.script.js', 'search/search.script.js', 'notifications/notifications.html',
   'settings/settings.html', 'settings/settings.script.js', 'advanced_settings/advanced_settings.html',
@@ -93,6 +107,7 @@ async function build() {
   await save('hosting-base.json', base);
   const assets = new Map();
   assets.set('app/app.html', Buffer.from(patchShell((await liveFile('app/app.html')).toString())));
+  assets.set('home/home.html', Buffer.from(patchHome((await liveFile('home/home.html')).toString())));
   for (const path of WHOLE_FILES) {
     assert(base.files[path], 'not live: ' + path);
     assert.equal(norm(await liveFile(path)), norm(gitHead(path)), 'live file changed since Git HEAD: ' + path);
@@ -106,7 +121,8 @@ async function build() {
     files.push({ path, sha256: sha(out), bytes: out.length, liveSha256: sha(live), baseHostingHash: base.files[path] });
     await put('overlay/' + path, out);
   }
-  assert.equal(files.length, WHOLE_FILES.length + 1, 'every planned file must change: ' + files.map(f => f.path));
+  // Files already live from an earlier launch release are skipped (unchanged).
+  assert(files.length > 0, 'nothing to release');
   await save('home-overlay.json', { versionId: base.versionId, files });
   await save('analytics-overlay.json', { files: [] });
   await save('release-manifest.json', { id: `launch-release-${base.versionId}`, project, state: 'built-not-published',

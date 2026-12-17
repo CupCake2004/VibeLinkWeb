@@ -29,13 +29,19 @@
             aria-label="Secțiunile activității"
             data-i18n-aria-label="al_navigation_label"
         >
+            <!-- Nothing records conversation entries yet (the encrypted chat keeps its
+                 history on Home): the empty section is set aside. -->
             <button
-                class="al-nav-item active"
+                class="al-nav-item"
                 type="button"
                 role="tab"
+                hidden
+                style="display: none;"
+                data-set-aside="activity-conversations"
                 data-target="conversations"
                 aria-controls="sec-conversations"
-                aria-selected="true"
+                aria-selected="false"
+                tabindex="-1"
             >
                 <span
                     class="al-nav-icon"
@@ -67,13 +73,12 @@
             </button>
 
             <button
-                class="al-nav-item"
+                class="al-nav-item active"
                 type="button"
                 role="tab"
                 data-target="account"
                 aria-controls="sec-account"
-                aria-selected="false"
-                tabindex="-1"
+                aria-selected="true"
             >
                 <span
                     class="al-nav-icon"
@@ -108,9 +113,10 @@
 
     <main class="al-content">
         <section
-            class="al-section active"
+            class="al-section"
             id="sec-conversations"
             role="tabpanel"
+            hidden
             aria-labelledby="al-tab-conversations"
         >
             <header class="al-section-header">
@@ -163,10 +169,9 @@
         </section>
 
         <section
-            class="al-section"
+            class="al-section active"
             id="sec-account"
             role="tabpanel"
-            hidden
         >
             <header class="al-section-header">
                 <div>

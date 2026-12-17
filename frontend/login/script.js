@@ -853,9 +853,14 @@ async function createOrUpdateUserProfile(
             const defaults =
                 await detectLocationAndDefaults();
 
-            await setDoc(settingsRef, {
+            // The rules require the update stamps with language and currency;
+            // without them this first write was refused and the rest of the
+            // account setup (security, visibility, home, welcome) never ran.
+            const initialSettings = {
                 language: defaults.language,
+                languageUpdatedAt: serverTimestamp(),
                 currency: defaults.currency,
+                currencyUpdatedAt: serverTimestamp(),
                 country: defaults.country,
 
                 country_code:
@@ -877,7 +882,19 @@ async function createOrUpdateUserProfile(
 
                 daily_limit: 0,
                 auto_detected: true,
-            });
+            };
+
+            try {
+                await setDoc(settingsRef, initialSettings);
+            } catch (settingsError) {
+                // A detected currency outside the supported list is refused by
+                // the rules: keep the language, never block the account setup.
+                delete initialSettings.currency;
+                delete initialSettings.currencyUpdatedAt;
+                await setDoc(settingsRef, initialSettings).catch((error) => {
+                    console.warn("Initial settings could not be saved:", error);
+                });
+            }
 
             localStorage.setItem(
                 "appLang",

@@ -567,11 +567,11 @@ const settingsPaths = {
   avatar: {
     html: `${BASE_PATH}/avatar/avatar.html`,
 
-    script: `${BASE_PATH}/avatar/avatar/avatar.script.js`,
+    script: `${BASE_PATH}/avatar/avatar.script.js`,
 
     style: `${BASE_PATH}/avatar/avatar.style.css`,
 
-    init: "initAvatar",
+    init: "initAvatarCreator",
 
     isModule: true,
   },
