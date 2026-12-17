@@ -134,6 +134,24 @@ function clearPendingEmailChange() {
     );
 }
 
+// Terms v1.0: VibeLink is for people aged 18 or older. Change this value if the owner
+// chooses a different minimum age (and update the Terms and Privacy Policy with it).
+const MINIMUM_SIGNUP_AGE = 18;
+
+function ageOnDate(isoDate, today = new Date()) {
+    const [year, month, day] = String(isoDate).split("-").map(Number);
+    let age = today.getUTCFullYear() - year;
+    if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) age -= 1;
+    return age;
+}
+
+function registerMinimumAgeTexts() {
+    const tables = window.LanguageProvider?.translations;
+    if (!tables) return;
+    Object.assign(tables.ro ||= {}, { auth_minimum_age: `Trebuie să ai cel puțin ${MINIMUM_SIGNUP_AGE} ani pentru a folosi VibeLink.` });
+    Object.assign(tables.en ||= {}, { auth_minimum_age: `You must be at least ${MINIMUM_SIGNUP_AGE} years old to use VibeLink.` });
+}
+
 function getText(key) {
     const provider = window.LanguageProvider;
 
@@ -2576,6 +2594,16 @@ document.addEventListener(
             ) {
                 showToast(
                     "auth_registration_required",
+                    "error",
+                );
+
+                return;
+            }
+
+            if (ageOnDate(dateOfBirth) < MINIMUM_SIGNUP_AGE) {
+                registerMinimumAgeTexts();
+                showToast(
+                    "auth_minimum_age",
                     "error",
                 );
 
