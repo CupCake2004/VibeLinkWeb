@@ -48,12 +48,13 @@ const SHELL_EDITS = [
 const HOME_EDITS = [
   ['<div class="dash-card trend-card">', '<div class="dash-card trend-card" hidden style="display: none;" data-set-aside="trending">'],
   ['<button class="icon-btn-small"><i class="fa-solid fa-arrow-right"></i></button>', ''],
+  // The Time Bank "+" looked like a button but had no action.
+  ['<div class="mini-action"><i class="fa-solid fa-plus"></i></div>', ''],
 ];
 function patchHome(source) {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   let s = norm(source);
-  if (s.includes('data-set-aside="trending"')) return source; // already live
-  for (const [from, to] of HOME_EDITS) s = one(s, from, to);
+  for (const [from, to] of HOME_EDITS) if (!s.includes(to) || !to) { if (s.includes(from)) s = one(s, from, to); }
   return s.replaceAll('\n', eol);
 }
 function patchShell(source) {
@@ -66,7 +67,7 @@ function patchShell(source) {
 
 // Whole files: live must equal Git HEAD before this release.
 const WHOLE_FILES = [
-  'login/script.js', 'activity_log/activity_log.html', 'language/language.script.js', 'profil/profil.script.js', 'explicit_content/explicit_content.script.js',
+  'login/script.js', 'activity_log/activity_log.html', 'language/language.script.js', 'profil/profil.script.js', 'explicit_content/explicit_content.script.js', 'qr/qr.script.js',
   '404.html', 'index.html', 'community/community.html',
   'about_app/about_app.script.js', 'search/search.script.js', 'notifications/notifications.html',
   'settings/settings.html', 'settings/settings.script.js', 'advanced_settings/advanced_settings.html',

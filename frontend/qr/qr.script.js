@@ -23,8 +23,13 @@ const loadQRCodeLibrary = () => {
     });
 };
 
-const buildProfileURL = (username) => {
-    return `https://vibelink.app/${username}`;
+// The app opens a profile from ?profile=<uid> (same link as "Share profile");
+// vibelink.app is not this app's domain.
+const buildProfileURL = () => {
+    const url = new URL('/app/app.html', window.location.origin);
+    const uid = auth.currentUser?.uid;
+    if (uid) url.searchParams.set('profile', uid);
+    return url.href;
 };
 
 const determineThemeColors = () => {
