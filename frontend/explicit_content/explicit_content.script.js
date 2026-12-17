@@ -19,6 +19,41 @@ const CONTENT_SAFETY_DEFAULTS = Object.freeze({
 
 const CONTENT_SAFETY_STORAGE_KEY = 'vibelinkExplicitContent';
 
+// Copy (2026-12-18): the filter masks explicit words in received chat messages; the old copy
+// described images and posts, which the app does not filter.
+const CONTENT_SAFETY_TEXT_UPDATE = {
+    "ro": {
+        "summaryOff": "Mesajele primite în conversații sunt afișate neschimbate.",
+        "summaryMedium": "Cuvintele explicite din mesajele primite sunt mascate pe dispozitivul tău.",
+        "summaryStrict": "Sunt mascate și cuvintele explicite mai blânde, nu doar cele grave.",
+        "previewHeading": "Vezi cum apare un cuvânt mascat",
+        "previewOff": "Cuvintele apar așa cum au fost scrise.",
+        "previewMedium": "Cuvintele explicite apar ca „p•••”.",
+        "previewStrict": "Sunt mascate mai multe cuvinte, inclusiv cele mai blânde.",
+        "levelHeading": "Alege cât de strict este filtrul din chat",
+        "blurDescription": "Maschează cuvintele explicite grave din mesajele primite.",
+        "strictDescription": "Maschează și cuvintele explicite mai blânde.",
+        "information": "Filtrul rulează doar pe dispozitivul tău și poate greși. Schimbă ce vezi tu, nu ce scrie partenerul.",
+        "medium": "Standard",
+        "strict": "Strict"
+    },
+    "en": {
+        "summaryOff": "Messages you receive in conversations are shown unchanged.",
+        "summaryMedium": "Explicit words in messages you receive are masked on your device.",
+        "summaryStrict": "Milder explicit words are masked too, not only strong ones.",
+        "previewHeading": "See how a masked word appears",
+        "previewOff": "Words appear as they were written.",
+        "previewMedium": "Explicit words appear as “p•••”.",
+        "previewStrict": "More words are masked, including milder ones.",
+        "levelHeading": "Choose how strict the chat filter is",
+        "blurDescription": "Masks strong explicit words in the messages you receive.",
+        "strictDescription": "Also masks milder explicit words.",
+        "information": "The filter runs only on your device and can make mistakes. It changes what you see, not what your partner writes.",
+        "medium": "Standard",
+        "strict": "Strict"
+    }
+};
+
 const CONTENT_SAFETY_COPY = {
     en: {
         reset: 'Restore defaults',
@@ -127,6 +162,42 @@ const CONTENT_SAFETY_COPY = {
         close: 'Închide'
     }
 };
+
+for (const [language, texts] of Object.entries(CONTENT_SAFETY_TEXT_UPDATE)) {
+    Object.assign(CONTENT_SAFETY_COPY[language], texts);
+}
+
+// Headings come from the shared language file; registered here so it stays unchanged.
+const CONTENT_SAFETY_HEADINGS = {
+    "ro": {
+        "explicit_title": "Limbaj explicit",
+        "explicit_desc": "Alege dacă VibeLink maschează cuvintele explicite din mesajele pe care le primești.",
+        "explicit_toggle_title": "Filtrează limbajul explicit",
+        "explicit_toggle_desc": "Cuvintele explicite din mesajele partenerului sunt mascate pe dispozitivul tău.",
+        "explicit_examples_title": "Exemplu de mesaj filtrat",
+        "explicit_hidden_label": "Cuvânt mascat",
+        "explicit_caption_on": "Standard",
+        "explicit_caption_off": "Strict",
+        "explicit_options_title": "Nivelul filtrului"
+    },
+    "en": {
+        "explicit_title": "Explicit language",
+        "explicit_desc": "Choose whether VibeLink masks explicit words in the messages you receive.",
+        "explicit_toggle_title": "Filter explicit language",
+        "explicit_toggle_desc": "Explicit words in your partner’s messages are masked on your device.",
+        "explicit_examples_title": "Example of a filtered message",
+        "explicit_hidden_label": "Masked word",
+        "explicit_caption_on": "Standard",
+        "explicit_caption_off": "Strict",
+        "explicit_options_title": "Filter level"
+    }
+};
+
+for (const [language, texts] of Object.entries(CONTENT_SAFETY_HEADINGS)) {
+    const table = window.LanguageProvider?.translations?.[language];
+    if (table) Object.assign(table, texts);
+}
+
 
 
 let contentSafetyState = readLocalState();
@@ -243,9 +314,19 @@ function normalizeState(rawState) {
                 : CONTENT_SAFETY_DEFAULTS.isEnabled,
 
         filterLevel:
-            source.filterLevel === 'strict'
+            source.filterLevel === 'strict' || source.filterLevel === 'high'
                 ? 'strict'
                 : 'medium'
+    };
+}
+
+// The chat filter reads explicit_content.filterLevel and knows only 'low', 'medium' and
+// 'high'. The page's strict level was stored as 'strict', which the chat ignored (no
+// filtering at all); it is stored as 'high' now and both are read as strict.
+function toStoredContentSafety(state) {
+    return {
+        isEnabled: state.isEnabled === true,
+        filterLevel: state.filterLevel === 'strict' ? 'high' : 'medium'
     };
 }
 
@@ -757,7 +838,7 @@ function queueSave(options = {}) {
                             user.uid
                         ),
                         {
-                            explicit_content: stateSnapshot,
+                            explicit_content: toStoredContentSafety(stateSnapshot),
                             last_updated:
                                 serverTimestamp()
                         },
@@ -855,9 +936,7 @@ async function loadCloudState(user, token) {
                     user.uid
                 ),
                 {
-                    explicit_content: {
-                        ...contentSafetyState
-                    },
+                    explicit_content: toStoredContentSafety(contentSafetyState),
                     last_updated:
                         serverTimestamp()
                 },

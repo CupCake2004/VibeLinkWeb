@@ -66,7 +66,7 @@ function patchShell(source) {
 
 // Whole files: live must equal Git HEAD before this release.
 const WHOLE_FILES = [
-  'login/script.js', 'activity_log/activity_log.html', 'language/language.script.js', 'profil/profil.script.js',
+  'login/script.js', 'activity_log/activity_log.html', 'language/language.script.js', 'profil/profil.script.js', 'explicit_content/explicit_content.script.js',
   '404.html', 'index.html', 'community/community.html',
   'about_app/about_app.script.js', 'search/search.script.js', 'notifications/notifications.html',
   'settings/settings.html', 'settings/settings.script.js', 'advanced_settings/advanced_settings.html',
