@@ -147,7 +147,9 @@ async function build() {
     'time_management/time_tracker.script.js', 'profil/profil.script.js', 'profil/profile-connections.mjs',
     'home/encrypted-v1/route.mjs', 'home/encrypted-v1/entry.mjs', 'home/encrypted-v1/e2ee/conversation-e2ee.mjs',
     'home/encrypted-v1/vault.mjs']);
-  assert(files.length && files.every(f => allowed.has(f.path)), 'unexpected Hosting change set: ' + files.map(f => f.path));
+  // A functions-only release (CHAT_RELEASE_FUNCTIONS_ONLY=1) may have no Hosting change.
+  assert((files.length || process.env.CHAT_RELEASE_FUNCTIONS_ONLY === '1') && files.every(f => allowed.has(f.path)),
+    'unexpected Hosting change set: ' + files.map(f => f.path));
   await save('home-overlay.json', { versionId: base.versionId, files });
   await save('analytics-overlay.json', { files: [] });
 

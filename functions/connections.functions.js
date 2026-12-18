@@ -43,3 +43,18 @@ exports.cleanupConnectionsOnProfileDelete = onDocumentDeleted({ region: 'us-cent
   }
   await db.doc(`connections/${uid}`).delete();
 });
+
+// A block, made from a profile (user_blocks) or inside an anonymous chat
+// (conversation_blocks), removes any connection and pending request between the two
+// people, so a blocked person no longer appears in the blocker's connections.
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { severConnection } = require('./connections.logic');
+const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/u.test(value);
+const blockCleanup = document => onDocumentCreated({ region: 'us-central1', document,
+  timeoutSeconds: 30, memory: '256MiB', maxInstances: 5 }, async event => {
+  const data = event.data?.data(), blocker = data?.blockerId, blocked = data?.blockedId;
+  if (!validId(blocker) || !validId(blocked) || blocker === blocked) return;
+  await severConnection(getFirestore(), blocker, blocked, Date.now());
+});
+exports.cleanupConnectionsOnUserBlock = blockCleanup('user_blocks/{blockId}');
+exports.cleanupConnectionsOnChatBlock = blockCleanup('conversation_blocks/{blockId}');

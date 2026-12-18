@@ -125,4 +125,26 @@ function createConnectionsService({ db, now = Date.now }) {
   };
 }
 
-module.exports = { createConnectionsService, requestConnection, readPair, ACTIONS };
+// A block (from a profile or inside an anonymous chat) ends any connection and pending
+// request between the two people on both sides. Safe to repeat.
+async function severConnection(db, a, b, time) {
+  requireUid(a); requireUid(b);
+  if (a === b) return { changed: false };
+  return db.runTransaction(async tx => {
+    const [first, second, ab, ba] = await Promise.all([tx.get(listRef(db, a)), tx.get(listRef(db, b)),
+      tx.get(requestRef(db, a, b)), tx.get(requestRef(db, b, a))]);
+    let changed = false;
+    for (const [owner, snapshot, other] of [[a, first, b], [b, second, a]]) {
+      const data = snapshot.data();
+      if (!data?.connections?.[other]) continue;
+      const connections = { ...data.connections };
+      delete connections[other];
+      putList(tx, db, owner, connections, time);
+      changed = true;
+    }
+    for (const request of [ab, ba]) if (request.exists) { tx.delete(request.ref); changed = true; }
+    return { changed };
+  });
+}
+
+module.exports = { createConnectionsService, requestConnection, readPair, severConnection, ACTIONS };
