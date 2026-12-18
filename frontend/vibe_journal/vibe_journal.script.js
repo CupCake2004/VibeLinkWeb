@@ -8,6 +8,68 @@ const MIN_WHISPER_WORDS = 3;
 const MAX_WHISPER_WORDS = 100;
 const MAX_WHISPER_CHARACTERS = 5000;
 
+// Romanian interface (2026-12-18): the journal was English-only. Templates stay as they are;
+// known English texts are swapped for Romanian when the app language is Romanian, and the
+// Gemini prompt and reflection are requested in the same language.
+const journalLanguage = () => (window.LanguageProvider?.currentLang === 'ro' ? 'ro' : 'en');
+const JOURNAL_RO = new Map([
+    ['A CINEMATIC MOOD JOURNAL', 'UN JURNAL CINEMATIC AL STĂRILOR'],
+    ['Paint what', 'Pictează ce'], ['you cannot', 'nu poți'], ['say.', 'spune.'],
+    ['Whisper how you feel. A piece of art is painted from your words, and a quiet reflection is written back to you. Collect them — your inner weather, charted over time.',
+     'Spune în șoaptă ce simți. Din cuvintele tale se pictează o imagine, iar o reflecție liniștită îți este scrisă înapoi. Adună-le: vremea ta interioară, urmărită în timp.'],
+    ['EMOTION SPECTRUM:', 'SPECTRUL EMOȚIILOR:'], ['Dreamy', 'Visător'], ['Passionate', 'Pasional'], ['Balanced', 'Echilibrat'],
+    ['BEGIN SESSION', 'ÎNCEPE SESIUNEA'], ['ARCHIVE', 'ARHIVĂ'], ["Today's Prompt", 'Tema zilei'],
+    ['Whisper', 'Șoptește'], ['Witness', 'Privește'], ['Hold', 'Păstrează'],
+    ['DESCRIBE YOUR', 'DESCRIE-ȚI'], ['MOOD, FREELY', 'STAREA, LIBER'], ['YOUR FEELING', 'SENTIMENTUL TĂU'],
+    ['BECOMES ART', 'DEVINE ARTĂ'], ['A REFLECTION,', 'O REFLECȚIE,'], ['WRITTEN FOR YOU', 'SCRISĂ PENTRU TINE'],
+    ['PAST WHISPERS', 'ȘOAPTE TRECUTE'], ['Journal', 'Jurnal'], ['Back to Journal', 'Înapoi la Jurnal'],
+    ['Your reflection', 'Reflecția ta'], ['Write what you feel in at least three words...', 'Scrie ce simți în cel puțin trei cuvinte...'],
+    ['3–100 words', '3–100 de cuvinte'], ['WITNESS ART', 'VEZI ARTA'], ['Turning feeling into form', 'Sentimentul prinde formă'],
+    ['Your reflection is taking shape as one unique artwork.', 'Reflecția ta devine o lucrare unică.'],
+    ['03 • HOLD', '03 • PĂSTREAZĂ'], ['PALETTE', 'PALETĂ'], ['FINISH SESSION', 'ÎNCHEIE SESIUNEA'],
+    ['Artwork generated from your reflection', 'Imagine generată din reflecția ta'],
+    ['No past whispers found.', 'Încă nu ai reflecții salvate.'], ['Past journal artwork', 'Imagine din jurnal'],
+    ['Saved reflection', 'Reflecție salvată'], ['Untitled palette', 'Paletă fără nume'],
+    ['Delete this journal entry', 'Șterge această intrare'], ['What is on your mind?', 'La ce te gândești?'],
+    ['Sometimes, silence speaks louder than words.', 'Uneori, tăcerea spune mai mult decât cuvintele.'],
+    ['Shorten your reflection to 100 words or fewer.', 'Scurtează reflecția la cel mult 100 de cuvinte.'],
+    ['Share at least three words so the artwork has something real to hold.', 'Scrie cel puțin trei cuvinte, ca imaginea să aibă de la ce porni.'],
+    ['Shorten your reflection to 5,000 characters or fewer.', 'Scurtează reflecția la cel mult 5.000 de caractere.'],
+    ['The artwork could not be created. Please try again.', 'Imaginea nu a putut fi creată. Încearcă din nou.'],
+    ['The connection was interrupted. Your text is still here, so you can try again.', 'Conexiunea s-a întrerupt. Textul tău a rămas aici, poți încerca din nou.'],
+    ['The artwork response was incomplete. Please try again.', 'Răspunsul a fost incomplet. Încearcă din nou.'],
+    ['Your reflection must contain between 3 and 100 words.', 'Reflecția trebuie să aibă între 3 și 100 de cuvinte.'],
+    ['Your reflection must contain 5,000 characters or fewer.', 'Reflecția trebuie să aibă cel mult 5.000 de caractere.'],
+]);
+const JOURNAL_FALLBACK_PROMPTS_RO = [
+    'Dacă starea ta de acum ar fi un peisaj, cum ar arăta?',
+    'Ce victorie tăcută ai obținut azi, fără să o vadă nimeni?',
+    'Descrie un sentiment de azi folosind doar culori și vreme.',
+];
+function translateJournalTree(root) {
+    if (journalLanguage() !== 'ro' || !root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const key = node.nodeValue.trim();
+        if (key && JOURNAL_RO.has(key)) node.nodeValue = node.nodeValue.replace(key, JOURNAL_RO.get(key));
+    }
+    root.querySelectorAll('[placeholder],[aria-label],[alt],[title]').forEach((element) => {
+        for (const name of ['placeholder', 'aria-label', 'alt', 'title']) {
+            const value = element.getAttribute(name)?.trim();
+            if (value && JOURNAL_RO.has(value)) element.setAttribute(name, JOURNAL_RO.get(value));
+        }
+    });
+}
+let journalTranslationObserver = null;
+function watchJournalLanguage(root) {
+    journalTranslationObserver?.disconnect();
+    journalTranslationObserver = null;
+    if (journalLanguage() !== 'ro' || !root) return;
+    translateJournalTree(root);
+    journalTranslationObserver = new MutationObserver(() => translateJournalTree(root));
+    journalTranslationObserver.observe(root, { childList: true, subtree: true, characterData: true });
+}
+
 function escapeHtml(value) {
     return String(value ?? '')
         .replaceAll('&', '&amp;')
@@ -55,6 +117,7 @@ const VibeJournal = {
 
     init: function() {
         this.cacheDOM();
+        watchJournalLanguage(document.getElementById('vj-wrapper'));
         if (!this.wrapper || this.initializedWrapper === this.wrapper) {
             return;
         }
@@ -154,15 +217,17 @@ const VibeJournal = {
     },
 
     getTodayPromptDate: function() {
+        // The cached prompt is per day and per language.
         return new Date().toLocaleDateString(
             'en-US',
             { month: 'short', day: 'numeric', year: 'numeric' }
-        );
+        ) + '|' + journalLanguage();
     },
 
     getFallbackPromptForToday: function() {
         const dayNumber = Math.floor(Date.now() / 86400000);
-        return this.fallbackPrompts[dayNumber % this.fallbackPrompts.length];
+        const prompts = journalLanguage() === 'ro' ? JOURNAL_FALLBACK_PROMPTS_RO : this.fallbackPrompts;
+        return prompts[dayNumber % prompts.length];
     },
 
     getLocalPromptCacheKey: function() {
@@ -402,7 +467,7 @@ const VibeJournal = {
             const docSnap = await getDoc(promptDocRef);
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const today = this.getTodayPromptDate();
                 if (data.date === today && data.prompt) {
                     console.log("Using cached prompt:", data.prompt);
                     this.cachePromptLocally(data.prompt);
@@ -442,7 +507,7 @@ const VibeJournal = {
         try {
             const promptDocRef = doc(db, 'user_journal', this.userId, 'prompts', 'daily');
             const docSnap = await getDoc(promptDocRef);
-            const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const today = this.getTodayPromptDate();
             
             if (docSnap.exists() && docSnap.data().date === today) {
                 console.log("Today's prompt already exists, skipping refresh");
@@ -452,7 +517,7 @@ const VibeJournal = {
             
             console.log("Requesting new prompt for today...");
             const getPromptFn = httpsCallable(functions, 'getDailyPrompt');
-            const result = await getPromptFn();
+            const result = await getPromptFn({ language: journalLanguage() });
             const data = result.data;
             
             if (data && data.success) {
@@ -492,7 +557,7 @@ const VibeJournal = {
             console.log("No cache for today, loading from function...");
             try {
                 const getPromptFn = httpsCallable(functions, 'getDailyPrompt');
-                const result = await getPromptFn();
+                const result = await getPromptFn({ language: journalLanguage() });
                 const data = result.data;
                 
                 if (data && data.success) {
@@ -715,7 +780,7 @@ const VibeJournal = {
                 'analyzeVibe',
                 { timeout: 180000 }
             );
-            const result = await analyzeVibeFn({ text: userText });
+            const result = await analyzeVibeFn({ text: userText, language: journalLanguage() });
             const aiData = result.data;
             const image = aiData?.image || null;
             if (aiData?.success && image) {

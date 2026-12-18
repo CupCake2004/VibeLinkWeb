@@ -1035,10 +1035,13 @@ exports.getDailyPrompt = onCall(
         await requireActiveAuthenticatedRequest(request);
 
         try {
+            // The app is in Romanian or English; the prompt follows the user's language.
+            const romanian = request.data?.language === "ro";
             const promptText =
                 "Generate a single, deep, cinematic, and introspective journaling " +
                 "prompt (maximum 15 words). Speak directly to the user. Do not use " +
-                "quotes. Example: What silent victory did you achieve today?";
+                "quotes. Example: What silent victory did you achieve today?" +
+                (romanian ? " Write the prompt in natural Romanian with correct diacritics." : "");
 
             const responseText =
                 await callGemini(
@@ -1249,7 +1252,7 @@ You are a cinematic mood journal AI. Analyze the following text from the user: "
 Respond ONLY with a valid JSON object. Do not use markdown tags like \`\`\`json.
 The JSON must contain exactly these three keys:
 1. "palette": Choose exactly one from: "weeping-grey", "golden-hour", "crimson-passion", "restless-blue", "enigmatic-dark", "emerald-calm".
-2. "reflection": A poetic, cinematic, and empathetic 2-sentence reflection on the user's mood. Speak directly to the user.
+2. "reflection": A poetic, cinematic, and empathetic 2-sentence reflection on the user's mood. Speak directly to the user.${request.data?.language === "ro" ? " Write the reflection in natural Romanian with correct diacritics." : ""}
 3. "visualPrompt": A descriptive, comma-separated prompt for an AI image generator to create abstract, moody art matching this emotion.
 `;
 
