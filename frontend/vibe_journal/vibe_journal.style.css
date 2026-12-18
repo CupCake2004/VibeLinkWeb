@@ -464,7 +464,9 @@
 
 .vj-badge-name { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.4rem; color: color-mix(in srgb, var(--text-main) 90%, transparent); }
 
-.vj-archive-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.4s ease; }
+/* Transparent click-catcher: closes the archive on an outside click, without darkening or
+   blurring the journal (owner request 2026-12-18). */
+.vj-archive-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: transparent; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.4s ease; }
 .vj-archive-overlay.active { opacity: 1; visibility: visible; }
 .vj-archive-sidebar { position: absolute; top: 0; right: -450px; width: 100%; max-width: 400px; height: 100%; background: var(--card-bg); border-left: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent); box-shadow: -10px 0 40px rgba(0,0,0,0.5); backdrop-filter: blur(30px); z-index: 1001; transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; }
 .vj-archive-sidebar.active { right: 0; }

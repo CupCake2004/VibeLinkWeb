@@ -14,7 +14,7 @@ const MAX_WHISPER_CHARACTERS = 5000;
 const journalLanguage = () => (window.LanguageProvider?.currentLang === 'ro' ? 'ro' : 'en');
 const JOURNAL_RO = new Map([
     ['A CINEMATIC MOOD JOURNAL', 'UN JURNAL CINEMATIC AL STĂRILOR'],
-    ['Paint what', 'Pictează ce'], ['you cannot', 'nu poți'], ['say.', 'spune.'],
+    // The title keeps its original wording (owner preference).
     ['Whisper how you feel. A piece of art is painted from your words, and a quiet reflection is written back to you. Collect them — your inner weather, charted over time.',
      'Spune în șoaptă ce simți. Din cuvintele tale se pictează o imagine, iar o reflecție liniștită îți este scrisă înapoi. Adună-le: vremea ta interioară, urmărită în timp.'],
     ['EMOTION SPECTRUM:', 'SPECTRUL EMOȚIILOR:'], ['Dreamy', 'Visător'], ['Passionate', 'Pasional'], ['Balanced', 'Echilibrat'],
