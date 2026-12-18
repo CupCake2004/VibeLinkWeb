@@ -47,9 +47,16 @@ let historyDebounce = null;
 let searchRevision = 0;
 let previousFocus = null;
 
+// "Emoții" alone did not say these are matching preferences (owner, 2026-12-18).
+(function registerPreferredEmotionsLabel() {
+  const ro = window.LanguageProvider?.translations?.ro;
+  if (ro) ro.link_emotions = "Emoții preferate";
+})();
+
 const APP_DESTINATIONS = Object.freeze([
   { id: "home", titleKey: "nav_home", fallback: "Home", icon: "fa-house", kind: "page", page: "home", keywords: "home acasa dashboard principal" },
   { id: "analytics", titleKey: "nav_analytics", fallback: "Analytics", icon: "fa-chart-line", kind: "page", page: "analytics", keywords: "analytics analiza statistics statistici" },
+  { id: "premium", titleKey: "nav_premium", fallback: "Premium", icon: "fa-gem", kind: "page", page: "premium", keywords: "premium subscription abonament" },
   { id: "profile", titleKey: "nav_profile", fallback: "Profile", icon: "fa-user", kind: "page", page: "profil", keywords: "profile profil account cont" },
   { id: "achievements", titleKey: "nav_achievements", fallback: "Achievements", icon: "fa-trophy", kind: "page", page: "achievements", keywords: "achievements realizari badges insigne" },
   { id: "journal", titleKey: "nav_vibe_journal", fallback: "Journal", icon: "fa-book-open", kind: "page", page: "vibe_journal", keywords: "journal jurnal vibe diary" },
@@ -59,10 +66,11 @@ const APP_DESTINATIONS = Object.freeze([
   { id: "visibility", titleKey: "link_visibility", fallback: "Profile visibility", icon: "fa-eye", kind: "settings", tab: "visibility", keywords: "visibility vizibilitate private public profile" },
   { id: "avatar", titleKey: "link_avatar", fallback: "Avatar", icon: "fa-id-badge", kind: "settings", tab: "avatar", keywords: "avatar profile photo poza profil" },
   { id: "notifications", titleKey: "link_notif", fallback: "Notifications", icon: "fa-bell", kind: "settings", tab: "notifications", keywords: "notifications notificari alerts alerte" },
-  { id: "emotions", titleKey: "link_emotions", fallback: "Preferred emotions", icon: "fa-face-smile", kind: "settings", tab: "preferred_emotions", keywords: "emotions emotii mood" },
+  { id: "emotions", titleKey: "link_emotions", fallback: "Preferred emotions", icon: "fa-face-smile", kind: "settings", tab: "preferred_emotions", keywords: "emotions emotii preferate preferred mood potrivire" },
   { id: "country", titleKey: "link_country", fallback: "Country & Region", icon: "fa-globe", kind: "settings", tab: "country_region", keywords: "country region tara regiune location locatie" },
   { id: "time", titleKey: "link_time", fallback: "Manage time", icon: "fa-clock", kind: "settings", tab: "time_management", keywords: "time timp daily limit sleep mode" },
   { id: "language", titleKey: "link_language", fallback: "Language", icon: "fa-language", kind: "settings", tab: "language", keywords: "language limba romana english" },
+  { id: "currency", titleKey: "link_currency", fallback: "Currency", icon: "fa-coins", kind: "settings", tab: "currency", keywords: "currency moneda bani ron euro usd" },
   { id: "accessibility", titleKey: "link_access", fallback: "Accessibility", icon: "fa-universal-access", kind: "settings", tab: "accessibility", keywords: "accessibility accesibilitate theme tema font contrast" },
   { id: "blocked", titleKey: "link_blocked", fallback: "Blocked accounts", icon: "fa-user-slash", kind: "settings", tab: "blocked_users", keywords: "blocked users conturi blocate" },
   { id: "report", titleKey: "link_report", fallback: "Report a problem", icon: "fa-triangle-exclamation", kind: "settings", tab: "report_issue", keywords: "report problem raporteaza problema support suport" },
@@ -75,6 +83,11 @@ const APP_DESTINATIONS = Object.freeze([
   { id: "trusted-devices", titleKey: "password_security_trusted_devices_title", fallback: "Trusted devices", icon: "fa-laptop", kind: "settings", tab: "advanced_settings", subpages: ["password_security", "trusted_devices"], keywords: "trusted devices dispozitive incredere remember browser" },
   { id: "recovery-methods", titleKey: "password_security_recovery_methods_title", fallback: "Recovery methods", icon: "fa-life-ring", kind: "settings", tab: "advanced_settings", subpages: ["password_security", "recovery_methods"], keywords: "recovery account recuperare cont codes coduri" },
   { id: "recovery-contacts", titleKey: "password_security_recovery_contacts_title", fallback: "Recovery contacts", icon: "fa-user-group", kind: "settings", tab: "advanced_settings", subpages: ["password_security", "recovery_contacts"], keywords: "recovery contacts contacte recuperare" },
+  { id: "payments_subscriptions", titleKey: "payments_subscriptions_title", fallback: "Payments & Subscriptions", icon: "fa-credit-card", kind: "settings", tab: "advanced_settings", subpages: ["payments_subscriptions"], keywords: "premium billing payments abonament plati card facturi payments subscriptions" },
+  { id: "current_subscription", titleKey: "payments_subscriptions_current_title", fallback: "Current Subscription", icon: "fa-credit-card", kind: "settings", tab: "advanced_settings", subpages: ["payments_subscriptions", "current_subscription"], keywords: "premium billing payments abonament plati card facturi current subscription" },
+  { id: "payment_methods", titleKey: "payments_subscriptions_methods_title", fallback: "Payment Methods", icon: "fa-credit-card", kind: "settings", tab: "advanced_settings", subpages: ["payments_subscriptions", "payment_methods"], keywords: "premium billing payments abonament plati card facturi payment methods" },
+  { id: "transaction_history", titleKey: "payments_subscriptions_history_title", fallback: "Transaction History", icon: "fa-credit-card", kind: "settings", tab: "advanced_settings", subpages: ["payments_subscriptions", "transaction_history"], keywords: "premium billing payments abonament plati card facturi transaction history" },
+  { id: "manage_subscription", titleKey: "payments_subscriptions_manage_title", fallback: "Manage Subscription", icon: "fa-credit-card", kind: "settings", tab: "advanced_settings", subpages: ["payments_subscriptions", "manage_subscription"], keywords: "premium billing payments abonament plati card facturi manage subscription" },
   { id: "ownership", titleKey: "account_ownership_title", fallback: "Account ownership", icon: "fa-user-shield", kind: "settings", tab: "advanced_settings", subpages: ["account_ownership"], keywords: "account ownership proprietate cont deactivate delete" },
   { id: "account-status", titleKey: "account_ownership_status_title", fallback: "Starea contului", icon: "fa-circle-info", kind: "settings", tab: "advanced_settings", subpages: ["account_ownership", "account_status"], keywords: "account status stare cont activ verificat stergere" },
   { id: "deactivation", titleKey: "account_ownership_deactivation_title", fallback: "Deactivate account", icon: "fa-user-slash", kind: "settings", tab: "advanced_settings", subpages: ["account_ownership", "deactivation"], keywords: "deactivate account dezactiveaza cont pauza" },

@@ -1,4 +1,5 @@
 // Launch-preparation releases (2026-12-17/18): Feed, Premium, Saved and Payments set aside
+// (restored except the Feed on 2026-12-18 evening, owner request)
 // (hidden, code and data kept), real Account status page, About without empty social
 // buttons, real legal texts (privacy, terms, cookies), VibeLink index and 404 pages.
 // Hosting only. Builds an offline overlay against the LIVE Hosting version:
@@ -34,52 +35,33 @@ function one(text, from, to) {
   return text.replace(from, () => to);
 }
 
-// Live shell (Codex): hide the Feed button, the Premium menu entry and "Saved" in More.
+// 2026-12-17/18 these anchored edits hid the Feed button, the Premium menu entry and "Saved"
+// in More, and the Home Trending card/History arrow/Time Bank "+" (see git history).
+// 2026-12-18 evening (owner): everything except the Feed comes back with real data.
+// Each edit is applied when its source is present; when it is absent its result must be.
 const SHELL_EDITS = [
-  ['                <div\n                    class="header-action-wrapper header-tooltip-wrapper"\n                    style="position: relative;"\n                >\n                    <button\n                        class="icon-btn"\n                        id="btn-live-feed"',
-   '                <!-- Feed is set aside (owner decision 2026-12-17): button hidden; code and data kept. -->\n                <div\n                    class="header-action-wrapper header-tooltip-wrapper"\n                    style="position: relative; display: none;"\n                    hidden\n                    data-set-aside="feed"\n                >\n                    <button\n                        class="icon-btn"\n                        id="btn-live-feed"'],
-  ['                <button\n                    class="nav-item nav-action"\n                    data-page="premium"\n                    type="button"\n                >',
-   '                <!-- Premium is set aside until payments are configured: hidden from the menu. -->\n                <button\n                    class="nav-item nav-action"\n                    data-page="premium"\n                    type="button"\n                    hidden\n                    style="display: none;"\n                    data-set-aside="premium"\n                >'],
-  ['                    <div\n                        class="dropdown-item"\n                        id="dropdown-saved-content"',
-   '                    <!-- Saved content has no source yet (future direction): hidden. -->\n                    <div\n                        class="dropdown-item"\n                        id="dropdown-saved-content"\n                        hidden\n                        style="display: none;"\n                        data-set-aside="saved_content"'],
+  ['                <!-- Premium is set aside until payments are configured: hidden from the menu. -->\n                <button\n                    class="nav-item nav-action"\n                    data-page="premium"\n                    type="button"\n                    hidden\n                    style="display: none;"\n                    data-set-aside="premium"\n                >',
+   '                <!-- Premium is back (owner, 2026-12-18): purchases stay "Coming soon" until Stripe Sandbox is on. -->\n                <button\n                    class="nav-item nav-action"\n                    data-page="premium"\n                    type="button"\n                >'],
 ];
-// Live Home (Codex): the Trending card showed a seeded value ("Chill Vibe 1.2k") and is no
-// longer fed by the encrypted chat; the History arrow had no action.
-const HOME_EDITS = [
-  ['<div class="dash-card trend-card">', '<div class="dash-card trend-card" hidden style="display: none;" data-set-aside="trending">'],
-  ['<button class="icon-btn-small"><i class="fa-solid fa-arrow-right"></i></button>', ''],
-  // The Time Bank "+" looked like a button but had no action.
-  ['<div class="mini-action"><i class="fa-solid fa-plus"></i></div>', ''],
-];
-function patchHome(source) {
+const HOME_EDITS = [];
+const HOME_SCRIPT_EDITS = [];
+function applyEdits(source, edits, label) {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   let s = norm(source);
-  for (const [from, to] of HOME_EDITS) if (!s.includes(to) || !to) { if (s.includes(from)) s = one(s, from, to); }
+  for (const [from, to] of edits) {
+    if (s.includes(from)) s = one(s, from, to);
+    else assert(to && s.includes(to), label + ': neither source nor result of edit: ' + from.slice(0, 90));
+  }
   return s.replaceAll('\n', eol);
 }
-function patchShell(source) {
-  const eol = source.includes('\r\n') ? '\r\n' : '\n';
-  let s = norm(source);
-  if (s.includes('data-set-aside="feed"')) return source; // already live
-  for (const [from, to] of SHELL_EDITS) s = one(s, from, to);
-  return s.replaceAll('\n', eol);
-}
+const patchShell = source => applyEdits(source, SHELL_EDITS, 'app/app.html');
+const patchHome = source => applyEdits(source, HOME_EDITS, 'home/home.html');
+const patchHomeScript = source => applyEdits(source, HOME_SCRIPT_EDITS, 'home/home.script.js');
 
-// Whole files: live must equal Git HEAD before this release.
+// Whole files: live must equal Git HEAD before this release (files already live are skipped).
 const WHOLE_FILES = [
-  'login/script.js', 'activity_log/activity_log.html', 'language/language.script.js', 'profil/profil.script.js', 'explicit_content/explicit_content.script.js', 'qr/qr.script.js', 'profile_content/profile_content.script.js', 'account_security/account_security.script.js', 'vibe_journal/vibe_journal.script.js', 'vibe_journal/vibe_journal.style.css',
-  '404.html', 'index.html', 'community/community.html',
-  'about_app/about_app.script.js', 'search/search.script.js', 'notifications/notifications.html',
-  'settings/settings.html', 'settings/settings.script.js', 'advanced_settings/advanced_settings.html',
-  'advanced_settings/account_ownership/account_ownership.html',
-  'advanced_settings/account_ownership/account_ownership.script.js',
-  'advanced_settings/account_ownership/account_ownership.style.css',
-  'advanced_settings/account_ownership/account_status/account_status.html',
-  'advanced_settings/account_ownership/account_status/account_status.script.js',
-  'advanced_settings/account_ownership/account_status/account_status.style.css',
-  'privacy_policy/privacy_policy.html', 'privacy_policy/privacy_policy.script.js',
-  'terms_and_conditions/terms_and_conditions.html', 'terms_and_conditions/terms_and_conditions.script.js',
-  'cookies_policy/cookies_policy.html', 'cookies_policy/cookies_policy.script.js',
+  'search/search.script.js', 'settings/settings.html', 'settings/settings.script.js',
+  'advanced_settings/advanced_settings.html', 'currency/currency.script.js',
 ];
 const gitHead = path => execFileSync('git', ['show', `HEAD:frontend/${path}`], { cwd: root, encoding: 'utf8' });
 
@@ -109,6 +91,7 @@ async function build() {
   const assets = new Map();
   assets.set('app/app.html', Buffer.from(patchShell((await liveFile('app/app.html')).toString())));
   assets.set('home/home.html', Buffer.from(patchHome((await liveFile('home/home.html')).toString())));
+  assets.set('home/home.script.js', Buffer.from(patchHomeScript((await liveFile('home/home.script.js')).toString())));
   for (const path of WHOLE_FILES) {
     assert(base.files[path], 'not live: ' + path);
     assert.equal(norm(await liveFile(path)), norm(gitHead(path)), 'live file changed since Git HEAD: ' + path);

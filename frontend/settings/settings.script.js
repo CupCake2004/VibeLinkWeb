@@ -1,3 +1,9 @@
+// "Emoții" alone did not say these are matching preferences (owner, 2026-12-18).
+(function registerPreferredEmotionsLabel() {
+  const ro = window.LanguageProvider?.translations?.ro;
+  if (ro) ro.link_emotions = "Emoții preferate";
+})();
+
 const isLocalhost =
   window.location.hostname === "127.0.0.1" ||
   window.location.hostname === "localhost";

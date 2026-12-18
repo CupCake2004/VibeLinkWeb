@@ -15,6 +15,24 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 
 
+// Premium checkout bills in Romanian lei only (functions/billing.logic.js accepts RON prices);
+// the page says so instead of promising purchases in the chosen currency.
+(function registerCurrencyText(text) {
+    const tables = window.LanguageProvider?.translations;
+    if (!tables) return;
+    for (const [key, [ro, en]] of Object.entries(text)) {
+        (tables.ro ||= {})[key] = ro;
+        (tables.en ||= {})[key] = en;
+    }
+})({
+    curr_eyebrow: ['PREFERINȚE', 'PREFERENCES'],
+    curr_desc: [
+        'Alege moneda preferată; se salvează în contul tău. Abonamentul Premium, când plățile vor porni, se facturează în lei (RON).',
+        'Choose your preferred currency; it is saved to your account. Premium, once payments open, is billed in Romanian lei (RON).'
+    ]
+});
+
+
 const CURRENCY_STORAGE_KEY =
     'appCurrency';
 
