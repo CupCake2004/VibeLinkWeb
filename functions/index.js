@@ -912,6 +912,8 @@ exports.chatBlocksV1 = require('./conversation.blocks.functions').chatBlocksV1;
 const { updateTrendingOnLegacyMessage, updateTrendingOnV2Message } = require('./trending.functions');
 exports.updateTrendingOnLegacyMessage = updateTrendingOnLegacyMessage;
 exports.updateTrendingOnV2Message = updateTrendingOnV2Message;
+// Trending from finished chat games (messages are end-to-end encrypted), 2026-12-18.
+exports.updateTrendingOnActivity = require('./trending.activity').updateTrendingOnActivity;
 
 
 async function callGemini(

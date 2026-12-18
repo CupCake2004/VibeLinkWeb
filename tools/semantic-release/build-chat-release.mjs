@@ -107,7 +107,9 @@ const updatedModules = ['conversation.service.js', 'conversation.logic.js', 'con
   'conversation.e2ee.recovery.js',
   // Room-scoped pseudonyms (design doc "Anonimat real în chat", stage 1).
   'conversation.privacy.js', 'conversation.blocks.js', 'conversation.blocks.functions.js',
-  'conversation.e2ee.service.js', 'conversation.e2ee.keys.js'];
+  'conversation.e2ee.service.js', 'conversation.e2ee.keys.js',
+  // Trending from finished chat games (2026-12-18).
+  'trending.activity.js', 'trending.logic.js'];
 
 async function build() {
   const archive = resolve(archiveArg);
