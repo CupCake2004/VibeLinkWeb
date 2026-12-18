@@ -680,10 +680,6 @@ async function createOrUpdateUserProfile(
                 bio: "",
                 website: "",
 
-                gender:
-                    registrationData?.gender ||
-                    "unspecified",
-
                 showSuggestions: true,
                 lastUpdated: serverTimestamp(),
             };
@@ -774,8 +770,6 @@ async function createOrUpdateUserProfile(
                     profileRepairData.lastName =
                         registrationData.lastName;
 
-                    profileRepairData.gender =
-                        registrationData.gender;
                 }
 
                 if (
@@ -859,13 +853,14 @@ async function createOrUpdateUserProfile(
             }
         }
 
-        // The exact birth date is private: users_profile can be read by any signed-in
-        // account, so it is kept in the owner-only users/{uid}/private/identity document.
-        if (registrationData?.dateOfBirth) {
+        // Birth date and gender are private: users_profile can be read by any signed-in
+        // account, so they are kept in the owner-only users/{uid}/private/identity document.
+        if (registrationData?.dateOfBirth || registrationData?.gender) {
             await setDoc(
                 doc(db, "users", user.uid, "private", "identity"),
                 {
-                    dateOfBirth: registrationData.dateOfBirth,
+                    ...(registrationData.dateOfBirth ? { dateOfBirth: registrationData.dateOfBirth } : {}),
+                    ...(registrationData.gender ? { gender: registrationData.gender } : {}),
                     updatedAt: serverTimestamp(),
                 },
                 { merge: true },

@@ -10,6 +10,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
 import {
+  deleteField,
   doc,
   getDoc,
   serverTimestamp,
@@ -1774,14 +1775,12 @@ const EditProfilePage = {
     );
 
     try {
-      const snapshot =
-        await getDoc(
-          doc(
-            db,
-            "users_profile",
-            user.uid,
-          ),
-        );
+      // Gender is private: it lives in the owner-only users/{uid}/private/identity.
+      const [snapshot, identitySnapshot] = await Promise.all([
+        getDoc(doc(db, "users_profile", user.uid)),
+        getDoc(doc(db, "users", user.uid, "private", "identity")).catch(() => null),
+      ]);
+      const privateGender = identitySnapshot?.data?.()?.gender;
 
       if (
         revision !==
@@ -1794,8 +1793,11 @@ const EditProfilePage = {
 
       const profile =
         this.normalizeProfileData(
-          snapshot.exists()
-            ? snapshot.data()
+          snapshot.exists() || privateGender
+            ? {
+              ...(snapshot.exists() ? snapshot.data() : {}),
+              ...(privateGender ? { gender: privateGender } : {}),
+            }
             : null,
           user,
         );
@@ -2106,8 +2108,9 @@ const EditProfilePage = {
           firstImpression:
             formData.firstImpression,
 
+          // Gender is saved privately below; any old public copy is removed.
           gender:
-            formData.gender,
+            deleteField(),
 
           showSuggestions:
             formData.showSuggestions,
@@ -2126,6 +2129,15 @@ const EditProfilePage = {
         {
           merge: true,
         },
+      );
+
+      batch.set(
+        doc(db, "users", user.uid, "private", "identity"),
+        {
+          gender: formData.gender,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
       );
 
       batch.set(

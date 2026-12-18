@@ -423,18 +423,19 @@ service cloud.firestore {
       allow list:
         if false;
 
-      // The exact birth date lives in users/{uid}/private/identity (owner-only).
+      // Birth date and gender live in users/{uid}/private/identity (owner-only).
       allow create:
         if isOwner(userId)
         && !request.resource.data.keys().hasAny([
           'username',
           'usernameUpdatedAt',
-          'dateOfBirth'
+          'dateOfBirth',
+          'gender'
         ]);
 
       allow update:
         if isOwner(userId)
-        && !request.resource.data.keys().hasAny(['dateOfBirth'])
+        && !request.resource.data.keys().hasAny(['dateOfBirth', 'gender'])
         && request.resource.data.get('username', '')
           == resource.data.get('username', '')
         && request.resource.data.get('usernameUpdatedAt', null)
