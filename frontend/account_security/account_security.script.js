@@ -1,5 +1,24 @@
 import { auth, db } from '../login/firebase-config.js';
 
+// The score measures this browser and session, not the account (2026-12-18): the titles say
+// so and point to the real account checkup. Registered here; the shared language file is unchanged.
+const SECURITY_CENTER_TEXT = {
+    "ro": {
+        "sec_subtitle": "Starea acestui browser și a sesiunii curente",
+        "sec_score_title": "SCORUL CONEXIUNII",
+        "sec_score_explanation": "Scorul verifică doar sesiunea web, transportul securizat, contextul browserului și accesul la server. Protecțiile contului (parolă, verificare în doi pași, recuperare) sunt în Setări avansate → Parolă și securitate → Verificarea securității."
+    },
+    "en": {
+        "sec_subtitle": "This browser and the current session",
+        "sec_score_title": "CONNECTION SCORE",
+        "sec_score_explanation": "The score only checks the web session, secure transport, browser context and server access. Account protections (password, two-step verification, recovery) are in Advanced settings → Password and security → Security checkup."
+    }
+};
+for (const [language, texts] of Object.entries(SECURITY_CENTER_TEXT)) {
+    const table = window.LanguageProvider?.translations?.[language];
+    if (table) Object.assign(table, texts);
+}
+
 import {
     onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
