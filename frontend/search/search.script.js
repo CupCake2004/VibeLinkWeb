@@ -65,6 +65,7 @@ const APP_DESTINATIONS = Object.freeze([
   { id: "edit-profile", titleKey: "link_edit_profile", fallback: "Edit profile", icon: "fa-user-pen", kind: "settings", tab: "edit-profile", keywords: "edit profile editeaza profil name bio" },
   { id: "visibility", titleKey: "link_visibility", fallback: "Profile visibility", icon: "fa-eye", kind: "settings", tab: "visibility", keywords: "visibility vizibilitate private public profile" },
   { id: "avatar", titleKey: "link_avatar", fallback: "Avatar", icon: "fa-id-badge", kind: "settings", tab: "avatar", keywords: "avatar profile photo poza profil" },
+  { id: "saved", titleKey: "link_saved", fallback: "Saved content", icon: "fa-bookmark", kind: "settings", tab: "saved_content", keywords: "saved content salvat salvate bookmarks jurnal profil" },
   { id: "notifications", titleKey: "link_notif", fallback: "Notifications", icon: "fa-bell", kind: "settings", tab: "notifications", keywords: "notifications notificari alerts alerte" },
   { id: "emotions", titleKey: "link_emotions", fallback: "Preferred emotions", icon: "fa-face-smile", kind: "settings", tab: "preferred_emotions", keywords: "emotions emotii preferate preferred mood potrivire" },
   { id: "country", titleKey: "link_country", fallback: "Country & Region", icon: "fa-globe", kind: "settings", tab: "country_region", keywords: "country region tara regiune location locatie" },

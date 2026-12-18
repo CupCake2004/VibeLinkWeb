@@ -29,19 +29,15 @@
             aria-label="Secțiunile activității"
             data-i18n-aria-label="al_navigation_label"
         >
-            <!-- Nothing records conversation entries yet (the encrypted chat keeps its
-                 history on Home): the empty section is set aside. -->
+            <!-- Finished anonymous conversations from getConversationHistoryV2 (server receipts:
+                 time and length only, never message text or the partner's identity). -->
             <button
-                class="al-nav-item"
+                class="al-nav-item active"
                 type="button"
                 role="tab"
-                hidden
-                style="display: none;"
-                data-set-aside="activity-conversations"
                 data-target="conversations"
                 aria-controls="sec-conversations"
-                aria-selected="false"
-                tabindex="-1"
+                aria-selected="true"
             >
                 <span
                     class="al-nav-icon"
@@ -73,12 +69,13 @@
             </button>
 
             <button
-                class="al-nav-item active"
+                class="al-nav-item"
                 type="button"
                 role="tab"
                 data-target="account"
                 aria-controls="sec-account"
-                aria-selected="true"
+                aria-selected="false"
+                tabindex="-1"
             >
                 <span
                     class="al-nav-icon"
@@ -113,10 +110,9 @@
 
     <main class="al-content">
         <section
-            class="al-section"
+            class="al-section active"
             id="sec-conversations"
             role="tabpanel"
-            hidden
             aria-labelledby="al-tab-conversations"
         >
             <header class="al-section-header">
@@ -133,32 +129,12 @@
                     </h3>
                 </div>
 
-                <div
-                    class="al-filters"
-                    role="group"
-                    aria-label="Filtre conversații"
-                    data-i18n-aria-label="al_filters_label"
+                <p
+                    class="al-header-subtitle"
+                    data-i18n="al_conv_note"
                 >
-                    <button
-                        class="al-filter-btn active"
-                        type="button"
-                        data-filter="all"
-                        aria-pressed="true"
-                        data-i18n="al_filter_all"
-                    >
-                        Toate
-                    </button>
-
-                    <button
-                        class="al-filter-btn"
-                        type="button"
-                        data-filter="saved"
-                        aria-pressed="false"
-                        data-i18n="al_filter_saved"
-                    >
-                        Salvate
-                    </button>
-                </div>
+                    Ultimele 10 conversații încheiate. Mesajele sunt criptate și nu apar aici.
+                </p>
             </header>
 
             <div
@@ -169,9 +145,10 @@
         </section>
 
         <section
-            class="al-section active"
+            class="al-section"
             id="sec-account"
             role="tabpanel"
+            hidden
         >
             <header class="al-section-header">
                 <div>

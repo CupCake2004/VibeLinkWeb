@@ -42,8 +42,14 @@ function one(text, from, to) {
 const SHELL_EDITS = [
   ['                <!-- Premium is set aside until payments are configured: hidden from the menu. -->\n                <button\n                    class="nav-item nav-action"\n                    data-page="premium"\n                    type="button"\n                    hidden\n                    style="display: none;"\n                    data-set-aside="premium"\n                >',
    '                <!-- Premium is back (owner, 2026-12-18): purchases stay "Coming soon" until Stripe Sandbox is on. -->\n                <button\n                    class="nav-item nav-action"\n                    data-page="premium"\n                    type="button"\n                >'],
+  ['                    <!-- Saved content has no source yet (future direction): hidden. -->\n                    <div\n                        class=\"dropdown-item\"\n                        id=\"dropdown-saved-content\"\n                        hidden\n                        style=\"display: none;\"\n                        data-set-aside=\"saved_content\"\n',
+   '                    <!-- Saved is fed by Journal artwork and saved profiles (2026-12-18). -->\n                    <div\n                        class=\"dropdown-item\"\n                        id=\"dropdown-saved-content\"\n'],
 ];
-const HOME_EDITS = [];
+const HOME_EDITS = [
+  // History arrow (removed 2026-12-18 for having no action): opens Activity log > Conversations.
+  ['<h3>Istoric</h3>\n                        \n                    </div>',
+   '<h3>Istoric</h3>\n                        <button class="icon-btn-small" type="button" aria-label="Tot istoricul" title="Tot istoricul" onclick="window.VibeLinkNavigation?.openSettings?.({ tab: \'activity_log\' })"><i class="fa-solid fa-arrow-right"></i></button>\n                    </div>'],
+];
 const HOME_SCRIPT_EDITS = [];
 function applyEdits(source, edits, label) {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
@@ -62,6 +68,11 @@ const patchHomeScript = source => applyEdits(source, HOME_SCRIPT_EDITS, 'home/ho
 const WHOLE_FILES = [
   'search/search.script.js', 'settings/settings.html', 'settings/settings.script.js',
   'advanced_settings/advanced_settings.html', 'currency/currency.script.js',
+  // Saved (2026-12-18): real sources in Journal and visitor profiles, inline-image viewer.
+  'saved_content/saved-items.mjs', 'saved_content/saved_content.script.js', 'saved_content/saved_content.style.css',
+  'vibe_journal/vibe_journal.script.js', 'vibe_journal/vibe_journal.style.css', 'profil/profil.script.js',
+  // Activity log > Conversations from getConversationHistoryV2 (2026-12-18).
+  'activity_log/activity_log.html', 'activity_log/activity_log.script.js',
 ];
 const gitHead = path => execFileSync('git', ['show', `HEAD:frontend/${path}`], { cwd: root, encoding: 'utf8' });
 
@@ -93,16 +104,16 @@ async function build() {
   assets.set('home/home.html', Buffer.from(patchHome((await liveFile('home/home.html')).toString())));
   assets.set('home/home.script.js', Buffer.from(patchHomeScript((await liveFile('home/home.script.js')).toString())));
   for (const path of WHOLE_FILES) {
-    assert(base.files[path], 'not live: ' + path);
-    assert.equal(norm(await liveFile(path)), norm(gitHead(path)), 'live file changed since Git HEAD: ' + path);
+    // A file new in this release must not exist live yet; an existing one must equal Git HEAD.
+    if (base.files[path]) assert.equal(norm(await liveFile(path)), norm(gitHead(path)), 'live file changed since Git HEAD: ' + path);
     assets.set(path, await readFile(join(root, 'frontend', path)));
   }
   const files = [];
   for (const [path, data] of [...assets].sort(([a], [b]) => a < b ? -1 : 1)) {
-    const live = await liveFile(path);
-    if (norm(live) === norm(data)) continue;
-    const out = Buffer.from(live.includes('\r\n') ? norm(data).replaceAll('\n', '\r\n') : norm(data));
-    files.push({ path, sha256: sha(out), bytes: out.length, liveSha256: sha(live), baseHostingHash: base.files[path] });
+    const live = base.files[path] ? await liveFile(path) : null;
+    if (live && norm(live) === norm(data)) continue;
+    const out = Buffer.from(live?.includes('\r\n') ? norm(data).replaceAll('\n', '\r\n') : norm(data));
+    files.push({ path, sha256: sha(out), bytes: out.length, ...(live ? { liveSha256: sha(live), baseHostingHash: base.files[path] } : {}) });
     await put('overlay/' + path, out);
   }
   // Files already live from an earlier launch release are skipped (unchanged).

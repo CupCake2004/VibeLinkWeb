@@ -517,6 +517,16 @@
     transform: translateY(-1px);
 }
 
+.vj-history-actions {
+    display: flex;
+    gap: 2px;
+}
+
+.vj-history-save.is-saved,
+.vj-save-art-btn.is-saved {
+    color: var(--nav-icon-active);
+}
+
 .vj-main-wrapper * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
 .vj-main-wrapper::-webkit-scrollbar { width: 6px; background: transparent; }
 .vj-main-wrapper::-webkit-scrollbar-track { background: transparent; border: none; }

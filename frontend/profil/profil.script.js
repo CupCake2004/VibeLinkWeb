@@ -28,6 +28,7 @@ import {
 import { renderProfilePresence } from "../profile_presence.runtime.js?v=20260915-profile-dnd-v13";
 import { bindVisitorConnection, connectionStatus, mountConnectionInbox } from "./profile-connections.mjs?v=20261216-connections";
 import { setProfileAvatarSource } from "../profile_avatar.runtime.js?v=20260915-profile-status-v12";
+import { saveWithToast } from "../saved_content/saved-items.mjs?v=20261218-saved";
 import { ACHIEVEMENT_DEFINITIONS } from "../themes/achievement_definitions.js?v=20260919-profile-achievements-v24";
 import {
   normalizeAchievements,
@@ -1236,6 +1237,16 @@ async function blockVisitedProfile(targetId) {
   }
 }
 
+// Saved > Links keeps the profile's app link (the same link as "Share profile").
+async function saveVisitedProfile(targetId) {
+  if (!targetId || !/^[A-Za-z0-9:_-]{1,128}$/.test(targetId) || targetId === auth.currentUser?.uid) return;
+  const link = new URL("/app/app.html", window.location.origin);
+  link.searchParams.set("profile", targetId);
+  const name = document.getElementById("display-name")?.textContent?.trim() || "";
+  const username = document.getElementById("display-username")?.textContent?.trim() || "";
+  await saveWithToast({ type: "link", content: link.href, title: [name, username].filter(Boolean).join(" · ") || "VibeLink", source: "profile" });
+}
+
 async function shareVisibleProfile() {
   const name = document.getElementById("display-name")?.textContent?.trim() || "VibeLink profile";
   const username = document.getElementById("display-username")?.textContent?.trim() || "";
@@ -1684,6 +1695,10 @@ function openSettingsModal(type) {
       {
         text: english ? "Share profile" : "Distribuie profilul",
         action: () => void shareVisibleProfile(),
+      },
+      {
+        text: english ? "Save profile" : "Salvează profilul",
+        action: () => void saveVisitedProfile(targetId),
       },
     ];
   }

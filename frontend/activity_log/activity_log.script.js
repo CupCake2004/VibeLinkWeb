@@ -13,6 +13,76 @@ let activityLogs = [];
 let activityLoading = true;
 let activityLoadError = false;
 
+// Conversations (2026-12-18): finished anonymous conversations from the server receipts
+// (getConversationHistoryV2: end time and length only, never message text or the partner).
+let conversationEntries = null;
+let conversationLoadError = false;
+let conversationRequest = 0;
+
+(function registerConversationText(text) {
+    const tables = window.LanguageProvider?.translations;
+    if (!tables) return;
+    for (const [key, [ro, en]] of Object.entries(text)) {
+        (tables.ro ||= {})[key] = ro;
+        (tables.en ||= {})[key] = en;
+    }
+})({
+    al_conv_title: ['Conversații', 'Conversations'],
+    al_conv_desc: ['Conversațiile anonime încheiate.', 'Your finished anonymous conversations.'],
+    al_conv_note: ['Ultimele 10 conversații încheiate. Mesajele sunt criptate și nu apar aici.',
+        'Your last 10 finished conversations. Messages are encrypted and never shown here.'],
+    al_conv_entry_title: ['Conversație cu un partener anonim', 'Conversation with an anonymous partner'],
+    al_conv_entry_meta: ['Încheiată', 'Ended'],
+    al_conv_recent: ['Ultimele conversații', 'Latest conversations'],
+    al_no_conv: ['Nicio conversație încheiată', 'No finished conversations yet'],
+    // State texts used by both sections (they had no translation keys).
+    al_loading_title: ['Se încarcă', 'Loading'],
+    al_loading_desc: ['Activitatea ta se încarcă.', 'Your activity is loading.'],
+    al_sign_in_title: ['Conectează-te', 'Sign in'],
+    al_sign_in_desc: ['Conectează-te ca să-ți vezi activitatea.', 'Sign in to see your activity.'],
+    al_error_title: ['Activitatea nu s-a putut încărca', 'Activity could not be loaded'],
+    al_error_desc: ['Verifică conexiunea și deschide din nou pagina.', 'Check your connection and open the page again.'],
+    al_no_conv_all_desc: ['După ce închei o conversație pe Acasă, apare aici cu data și durata.',
+        'When you finish a conversation on Home, it appears here with its date and length.']
+});
+
+function formatConversationEntry(entry) {
+    const english = window.LanguageProvider?.currentLang === 'en';
+    const when = new Intl.DateTimeFormat(english ? 'en-GB' : 'ro-RO', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+    }).format(new Date(entry.endedAtMs));
+    const minutes = Math.round(entry.durationSeconds / 60);
+    const length = minutes < 1 ? '< 1 min' : `${minutes} min`;
+    return `${when} · ${length}`;
+}
+
+async function loadConversationHistory(user) {
+    const request = ++conversationRequest;
+    conversationEntries = null;
+    conversationLoadError = false;
+    window.renderConversations?.();
+    if (!user) return;
+    try {
+        const [{ app }, functionsModule] = await Promise.all([
+            import('../login/firebase-config.js'),
+            import('https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js')
+        ]);
+        const page = (await functionsModule.httpsCallable(
+            functionsModule.getFunctions(app), 'getConversationHistoryV2'
+        )()).data;
+        if (request !== conversationRequest) return;
+        conversationEntries = (Array.isArray(page?.entries) ? page.entries : []).filter((entry) =>
+            Number.isSafeInteger(entry?.endedAtMs) &&
+            Number.isSafeInteger(entry?.durationSeconds) &&
+            entry.durationSeconds >= 0);
+    } catch (error) {
+        if (request !== conversationRequest) return;
+        console.error('Conversation history could not be loaded:', error);
+        conversationLoadError = true;
+    }
+    window.renderConversations?.();
+}
+
 
 function getActivityElement(id) {
     return document.getElementById(id);
@@ -566,9 +636,7 @@ function renderActivityState(
 
 
 window.renderConversations =
-function renderConversations(
-    filter = 'all'
-) {
+function renderConversations() {
     const container =
         getActivityElement(
             'timeline-conversations'
@@ -578,88 +646,64 @@ function renderConversations(
         return;
     }
 
-    if (activityLoading) {
-        renderActivityState(
-            container,
-            'fa-spinner fa-spin',
-            'al_loading_title',
-            'al_loading_desc'
-        );
-
-        return;
-    }
-
-    if (!activityCurrentUser) {
+    if (!activityCurrentUser && !activityLoading) {
         renderActivityState(
             container,
             'fa-user-lock',
             'al_sign_in_title',
             'al_sign_in_desc'
         );
-
         return;
     }
 
-    if (activityLoadError) {
+    if (conversationLoadError) {
         renderActivityState(
             container,
             'fa-triangle-exclamation',
             'al_error_title',
             'al_error_desc'
         );
-
         return;
     }
 
-    let conversationLogs =
-        activityLogs.filter(
-            (log) =>
-                log.category ===
-                'conversation'
+    if (conversationEntries === null) {
+        renderActivityState(
+            container,
+            'fa-spinner fa-spin',
+            'al_loading_title',
+            'al_loading_desc'
         );
-
-    if (filter === 'saved') {
-        conversationLogs =
-            conversationLogs.filter(
-                (log) =>
-                    log.saved === true
-            );
+        return;
     }
 
     container.replaceChildren();
 
-    if (!conversationLogs.length) {
-        if (filter === 'saved') {
-            container.appendChild(
-                createEmptyState(
-                    'fa-bookmark',
-                    'al_no_saved_conv',
-                    'al_no_saved_desc'
-                )
-            );
-        } else {
-            container.appendChild(
-                createEmptyState(
-                    'fa-message',
-                    'al_no_conv',
-                    'al_no_conv_all_desc'
-                )
-            );
-        }
-
+    if (!conversationEntries.length) {
+        container.appendChild(
+            createEmptyState(
+                'fa-message',
+                'al_no_conv',
+                'al_no_conv_all_desc'
+            )
+        );
         translateActivityPage();
         return;
     }
 
     container.appendChild(
         createGroupTitle(
-            'al_recent'
+            'al_conv_recent'
         )
     );
 
-    conversationLogs.forEach((log) => {
+    conversationEntries.forEach((entry) => {
         container.appendChild(
-            createActivityCard(log)
+            createActivityCard({
+                textKey: 'al_conv_entry_title',
+                metaTextKey: 'al_conv_entry_meta',
+                metaStrongText: formatConversationEntry(entry),
+                iconClass: 'fa-solid fa-user-secret'
+            }, false)
         );
     });
 
@@ -1105,6 +1149,9 @@ function destroyActivityLog() {
     activityLogs = [];
     activityLoading = true;
     activityLoadError = false;
+    conversationRequest += 1;
+    conversationEntries = null;
+    conversationLoadError = false;
 
     const root =
         getActivityRoot();
@@ -1162,6 +1209,9 @@ async function initActivityLog() {
                     activityAuth,
                     (user) => {
                         subscribeToActivityLogs(
+                            user
+                        );
+                        void loadConversationHistory(
                             user
                         );
                     }

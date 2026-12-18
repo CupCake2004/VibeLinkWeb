@@ -23,6 +23,28 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
 
 
+// The texts say where saved items really come from (2026-12-18): Journal artwork and
+// profiles. There is no Shop and no sticker source yet, so nothing promises them.
+(function registerSavedSourceText(text) {
+    const tables = window.LanguageProvider?.translations;
+    if (!tables) return;
+    for (const [key, [ro, en]] of Object.entries(text)) {
+        (tables.ro ||= {})[key] = ro;
+        (tables.en ||= {})[key] = en;
+    }
+})({
+    saved_capacity_future: ['Salvezi imagini din Jurnal și profiluri (meniul ⋮ al unui profil).',
+        'Save Journal artwork and profiles (a profile\'s ⋮ menu).'],
+    saved_empty_media_description: ['Imaginile din Jurnal salvate cu butonul de semn de carte apar aici.',
+        'Journal artwork you save with the bookmark button appears here.'],
+    saved_empty_photos_description: ['Imaginile din Jurnal salvate cu butonul de semn de carte apar aici.',
+        'Journal artwork you save with the bookmark button appears here.'],
+    saved_empty_links_description: ['Profilurile salvate din meniul ⋮ al unui profil apar aici.',
+        'Profiles you save from a profile\'s ⋮ menu appear here.'],
+    saved_empty_stickers_description: ['Stickerele nu pot fi salvate încă; vor apărea aici când vor exista în chat.',
+        'Stickers cannot be saved yet; they will appear here once chat has them.']
+});
+
 const DEFAULT_SAVED_CAPACITY = 500;
 const PAGE_SIZE = 24;
 const VALID_TABS = new Set([
@@ -549,13 +571,54 @@ function getSafeUrl(rawUrl) {
     }
 }
 
+// Journal artwork is stored as an inline image (data:image/...;base64); it is accepted for
+// media only, never for links.
+const INLINE_IMAGE = /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i;
+
 function getItemContentUrl(item) {
-    return getSafeUrl(
-        item.content ||
-        item.url ||
-        item.downloadURL ||
-        ''
-    );
+    const raw = item.content || item.url || item.downloadURL || '';
+    if (item.type === 'media' && typeof raw === 'string' && INLINE_IMAGE.test(raw)) {
+        return raw;
+    }
+    return getSafeUrl(raw);
+}
+
+// A saved VibeLink profile link (/app/app.html?profile=<uid>) opens inside the app.
+function getAppProfileId(contentUrl) {
+    try {
+        const url = new URL(contentUrl);
+        if (url.origin !== window.location.origin || url.pathname !== '/app/app.html') return '';
+        const id = url.searchParams.get('profile') || '';
+        return /^[A-Za-z0-9:_-]{1,128}$/.test(id) ? id : '';
+    } catch {
+        return '';
+    }
+}
+
+// Browsers refuse to open data: URLs in a new tab, so images open in a simple viewer.
+function openImageViewer(source, title) {
+    document.querySelector('.sc-image-viewer')?.remove();
+    const viewer = document.createElement('div');
+    viewer.className = 'sc-image-viewer';
+    viewer.setAttribute('role', 'dialog');
+    viewer.setAttribute('aria-modal', 'true');
+    viewer.setAttribute('aria-label', title || getTranslatedText('saved_photo_preview_alt'));
+    const image = document.createElement('img');
+    image.src = source;
+    image.alt = title || getTranslatedText('saved_photo_preview_alt');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'sc-image-viewer__close';
+    close.setAttribute('aria-label', window.LanguageProvider?.currentLang === 'en' ? 'Close' : 'Închide');
+    close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+    const dismiss = () => { viewer.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (event) => { if (event.key === 'Escape') dismiss(); };
+    close.addEventListener('click', dismiss);
+    viewer.addEventListener('click', (event) => { if (event.target === viewer) dismiss(); });
+    document.addEventListener('keydown', onKey);
+    viewer.append(image, close);
+    document.body.appendChild(viewer);
+    close.focus();
 }
 
 function detectMediaType(item) {
@@ -1005,6 +1068,19 @@ function openSavedItem(
             'saved_invalid_content'
         );
 
+        return;
+    }
+
+    const appProfileId =
+        type === 'link' ? getAppProfileId(contentUrl) : '';
+
+    if (appProfileId && window.VibeLinkNavigation?.openPage) {
+        void window.VibeLinkNavigation.openPage('profil', { userId: appProfileId });
+        return;
+    }
+
+    if (type !== 'link' && contentUrl.startsWith('data:image/')) {
+        openImageViewer(contentUrl, item.title);
         return;
     }
 

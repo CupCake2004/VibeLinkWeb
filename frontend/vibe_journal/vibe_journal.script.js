@@ -2,6 +2,7 @@ import { auth, db } from '../login/firebase-config.js';
 import { collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { saveWithToast } from "../saved_content/saved-items.mjs?v=20261218-saved";
 
 const functions = getFunctions();
 const MIN_WHISPER_WORDS = 3;
@@ -30,7 +31,7 @@ const JOURNAL_RO = new Map([
     ['Artwork generated from your reflection', 'Imagine generată din reflecția ta'],
     ['No past whispers found.', 'Încă nu ai reflecții salvate.'], ['Past journal artwork', 'Imagine din jurnal'],
     ['Saved reflection', 'Reflecție salvată'], ['Untitled palette', 'Paletă fără nume'],
-    ['Delete this journal entry', 'Șterge această intrare'], ['What is on your mind?', 'La ce te gândești?'],
+    ['Delete this journal entry', 'Șterge această intrare'], ['SAVE', 'SALVEAZĂ'], ['Save to Saved', 'Salvează în Salvate'], ['What is on your mind?', 'La ce te gândești?'],
     ['Sometimes, silence speaks louder than words.', 'Uneori, tăcerea spune mai mult decât cuvintele.'],
     ['Shorten your reflection to 100 words or fewer.', 'Scurtează reflecția la cel mult 100 de cuvinte.'],
     ['Share at least three words so the artwork has something real to hold.', 'Scrie cel puțin trei cuvinte, ca imaginea să aibă de la ce porni.'],
@@ -391,6 +392,18 @@ const VibeJournal = {
         }
     },
 
+    saveArtwork: async function(button, image, paletteName) {
+        if (button.disabled) return;
+        button.disabled = true;
+        const status = await saveWithToast({ type: 'media', mediaType: 'image', content: image,
+            title: String(paletteName || 'Untitled palette'), source: 'journal' });
+        button.disabled = false;
+        if (status === 'saved') {
+            button.classList.add('is-saved');
+            button.querySelector('i')?.classList.replace('fa-regular', 'fa-solid');
+        }
+    },
+
     deleteFromHistory: async function(id) {
         if (!this.userId) return;
         try {
@@ -447,7 +460,19 @@ const VibeJournal = {
             deleteButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
             deleteButton.addEventListener('click', () => this.deleteFromHistory(item.id));
 
-            meta.append(copy, deleteButton);
+            // Saved (Settings > Saved) keeps a copy of the artwork as media.
+            const saveButton = document.createElement('button');
+            saveButton.className = 'vj-history-delete vj-history-save';
+            saveButton.type = 'button';
+            saveButton.setAttribute('aria-label', 'Save to Saved');
+            saveButton.title = 'Save to Saved';
+            saveButton.innerHTML = '<i class="fa-regular fa-bookmark" aria-hidden="true"></i>';
+            saveButton.addEventListener('click', () => this.saveArtwork(saveButton, imageSource, item.title));
+            const actions = document.createElement('div');
+            actions.className = 'vj-history-actions';
+            actions.append(saveButton, deleteButton);
+
+            meta.append(copy, actions);
             overlay.appendChild(meta);
             historyItem.append(image, overlay);
             this.archiveGrid.appendChild(historyItem);
@@ -856,9 +881,14 @@ const VibeJournal = {
                         </div>
                     </div>
                 </div>
-                <button class="vj-begin-btn" style="margin-top: 60px; margin-bottom: 40px;" id="vj-finish-btn">FINISH SESSION</button>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 60px; margin-bottom: 40px;">
+                    <button class="vj-begin-btn vj-save-art-btn" type="button" id="vj-save-art-btn"><i class="fa-regular fa-bookmark" aria-hidden="true"></i> SAVE</button>
+                    <button class="vj-begin-btn" type="button" id="vj-finish-btn">FINISH SESSION</button>
+                </div>
             </div>
         `;
+        const saveBtn = document.getElementById('vj-save-art-btn');
+        saveBtn?.addEventListener('click', () => this.saveArtwork(saveBtn, image, paletteName));
         const finishBtn = document.getElementById('vj-finish-btn');
         if (finishBtn) {
             finishBtn.addEventListener('click', () => this.resetSession());
